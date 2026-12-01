@@ -327,6 +327,28 @@ public class Favor
 
     /// <summary>Absolute lunation index at minting; drives obligation decay.</summary>
     public int LunationMinted = 0;
+
+    // ── Promise (docs/negotiation_promises_v1.md) ────────────────────────
+    // Set only on a promise the guild signed at a table. A promise is owed
+    // BY the guild (OwedToGuild false), lasts until PromiseEndsLunation, and
+    // is then kept or broken. It never festers and is never called in.
+
+    /// <summary>"" for a plain favor. Otherwise a CouncilLedger promise kind:
+    /// "exclusivity" or "delivery".</summary>
+    public string PromiseKind = "";
+
+    /// <summary>Exclusivity: the faction id the guild may not sign with.</summary>
+    public string PromiseTarget = "";
+
+    /// <summary>Exclusivity: that faction's name as the player reads it.</summary>
+    public string PromiseTargetName = "";
+
+    /// <summary>Delivery: supplies that leave the guild's stores when it falls due.</summary>
+    public int PromiseAmount = 0;
+
+    /// <summary>Absolute lunation index the promise ends on (exclusivity) or
+    /// falls due on (delivery).</summary>
+    public int PromiseEndsLunation = 0;
 }
 
 /// <summary>One dispatched envoy mission. The companion referenced is

@@ -172,6 +172,10 @@ public static class CouncilLedger
             {
                 continue; // only debts the guild carries fester
             }
+            if (IsPromise(favor))
+            {
+                continue; // a promise does not fester: it is kept or broken (TickPromises)
+            }
 
             int age = now - favor.LunationMinted;
             if (age < firstHit || (age - firstHit) % ObligationDecayPeriod != 0)
@@ -199,6 +203,275 @@ public static class CouncilLedger
                        $"(Regard {creditor.Regard}). [{favor.SourceDescription}]",
             });
         }
+    }
+
+    // ── Promises (docs/negotiation_promises_v1.md) ───────────────────────
+    // A promise is a ledger entry the guild owes that LASTS: signed at a
+    // negotiation table, held for a number of moons, then kept or broken.
+    // It rides the Favor class (PromiseKind set), so the ledger, the save
+    // and the Ledger screen need no second system.
+
+    /// <summary>Favor.Type of every promise. Not a callable type.</summary>
+    public const string PromiseType = "Promise";
+
+    /// <summary>The guild signs no deal with a named faction until the promise ends.</summary>
+    public const string PromiseExclusivity = "exclusivity";
+
+    /// <summary>Supplies leave the guild's stores on the moon the promise falls due.</summary>
+    public const string PromiseDelivery = "delivery";
+
+    /// <summary>Regard lost with the courtier a broken promise was made to.</summary>
+    public const int PromiseBrokenRegard = 2;
+
+    /// <summary>Regard gained with that courtier when a promise is kept to its end.</summary>
+    public const int PromiseKeptRegard = 1;
+
+    /// <summary>Moons a promise runs when its clause does not say.</summary>
+    public const int PromiseDefaultMoons = 3;
+
+    public static bool IsPromise(Favor f) => f != null && !string.IsNullOrEmpty(f.PromiseKind);
+
+    public static bool IsKnownPromiseKind(string kind)
+        => kind == PromiseExclusivity || kind == PromiseDelivery;
+
+    public static string MoonsWord(int n) => n == 1 ? "1 moon" : $"{n} moons";
+
+    public static int MoonsLeft(CycleState cycle, Favor promise)
+        => Mathf.Max(0, promise.PromiseEndsLunation - (cycle?.Calendar?.CurrentLunation ?? 0));
+
+    /// <summary>What a promise binds the guild to, in plain words, with no duration.</summary>
+    public static string PromiseWords(string kind, string targetName, int amount)
+    {
+        switch (kind)
+        {
+            case PromiseExclusivity:
+                return $"no deals with {targetName}";
+            case PromiseDelivery:
+                return $"{amount} supplies sent from your stores";
+            default:
+                return "a promise";
+        }
+    }
+
+    public static string PromiseWords(Favor promise)
+        => PromiseWords(promise.PromiseKind,
+            string.IsNullOrEmpty(promise.PromiseTargetName) ? promise.PromiseTarget : promise.PromiseTargetName,
+            promise.PromiseAmount);
+
+    /// <summary>How long a promise has left, for the Ledger screen.</summary>
+    public static string PromiseStatus(CycleState cycle, Favor promise)
+    {
+        int left = MoonsLeft(cycle, promise);
+        if (promise.PromiseKind == PromiseDelivery)
+        {
+            return left <= 0 ? "due at the next new moon" : $"due in {MoonsWord(left)}";
+        }
+        return left <= 0 ? "ends at the next new moon" : $"{MoonsWord(left)} left";
+    }
+
+    /// <summary>Who the promise was made to: the courtier, or the court when
+    /// no courtier stood behind the table.</summary>
+    public static string PromisedTo(CycleState cycle, Favor promise)
+    {
+        var creditor = PromiseCreditor(cycle, promise);
+        if (creditor != null)
+        {
+            return $"{creditor.DisplayName} the {CouncilTick.OfficeDisplay(creditor.Office)}";
+        }
+        return $"the court of {CouncilTick.CourtDisplayName(cycle, promise.KingdomId)}";
+    }
+
+    private static CourtierState PromiseCreditor(CycleState cycle, Favor promise)
+    {
+        var council = cycle?.Council;
+        if (council == null || promise == null ||
+            !council.Courts.TryGetValue(promise.KingdomId, out var court))
+        {
+            return null;
+        }
+        return court.GetCourtier(promise.CourtierId);
+    }
+
+    /// <summary>Record a promise the guild just signed. An exclusivity already
+    /// promised to the same court against the same faction is extended, not
+    /// doubled. Returns null when the promise cannot bind (no council, no
+    /// kingdom, unknown kind).</summary>
+    public static Favor MintPromise(CycleState cycle, string kingdomId, string courtierId,
+        string kind, string target, string targetName, int amount, int moons, string madeTo)
+    {
+        if (cycle?.Council == null || string.IsNullOrEmpty(kingdomId) || !IsKnownPromiseKind(kind))
+        {
+            return null;
+        }
+
+        int now = cycle.Calendar.CurrentLunation;
+        int ends = now + Mathf.Max(1, moons);
+        string name = string.IsNullOrEmpty(targetName) ? target : targetName;
+
+        if (kind == PromiseExclusivity)
+        {
+            foreach (var f in cycle.Council.Ledger)
+            {
+                if (f.PromiseKind == kind && f.KingdomId == kingdomId && f.PromiseTarget == target)
+                {
+                    f.PromiseEndsLunation = Mathf.Max(f.PromiseEndsLunation, ends);
+                    SaveManager.MarkDirty();
+                    return f;
+                }
+            }
+        }
+
+        var promise = new Favor
+        {
+            Id = System.Guid.NewGuid().ToString("N"),
+            OwedToGuild = false,
+            KingdomId = kingdomId,
+            CourtierId = courtierId ?? "",
+            Type = PromiseType,
+            IsMajor = false,
+            SourceDescription = $"Promised to {madeTo}: {PromiseWords(kind, name, amount)}.",
+            LunationMinted = now,
+            PromiseKind = kind,
+            PromiseTarget = target ?? "",
+            PromiseTargetName = name ?? "",
+            PromiseAmount = amount,
+            PromiseEndsLunation = ends,
+        };
+        cycle.Council.Ledger.Add(promise);
+        SaveManager.MarkDirty();
+        return promise;
+    }
+
+    /// <summary>Every live exclusivity promise that a signed deal with this
+    /// faction would break.</summary>
+    public static List<Favor> ExclusivityAgainst(CycleState cycle, string factionId)
+    {
+        var list = new List<Favor>();
+        var ledger = cycle?.Council?.Ledger;
+        if (ledger == null || string.IsNullOrEmpty(factionId))
+        {
+            return list;
+        }
+        foreach (var f in ledger)
+        {
+            if (f.PromiseKind == PromiseExclusivity && f.PromiseTarget == factionId)
+            {
+                list.Add(f);
+            }
+        }
+        return list;
+    }
+
+    /// <summary>The line shown when a table opens that a live promise forbids.</summary>
+    public static string BreachWarning(CycleState cycle, Favor promise)
+        => $"Signing a deal here breaks your promise to {PromisedTo(cycle, promise)} " +
+           $"({PromiseWords(promise)}, {PromiseStatus(cycle, promise)}). Breaking it costs " +
+           $"{PromiseBrokenRegard} Regard with them, and their court will hear of it.";
+
+    /// <summary>Break a promise: it leaves the ledger, the courtier it was made
+    /// to loses Regard at once, and word of it travels to the court as a deed.
+    /// Pass the moon's report list from inside the tick, or null from anywhere
+    /// else. Returns the line that says what happened.</summary>
+    public static string BreakPromise(CycleState cycle, Favor promise, List<HeraldReport> reports)
+    {
+        var council = cycle?.Council;
+        if (council == null || !IsPromise(promise) || !council.Ledger.Contains(promise))
+        {
+            return null;
+        }
+
+        string who = PromisedTo(cycle, promise);
+        var creditor = PromiseCreditor(cycle, promise);
+        council.Ledger.Remove(promise);
+
+        string text = $"The guild broke its promise to {who} ({PromiseWords(promise)}).";
+        if (creditor != null)
+        {
+            creditor.Regard = Mathf.Clamp(creditor.Regard - PromiseBrokenRegard, -3, 3);
+            text += $" Regard with them falls by {PromiseBrokenRegard} (now {SignedRegard(creditor.Regard)}).";
+        }
+        if (CouncilEcho.EmitDeed(cycle, promise.KingdomId, CouncilEcho.PromiseBroken,
+                positive: false, isMajor: false) != null)
+        {
+            text += " Word of it is on its way to their court.";
+        }
+
+        PromiseReport(cycle, promise, text, reports);
+        SaveManager.MarkDirty();
+        return text;
+    }
+
+    /// <summary>A promise held to its end: it leaves the ledger and the
+    /// courtier it was made to thinks better of the guild.</summary>
+    private static void KeepPromise(CycleState cycle, Favor promise, List<HeraldReport> reports)
+    {
+        string who = PromisedTo(cycle, promise);
+        var creditor = PromiseCreditor(cycle, promise);
+        cycle.Council.Ledger.Remove(promise);
+
+        string text = $"The guild kept its promise to {who} ({PromiseWords(promise)}).";
+        if (creditor != null)
+        {
+            creditor.Regard = Mathf.Clamp(creditor.Regard + PromiseKeptRegard, -3, 3);
+            text += $" Regard with them rises by {PromiseKeptRegard} (now {SignedRegard(creditor.Regard)}).";
+        }
+        PromiseReport(cycle, promise, text, reports);
+        SaveManager.MarkDirty();
+    }
+
+    /// <summary>Settle every promise whose moon has come. An exclusivity that
+    /// reaches its end unbroken is kept. A delivery takes its supplies from
+    /// the stores and is kept, or is broken when the stores are short.
+    /// Called from CouncilTick with obligation decay (§13 step 2).</summary>
+    public static void TickPromises(CycleState cycle, List<HeraldReport> reports)
+    {
+        var council = cycle?.Council;
+        if (council == null || council.Ledger.Count == 0)
+        {
+            return;
+        }
+
+        int now = cycle.Calendar.CurrentLunation;
+        foreach (var promise in new List<Favor>(council.Ledger))
+        {
+            if (!IsPromise(promise) || now < promise.PromiseEndsLunation)
+            {
+                continue;
+            }
+
+            if (promise.PromiseKind == PromiseDelivery)
+            {
+                var save = SaveManager.ActiveSave;
+                if (save == null || save.Supplies < promise.PromiseAmount)
+                {
+                    BreakPromise(cycle, promise, reports);
+                    continue;
+                }
+                save.Supplies -= promise.PromiseAmount;
+            }
+            KeepPromise(cycle, promise, reports);
+        }
+    }
+
+    private static string SignedRegard(int regard) => regard > 0 ? $"+{regard}" : regard.ToString();
+
+    private static void PromiseReport(CycleState cycle, Favor promise, string text,
+        List<HeraldReport> reports)
+    {
+        var line = new HeraldReport
+        {
+            Lunation = cycle.Calendar.CurrentLunation,
+            KingdomId = promise.KingdomId,
+            Text = text,
+        };
+        if (reports != null)
+        {
+            reports.Add(line);
+            return;
+        }
+        // Outside the moon's tick (a table broke it): straight onto the report.
+        cycle.Council.Reports.Add(line);
+        GD.Print($"[Herald] L{line.Lunation} {line.Text}");
     }
 
     // ── Debug ────────────────────────────────────────────────────────────

@@ -49,6 +49,7 @@ public static class CouncilSaveAssert
         ok &= AssertInformantState(sb);
         ok &= AssertConcordContract(sb);
         ok &= AssertCouncilEspionageFields(sb);
+        ok &= AssertFavorPromise(sb);
 
         sb.AppendLine(ok
             ? "RESULT: ALL PASSED. Save-adjacent council structs round-trip clean."
@@ -186,6 +187,55 @@ public static class CouncilSaveAssert
         }
 
         sb.AppendLine(ok ? "  CourtState (+StandingPenalty): PASS" : "  CourtState (+StandingPenalty): FAIL");
+        return ok;
+    }
+
+    /// <summary>A promise rides the Favor class (negotiation_promises_v1). If a
+    /// promise field drops, the promise reads as a plain debt and festers.</summary>
+    private static bool AssertFavorPromise(StringBuilder sb)
+    {
+        var src = new Favor
+        {
+            Id = "promise_1",
+            OwedToGuild = false,
+            KingdomId = "kingdom_3",
+            CourtierId = "courtier_2",
+            Type = CouncilLedger.PromiseType,
+            SourceDescription = "Promised to a captain: no deals with the factors.",
+            LunationMinted = 4,
+            PromiseKind = CouncilLedger.PromiseExclusivity,
+            PromiseTarget = "cogwork_charter",
+            PromiseTargetName = "the Verrick charter factors",
+            PromiseAmount = 12,
+            PromiseEndsLunation = 7,
+        };
+
+        var rt = RoundTrip(src);
+        bool ok = rt != null;
+        if (rt != null)
+        {
+            ok &= Check(sb, "Favor.OwedToGuild", rt.OwedToGuild == src.OwedToGuild);
+            ok &= Check(sb, "Favor.Type", rt.Type == src.Type);
+            ok &= Check(sb, "Favor.LunationMinted", rt.LunationMinted == src.LunationMinted);
+            ok &= Check(sb, "Favor.PromiseKind", rt.PromiseKind == src.PromiseKind);
+            ok &= Check(sb, "Favor.PromiseTarget", rt.PromiseTarget == src.PromiseTarget);
+            ok &= Check(sb, "Favor.PromiseTargetName", rt.PromiseTargetName == src.PromiseTargetName);
+            ok &= Check(sb, "Favor.PromiseAmount", rt.PromiseAmount == src.PromiseAmount);
+            ok &= Check(sb, "Favor.PromiseEndsLunation", rt.PromiseEndsLunation == src.PromiseEndsLunation);
+            ok &= Check(sb, "Favor is still a promise after the round-trip", CouncilLedger.IsPromise(rt));
+
+            // A favor saved before promises existed must load as a plain favor.
+            var old = JsonSerializer.Deserialize<Favor>(
+                "{\"id\":\"f\",\"owedToGuild\":false,\"type\":\"Economic\"}", SaveManager.JsonOptions);
+            ok &= Check(sb, "Favor without promise fields loads as a plain favor",
+                old != null && !CouncilLedger.IsPromise(old) && old.PromiseEndsLunation == 0);
+        }
+        else
+        {
+            sb.AppendLine("    FAIL: Favor deserialized to null.");
+        }
+
+        sb.AppendLine(ok ? "  Favor (+promise fields): PASS" : "  Favor (+promise fields): FAIL");
         return ok;
     }
 

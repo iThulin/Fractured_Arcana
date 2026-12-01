@@ -148,6 +148,29 @@ public class Clause
     /// steps (the Passage favor mechanism). 0 = none.</summary>
     public int SafeConductSteps = 0;
 
+    // ── Payload: a promise (docs/negotiation_promises_v1.md) ─────────────
+    // A yours-side clause that binds the guild AFTER the table. Signed, it
+    // goes on the council ledger and is kept or broken later. Only offered
+    // at a table with a court behind it.
+
+    /// <summary>"" = no promise. "exclusivity": no signed deal with
+    /// <see cref="PromiseTarget"/> for <see cref="PromiseMoons"/> moons.
+    /// "delivery": <see cref="PromiseSupplies"/> supplies leave the stores
+    /// after that many moons.</summary>
+    public string PromiseKind = "";
+
+    /// <summary>Exclusivity: the factionId of the tables the guild gives up.</summary>
+    public string PromiseTarget = "";
+
+    /// <summary>Exclusivity: that faction's name as the player reads it.</summary>
+    public string PromiseTargetName = "";
+
+    /// <summary>Delivery: supplies owed when the promise falls due.</summary>
+    public int PromiseSupplies = 0;
+
+    /// <summary>Moons the promise runs. 0 = CouncilLedger.PromiseDefaultMoons.</summary>
+    public int PromiseMoons = 0;
+
     // ── Runtime (never serialized) ───────────────────────────────────────
     [System.Text.Json.Serialization.JsonIgnore] public ClauseState State = ClauseState.Open;
     /// <summary>The player knows this clause's NpcValue EXACTLY (a school
@@ -178,7 +201,8 @@ public class Clause
     [System.Text.Json.Serialization.JsonIgnore] public bool HasPayload =>
         GoldDelta != 0 || ReputationDelta != 0 || FuelDelta != 0 || SuppliesDelta != 0 ||
         RevealsSupplyCaches || !string.IsNullOrEmpty(SpellId) || !string.IsNullOrEmpty(LoreUnlock) ||
-        ChartRadius > 0 || RevealPoiKinds.Count > 0 || SupplyAnchorHere || SafeConductSteps > 0;
+        ChartRadius > 0 || RevealPoiKinds.Count > 0 || SupplyAnchorHere || SafeConductSteps > 0 ||
+        !string.IsNullOrEmpty(PromiseKind);
 }
 
 /// <summary>The v2 term shape, parsed ONLY so pre-v3 encounter JSON keeps

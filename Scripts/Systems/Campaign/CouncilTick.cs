@@ -363,6 +363,8 @@ public static class CouncilTick
 
         // ── Step 2: obligation decay on overdue favors the guild owes ────
         CouncilLedger.TickObligationDecay(cycle, reports);
+        // Promises whose moon has come are kept or broken (negotiation_promises_v1).
+        CouncilLedger.TickPromises(cycle, reports);
 
         // ── Step 4: resolve / advance missions ───────────────────────────
         // Iterate a copy: resolution removes entries. Record which envoy resolved
@@ -530,12 +532,20 @@ public static class CouncilTick
         bool firstContact = !court.HasContact;
         court.HasContact = true;
 
-        // Highest-Influence receptive courtier (Regard > -3); ties broken by
-        // higher Regard, then list order. Post-clamp courts always have one.
+        // Highest-Influence receptive courtier (Regard > -3) who can still be
+        // won further (Regard < +3); ties broken by higher Regard, then list
+        // order. A courtier already at +3 is passed over, so the moon is never
+        // spent on someone it cannot move.
         CourtierState target = null;
+        bool anyReceptive = false;
         foreach (var c in court.Courtiers)
         {
             if (c.Regard <= -3)
+            {
+                continue;
+            }
+            anyReceptive = true;
+            if (c.Regard >= 3)
             {
                 continue;
             }
@@ -548,8 +558,10 @@ public static class CouncilTick
         }
         if (target == null)
         {
-            Emit(reports, lun, court.KingdomId,
-                $"{envoyName} attended {courtName}, but found no willing ear.");
+            Emit(reports, lun, court.KingdomId, anyReceptive
+                ? $"{envoyName} attended {courtName}. Everyone there who will hear the guild " +
+                  $"already holds it at Regard +3, so nothing changed."
+                : $"{envoyName} attended {courtName}, but found no willing ear.");
             return;
         }
 

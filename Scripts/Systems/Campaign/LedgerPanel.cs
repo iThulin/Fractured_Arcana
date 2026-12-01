@@ -224,10 +224,14 @@ public partial class LedgerPanel : PanelContainer
         string kingdomName = cycle != null
             ? CouncilTick.CourtDisplayName(cycle, favor.KingdomId)
             : favor.KingdomId;
+        string headline = CouncilLedger.IsPromise(favor)
+            ? $"Promise to {CouncilLedger.PromisedTo(cycle, favor)}, {kingdomName}  ·  " +
+              CouncilLedger.PromiseStatus(cycle, favor)
+            : $"{favor.Type} ({weight}), {direction}: " +
+              $"{CourtierName(council, favor)}, {kingdomName}  ·  minted L{favor.LunationMinted}";
         var line1 = new Label
         {
-            Text = $"{favor.Type} ({weight}), {direction}: " +
-                   $"{CourtierName(council, favor)}, {kingdomName}  ·  minted L{favor.LunationMinted}",
+            Text = headline,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         line1.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize);
@@ -246,7 +250,9 @@ public partial class LedgerPanel : PanelContainer
             textBox.AddChild(line2);
         }
 
-        string reason = GetIneligibilityReason?.Invoke(favor);
+        string reason = CouncilLedger.IsPromise(favor)
+            ? "Kept or broken, not called in."
+            : GetIneligibilityReason?.Invoke(favor);
         if (reason == null)
         {
             var call = new Button { Text = "Call In" };

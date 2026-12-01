@@ -44,12 +44,16 @@
   },
   {
    "id": "no_dealings",
-   "text": "You will not treat with the Verrick charter factors while on her ground.",
+   "text": "You will not treat with the Verrick charter factors for three moons.",
    "shortName": "exclusivity clause",
    "side": "Yours",
-   "kind": "Gold",
+   "kind": "Obligation",
    "value": 2,
-   "goldDelta": -35
+   "npcValue": 3,
+   "promiseKind": "exclusivity",
+   "promiseTarget": "cogwork_charter",
+   "promiseTargetName": "the Verrick charter factors",
+   "promiseMoons": 3
   },
   {
    "id": "dispositions",
@@ -74,12 +78,14 @@
   },
   {
    "id": "provisions",
-   "text": "Provisions from your stores for their line",
+   "text": "Provisions for their line, sent from your stores in two moons",
    "shortName": "provisions",
    "side": "Yours",
    "kind": "Goods",
    "value": 2,
-   "suppliesDelta": -12
+   "promiseKind": "delivery",
+   "promiseSupplies": 12,
+   "promiseMoons": 2
   },
   {
    "id": "stand_watch",

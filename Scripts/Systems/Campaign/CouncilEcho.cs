@@ -61,6 +61,11 @@ public static class CouncilEcho
     // positive deed, Steward-routed (the board pays from the purse he minds).
     public const string ContractHonored = "contract_honored";
 
+    // Promises (docs/negotiation_promises_v1.md): a promise the guild signed
+    // at a table and then broke. A matter of the court's word and its purse:
+    // Chancellor and Steward. Emitted by CouncilLedger.BreakPromise.
+    public const string PromiseBroken = "promise_broken";
+
     // ═════════════════════════════════════════════════════════════════════
     // Emission (deed time, mid-expedition)
     // ═════════════════════════════════════════════════════════════════════
@@ -245,6 +250,8 @@ public static class CouncilEcho
                 HireGiven => c.Office == CourtVocab.OfficeSteward,
                 // Phase 3: board contracts pay from the Steward's purse too.
                 ContractHonored => c.Office == CourtVocab.OfficeSteward,
+                PromiseBroken => c.Office == CourtVocab.OfficeChancellor ||
+                                 c.Office == CourtVocab.OfficeSteward,
                 _ => false,
             };
             if (match)
@@ -297,6 +304,7 @@ public static class CouncilEcho
             PatrolCompelled => "the kingdom's own patrol bent by enchantment",
             HireGiven => "honest work given to the kingdom's own at the hiring hall",
             ContractHonored => "a posted contract honored to the letter",
+            PromiseBroken => "a promise the guild signed at the table and then broke",
             _ => "the guild's doings",
         };
     }

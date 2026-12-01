@@ -6457,7 +6457,22 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (NegotiationContext.DealAccepted)
         {
             int negGoldBefore = GoldEarned;
-            GoldEarned = Mathf.Max(0, GoldEarned + NegotiationContext.GoldDelta);
+            // Gold owed at the table comes out of this outing's takings first,
+            // then the treasury. The table only offers gold costs the two can
+            // cover between them (NegotiationManager strips the rest), so a
+            // cost is no longer signed for free on an empty purse.
+            int negGoldAfter = GoldEarned + NegotiationContext.GoldDelta;
+            if (negGoldAfter < 0)
+            {
+                var goldSave = SaveManager.ActiveSave;
+                if (goldSave != null)
+                {
+                    goldSave.Gold = Mathf.Max(0, goldSave.Gold + negGoldAfter);
+                    SaveManager.MarkDirty();
+                }
+                negGoldAfter = 0;
+            }
+            GoldEarned = negGoldAfter;
 
             // Supplies bargained at the table (docs/supply_cache_spec_v1): GAINS
             // ride home with the party (SuppliesEarned, at risk until extraction);
@@ -9790,6 +9805,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     {
         if (f == null)
             return "No favor.";
+        if (CouncilLedger.IsPromise(f))
+            return "A promise the guild made. It is kept or broken, not called in.";
         if (!f.OwedToGuild)
             return "Owed by the guild. Repay it, don't call it in.";
         // Q4.3: Major favors ARE callable now: the courtier's own gift

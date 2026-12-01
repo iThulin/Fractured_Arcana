@@ -233,6 +233,31 @@ public partial class NegotiationManager : Control
         if (strippedSupply > 0)
             GD.Print($"[Negotiation] Stripped {strippedSupply} supply-cost clause(s): stores too low ({suppliesOnHand}).");
 
+        // Gold-cost clauses the guild can't cover come off the table as well.
+        // Gold owed at a table is paid from the outing's takings first, then
+        // the treasury (ExpeditionManager.OnNegotiationReturned), so the
+        // test is against the two together.
+        if (!debugTable)
+        {
+            int goldOnHand = (EncounterRouter.Instance?.SavedGoldEarned ?? 0)
+                           + (SaveManager.ActiveSave?.Gold ?? 0);
+            int strippedGold = StripClauses(c => c.GoldDelta < 0 && goldOnHand < -c.GoldDelta);
+            if (strippedGold > 0)
+                GD.Print($"[Negotiation] Stripped {strippedGold} gold-cost clause(s): gold too low ({goldOnHand}).");
+        }
+
+        // A promise (docs/negotiation_promises_v1.md) is made to a court. With
+        // no court behind this table there is no one to hold the guild to it,
+        // and a debug table leaves no trace, so neither offers one.
+        bool courtBehindTable = cycle?.Council != null && !string.IsNullOrEmpty(originKingdom) &&
+                                cycle.Council.Courts.ContainsKey(originKingdom);
+        int strippedPromise = StripClauses(c => !string.IsNullOrEmpty(c.PromiseKind) &&
+            (debugTable || !courtBehindTable || !CouncilLedger.IsKnownPromiseKind(c.PromiseKind) ||
+             (c.PromiseKind == CouncilLedger.PromiseExclusivity && string.IsNullOrEmpty(c.PromiseTarget)) ||
+             (c.PromiseKind == CouncilLedger.PromiseDelivery && c.PromiseSupplies <= 0)));
+        if (strippedPromise > 0)
+            GD.Print($"[Negotiation] Stripped {strippedPromise} promise clause(s): no court to hold them, or bad data.");
+
         // Supply-lines intel (supply_cache spec v1.1): kingdom NPCs can sell
         // their homeland's cache locations while some are undiscovered.
         if (cycle != null && !string.IsNullOrEmpty(originKingdom) &&
@@ -342,6 +367,13 @@ public partial class NegotiationManager : Control
             _portrait.VoiceEnabled = NegotiationDebug.Voice;
             _showDetails = NegotiationDebug.ShowDetails;
             _detailsToggle.ButtonPressed = _showDetails;
+        }
+
+        // A live promise forbids signing here: say so before a card is played.
+        if (!debugTable)
+        {
+            foreach (var forbidden in CouncilLedger.ExclusivityAgainst(cycle, _data.FactionId))
+                AppendLog(CouncilLedger.BreachWarning(cycle, forbidden), NegotiationLogKind.Scene);
         }
 
         if (priorLifeTables > 0)
@@ -1395,6 +1427,7 @@ public partial class NegotiationManager : Control
         if (c.RevealsSupplyCaches) parts.Add("marks their supply caches");
         if (c.SupplyAnchorHere) parts.Add("this hex becomes a supply anchor");
         if (c.SafeConductSteps > 0) parts.Add($"patrols stand down for the next {c.SafeConductSteps} hexes");
+        if (!string.IsNullOrEmpty(c.PromiseKind)) parts.Add($"promise: {PromiseText(c)}");
         if (!string.IsNullOrEmpty(c.SpellId)) parts.Add("teaches a spell" + (c.RequiresWarm ? " (if Warm)" : ""));
         if (!string.IsNullOrEmpty(c.LoreUnlock)) parts.Add("lore");
         if (parts.Count == 0) parts.Add(c.Side == ClauseSide.Yours ? "a promise" : "-");
@@ -1905,12 +1938,91 @@ public partial class NegotiationManager : Control
         else
         {
             SettleRegardAtTable();
+            SettlePromises();
             RecordDeal(spellGranted);
         }
 
         GD.Print($"Negotiation resolved: deal={_state.DealAccepted}, surplus={_state.Surplus()}/{_state.Par}, " +
                  $"stars={_state.GetStars()}, gold={_state.GetGoldOutcome()}, rep={_state.GetReputationOutcome()}" +
                  (spellGranted != "" ? $", taught='{spellGranted}'" : ""));
+    }
+
+    /// <summary>The courtier who speaks for the court at this table: of the
+    /// counterpart's archetype, the most influential, then the best disposed.
+    /// Null when the court has no one of that temperament.</summary>
+    private CourtierState TableVoice(CourtState court)
+    {
+        string archetype = _data.Archetype.ToString();
+        return court?.Courtiers
+            .Where(c => c.Archetype == archetype)
+            .OrderByDescending(c => c.Influence)
+            .ThenByDescending(c => c.Regard)
+            .FirstOrDefault();
+    }
+
+    /// <summary>Promises (docs/negotiation_promises_v1.md). A signed deal with
+    /// people the guild promised not to deal with breaks that promise. Then
+    /// every promise clause signed here goes on the council ledger, held by
+    /// the court's voice at this table (or by the court, when it has none).</summary>
+    private void SettlePromises()
+    {
+        if (!_state.DealAccepted) return;
+        var cycle = SaveManager.ActiveSave?.Cycle;
+        if (cycle?.Council == null) return;
+
+        foreach (var broken in CouncilLedger.ExclusivityAgainst(cycle, _data.FactionId))
+        {
+            string line = CouncilLedger.BreakPromise(cycle, broken, null);
+            if (line != null) AppendLog(line, NegotiationLogKind.Scene);
+        }
+
+        string kingdom = NegotiationContext.OriginKingdomId;
+        if (string.IsNullOrEmpty(kingdom) ||
+            !cycle.Council.Courts.TryGetValue(kingdom, out var court))
+            return;
+        var voice = TableVoice(court);
+
+        foreach (var c in _state.Agreed.Where(x => !string.IsNullOrEmpty(x.PromiseKind)).ToList())
+        {
+            int moons = c.PromiseMoons > 0 ? c.PromiseMoons : CouncilLedger.PromiseDefaultMoons;
+            var promise = CouncilLedger.MintPromise(cycle, kingdom, voice?.Id ?? "",
+                c.PromiseKind, c.PromiseTarget, PromiseTargetName(c), c.PromiseSupplies, moons,
+                _data.NpcName);
+            if (promise == null) continue;
+            string who = CouncilLedger.PromisedTo(cycle, promise);
+            string held = voice != null
+                ? $" Breaking it costs {CouncilLedger.PromiseBrokenRegard} Regard with them. Keeping it earns {CouncilLedger.PromiseKeptRegard}."
+                : " Breaking it sends word to their court.";
+            AppendLog($"You have made a promise to {who}: {PromiseText(c)}.{held}", NegotiationLogKind.Scene);
+            GD.Print($"[Negotiation] Promise minted: {promise.SourceDescription} (ends L{promise.PromiseEndsLunation}).");
+        }
+    }
+
+    private static string PromiseTargetName(Clause c)
+        => !string.IsNullOrEmpty(c.PromiseTargetName) ? c.PromiseTargetName : FactionRegistry.NameOf(c.PromiseTarget);
+
+    /// <summary>A promise clause's terms in plain words, with how long it runs.</summary>
+    private static string PromiseText(Clause c)
+    {
+        int moons = c.PromiseMoons > 0 ? c.PromiseMoons : CouncilLedger.PromiseDefaultMoons;
+        string words = CouncilLedger.PromiseWords(c.PromiseKind, PromiseTargetName(c), c.PromiseSupplies);
+        return c.PromiseKind == CouncilLedger.PromiseDelivery
+            ? $"{words} in {CouncilLedger.MoonsWord(moons)}"
+            : $"{words} for {CouncilLedger.MoonsWord(moons)}";
+    }
+
+    /// <summary>Takes matching clauses off the table before it opens, along
+    /// with any clause they ride on: an offer does not stay once the price
+    /// attached to it is gone.</summary>
+    private int StripClauses(Predicate<Clause> match)
+    {
+        var gone = new HashSet<string>();
+        foreach (var c in _data.Clauses)
+        {
+            if (match(c)) gone.Add(c.Id);
+        }
+        if (gone.Count == 0) return 0;
+        return _data.Clauses.RemoveAll(c => gone.Contains(c.Id) || (c.HasRider && gone.Contains(c.Rider)));
     }
 
     /// <summary>§6a: a courtier of this counterpart's archetype at the origin
@@ -1924,12 +2036,15 @@ public partial class NegotiationManager : Control
         if (cycle?.Council == null || string.IsNullOrEmpty(kingdom) ||
             !cycle.Council.Courts.TryGetValue(kingdom, out var court))
             return;
-        var voice = court.Courtiers.FirstOrDefault(c => c.Archetype == _data.Archetype.ToString());
+        var voice = TableVoice(court);
         if (voice == null) return;
 
         NegotiationContext.RegardSettledAtTable = true;
         int rep = _state.GetReputationOutcome();
-        int delta = (rep > 0 ? 1 : rep < 0 ? -1 : 0) + (_state.GetStars() >= 4 ? 1 : 0);
+        // Regard follows how the counterpart came out of the deal: its
+        // reputation, which a Warm signing already raises. Stars measure the
+        // guild's own surplus, so a hard bargain does not warm the court.
+        int delta = rep > 0 ? 1 : rep < 0 ? -1 : 0;
         if (delta == 0) return;
         voice.Regard = Mathf.Clamp(voice.Regard + delta, -3, 3);
         SaveManager.MarkDirty();
