@@ -162,16 +162,26 @@ public partial class CombatManager
     /// TryExecuteManWinch.</summary>
     private EnemyIntent PlanManWinch(Unit enemy)
     {
-        return new EnemyIntent
+        bool closing = PartyNearReachGate();
+        var intent = new EnemyIntent
         {
-            Kind = IntentKind.Guard,
+            Kind = IntentKind.Work,
+            Revealed = true,   // what happens to the board is always shown in full
             TargetUnit = enemy,
             Value = 0,
-            BaseValue = 0
+            BaseValue = 0,
+            WorkNote = closing
+                ? $"It closes the gate this turn, unless every one of your units is more than {GateKeeperTrigger} tiles from " +
+                  $"the gateway when it acts. A unit standing in the gateway takes {GateCrushDamage} damage and is thrown out."
+                : $"It mans the Gate Winch. It closes the gate on its turn once one of your units is within " +
+                  $"{GateKeeperTrigger} tiles of the gateway.",
         };
+        if (closing)
+            intent.ThreatTiles.AddRange(_reachGateTiles);   // the gateway is marked: it is about to come down
+        return intent;
     }
 
-    /// <summary>From the head of ExecuteGuardIntent. True when the unit is the gate
+    /// <summary>From ExecuteWorkIntent. True when the unit is the gate
     /// keeper and its beat was handled here.</summary>
     private Task<bool> TryExecuteManWinch(Unit enemy)
     {

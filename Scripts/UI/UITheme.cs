@@ -463,6 +463,7 @@ public static class UITheme
     public static readonly Color IntentGuard   = PlateArmor;                          // armor plate
     public static readonly Color IntentImbue   = new Color(0.30f, 0.85f, 0.80f, 1f); // droplet
     public static readonly Color IntentShove   = new Color(0.98f, 0.84f, 0.38f, 1f); // push arrow
+    public static readonly Color IntentWork    = new Color(0.62f, 0.86f, 0.42f, 1f); // hammer: acts on the board, not on a unit
 
     // ════════════════════════════════════════════════════════════
     // OVERWORLD

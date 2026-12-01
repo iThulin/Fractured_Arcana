@@ -119,16 +119,21 @@ public partial class CombatManager
                 enemy.BehaviorKey = "melee_advance";
             return PlanSoldier(enemy);
         }
+        var fireAt = StandingSignalFire().CurrentTile.Axial;
         return new EnemyIntent
         {
-            Kind = IntentKind.Guard,
+            Kind = IntentKind.Work,
+            Revealed = true,   // what happens to the board is always shown in full
             TargetUnit = enemy,
+            ThreatTiles = { fireAt },
             Value = 0,
-            BaseValue = 0
+            BaseValue = 0,
+            WorkNote = $"It runs to the Signal Fire and lights it once it stands beside it. {SignalWaveSize} more enemies " +
+                       $"then arrive {SignalWaveDelay} rounds later. It does not attack until the fire is lit, put out or broken.",
         };
     }
 
-    /// <summary>From the head of ExecuteGuardIntent. True when the unit is the
+    /// <summary>From ExecuteWorkIntent. True when the unit is the
     /// runner and its beat was handled here: walk to the fire, and light it once beside it.</summary>
     private async Task<bool> TryExecuteLightSignal(Unit enemy)
     {

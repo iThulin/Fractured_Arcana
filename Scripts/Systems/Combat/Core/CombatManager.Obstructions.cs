@@ -43,7 +43,9 @@ public partial class CombatManager
         if (obj != null
             && obj.Kind != CombatObjectiveDef.KindAnnihilate
             && obj.Kind != CombatObjectiveDef.KindSlay
-            && obj.Kind != CombatObjectiveDef.KindSurvive)
+            && obj.Kind != CombatObjectiveDef.KindSurvive
+            && obj.Kind != CombatObjectiveDef.KindDestroy   // C11: a raid through the palisade
+            && obj.Kind != CombatObjectiveDef.KindSeize)
             return;
 
         grid.ObstructionKind = "";   // roll

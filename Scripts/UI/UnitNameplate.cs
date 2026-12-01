@@ -57,6 +57,7 @@ public sealed class NameplateData
     public bool IntentRevealed;
     public int IntentValue;
     public int IntentShoveTiles;
+    public string IntentNote = "";   // C10: a Work intent's plain sentence
     public string IntentElement = "";
     public bool Staggered;
     public int Poise, MaxPoise, Openings, Postponed;
@@ -81,7 +82,7 @@ public sealed class NameplateData
           .Append('|').Append(Mana).Append(',').Append(MaxMana)
           .Append('|').Append(Ap).Append(',').Append(MaxAp).Append(',').Append(Edge).Append(',').Append(MaxEdge)
           .Append('|').Append(Wards).Append('/').Append(WardSections)
-          .Append('|').Append(HasIntent).Append(IntentKind).Append(IntentRevealed).Append(IntentValue).Append(',').Append(IntentShoveTiles).Append(IntentElement)
+          .Append('|').Append(HasIntent).Append(IntentKind).Append(IntentRevealed).Append(IntentValue).Append(',').Append(IntentShoveTiles).Append(IntentElement).Append(IntentNote)
           .Append(Staggered).Append(Poise).Append('/').Append(MaxPoise).Append(',').Append(Openings).Append(',').Append(Postponed).Append(IntentMarkers)
           .Append(',').Append(IntentTiming).Append(',').Append(IntentReaction)
           .Append(',').Append(IntentNext).Append(IntentNextNote)

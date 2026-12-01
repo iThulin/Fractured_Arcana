@@ -122,7 +122,8 @@ public enum IntentKind
     Guard,         // defender reposition + self armor
     Imbue,         // caster writes its element onto telegraphed ground next turn
     Shove,         // gust elite force-moves the player along a telegraphed path
-    Unknown
+    Unknown,
+    Work           // C10: walks to an object and works or breaks it (CombatManager.WorkIntent.cs). Last, so no older value moves.
 }
 
 /// <summary>One enemy's locked plan for the coming enemy phase.</summary>
@@ -170,6 +171,10 @@ public class EnemyIntent
     /// body-check is 1 tile with a real collision; the gust is 3 tiles of momentum.</summary>
     public int ShoveTiles = 0;
     public int ShoveCollision = 0;
+
+    /// <summary>For <see cref="IntentKind.Work"/>: one or two plain sentences saying
+    /// what the unit will do to the board. Shown as the nameplate tooltip.</summary>
+    public string WorkNote = "";
 }
 
 public partial class CombatManager
@@ -211,6 +216,7 @@ public partial class CombatManager
         IntentKind.Guard => "◆",
         IntentKind.Imbue => "◈",
         IntentKind.Shove => "»",
+        IntentKind.Work => "●",
         _ => "?"
     };
 
@@ -253,7 +259,8 @@ public partial class CombatManager
             enemy.CurrentIntent = PlanIntent(enemy);
 
             if (enemy.CurrentIntent != null)
-                enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed;
+                enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed
+                    || enemy.CurrentIntent.Kind == IntentKind.Work;   // C10: board actions are always shown in full
             ForecastNextBeat(enemy);   // lookahead (chronomancer §2d), hidden until revealed
 
             UpdateIntentDisplay(enemy);
@@ -286,7 +293,7 @@ public partial class CombatManager
         // as untargetable to every planner (Unit.HasStatus).
         var prev = Unit.PlanningFor;
         Unit.PlanningFor = enemy;
-        try { return PlanIntentCore(enemy); }
+        try { return TelegraphBreach(enemy, PlanIntentCore(enemy)); }   // C10: a breach is shown as Work
         finally { Unit.PlanningFor = prev; }
     }
 
@@ -1654,7 +1661,8 @@ public partial class CombatManager
             {
                 enemy.CurrentIntent = PlanIntent(enemy);   // so the Guard exemption reads a real intent
                 if (enemy.CurrentIntent != null)
-                    enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed;   // Third Eye / Namer
+                    enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed
+                    || enemy.CurrentIntent.Kind == IntentKind.Work;   // C10: board actions are always shown in full   // Third Eye / Namer
             }
             if (enemy.IsStaggered && enemy.CurrentIntent?.Kind != IntentKind.Guard)
             {
@@ -1862,6 +1870,9 @@ public partial class CombatManager
                 break;
             case IntentKind.Guard:
                 await ExecuteGuardIntent(enemy, intent);
+                break;
+            case IntentKind.Work:   // C10 (CombatManager.WorkIntent.cs)
+                await ExecuteWorkIntent(enemy, intent);
                 break;
             case IntentKind.Imbue:
                 Names.Break(enemy, NameTrigger.Cast, LogName);

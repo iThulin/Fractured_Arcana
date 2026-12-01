@@ -309,6 +309,7 @@ public partial class HealthBarRoot : Node3D
             d.IntentRevealed = intent.Revealed;
             d.IntentValue = intent.Value;
             d.IntentShoveTiles = intent.ShoveTiles;
+            d.IntentNote = intent.WorkNote ?? "";
             d.IntentElement = intent.ImbueElement == TileElementType.None ? "" : intent.ImbueElement.ToString();
             d.Staggered = _unit.IsStaggered;
             d.Poise = _unit.Poise;
@@ -344,6 +345,7 @@ public partial class HealthBarRoot : Node3D
         IntentKind.Guard        => "GUARD",
         IntentKind.Imbue        => "IMBUE",
         IntentKind.Shove        => "SHOVE",
+        IntentKind.Work         => "WORK",
         _                       => "?",
     };
 

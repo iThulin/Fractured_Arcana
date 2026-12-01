@@ -617,6 +617,10 @@ public partial class CombatManager
                 label = SlayBannerLabel();   // C1: names the leader and its health
             if (_objective.Kind == CombatObjectiveDef.KindReach)
                 label = ReachBannerLabel();  // C2: who is on the marked ground
+            if (_objective.Kind == CombatObjectiveDef.KindDestroy)
+                label = DestroyBannerLabel();   // C11
+            if (_objective.Kind == CombatObjectiveDef.KindSeize)
+                label = SeizeBannerLabel();     // C11
 
             if (_objective.Rounds > 0)
             {
@@ -655,6 +659,8 @@ public partial class CombatManager
         CombatObjectiveDef.KindHoldZone => "Hold the ground",
         CombatObjectiveDef.KindSlay => "Kill the enemy leader",
         CombatObjectiveDef.KindReach => "Leave by the far exit",
+        CombatObjectiveDef.KindDestroy => "Break the Supply Stores",
+        CombatObjectiveDef.KindSeize => "Carry the Caches out",
         _ => "",
     };
 }

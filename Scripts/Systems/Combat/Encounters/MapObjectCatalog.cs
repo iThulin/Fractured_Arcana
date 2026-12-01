@@ -71,6 +71,14 @@ public static class MapObjectCatalog
                 spec = new MapObjectSpec { Hp = 8, BlocksLoS = false, Pushable = false,
                     BodyColor = new Color(0.55f, 0.50f, 0.42f), Label = "Signal Fire" };
                 return true;
+            case "supply_stores":   // C11: the destroy mission's target
+                spec = new MapObjectSpec { Hp = 10, BlocksLoS = false, Pushable = false,
+                    BodyColor = new Color(0.72f, 0.30f, 0.24f), Label = "Supply Stores" };
+                return true;
+            case "cache":   // C11: the seize mission's prize. Picked up with Interact. Hard to break by accident
+                spec = new MapObjectSpec { Hp = 30, BlocksLoS = false, Pushable = false,
+                    BodyColor = new Color(0.92f, 0.78f, 0.30f), Label = "Cache" };
+                return true;
             case "supply_crate":   // C7: worked with Interact, the unit regains health
                 spec = new MapObjectSpec { Hp = 4, BlocksLoS = false, Pushable = true,
                     BodyColor = new Color(0.30f, 0.55f, 0.32f), Label = "Field Supplies" };

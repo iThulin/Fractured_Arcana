@@ -5357,6 +5357,7 @@ public partial class CombatManager : Node3D
         SpawnMapObjects();
         SpawnBiomeKitObjects();   // C4: the biome's objects, after the map's own
         SpawnReachBarricade();    // C6: a reach fight rings its far exit (CombatManager.Reach.cs)
+        SpawnMissionObjects();    // C11: the stores to break or the caches to carry out (CombatManager.Missions.cs)
         grid.BuildBarrierRunOff();   // C8: the wall carries on past the board's edges (looks only)
     }
 

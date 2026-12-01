@@ -136,6 +136,7 @@ public partial class CombatManager : Node3D
         }
         fieldObjects.Remove(unit);
         _destroyedObjectKinds.Add(unit.MapObjectKind ?? "");   // map_pressure_v2: object_destroyed:kind
+        NoteMissionObjectBroken(unit);   // C11: a broken store counts (CombatManager.Missions.cs)
         if (!unit.IsDeathQueued)
             unit.Die();
         RefreshThreatTiles();

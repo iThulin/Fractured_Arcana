@@ -34,7 +34,8 @@ public partial class UnitNameplate
     // ── Measure ──────────────────────────────────────────────────────
 
     private string IntentValueText()
-        => _data.IntentRevealed ? _data.IntentValue.ToString() : "?";
+        => _data.IntentKind == IntentKind.Work ? ""   // C10: a Work intent has no number
+            : _data.IntentRevealed ? _data.IntentValue.ToString() : "?";
 
     private float MeasureIntent()
     {
@@ -104,6 +105,7 @@ public partial class UnitNameplate
         IntentKind.Guard        => UITheme.IntentGuard,
         IntentKind.Imbue        => UITheme.IntentImbue,
         IntentKind.Shove        => UITheme.IntentShove,
+        IntentKind.Work         => UITheme.IntentWork,
         _                       => UITheme.TextSecondary,
     };
 
@@ -120,6 +122,8 @@ public partial class UnitNameplate
             IntentKind.Shove        => "Shove",
             _                       => "Intent",
         };
+        if (_data.IntentKind == IntentKind.Work)
+            return "Works an object";
         return _data.IntentRevealed ? $"{kind} {_data.IntentValue}" : $"{kind} (details hidden)";
     }
 
@@ -141,9 +145,12 @@ public partial class UnitNameplate
                                         ? "Writes its element onto the marked tiles."
                                         : $"Writes {d.IntentElement} onto the marked tiles.",
             IntentKind.Shove        => $"Force-moves a target {(d.IntentShoveTiles > 0 ? d.IntentShoveTiles : 3)} tiles along the marked path.",
+            IntentKind.Work         => string.IsNullOrEmpty(d.IntentNote)
+                                        ? "It is about to work or break something on the board. The marked tile shows what."
+                                        : d.IntentNote,
             _                       => "Its plan is unknown.",
         });
-        if (!rv)
+        if (!rv && d.IntentKind != IntentKind.Work)
             sb.Append(" Reveal it to see the number.");
 
         if (d.Staggered)
@@ -356,6 +363,15 @@ public partial class UnitNameplate
                 }
                 FillShadowed(drop.ToArray(), col, shadow);
                 DrawCircle(c + new Vector2(-2, 2), 1.4f, new Color(1, 1, 1, 0.6f));
+                break;
+            }
+            case IntentKind.Work:
+            {
+                // Hammer: a head across the top of a slanted handle. It acts on the board.
+                DrawLine(c + new Vector2(-5.5f, 8.5f) + Vector2.One, c + new Vector2(3f, -2.5f) + Vector2.One, shadow, 3.4f, true);
+                DrawLine(c + new Vector2(-5.5f, 8.5f), c + new Vector2(3f, -2.5f), col.Darkened(0.25f), 2.8f, true);
+                var head = new[] { c + new Vector2(-3.5f, -5.5f), c + new Vector2(3.5f, -9.5f), c + new Vector2(8.5f, -2.5f), c + new Vector2(1.5f, 1.5f) };
+                FillShadowed(head, col, shadow);
                 break;
             }
             case IntentKind.Shove:

@@ -58,6 +58,8 @@ public partial class CombatDebugLauncher : CanvasLayer
     private CheckBox _withdrawChk;  // C5
     private OptionButton _obstructionOpt;  // C8
     private CheckBox _reachChk;     // C2
+    private CheckBox _destroyChk;   // C11
+    private CheckBox _seizeChk;     // C11
     private OptionButton _mapEventKindOpt;
     private OptionButton _mapEventElemOpt;
     private CheckBox _noHazardCapChk;
@@ -245,6 +247,14 @@ public partial class CombatDebugLauncher : CanvasLayer
         _reachChk = new CheckBox { Text = "Objective: reach the far side (larger board)" };
         _reachChk.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
         form.AddChild(_reachChk);
+
+        // C11 (2026-11-28): break the Supply Stores, or carry the Caches out.
+        _destroyChk = new CheckBox { Text = "Objective: break the Supply Stores (2 of 3)" };
+        _destroyChk.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        form.AddChild(_destroyChk);
+        _seizeChk = new CheckBox { Text = "Objective: carry the Caches out (2 of 3)" };
+        _seizeChk.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        form.AddChild(_seizeChk);
 
         // C5 (2026-11-25): Withdraw is field-only. This offers it in a debug fight.
         _withdrawChk = new CheckBox { Text = "Allow Withdraw (exit at the deployment tiles, from round 2)" };
@@ -664,6 +674,12 @@ public partial class CombatDebugLauncher : CanvasLayer
         // C2: reach wins over the rest when ticked.
         if (_reachChk != null && _reachChk.ButtonPressed)
             def.Objective = new CombatObjectiveDef { Kind = CombatObjectiveDef.KindReach };
+
+        // C11: destroy and seize win over the rest when ticked, seize last.
+        if (_destroyChk != null && _destroyChk.ButtonPressed)
+            def.Objective = new CombatObjectiveDef { Kind = CombatObjectiveDef.KindDestroy };
+        if (_seizeChk != null && _seizeChk.ButtonPressed)
+            def.Objective = new CombatObjectiveDef { Kind = CombatObjectiveDef.KindSeize };
 
         if (_wavesChk != null && _wavesChk.ButtonPressed)
         {

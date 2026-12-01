@@ -33,6 +33,11 @@ public class CombatObjectiveDef
     /// <summary>C2: get the leader and half the party onto the marked ground
     /// (CombatManager.Reach.cs). Uses ZoneAnchor and ZoneRadius.</summary>
     public const string KindReach = "reach";
+    /// <summary>C11: break the enemy's Supply Stores (CombatManager.Missions.cs).</summary>
+    public const string KindDestroy = "destroy";
+    /// <summary>C11: pick up the enemy's Caches and carry them out by the exit
+    /// (CombatManager.Missions.cs).</summary>
+    public const string KindSeize = "seize";
 
     /// <summary>"annihilate" (default) | "survive" | "protect" | "hold_zone" | "slay" | "reach".</summary>
     public string Kind = KindAnnihilate;
@@ -59,7 +64,8 @@ public class CombatObjectiveDef
 
     public static bool IsKnownKind(string kind) =>
         kind == KindAnnihilate || kind == KindSurvive ||
-        kind == KindProtect || kind == KindHoldZone || kind == KindSlay || kind == KindReach;
+        kind == KindProtect || kind == KindHoldZone || kind == KindSlay || kind == KindReach
+        || kind == KindDestroy || kind == KindSeize;
 
     /// <summary>True for kinds whose runtime this build actually implements.
     /// Authoring a not-yet-built kind is a loud load-time error, not a fight
@@ -69,7 +75,9 @@ public class CombatObjectiveDef
         kind == KindAnnihilate || kind == KindSurvive || kind == KindHoldZone
         || kind == KindProtect    // O3 (2026-08-13)
         || kind == KindSlay       // C1 (2026-11-23)
-        || kind == KindReach;     // C2 (2026-11-23)
+        || kind == KindReach      // C2 (2026-11-23)
+        || kind == KindDestroy    // C11 (2026-11-28)
+        || kind == KindSeize;     // C11 (2026-11-28)
 }
 
 /// <summary>

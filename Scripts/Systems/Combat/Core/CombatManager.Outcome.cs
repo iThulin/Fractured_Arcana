@@ -149,6 +149,7 @@ public partial class CombatManager
     {
         if (unit == null)
             return;
+        NoteSeizeCarrierDeath(unit);   // C11: a fallen carrier drops its cache (CombatManager.Missions.cs)
 
         if (unit.TeamId != 0 && !unit.IsPlayerControlled)
         {
@@ -272,7 +273,7 @@ public partial class CombatManager
     /// <summary>The Withdraw button is shown. True wherever a unit may leave the way
     /// it came in (<see cref="RetreatOffered"/>), and in every reach fight, where
     /// leaving by the far exit is how the objective is met.</summary>
-    private bool WithdrawOffered => RetreatOffered || (ReachActive && !ScriptedFight);
+    private bool WithdrawOffered => RetreatOffered || ((ReachActive || SeizeActive) && !ScriptedFight);
 
     /// <summary>Field fights only in C1. A lost fight launched from the strategic
     /// map, the campus or a script has its own ending, and a withdrawal there
@@ -578,6 +579,8 @@ public partial class CombatManager
         string cost = WithdrawActionPointCost == 1
             ? "1 action point"
             : $"{WithdrawActionPointCost} action points";
+        if (SeizeActive)
+            return SeizeWithdrawLine(unit, who, cost);
         if (ReachActive)
         {
             if (OnFarExit(unit))
@@ -685,6 +688,9 @@ public partial class CombatManager
         // Reach: enough of the party is out by the far exit. The latch is declared
         // by CheckCombatEnd like every other objective win, before the empty-board test.
         if (ReachActive && NoteReachExit() && CheckCombatEnd())
+            return;
+        // Seize: a carrier takes its cache out with it (CombatManager.Missions.cs).
+        if (SeizeActive && NoteSeizeExit(unit) && CheckCombatEnd())
             return;
 
         // A latched win that CheckCombatEnd deferred is declared on a later check,

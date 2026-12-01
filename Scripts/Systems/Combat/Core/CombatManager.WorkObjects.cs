@@ -98,7 +98,8 @@ public partial class CombatManager
         if (obj.Stats == null || !obj.Stats.IsAlive || obj.IsDeathQueued)
             return false;
         return obj.MapObjectKind == WinchKind || obj.MapObjectKind == SupplyKind
-            || obj.MapObjectKind == SignalKind;   // C9: lit or not; a lit one says so when worked
+            || obj.MapObjectKind == SignalKind    // C9: lit or not; a lit one says so when worked
+            || obj.MapObjectKind == CacheKind;    // C11: picked up (CombatManager.Missions.cs)
     }
 
     /// <summary>What working <paramref name="obj"/> would do for
@@ -123,6 +124,8 @@ public partial class CombatManager
                     ? $"open the Field Supplies: regain {heal} health"
                     : "open the Field Supplies: no use at full health";
             }
+            case CacheKind:
+                return CacheWorkText(worker);
             case SignalKind:
                 return _signalLit
                     ? "the Signal Fire is already lit: putting it out now changes nothing"
@@ -232,6 +235,18 @@ public partial class CombatManager
                 unit.RefreshHealthBar();
                 RemoveFieldObjectQuietly(obj);
                 combatUI?.AppendActionLog($"{who} opens the Field Supplies and regains {heal} health. The supplies are used up.");
+                break;
+            }
+            case CacheKind:
+            {
+                if (!TryPickUpCache(unit, obj, who))
+                    return;
+                if (!unit.TrySpendAP(cost))
+                {
+                    combatUI?.AppendActionLog($"{who} needs {cost} AP to pick up the Cache.");
+                    return;
+                }
+                FinishPickUpCache(unit, obj, who);
                 break;
             }
             case SignalKind:

@@ -247,7 +247,7 @@ public partial class CombatManager
             int kept = Mathf.Max(1, Mathf.CeilToInt(u.Stats.Health * 0.5f));
             GD.Print($"[Objective] reach: {u.Name} was left behind: {u.Stats.Health} to {kept} health.");
             combatUI?.AppendActionLog(
-                $"{UnitLabel(u)} was not out by the far exit and loses half its health: {u.Stats.Health} to {kept}.");
+                $"{UnitLabel(u)} was still on the board when the fight was won and loses half its health: {u.Stats.Health} to {kept}.");
             u.Stats.Health = kept;
             u.RefreshHealthBar();
         }

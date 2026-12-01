@@ -54,6 +54,7 @@ public partial class CombatManager
         }
 
         AnnounceObstruction();   // C8 (CombatManager.Obstructions.cs)
+        AnnounceMission();       // C11 (CombatManager.Missions.cs)
 
         if (ReachActive)
         {

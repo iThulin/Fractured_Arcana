@@ -72,6 +72,8 @@ public partial class CombatManager
                                             : (IntentKind.Channel, "begins charging a blast"),
             "imbue"                   => (IntentKind.Imbue, "writes its element onto the ground"),
             "shove"                   => (IntentKind.Shove, "shoves a target along a path"),
+            "light_signal"            => (IntentKind.Work, "runs for the Signal Fire"),
+            "man_winch"               => (IntentKind.Work, "mans the Gate Winch"),
             "warp_channeler"          => (IntentKind.Channel, "prepares a warp"),
             _                         => (IntentKind.Unknown, "its next move is unclear"),
         };
