@@ -536,6 +536,81 @@
       "label": "Glacier",
       "hp": 8,
       "note": "Element reaction (Frost meets Earth). Raised and melted at runtime by ElementReactions; breaking it leaves Frost, not rubble."
+    },
+    {
+      "kind": "curtain_wall",
+      "role": "high",
+      "silhouette": "slab",
+      "material": "masonry",
+      "color": [
+        0.6,
+        0.58,
+        0.54
+      ],
+      "label": "Curtain Wall",
+      "hp": 14,
+      "height": 6.0,
+      "note": "Place kits: the Siege Battery's wall. Stands taller than a palisade and takes more to break."
+    },
+    {
+      "kind": "well",
+      "role": "low",
+      "silhouette": "pillar",
+      "material": "masonry",
+      "color": [
+        0.55,
+        0.54,
+        0.52
+      ],
+      "label": "Well",
+      "hp": 0,
+      "height": 1.1,
+      "note": "Place kits: the village well. Low cover, cannot be broken."
+    },
+    {
+      "kind": "haystack",
+      "role": "low",
+      "silhouette": "mass",
+      "material": "foliage",
+      "color": [
+        0.82,
+        0.68,
+        0.3
+      ],
+      "label": "Haystack",
+      "hp": 4,
+      "height": 1.6,
+      "note": "Place kits: a field's haystack. Low cover."
+    },
+    {
+      "kind": "ruined_wall",
+      "role": "high",
+      "silhouette": "slab",
+      "material": "masonry",
+      "color": [
+        0.6,
+        0.57,
+        0.5
+      ],
+      "label": "Ruined Wall",
+      "hp": 10,
+      "height": 3.2,
+      "note": "Place kits: the standing stretches of the Mountain Pass's old wall. Blocks sight."
+    },
+    {
+      "kind": "cliff",
+      "role": "high",
+      "silhouette": "mass",
+      "material": "rock",
+      "color": [
+        0.43,
+        0.41,
+        0.39
+      ],
+      "label": "Cliff",
+      "hp": 0,
+      "height": 5.0,
+      "note": "Place kits: the walls of the Mountain Pass. Blocks sight, cannot be broken. More rock is drawn beyond it, off the board."
     }
   ]
 }

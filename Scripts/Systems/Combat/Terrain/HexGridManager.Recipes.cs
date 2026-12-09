@@ -224,6 +224,7 @@ public partial class HexGridManager : Node3D
         {
             PendingMapObjects.Clear();
             BuildingStamps.Clear();
+            ClearPlacedStructures();   // place kits (HexGridManager.PlaceKits.cs)
         }
         if (r?.Features == null)
             return;
@@ -354,6 +355,36 @@ public partial class HexGridManager : Node3D
                 // footprint tiles a band crossed (see HexGridManager.CityStamps).
                 PaintBuildingStamp(CoordFromOp(op, "at", _centerCoord), op.GetInt("radius", 2),
                     op.GetStr("building_id", "unknown"), op.GetInt("height", 0));
+                break;
+
+            // Place kits (HexGridManager.PlaceKits.cs): the pieces that make a
+            // battlefield a particular place. Coords take `<key>_axis` / `<key>_flank`
+            // offsets from the usual token (default the board's midpoint).
+            case "path":
+                PaintPath(KitCoord(op, "from"), KitCoord(op, "to"), op.GetInt("width", 0),
+                    MapRecipe.ParseTerrain(op.GetStr("terrain", "sand")));
+                break;
+
+            case "structure":
+                PaintStructure(KitCoord(op, "at"), ResolveDir(op), op.GetInt("length", 4), op.GetInt("width", 3),
+                    op.GetStr("style", "house"));
+                break;
+
+            case "edge_walls":
+                PaintEdgeWalls(op.GetStr("kind", "cliff"), op.GetInt("rows", 3));
+                break;
+
+            case "kit_line":
+                PaintCoverLine(KitCoord(op, "at"), op.Has("dir") ? ResolveDir(op) : FlankDirection(),
+                    op.GetInt("length", 4), op.GetStr("kind", "low"), op.GetInt("gaps", 1), op.GetFloat("fill", 1f));
+                break;
+
+            case "kit_obstacle":
+                PaintKitObstacle(KitCoord(op, "at"), op.GetStr("kind", "low"));
+                break;
+
+            case "kit_patch":
+                PaintOrganicPatch(KitCoord(op, "at"), MapRecipe.ParseTerrain(op.GetStr("terrain", "sand")), op.GetInt("radius", 1));
                 break;
 
             default:

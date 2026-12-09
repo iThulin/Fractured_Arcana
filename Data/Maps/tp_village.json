@@ -1,0 +1,163 @@
+{
+  "id": "village",
+  "display_name": "The Village",
+  "notes": "Place kit for the Occupied Village template. One tile is about 2 metres, so a house is 3 tiles by 4 and the fight is in the street between them. A wide road through the middle, a lane across it, two houses, a barn and a church with a tower. Buildings are full cover and cannot be broken. A reach fight grows this board by 6 columns and 5 rows. Blockout shapes only.",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "elevation_frequency": 0.1,
+    "moisture_frequency": 0.08,
+    "detail_weight": 0.15,
+    "max_height_step": 1,
+    "min_height_step": 0,
+    "palette": [
+      {
+        "terrain": "grass"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1.0,
+      0.86,
+      0.62
+    ],
+    "sun_energy": 1.35,
+    "ambient_color": [
+      0.55,
+      0.5,
+      0.6
+    ],
+    "ambient_energy": 0.75,
+    "fog_color": [
+      0.82,
+      0.74,
+      0.62
+    ],
+    "fog_density": 0.006
+  },
+  "obstacles": {
+    "low": "fence",
+    "high": "rock",
+    "pillar": "old_trunk"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "house",
+      "dir": "axis",
+      "length": 4,
+      "width": 3,
+      "at_axis": -9,
+      "at_flank": -4
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "church",
+      "dir": "axis",
+      "length": 6,
+      "width": 3,
+      "at_axis": -2,
+      "at_flank": -4
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "barn",
+      "dir": "axis",
+      "length": 5,
+      "width": 3,
+      "at_axis": -10,
+      "at_flank": 4
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "house",
+      "dir": "axis",
+      "length": 4,
+      "width": 3,
+      "at_flank": 4
+    },
+    {
+      "feature": "path",
+      "phase": "skeleton",
+      "from": "player_anchor",
+      "to": "enemy_anchor",
+      "width": 1,
+      "terrain": "sand"
+    },
+    {
+      "feature": "path",
+      "phase": "skeleton",
+      "from": "midpoint",
+      "from_axis": -4,
+      "from_flank": -6,
+      "to": "midpoint",
+      "to_axis": -4,
+      "to_flank": 6,
+      "width": 0,
+      "terrain": "sand"
+    },
+    {
+      "feature": "kit_obstacle",
+      "phase": "skeleton",
+      "kind": "well",
+      "at_axis": -2,
+      "at_flank": 2
+    },
+    {
+      "feature": "kit_obstacle",
+      "phase": "skeleton",
+      "kind": "haystack",
+      "at_axis": -3,
+      "at_flank": 5
+    },
+    {
+      "feature": "kit_obstacle",
+      "phase": "skeleton",
+      "kind": "haystack",
+      "at_axis": 5,
+      "at_flank": 3
+    },
+    {
+      "feature": "kit_line",
+      "phase": "skeleton",
+      "dir": "axis",
+      "length": 4,
+      "kind": "fence",
+      "gaps": 1,
+      "fill": 1.0,
+      "at_axis": 7,
+      "at_flank": -3
+    },
+    {
+      "feature": "scatter_copses",
+      "phase": "accent",
+      "count": [
+        1,
+        2
+      ],
+      "radius": 1
+    }
+  ],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0,
+        3
+      ]
+    }
+  ]
+}

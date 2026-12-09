@@ -154,6 +154,12 @@ public static class PlayerSession
     /// DebugCombat is set. Set by the launcher on every launch, cleared on return.</summary>
     public static string DebugObstruction = null;
 
+    /// <summary>Debug launcher: an encounter template id forces that template,
+    /// "(roll)" lets the director pick as a real fight would, null uses none
+    /// (stage PC1). Read only while DebugCombat is set. Set by the launcher on
+    /// every launch, cleared on return.</summary>
+    public static string DebugTemplateId = null;
+
     /// <summary>When set, HexGridManager.EnforceHazardCap is skipped so the
     /// guarantee-pass hazard trim can be A/B-compared against an uncapped map.</summary>
     public static bool DebugDisableHazardCap = false;

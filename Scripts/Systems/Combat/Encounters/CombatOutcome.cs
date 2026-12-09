@@ -66,5 +66,9 @@ public class CombatOutcome
     /// <summary>Party members downed during the fight.</summary>
     public int PartyDowned;
 
+    /// <summary>The encounter template the fight used (PC1). Empty when it rolled
+    /// its objective, ground and pressure separately.</summary>
+    public string TemplateId = "";
+
     public bool Won => Result == CombatResult.Victory;
 }

@@ -145,6 +145,10 @@ public partial class HexGridManager
             if (!tile.IsBlocked)
                 continue;   // walkable "rubble" is a terrain scar, not a body (SetTerrainScar)
 
+            // A place-kit structure is drawn once across its whole footprint, below.
+            if (tile.ObstacleKind.StartsWith(StructureKindPrefix))
+                continue;
+
             // Building shells keep the city prism placeholder (CityStamps).
             if (tile.ObstacleKind.StartsWith("building:"))
             {
@@ -190,6 +194,8 @@ public partial class HexGridManager
                     break;
             }
         }
+
+        SpawnPlacedStructures();   // place kits: one shape per building (HexGridManager.PlaceKits.cs)
     }
 
     private readonly Dictionary<string, PackedScene> _obstacleSceneCache = new();

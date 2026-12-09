@@ -32,6 +32,7 @@ public partial class CombatManager
             return;
         grid.ObstructionKind = "none";
         grid.ObstructionChance = 0f;
+        grid.ObstructionWall = "palisade";   // the default; a template may name another below
 
         if (PlayerSession.DebugCombat && PlayerSession.DebugObstruction != null)
         {
@@ -40,6 +41,18 @@ public partial class CombatManager
         }
         if (ScriptedFight || EncounterRouter.Instance?.ExamFitting != null)
             return;
+
+        // PC1: an encounter template may say there is a barrier, or that there is none.
+        string templateObstruction = EncounterDirector.ActiveObstruction;
+        if (templateObstruction == EncounterTemplate.ObstructionNone)
+            return;
+        if (templateObstruction == EncounterTemplate.ObstructionBarrier)
+        {
+            grid.ObstructionKind = "barrier";
+            if (!string.IsNullOrEmpty(EncounterDirector.ActiveBarrierWall))
+                grid.ObstructionWall = EncounterDirector.ActiveBarrierWall;
+            return;
+        }
         if (obj != null
             && obj.Kind != CombatObjectiveDef.KindAnnihilate
             && obj.Kind != CombatObjectiveDef.KindSlay

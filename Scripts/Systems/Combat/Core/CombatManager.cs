@@ -5214,6 +5214,11 @@ public partial class CombatManager : Node3D
         if (grid == null)
             return;
 
+        // PC1: the encounter director may pick a template, which sets the objective
+        // and the recipe on the carried definition before the rolls below look at
+        // them. When it stands down, nothing below changes (EncounterDirector.cs).
+        EncounterDirector.Resolve(ScriptedFight || EncounterRouter.Instance?.ExamFitting != null);
+
         // battlefield_variety_spec_v1 §4: a composition that authored no objective
         // rolls one from the region + global objective pools. This runs FIRST so a
         // rolled protect still claims its ward slot in the headcount below, and
@@ -5290,7 +5295,7 @@ public partial class CombatManager : Node3D
                 EncounterContextCarrier.Tier, terrain, forcedRecipe);
             // §3: debug launcher may force a deployment variant; steer a real
             // fight away from repeating the previous fight's variant.
-            grid.ForcedDeploymentId = PlayerSession.DebugDeploymentId ?? "";
+            grid.ForcedDeploymentId = PlayerSession.DebugDeploymentId ?? EncounterDirector.ActiveDeployment;   // PC1: a template may name one
             grid.SkinKey = terrain;   // v1.2 §9: region skins are keyed by overworld terrain
             // battlefield_naming_v1 R2: the grid's Theme IS the overworld terrain the
             // fight is in. Drives the no-recipe fallbacks and the default water profile.
@@ -5335,7 +5340,9 @@ public partial class CombatManager : Node3D
         // the first round boundary, like every recipe event.
         grid.InjectedMapEvents.Clear();
         // C4: a scripted fight (the prologue) is exactly as authored; no straggler joins it.
-        if (EncounterContextCarrier.HasEncounter && !PlayerSession.DebugCombat && !ScriptedFight)
+        // PC1: a debug fight still gets none, unless the launcher named a template.
+        if (EncounterContextCarrier.HasEncounter && !ScriptedFight &&
+            (!PlayerSession.DebugCombat || EncounterDirector.Active != null))
         {
             var cur = EncounterContextCarrier.Current;
             bool hasWaves = cur.Waves != null && cur.Waves.Count > 0;
@@ -5344,8 +5351,14 @@ public partial class CombatManager : Node3D
                 if (ev != null && ev.Kind == "reinforcements_arrive") { recipeArrives = true; break; }
             if (!hasWaves && !recipeArrives)
             {
-                var addOn = BattlefieldRoster.RollPressure(cur.RegionId, cur.Tier, cur.DifficultyMult,
-                    cur.Objective == null ? CombatObjectiveDef.KindAnnihilate : cur.Objective.Kind);
+                MapEventDef addOn;
+                if (EncounterDirector.DecidesPressure)
+                    addOn = EncounterDirector.BuildPressure(cur);   // PC1: the template's own, or none
+                else if (PlayerSession.DebugCombat)
+                    addOn = null;
+                else
+                    addOn = BattlefieldRoster.RollPressure(cur.RegionId, cur.Tier, cur.DifficultyMult,
+                        cur.Objective == null ? CombatObjectiveDef.KindAnnihilate : cur.Objective.Kind);
                 if (addOn != null)
                     grid.InjectedMapEvents.Add(addOn);
             }
@@ -5539,7 +5552,7 @@ public partial class CombatManager : Node3D
         GD.Print($"[Encounter] Loaded '{def.DisplayName}': " +
                  $"{pendingEnemySpawns.Count} enemies from {def.RegionId}/{def.Tier}");
 
-        CombatTelemetry.BeginFight(def.Id, def.RegionId, def.Tier.ToString(),
+        CombatTelemetry.BeginFight(def.Id + EncounterDirector.TelemetrySuffix, def.RegionId, def.Tier.ToString(),
             pendingEnemySpawns.ConvertAll(p => p.NamePrefix));
     }
 

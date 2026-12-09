@@ -57,6 +57,7 @@ public partial class CombatDebugLauncher : CanvasLayer
     private CheckBox _slayChk;      // C1
     private CheckBox _withdrawChk;  // C5
     private OptionButton _obstructionOpt;  // C8
+    private OptionButton _templateOpt;     // PC1
     private CheckBox _reachChk;     // C2
     private CheckBox _destroyChk;   // C11
     private CheckBox _seizeChk;     // C11
@@ -94,6 +95,7 @@ public partial class CombatDebugLauncher : CanvasLayer
         PlayerSession.DebugMapEventKind = null;
         PlayerSession.DebugDeploymentId = null;
         PlayerSession.DebugObstruction = null;
+        PlayerSession.DebugTemplateId = null;
         PlayerSession.DebugDisableHazardCap = false;
         PlayerSession.DebugMapObjects = null;
         PlayerSession.DebugMode = false;
@@ -209,6 +211,9 @@ public partial class CombatDebugLauncher : CanvasLayer
         _forceDeploymentOpt = AddStringDropdown(form, "Force deployment:", DeploymentIds);
         // C8: a wall across the board with a gate and a winch. "(roll)" = as a real fight.
         _obstructionOpt = AddStringDropdown(form, "Obstruction:", new[] { "(roll)", "none", "barrier" });
+        // PC1: an encounter template sets the objective, ground and pressure together.
+        // "(none)" = this form decides, as before. "(roll)" = the director picks.
+        _templateOpt = AddStringDropdown(form, "Template:", EncounterDirector.DebugChoices());
         _diffSpin = AddSpin(form, "Difficulty ×:", 0.5, 3.0, 0.25, 1.0);
 
         // 2026-11-25: the objective boxes sit here, in the first section, so a
@@ -748,6 +753,8 @@ public partial class CombatDebugLauncher : CanvasLayer
         PlayerSession.DebugDeploymentId = depId == "(roll)" ? null : depId;
         string obstruction = _obstructionOpt.GetItemText(_obstructionOpt.Selected);
         PlayerSession.DebugObstruction = obstruction == "(roll)" ? null : obstruction;
+        string template = _templateOpt.GetItemText(_templateOpt.Selected);
+        PlayerSession.DebugTemplateId = template == EncounterDirector.DebugNone ? null : template;
         PlayerSession.DebugMapEventElement = _mapEventElemOpt.GetItemText(_mapEventElemOpt.Selected);
         PlayerSession.DebugDisableHazardCap = _noHazardCapChk.ButtonPressed;
 

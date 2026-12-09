@@ -202,6 +202,7 @@ public partial class CombatManager
             EnemiesLeft = CountEnemiesLeft(),
             EliteKilled = _outcomeEliteKilled,
             PartyDowned = _outcomePartyDowned,
+            TemplateId = EncounterDirector.ActiveId,
         };
         outcome.EnemiesFielded = outcome.EnemiesKilled + outcome.EnemiesLeft;
 

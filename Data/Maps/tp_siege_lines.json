@@ -1,0 +1,179 @@
+{
+  "id": "siege_lines",
+  "display_name": "The Siege Lines",
+  "notes": "Place kit for the Siege Battery template. The template's barrier is a 6 metre curtain wall across the middle. Behind it: two towers and the first houses of the town. In front: your siege works, two tents and a barricade. One tile is about 2 metres. Blockout shapes only.",
+  "shape": {
+    "type": "parallelogram",
+    "width": 20,
+    "height": 13
+  },
+  "base_terrain": {
+    "elevation_frequency": 0.1,
+    "moisture_frequency": 0.08,
+    "detail_weight": 0.15,
+    "max_height_step": 1,
+    "min_height_step": 0,
+    "palette": [
+      {
+        "terrain": "grass"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1.0,
+      0.86,
+      0.62
+    ],
+    "sun_energy": 1.35,
+    "ambient_color": [
+      0.55,
+      0.5,
+      0.6
+    ],
+    "ambient_energy": 0.75,
+    "fog_color": [
+      0.82,
+      0.74,
+      0.62
+    ],
+    "fog_density": 0.006
+  },
+  "obstacles": {
+    "low": "barricade",
+    "high": "rock",
+    "pillar": "stone_pillar"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "tower",
+      "dir": "axis",
+      "length": 2,
+      "width": 2,
+      "at_axis": 2,
+      "at_flank": 4
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "tower",
+      "dir": "axis",
+      "length": 2,
+      "width": 2,
+      "at_axis": 2,
+      "at_flank": -4
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "house",
+      "dir": "axis",
+      "length": 4,
+      "width": 3,
+      "at_axis": 5,
+      "at_flank": 4
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "house",
+      "dir": "axis",
+      "length": 4,
+      "width": 3,
+      "at_axis": 5,
+      "at_flank": -4
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "siege_works",
+      "dir": "axis",
+      "length": 3,
+      "width": 2,
+      "at_axis": -4,
+      "at_flank": 3
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "tent",
+      "dir": "axis",
+      "length": 3,
+      "width": 2,
+      "at_axis": -8,
+      "at_flank": 4
+    },
+    {
+      "feature": "structure",
+      "phase": "skeleton",
+      "style": "tent",
+      "dir": "axis",
+      "length": 3,
+      "width": 2,
+      "at_axis": -8,
+      "at_flank": -4
+    },
+    {
+      "feature": "kit_line",
+      "phase": "skeleton",
+      "dir": "flank",
+      "length": 3,
+      "kind": "barricade",
+      "gaps": 0,
+      "fill": 1.0,
+      "at_axis": -3,
+      "at_flank": -2
+    },
+    {
+      "feature": "kit_obstacle",
+      "phase": "skeleton",
+      "kind": "crate",
+      "at_axis": -5,
+      "at_flank": -3
+    },
+    {
+      "feature": "kit_obstacle",
+      "phase": "skeleton",
+      "kind": "crate",
+      "at_axis": -2,
+      "at_flank": 1
+    },
+    {
+      "feature": "kit_obstacle",
+      "phase": "skeleton",
+      "kind": "sandbag",
+      "at_axis": -1,
+      "at_flank": -3
+    },
+    {
+      "feature": "path",
+      "phase": "skeleton",
+      "from": "player_anchor",
+      "to": "enemy_anchor",
+      "width": 0,
+      "terrain": "sand"
+    },
+    {
+      "feature": "scatter_copses",
+      "phase": "accent",
+      "count": 1,
+      "radius": 1
+    }
+  ],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0,
+        3
+      ]
+    }
+  ]
+}

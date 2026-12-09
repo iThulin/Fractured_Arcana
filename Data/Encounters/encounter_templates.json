@@ -1,0 +1,115 @@
+{
+  "id": "encounter_templates",
+  "notes": "Procedural combat PC1 (docs/procedural_combat_pc1_templates_v1.md). One template names a fight's objective, ground and pressure together. template_chance: share of field fights that use one. history_window: a template is not reused within this many fights. objective: the fields of an objective pool entry. recipes: recipe ids; only those that fit the fight's terrain are used. obstruction: roll, none or barrier. pressure: a kind of none or roll, or one inline entry in the shape of a pressure_pools entry in battlefield_rotation.json (same key names, such as repeat_every). requires: min_enemies, any_behavior. Every number is a starting value. terrains: when present, the overworld terrains the template may be fought on; its recipes are then purpose-built (Data/Maps/tp_*.json, the place kits) and need not be in a terrain pool. barrier_wall: the obstacle kind a forced barrier is built from.",
+  "template_chance": 0.34,
+  "history_window": 2,
+  "templates": [
+    {
+      "id": "mountain_pass",
+      "display_name": "Mountain Pass",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "hold_zone",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2,
+        "description": "Hold the pass"
+      },
+      "recipes": [
+        "pass_ruins"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "pass_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More of them come up the pass."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 3,
+      "terrains": [
+        "Mountain",
+        "Hills",
+        "Snow",
+        "Tundra"
+      ]
+    },
+    {
+      "id": "occupied_village",
+      "display_name": "Occupied Village",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "reach"
+      },
+      "recipes": [
+        "village"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "pursuit",
+        "round": 4,
+        "repeat_every": 2,
+        "at": "axis:-5",
+        "count": 1,
+        "pool": "skirmish",
+        "announce": "They have come round behind you."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 3,
+      "terrains": [
+        "Grassland",
+        "Road",
+        "Forest",
+        "Hills"
+      ]
+    },
+    {
+      "id": "siege_battery",
+      "display_name": "Siege Battery",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "slay"
+      },
+      "recipes": [
+        "siege_lines"
+      ],
+      "obstruction": "barrier",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 4,
+        "any_behavior": [
+          "ranged_kite",
+          "ranged_charge"
+        ]
+      },
+      "weight": 3,
+      "terrains": [
+        "Grassland",
+        "Road",
+        "Hills",
+        "Ruins"
+      ],
+      "barrier_wall": "curtain_wall"
+    }
+  ]
+}

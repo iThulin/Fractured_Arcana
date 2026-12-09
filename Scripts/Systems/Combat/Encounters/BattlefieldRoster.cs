@@ -206,6 +206,21 @@ public static class BattlefieldRoster
             { chosen = e; break; }
         }
 
+        return BuildPressure(chosen, regionId, tierKey, difficultyMult, currentObjectiveKind, null);
+    }
+
+    /// <summary>Materialises one pressure entry as a map event: the build half of
+    /// RollPressure, lifted out so an encounter template (EncounterDirector, PC1)
+    /// can name its pressure and have it built by the same code. `fallbackUnits`
+    /// are used for an arrival only when the region's pool has nothing to draw
+    /// (a debug fight's region has no pool). Null = a "none" entry, a turn that
+    /// does not apply, or nothing to arrive.</summary>
+    public static MapEventDef BuildPressure(PressureEntry chosen, string regionId, string tierKey,
+                                            float difficultyMult, string currentObjectiveKind,
+                                            List<string> fallbackUnits)
+    {
+        if (chosen == null)
+            return null;
         if (chosen.Kind == "turn")
             return BuildTurn(chosen, regionId, tierKey, currentObjectiveKind);
 
@@ -216,6 +231,9 @@ public static class BattlefieldRoster
         }
 
         var units = DrawUnits(regionId, string.IsNullOrEmpty(chosen.Pool) ? tierKey : chosen.Pool, chosen.Count);
+        if (units.Count == 0 && fallbackUnits != null && fallbackUnits.Count > 0)
+            for (int i = 0; i < Math.Max(1, chosen.Count); i++)
+                units.Add(fallbackUnits[i % fallbackUnits.Count]);
         if (units.Count == 0)
         {
             GD.Print($"[Roster] pressure arrival '{chosen.Id}' in '{regionId}': no units to draw from pool '{chosen.Pool}'; skipped.");
@@ -327,6 +345,30 @@ public static class BattlefieldRoster
             ids.Add(resolved[i % resolved.Count]);
         return ids;
     }
+
+    /// <summary>True when `recipeId` may be fought on this terrain at this tier:
+    /// it is in the region or global terrain pool for them, or the recipe carries a
+    /// skin for the terrain. Used by EncounterDirector (PC1) so a template never
+    /// puts a fight on ground that does not belong to the tile it started on.</summary>
+    public static bool RecipeFitsTerrain(string regionId, EncounterTier tier, string terrain, string recipeId)
+    {
+        if (string.IsNullOrEmpty(recipeId) || string.IsNullOrEmpty(terrain))
+            return false;
+        EnsureGlobalLoaded();
+        string tierKey = TierKey(tier);
+        var pool = new List<RecipeEntry>();
+        Collect(_global, tierKey, terrain, pool);
+        Collect(LoadRegion(regionId), tierKey, terrain, pool);
+        foreach (var e in pool)
+            if (string.Equals(e.Recipe, recipeId, StringComparison.OrdinalIgnoreCase))
+                return true;
+        MapRecipeRegistry.EnsureLoaded();
+        var recipe = MapRecipeRegistry.Get(recipeId);
+        return recipe != null && recipe.Skins != null && recipe.Skins.ContainsKey(terrain);
+    }
+
+    /// <summary>True when `recipeId` is inside the recent-history window.</summary>
+    public static bool WasRecent(string recipeId) => _recipeHistory.Contains(recipeId);
 
     /// <summary>Records what the fight actually generated, for the history window.</summary>
     public static void RecordFight(string recipeId, string deploymentId)
