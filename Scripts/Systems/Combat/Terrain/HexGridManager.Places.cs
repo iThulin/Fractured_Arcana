@@ -1,0 +1,883 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+
+// ============================================================
+// HexGridManager.Places.cs  (partial of HexGridManager)
+//
+// Purpose:        Place-first maps, stage PF1. When the active recipe
+//                 names a place and a fight (MapRecipe.Place / Fight),
+//                 the board is not a shape with a size. It is the tiles
+//                 that fall inside the fight's areas of the place, and
+//                 the place is then painted over them and over the
+//                 out-of-bounds ground around them:
+//
+//                   PlaceBoardCoords    the board's tiles (GenerateBaseGrid)
+//                   ApplyPlaceAnchors   party and enemy points become the
+//                                       layout anchors, the fight's facing
+//                                       becomes the layout axis
+//                   PaintActivePlace    ground, buildings, walls and props
+//                                       on the board, before the spawn plan
+//                   PaintPlaceScenery   streets on the ground past the
+//                                       board, and no grass or trees under
+//                                       the buildings that stand there
+//
+//                 A building is drawn whole wherever it stands. The part
+//                 of it on the board blocks movement and sight; the part
+//                 past the board is scenery. So the edge of a fight is a
+//                 house front, a wall or a fence, not the end of a board.
+//
+//                 One place holds several fights. A recipe may name one,
+//                 or name none and take one that suits the objective
+//                 (PlaceObjectiveKind), so one village gives a street
+//                 fight, a lane fight and a stand in the square.
+//
+//                 A recipe whose place is "generated:<fallback>" gets a
+//                 village made by VillageGenerator from the site's seed,
+//                 checked here before it is built (PlaceFightWorks), and
+//                 the authored <fallback> place when none passes.
+//
+//                 A recipe that names no place generates exactly as it
+//                 did before this file.
+// Layer:          Systems / Combat / Terrain
+// Collaborators:  PlaceLayout.cs (the data and its loader),
+//                 VillageGenerator.cs (makes a place from a seed),
+//                 HexGridManager.cs (GenerateMap calls the three passes),
+//                 HexGridManager.Generation.cs (GenerateBaseGrid asks for
+//                   the board's tiles),
+//                 HexGridManager.PlaceKits.cs (PlaceStructureAt and the
+//                   blockout shapes),
+//                 HexGridManager.Vista.cs (the out-of-bounds ground)
+// See:            docs/place_first_maps_v1.md, docs/village_variety_v1.md
+// ============================================================
+
+public partial class HexGridManager
+{
+    private PlaceLayout _activePlace;
+    private PlaceFight _activeFight;
+
+    /// <summary>The tile a fight's own middle falls on, when it names one (PlaceFight.Middle).</summary>
+    private Vector2I? _placeMiddle;
+
+    /// <summary>The place's walls and props that fall past the board: the out-of-bounds
+    /// tile each stands on, its obstacle kind, and the turn of a wall piece.</summary>
+    private readonly List<(TileData tile, string kind, float yaw)> _placeScenery = new();
+
+    /// <summary>The place's x and y as directions in the grid's own space.</summary>
+    private Vector3 _placeU = new(1f, 0f, 0f);
+    private Vector3 _placeV = new(0f, 0f, 1f);
+
+    /// <summary>The fight's objective kind (reach, hold_zone...), set by CombatManager
+    /// before GenerateMap. A recipe that names a place and no fight gets a fight of
+    /// the place that suits this kind; when more than one suits, the map's seed picks.
+    /// Empty reads as annihilate.</summary>
+    public string PlaceObjectiveKind = "";
+
+    /// <summary>The seed a generated place is made from: set by CombatManager from the
+    /// overworld tile the fight is on, so going back to a site finds the same
+    /// village. 0 (the debug launcher, or no site) = the map's own seed, so every
+    /// launch is a different village.</summary>
+    public int PlaceSiteSeed = 0;
+
+    /// <summary>The place this map was cut from. Empty on every other map.</summary>
+    public string ActivePlaceId => _activePlace?.Id ?? "";
+    public string ActiveFightId => _activeFight?.Id ?? "";
+
+    /// <summary>A wall claims every tile whose centre is this close to its line.
+    /// Just under the distance from a tile's centre to its edge, so a wall along
+    /// a row takes that row and no other.</summary>
+    private const float PlaceWallReach = 0.8f;
+
+    /// <summary>A wall leaves open every tile this close to one of its gap points.</summary>
+    private const float PlaceGapReach = 1.0f;
+
+    /// <summary>A board smaller than this is taken for a mistake in the place file.</summary>
+    private const int PlaceMinTiles = 12;
+
+    /// <summary>How many villages are tried from one seed before the authored place is used.</summary>
+    private const int PlaceGenerateAttempts = 6;
+
+    /// <summary>A generated fight needs this many open tiles within 3 of the party,
+    /// of the far end and of the point half way, to seat each side.</summary>
+    private const int PlaceMinRoom = 10;
+
+    /// <summary>A generated fight whose far end is a longer walk than this, or a
+    /// shorter one than PlaceMinWalk, is set aside.</summary>
+    private const int PlaceMaxWalk = 34;
+    private const int PlaceMinWalk = 10;
+
+    // ── Frame ───────────────────────────────────────────────────────────────
+
+    private Vector3 PlaceToLocal(Vector2 p) => _placeU * p.X + _placeV * p.Y;
+
+    private Vector2 LocalToPlace(Vector3 local) =>
+        new(local.X * _placeU.X + local.Z * _placeU.Z, local.X * _placeV.X + local.Z * _placeV.Z);
+
+    private Vector2 PlacePointOf(Vector2I coord) => LocalToPlace(AxialToWorld(coord));
+
+    // ── The board ───────────────────────────────────────────────────────────
+
+    /// <summary>From GenerateBaseGrid. The tiles of the active recipe's fight, or null
+    /// when the recipe names no place (or names one that cannot be used), in which
+    /// case the recipe's own shape is built as before.</summary>
+    private List<Vector2I> PlaceBoardCoords()
+    {
+        _activePlace = null;
+        _activeFight = null;
+        _placeMiddle = null;
+        _placeScenery.Clear();
+
+        if (_activeRecipe == null || string.IsNullOrEmpty(_activeRecipe.Place))
+            return null;
+
+        PlaceLayout place = null;
+        PlaceFight fight = null;
+        string placeId = _activeRecipe.Place;
+
+        if (placeId.StartsWith(VillageGenerator.Prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            // A generated place. The same site always gives the same seed, so the
+            // same village. Each attempt is a different village from that seed; the
+            // first one with a fight that suits the objective and passes the checks
+            // is used. The name after the prefix is the authored place to fall back on.
+            placeId = placeId.Substring(VillageGenerator.Prefix.Length);
+            int seed = PlaceSiteSeed != 0 ? PlaceSiteSeed : MapSeed;
+            for (int attempt = 0; attempt < PlaceGenerateAttempts && place == null; attempt++)
+            {
+                PlaceLayout made = VillageGenerator.Generate(seed, attempt);
+                fight = PickPlaceFight(made, checkEach: true);
+                if (fight != null)
+                    place = made;
+            }
+            if (place == null)
+                GD.PushWarning($"[Place] no generated village from seed {seed} had a fight for objective '{PlaceObjectiveKind}' that passed the checks. Using the authored place '{placeId}'.");
+        }
+
+        if (place == null)
+        {
+            place = PlaceRegistry.Get(placeId);
+            if (place == null)
+            {
+                GD.PushWarning($"[Place] recipe '{_activeRecipe.Id}' names place '{placeId}', which is not in Data/Places. Using the recipe's shape.");
+                return null;
+            }
+            fight = PickPlaceFight(place, checkEach: false);
+        }
+        if (fight == null)
+        {
+            GD.PushWarning($"[Place] place '{place.Id}' has no fight '{_activeRecipe.Fight}'. Using the recipe's shape.");
+            return null;
+        }
+
+        List<Vector2I> coords = PlaceFightCoords(place, fight, out int leftOut);
+        if (leftOut > 0)
+            GD.PushWarning($"[Place] '{place.Id}' fight '{fight.Id}': {leftOut} tile(s) do not join the party's ground and were left out. Check that the areas touch.");
+        if (coords.Count < PlaceMinTiles)
+        {
+            GD.PushWarning($"[Place] '{place.Id}' fight '{fight.Id}' gives a board of {coords.Count} tile(s). Using the recipe's shape.");
+            return null;
+        }
+
+        _activePlace = place;
+        _activeFight = fight;
+        return coords;
+    }
+
+    /// <summary>The fight to stage in a place: the one the recipe names, or one that
+    /// suits the objective. With `checkEach`, a fight that fails PlaceFightWorks is
+    /// not a candidate. The seed is drawn from only when there is a choice to make.</summary>
+    private PlaceFight PickPlaceFight(PlaceLayout place, bool checkEach)
+    {
+        if (place == null)
+            return null;
+
+        List<PlaceFight> suited;
+        if (!string.IsNullOrEmpty(_activeRecipe.Fight))
+        {
+            suited = new List<PlaceFight>();
+            PlaceFight named = place.FindFight(_activeRecipe.Fight);
+            if (named != null)
+                suited.Add(named);
+        }
+        else
+        {
+            suited = place.FightsFor(PlaceObjectiveKind);
+        }
+
+        if (checkEach)
+        {
+            suited.RemoveAll(f =>
+            {
+                if (PlaceFightWorks(place, f, out string why))
+                    return false;
+                GD.Print($"[Place] '{place.Id}' fight '{f.Id}' set aside: {why}.");
+                return true;
+            });
+        }
+        if (suited.Count == 0)
+            return null;
+
+        PlaceFight fight = suited.Count == 1 ? suited[0] : suited[_rng.RandiRange(0, suited.Count - 1)];
+        GD.Print($"[Place] '{place.Id}' ({place.DisplayName}): objective '{PlaceObjectiveKind}', " +
+                 $"{suited.Count} fight(s) to choose from, using '{fight.Id}'.");
+        return fight;
+    }
+
+    /// <summary>Points the place's frame along the fight's facing and returns the
+    /// fight's tiles: every tile inside one of its areas that joins up with the
+    /// party's ground. `leftOut` is how many tiles did not join.</summary>
+    private List<Vector2I> PlaceFightCoords(PlaceLayout place, PlaceFight fight, out int leftOut)
+    {
+        Vector3 u = AxialToWorld(HexDirs[fight.Facing]);
+        u.Y = 0f;
+        _placeU = u.Normalized();
+        _placeV = new Vector3(-_placeU.Z, 0f, _placeU.X);
+
+        var areas = new List<PlaceArea>();
+        float reach = 0f;
+        foreach (string id in fight.Areas)
+        {
+            PlaceArea area = place.FindArea(id);
+            if (area == null)
+                continue;
+            areas.Add(area);
+            reach = Mathf.Max(reach, area.Reach());
+        }
+
+        // Every tile within `rings` of (0,0) is tested. A ring is at least 1.5 across.
+        int rings = Mathf.CeilToInt(reach / (HexRadius * 1.5f)) + 2;
+        var inside = new HashSet<Vector2I>();
+        for (int q = -rings; q <= rings; q++)
+        {
+            int rFrom = Math.Max(-rings, -q - rings);
+            int rTo = Math.Min(rings, -q + rings);
+            for (int r = rFrom; r <= rTo; r++)
+            {
+                var coord = new Vector2I(q, r);
+                Vector2 p = PlacePointOf(coord);
+                foreach (PlaceArea area in areas)
+                {
+                    if (!area.Contains(p))
+                        continue;
+                    inside.Add(coord);
+                    break;
+                }
+            }
+        }
+
+        // One connected board: keep what joins up with the party's ground.
+        List<Vector2I> coords = PlaceConnectedFrom(inside, PlaceToLocal(fight.Party));
+        leftOut = inside.Count - coords.Count;
+        return coords;
+    }
+
+    // ── Checking a fight before it is built ─────────────────────────────────
+
+    /// <summary>True when a fight of a place would give a playable board. Worked out
+    /// on coordinates alone, with the rules the painting passes use (the same
+    /// footprint test, wall reach and gap reach), before any tile exists. It asks:
+    /// is the board big enough; do the party, the far end and the point half way
+    /// stand on open ground; can the party walk to the other two; is there room to
+    /// seat each side. Ground is taken as flat and dry, which a place's ground is.</summary>
+    private bool PlaceFightWorks(PlaceLayout place, PlaceFight fight, out string why)
+    {
+        why = "";
+        List<Vector2I> coords = PlaceFightCoords(place, fight, out int leftOut);
+        if (coords.Count < PlaceMinTiles)
+        {
+            why = $"a board of {coords.Count} tile(s)";
+            return false;
+        }
+        if (leftOut > 0)
+        {
+            why = $"{leftOut} tile(s) of its areas do not join the rest";
+            return false;
+        }
+
+        var board = new HashSet<Vector2I>(coords);
+        var blocked = new HashSet<Vector2I>();
+        float slack = KitTileSpacing * 0.3f;
+
+        // Water cannot be walked on or built on.
+        foreach (Vector2I c in coords)
+            if (PlaceGroundAt(place, PlacePointOf(c), out TileTerrainType ground) && ground == TileTerrainType.Water)
+                blocked.Add(c);
+
+        foreach (PlaceBuilding b in place.Buildings)
+        {
+            float turn = Mathf.DegToRad(b.Turn);
+            Vector3 along = _placeU * Mathf.Cos(turn) + _placeV * Mathf.Sin(turn);
+            Vector3 centre = PlaceToLocal(b.At);
+            foreach (Vector2I c in coords)
+                if (KitInsideRect(centre, along, b.Length, b.Width, slack, AxialToWorld(c)))
+                    blocked.Add(c);
+        }
+
+        var walls = new List<PlaceWall>(place.Walls);
+        walls.AddRange(fight.Walls);
+        foreach (PlaceWall wall in walls)
+        {
+            foreach (Vector2I c in coords)
+            {
+                if (blocked.Contains(c))
+                    continue;
+                Vector2 p = PlacePointOf(c);
+                if (PlaceDistanceToLine(p, wall.Points) > PlaceWallReach)
+                    continue;
+                if (wall.Gaps.Exists(gap => p.DistanceTo(gap) <= PlaceGapReach))
+                    continue;
+                blocked.Add(c);
+            }
+        }
+
+        var props = new List<PlaceProp>(place.Props);
+        props.AddRange(fight.Props);
+        foreach (PlaceProp prop in props)
+        {
+            Vector2I at = KitAxialAt(PlaceToLocal(prop.At));
+            if (board.Contains(at))
+                blocked.Add(at);
+        }
+
+        Vector2I party = PlaceNearest(coords, PlaceToLocal(fight.Party));
+        Vector2I enemy = PlaceNearest(coords, PlaceToLocal(fight.Enemy));
+        Vector2I mid = fight.HasMiddle
+            ? PlaceNearest(coords, PlaceToLocal(fight.Middle))
+            : new Vector2I((party.X + enemy.X) / 2, (party.Y + enemy.Y) / 2);   // as GetMidpoint
+        if (blocked.Contains(party) || blocked.Contains(enemy))
+        {
+            why = "the party or the far end stands on something";
+            return false;
+        }
+        if (!board.Contains(mid) || blocked.Contains(mid))
+        {
+            why = "the point half way is off the board or on something";
+            return false;
+        }
+
+        // Walk out from the party.
+        var steps = new Dictionary<Vector2I, int> { [party] = 0 };
+        var queue = new Queue<Vector2I>();
+        queue.Enqueue(party);
+        while (queue.Count > 0)
+        {
+            Vector2I c = queue.Dequeue();
+            for (int k = 0; k < 6; k++)
+            {
+                Vector2I n = c + HexDirs[k];
+                if (!board.Contains(n) || blocked.Contains(n) || steps.ContainsKey(n))
+                    continue;
+                steps[n] = steps[c] + 1;
+                queue.Enqueue(n);
+            }
+        }
+        if (!steps.ContainsKey(enemy) || !steps.ContainsKey(mid))
+        {
+            why = "the party cannot walk to the far end";
+            return false;
+        }
+        if (steps[enemy] > PlaceMaxWalk || steps[enemy] < PlaceMinWalk)
+        {
+            why = $"the far end is {steps[enemy]} tiles' walk away";
+            return false;
+        }
+
+        foreach (Vector2I spot in new[] { party, mid, enemy })
+        {
+            int room = 0;
+            foreach (Vector2I c in steps.Keys)
+                if (Distance(c, spot) <= 3)
+                    room++;
+            if (room < PlaceMinRoom)
+            {
+                why = $"only {room} open tile(s) within 3 of {spot}";
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Vector2I PlaceNearest(List<Vector2I> coords, Vector3 local)
+    {
+        Vector2I best = Vector2I.Zero;
+        float bestDist = float.MaxValue;
+        foreach (Vector2I c in coords)
+        {
+            float d = (AxialToWorld(c) - local).LengthSquared();
+            if (d < bestDist)
+            {
+                bestDist = d;
+                best = c;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>The tiles of `set` that can be walked to, tile to neighbouring tile,
+    /// from the one nearest `from`. In a fixed order, so a seed gives one map.</summary>
+    private List<Vector2I> PlaceConnectedFrom(HashSet<Vector2I> set, Vector3 from)
+    {
+        var result = new List<Vector2I>();
+        if (set.Count == 0)
+            return result;
+
+        Vector2I start = Vector2I.Zero;
+        float best = float.MaxValue;
+        foreach (Vector2I c in set)
+        {
+            float d = (AxialToWorld(c) - from).LengthSquared();
+            if (d < best || (d == best && (c.X < start.X || (c.X == start.X && c.Y < start.Y))))
+            {
+                best = d;
+                start = c;
+            }
+        }
+
+        var seen = new HashSet<Vector2I> { start };
+        var queue = new Queue<Vector2I>();
+        queue.Enqueue(start);
+        while (queue.Count > 0)
+        {
+            Vector2I c = queue.Dequeue();
+            result.Add(c);
+            for (int k = 0; k < 6; k++)
+            {
+                Vector2I n = c + HexDirs[k];
+                if (set.Contains(n) && seen.Add(n))
+                    queue.Enqueue(n);
+            }
+        }
+
+        result.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y));
+        return result;
+    }
+
+    // ── Anchors ─────────────────────────────────────────────────────────────
+
+    /// <summary>From GenerateMap, straight after DetermineLayoutAnchors. The fight's
+    /// two points replace the anchors that were worked out from the board's extent,
+    /// so every coord token (midpoint, axis:N, player_anchor...) reads against the place.</summary>
+    private void ApplyPlaceAnchors()
+    {
+        if (_activePlace == null || _activeFight == null || Tiles.Count == 0)
+            return;
+
+        PlayerLayoutAnchor = NearestTileTo(PlaceToLocal(_activeFight.Party));
+        EnemyLayoutAnchor = NearestTileTo(PlaceToLocal(_activeFight.Enemy));
+        if (_activeFight.HasMiddle)
+            _placeMiddle = NearestTileTo(PlaceToLocal(_activeFight.Middle));   // GetMidpoint now answers with it
+        Vector2I mid = GetMidpoint(PlayerLayoutAnchor, EnemyLayoutAnchor);
+        _centerCoord = mid;
+        // The axis the coord tokens walk, from where the two sides stand, as the
+        // board's own derivation has always done. A fight that turns a corner has
+        // no single axis; this is the straight line between its ends.
+        _layoutAxis = HexDirection.Pick(PlayerLayoutAnchor, EnemyLayoutAnchor, 6);
+
+        if (!Tiles.ContainsKey(mid))
+            GD.PushWarning($"[Place] '{_activePlace.Id}' fight '{_activeFight.Id}': the ground between the two sides ({mid}) is off the board. A reach fight seeds the enemy there. Move a point, or give the fight a \"middle\".");
+        if (PlayerLayoutAnchor == EnemyLayoutAnchor)
+            GD.PushWarning($"[Place] '{_activePlace.Id}' fight '{_activeFight.Id}': the party and the enemy stand on the same tile.");
+
+        GD.Print($"[Place] '{_activePlace.Id}' fight '{_activeFight.Id}': party at {PlayerLayoutAnchor}, " +
+                 $"enemy at {EnemyLayoutAnchor}, between them {mid}, axis {_layoutAxis}.");
+    }
+
+    /// <summary>From GetMidpoint. The active fight's own middle, when it names one and
+    /// the two points asked about are the layout anchors. Null everywhere else, and
+    /// GetMidpoint then answers as it always has.</summary>
+    private Vector2I? PlaceMiddleBetween(Vector2I a, Vector2I b)
+    {
+        if (_placeMiddle == null)
+            return null;
+        bool anchors = (a == PlayerLayoutAnchor && b == EnemyLayoutAnchor)
+            || (a == EnemyLayoutAnchor && b == PlayerLayoutAnchor);
+        return anchors ? _placeMiddle : null;
+    }
+
+    // ── Painting the board ──────────────────────────────────────────────────
+
+    /// <summary>From GenerateMap, after the recipe's skeleton features and before the
+    /// spawn plan. Ground first, then buildings, walls and props, so a street never
+    /// paves over a house and a prop never lands inside one.</summary>
+    private void PaintActivePlace()
+    {
+        if (_activePlace == null)
+            return;
+
+        foreach (var kv in Tiles)
+        {
+            if (kv.Value == null)
+                continue;
+            if (PlaceGroundAt(_activePlace, PlacePointOf(kv.Key), out TileTerrainType terrain))
+                ApplyTerrainType(kv.Value, terrain);
+        }
+
+        int onBoard = 0;
+        foreach (PlaceBuilding b in _activePlace.Buildings)
+        {
+            float turn = Mathf.DegToRad(b.Turn);
+            Vector3 along = _placeU * Mathf.Cos(turn) + _placeV * Mathf.Sin(turn);
+            int before = _placedStructures.Count;
+            PlaceStructureAt(PlaceToLocal(b.At), along, b.Length, b.Width, b.Style, keepOffBoard: true, tall: b.Tall);
+            if (_placedStructures.Count > before && _placedStructures[_placedStructures.Count - 1].Footprint.Count > 0)
+                onBoard++;
+        }
+
+        var walls = new List<PlaceWall>(_activePlace.Walls);
+        var props = new List<PlaceProp>(_activePlace.Props);
+        if (_activeFight != null)
+        {
+            walls.AddRange(_activeFight.Walls);   // this fight's own dressing
+            props.AddRange(_activeFight.Props);
+        }
+
+        int wallTiles = 0;
+        foreach (PlaceWall wall in walls)
+        {
+            foreach (var kv in Tiles)
+            {
+                TileData tile = kv.Value;
+                if (tile == null || tile.IsBlocked || tile.IsOccupied || IsReserved(kv.Key))
+                    continue;
+                if (tile.TerrainType == TileTerrainType.Water)
+                    continue;
+                Vector2 p = PlacePointOf(kv.Key);
+                if (PlaceDistanceToLine(p, wall.Points) > PlaceWallReach)
+                    continue;
+                bool open = false;
+                foreach (Vector2 gap in wall.Gaps)
+                {
+                    if (p.DistanceTo(gap) <= PlaceGapReach)
+                    { open = true; break; }
+                }
+                if (open)
+                    continue;
+                ApplyObstacle(tile, wall.Kind);
+                wallTiles++;
+            }
+        }
+
+        int propsOnBoard = 0;
+        foreach (PlaceProp prop in props)
+        {
+            Vector2I at = KitAxialAt(PlaceToLocal(prop.At));
+            if (!Tiles.ContainsKey(at))
+                continue;   // this prop stands in a part of the place the fight does not use
+            PaintKitObstacle(at, prop.Kind);
+            propsOnBoard++;
+        }
+
+        GD.Print($"[Place] '{_activePlace.Id}' painted: {_activePlace.Buildings.Count} building(s), " +
+                 $"{onBoard} with ground on the board; {wallTiles} wall tile(s); {propsOnBoard} prop(s) on the board.");
+    }
+
+    /// <summary>The ground the place lays at a point: the last patch or path that
+    /// covers it (paths are laid over patches, and a later one over an earlier one,
+    /// so a street listed after a stream bridges it). False where it lays none.</summary>
+    private static bool PlaceGroundAt(PlaceLayout place, Vector2 p, out TileTerrainType terrain)
+    {
+        terrain = TileTerrainType.Grass;
+        bool any = false;
+        foreach (PlacePatch patch in place.Patches)
+        {
+            if (p.DistanceTo(patch.At) > patch.Radius)
+                continue;
+            terrain = patch.Terrain;
+            any = true;
+        }
+        foreach (PlacePath path in place.Paths)
+        {
+            if (PlaceDistanceToLine(p, path.Points) > path.Width * 0.5f)
+                continue;
+            terrain = path.Terrain;
+            any = true;
+        }
+        return any;
+    }
+
+    private static float PlaceDistanceToLine(Vector2 p, List<Vector2> points) =>
+        PlaceLayout.DistanceToLine(p, points);
+
+    // ── The place past the board ────────────────────────────────────────────
+
+    /// <summary>From GenerateMap, straight after GenerateVistaRing. The streets carry on
+    /// across the out-of-bounds ground, and that ground grows nothing under a
+    /// building (the grass, flower, rock and tree passes all skip a blocked tile).
+    /// Also the one line that says how big this map is.</summary>
+    private void PaintPlaceScenery()
+    {
+        if (_activePlace == null)
+            return;
+
+        float slack = KitTileSpacing * 0.3f;
+        int paved = 0;
+        int underBuildings = 0;
+        foreach (var kv in VistaTiles)
+        {
+            TileData tile = kv.Value;
+            if (tile == null)
+                continue;
+
+            if (PlaceGroundAt(_activePlace, PlacePointOf(kv.Key), out TileTerrainType terrain) && tile.TerrainType != terrain)
+            {
+                ApplyTerrainType(tile, terrain);
+                tile.IsWalkable = false;   // as GenerateVistaRing leaves every out-of-bounds tile
+                tile.MoveCost = 999;
+                paved++;
+            }
+
+            Vector3 at = AxialToWorld(kv.Key);
+            foreach (PlacedStructure s in _placedStructures)
+            {
+                if (!s.KeepOffBoard || !InsideStructure(s, at, slack))
+                    continue;
+                tile.IsBlocked = true;
+                underBuildings++;
+                break;
+            }
+        }
+
+        // The place's walls and props past the board: scenery, drawn in one batch
+        // per kind (SpawnPlaceScenery). A tile that holds one grows nothing either.
+        // A fight's own walls and props are barricades on the board and are not here.
+        _placeScenery.Clear();
+        foreach (PlaceWall wall in _activePlace.Walls)
+        {
+            foreach (var kv in VistaTiles)
+            {
+                TileData tile = kv.Value;
+                if (tile?.TileView == null || tile.IsBlocked || tile.TerrainType == TileTerrainType.Water)
+                    continue;
+                Vector2 p = PlacePointOf(kv.Key);
+                if (PlaceDistanceToLine(p, wall.Points) > PlaceWallReach)
+                    continue;
+                if (wall.Gaps.Exists(gap => p.DistanceTo(gap) <= PlaceGapReach))
+                    continue;
+                tile.IsBlocked = true;
+                _placeScenery.Add((tile, wall.Kind, PlaceWallYaw(p, wall.Points)));
+            }
+        }
+        foreach (PlaceProp prop in _activePlace.Props)
+        {
+            if (!VistaTiles.TryGetValue(KitAxialAt(PlaceToLocal(prop.At)), out TileData tile))
+                continue;
+            if (tile?.TileView == null || tile.IsBlocked || tile.TerrainType == TileTerrainType.Water)
+                continue;
+            tile.IsBlocked = true;
+            _placeScenery.Add((tile, prop.Kind, 0f));
+        }
+
+        int walkable = 0;
+        foreach (TileData tile in Tiles.Values)
+            if (tile != null && tile.IsWalkable && !tile.IsBlocked)
+                walkable++;
+        int standing = 0;
+        foreach (PlacedStructure s in _placedStructures)
+            if (s.KeepOffBoard && s.Footprint.Count == 0)
+                standing++;
+
+        GD.Print($"[Place] '{_activePlace.Id}' fight '{_activeFight.Id}': {Tiles.Count} tile(s) on the board, " +
+                 $"{walkable} open; {VistaTiles.Count} tile(s) of ground past it, {paved} paved, " +
+                 $"{underBuildings} under buildings; {standing} building(s) wholly past the board; " +
+                 $"{_placeScenery.Count} piece(s) of fence, wall and prop past it.");
+    }
+
+    /// <summary>The direction, in the grid's own space, a wall runs at the point of it
+    /// nearest `p`, as a turn about the vertical for a box whose long side is its local X.</summary>
+    private float PlaceWallYaw(Vector2 p, List<Vector2> points)
+    {
+        Vector2 dir = Vector2.Right;
+        float best = float.MaxValue;
+        for (int i = 0; i + 1 < points.Count; i++)
+        {
+            Vector2 a = points[i];
+            Vector2 ab = points[i + 1] - a;
+            float lengthSquared = ab.LengthSquared();
+            if (lengthSquared < 0.0001f)
+                continue;
+            float t = Mathf.Clamp((p - a).Dot(ab) / lengthSquared, 0f, 1f);
+            float d = p.DistanceTo(a + ab * t);
+            if (d < best)
+            {
+                best = d;
+                dir = ab / Mathf.Sqrt(lengthSquared);
+            }
+        }
+        Vector3 local = PlaceToLocal(dir);
+        return Mathf.Atan2(-local.Z, local.X);
+    }
+
+    // ── Blockout trees ──────────────────────────────────────────────────────
+
+    private static readonly Color PlaceTreeLeaf = new(0.20f, 0.36f, 0.17f);
+    private static readonly Color PlaceTreeBark = new(0.33f, 0.25f, 0.18f);
+    private const float PlaceTreeNodeDepth = 500f;
+
+    /// <summary>How big a fence, wall or prop past the board is drawn against the same
+    /// kind on it.</summary>
+    private const float PlaceSceneryScale = 0.8f;
+
+    /// <summary>From SpawnPlacedStructures. A place's woodland past the board is forest
+    /// ground, and forest ground is only a darker green until the canopy meshes are
+    /// assigned (CanopyMeshes is empty in every scene, so SpawnCanopyProps skips).
+    /// This stands a placeholder tree, a trunk and a cone, on most of those tiles so
+    /// a copse reads as a copse. Two draw calls however many trees. Where and how
+    /// tall each tree is comes from its tile's coordinates, so a village's trees are
+    /// the same on every visit. Tiles on the board get none: a unit can stand there.
+    /// When real canopy is in, delete this and its one call.</summary>
+    private void SpawnPlaceTrees(Node parent)
+    {
+        if (_activePlace == null)
+            return;
+
+        var trunks = new List<Transform3D>();
+        var crowns = new List<Transform3D>();
+        var shades = new List<Color>();
+        foreach (var kv in VistaTiles)
+        {
+            TileData tile = kv.Value;
+            if (tile?.TileView == null || tile.IsBlocked || tile.TerrainType != TileTerrainType.Forest)
+                continue;
+
+            uint h = PlaceHash(kv.Key);
+            if (h % 10 >= 7)
+                continue;   // seven tiles in ten
+
+            float jitterX = (((h >> 4) & 0xFF) / 255f - 0.5f) * HexRadius;
+            float jitterZ = (((h >> 12) & 0xFF) / 255f - 0.5f) * HexRadius;
+            float height = 4.5f + ((h >> 20) & 0xFF) / 255f * 3.5f;
+            float spread = 1.3f + ((h >> 8) & 0x3F) / 63f * 0.9f;
+            float shade = ((h >> 26) & 0x1F) / 31f;
+
+            Vector3 at = tile.TileView.GlobalPosition + new Vector3(jitterX, 0f, jitterZ);
+            at.Y = SampleGrassSurfaceY(tile, at.X, at.Z);
+            float trunk = height * 0.3f;
+            float crown = height - trunk;
+
+            // Both meshes are one unit tall and centred, so the scale is the size.
+            trunks.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(1f, trunk + 0.6f, 1f)),
+                at + new Vector3(0f, (trunk - 0.6f) * 0.5f, 0f)));
+            crowns.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(spread, crown, spread)),
+                at + new Vector3(0f, trunk + crown * 0.5f, 0f)));
+            shades.Add(PlaceTreeLeaf.Lightened(shade * 0.16f));
+        }
+        if (trunks.Count == 0)
+            return;
+
+        var trunkMesh = new CylinderMesh { TopRadius = 0.16f, BottomRadius = 0.22f, Height = 1f, RadialSegments = 6 };
+        trunkMesh.Material = new StandardMaterial3D { AlbedoColor = PlaceTreeBark, Roughness = 1f };
+        var crownMesh = new CylinderMesh { TopRadius = 0f, BottomRadius = 1f, Height = 1f, RadialSegments = 7 };
+        crownMesh.Material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 1f };
+
+        PlaceTreeBatch(parent, "PlaceTreeTrunks", trunkMesh, trunks, null);
+        PlaceTreeBatch(parent, "PlaceTreeCrowns", crownMesh, crowns, shades);
+        GD.Print($"[Place] '{_activePlace.Id}': {trunks.Count} placeholder tree(s) on the woodland past the board.");
+    }
+
+    /// <summary>One MultiMesh of `mesh` at the given world transforms, cleared with the
+    /// obstacles on the next generation.</summary>
+    private static void PlaceTreeBatch(Node parent, string name, Mesh mesh, List<Transform3D> at, List<Color> colours)
+    {
+        var batch = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            UseColors = colours != null,
+            Mesh = mesh,
+        };
+        batch.InstanceCount = at.Count;   // after the format and the colour flag, which it fixes
+        // The node itself sits far below the map and every tree is lifted back up by
+        // the same amount. A card that breaks an obstacle frees the generated_obstacle
+        // node standing on that tile (within half a metre of it); a node at the world's
+        // origin would be taken for the obstacle on the tile there.
+        var sunk = new Vector3(0f, -PlaceTreeNodeDepth, 0f);
+        for (int i = 0; i < at.Count; i++)
+        {
+            batch.SetInstanceTransform(i, new Transform3D(at[i].Basis, at[i].Origin - sunk));
+            if (colours != null)
+                batch.SetInstanceColor(i, colours[i]);
+        }
+
+        var node = new MultiMeshInstance3D { Name = name, Multimesh = batch };
+        parent.AddChild(node);
+        node.GlobalTransform = new Transform3D(Basis.Identity, sunk);
+        node.AddToGroup("generated_obstacle");
+    }
+
+    /// <summary>From SpawnPlacedStructures. Draws the place's fences, walls and props
+    /// past the board (PaintPlaceScenery listed them). Looks only: nothing out
+    /// there can be walked to, hit or broken. One batch per obstacle kind, in the
+    /// catalog's colour and at its height, in the three placeholder shapes the
+    /// board's own obstacles use (a slab along the wall's line, a round pillar, a
+    /// hex block).</summary>
+    private void SpawnPlaceScenery(Node parent)
+    {
+        if (_activePlace == null || _placeScenery.Count == 0)
+            return;
+
+        var byKind = new Dictionary<string, List<Transform3D>>();
+        var specs = new Dictionary<string, ObstacleSpec>();
+        foreach ((TileData tile, string kindOrRole, float yaw) in _placeScenery)
+        {
+            if (tile?.TileView == null)
+                continue;
+            string kind = ResolveObstacleKind(kindOrRole) ?? "";
+            if (!specs.TryGetValue(kind, out ObstacleSpec spec))
+            {
+                spec = ObstacleCatalog.GetOrFallback(kind);
+                specs[kind] = spec;
+                byKind[kind] = new List<Transform3D>();
+            }
+
+            // Scenery stands a little smaller than the same thing on the board, so
+            // the eye goes to the fight.
+            float height = (spec.Height > 0f ? spec.Height : DefaultPlaceholderHeight(spec, spec.IsLow)) * PlaceSceneryScale;
+            Vector3 at = tile.TileView.GlobalPosition;
+            at.Y = SampleGrassSurfaceY(tile, at.X, at.Z) + height * 0.5f;
+
+            // Every mesh below is one unit on each side, so the scale is the size.
+            Basis basis = spec.Silhouette == ObstacleSilhouette.Slab
+                ? new Basis(Vector3.Up, yaw).Scaled(new Vector3(1f, height, 1f)) * Basis.Identity.Scaled(new Vector3(KitTileSpacing * 1.04f, 1f, HexRadius * 0.4f))
+                : Basis.Identity.Scaled(new Vector3(1f, height, 1f));
+            byKind[kind].Add(new Transform3D(basis, at));
+        }
+
+        foreach (var kv in byKind)
+        {
+            ObstacleSpec spec = specs[kv.Key];
+            Mesh mesh;
+            if (spec.Silhouette == ObstacleSilhouette.Slab)
+                mesh = new BoxMesh { Size = Vector3.One };
+            else if (spec.Silhouette == ObstacleSilhouette.Pillar)
+                mesh = new CylinderMesh { TopRadius = HexRadius * 0.42f, BottomRadius = HexRadius * 0.46f, Height = 1f, RadialSegments = 10 };
+            else
+                mesh = new CylinderMesh
+                {
+                    TopRadius = HexRadius * 0.74f * PlaceSceneryScale,
+                    BottomRadius = HexRadius * 0.8f * PlaceSceneryScale,
+                    Height = 1f,
+                    RadialSegments = 6,
+                };
+            // And duller: half way to grey, then a shade darker. A hayrick past the
+            // board is straw, not a signal.
+            float grey = spec.Color.Luminance;
+            Color muted = spec.Color.Lerp(new Color(grey, grey, grey), 0.5f).Darkened(0.12f);
+            ((PrimitiveMesh)mesh).Material = new StandardMaterial3D { AlbedoColor = muted, Roughness = 1f };
+            PlaceTreeBatch(parent, $"PlaceScenery_{kv.Key}", mesh, kv.Value, null);
+        }
+    }
+
+    /// <summary>A number from a tile's coordinates, the same on every machine.</summary>
+    private static uint PlaceHash(Vector2I coord)
+    {
+        unchecked
+        {
+            uint h = (uint)(coord.X * 73856093) ^ (uint)(coord.Y * 19349663);
+            h ^= h >> 13;
+            h *= 0x5bd1e995u;
+            h ^= h >> 15;
+            h *= 0x2c1b3c6du;
+            h ^= h >> 12;
+            return h;
+        }
+    }
+}

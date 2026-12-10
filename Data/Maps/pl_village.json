@@ -1,0 +1,58 @@
+{
+  "id": "village_place",
+  "display_name": "The Village",
+  "notes": "Village variety, step 3 (docs/village_variety_v1.md). \"place\": \"generated:village\" asks VillageGenerator for a village made from the site's seed: two to four streets and lanes meeting at a junction, a green or a square, some of them bending, with its own houses, landmarks, and sometimes a stream. The board is one fight cut out of it, one that suits the objective (reach: in by one street and out by another; hold_zone: a stand in the centre). The name after generated: is the hand-drawn place used when no generated village passes the checks. `shape` is only what is built if that place cannot be loaded either. The ground is flat. The deployment must be called line (a reach fight asks for it by name).",
+  "place": "generated:village",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "flat": true,
+    "palette": [
+      {
+        "terrain": "grass"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1.0,
+      0.86,
+      0.62
+    ],
+    "sun_energy": 1.35,
+    "ambient_color": [
+      0.55,
+      0.5,
+      0.6
+    ],
+    "ambient_energy": 0.75,
+    "fog_color": [
+      0.82,
+      0.74,
+      0.62
+    ],
+    "fog_density": 0.006
+  },
+  "obstacles": {
+    "low": "fence",
+    "high": "rock",
+    "pillar": "old_trunk"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0
+      ]
+    }
+  ]
+}

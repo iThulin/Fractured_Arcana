@@ -1,6 +1,6 @@
 {
   "id": "encounter_templates",
-  "notes": "Procedural combat PC1 (docs/procedural_combat_pc1_templates_v1.md). One template names a fight's objective, ground and pressure together. template_chance: share of field fights that use one. history_window: a template is not reused within this many fights. objective: the fields of an objective pool entry. recipes: recipe ids; only those that fit the fight's terrain are used. obstruction: roll, none or barrier. pressure: a kind of none or roll, or one inline entry in the shape of a pressure_pools entry in battlefield_rotation.json (same key names, such as repeat_every). requires: min_enemies, any_behavior. Every number is a starting value. terrains: when present, the overworld terrains the template may be fought on; its recipes are then purpose-built (Data/Maps/tp_*.json, the place kits) and need not be in a terrain pool. barrier_wall: the obstacle kind a forced barrier is built from.",
+  "notes": "Procedural combat PC1 (docs/procedural_combat_pc1_templates_v1.md). One template names a fight's objective, ground and pressure together. template_chance: share of field fights that use one. history_window: a template is not reused within this many fights. objective: the fields of an objective pool entry. recipes: recipe ids; only those that fit the fight's terrain are used. obstruction: roll, none or barrier. pressure: a kind of none or roll, or one inline entry in the shape of a pressure_pools entry in battlefield_rotation.json (same key names, such as repeat_every). requires: min_enemies, any_behavior. Every number is a starting value. terrains: when present, the overworld terrains the template may be fought on; its recipes are then purpose-built (Data/Maps/tp_*.json, the place kits; Data/Maps/pl_*.json, a fight cut out of a place in Data/Places; a place holds several fights and gives the one that suits the template's objective) and need not be in a terrain pool. barrier_wall: the obstacle kind a forced barrier is built from.",
   "template_chance": 0.34,
   "history_window": 2,
   "templates": [
@@ -54,7 +54,7 @@
         "kind": "reach"
       },
       "recipes": [
-        "village"
+        "village_place"
       ],
       "obstruction": "none",
       "pressure": {
@@ -62,7 +62,7 @@
         "id": "pursuit",
         "round": 4,
         "repeat_every": 2,
-        "at": "axis:-5",
+        "at": "player_anchor",
         "count": 1,
         "pool": "skirmish",
         "announce": "They have come round behind you."
@@ -70,7 +70,46 @@
       "requires": {
         "min_enemies": 3
       },
-      "weight": 3,
+      "weight": 2,
+      "terrains": [
+        "Grassland",
+        "Road",
+        "Forest",
+        "Hills"
+      ]
+    },
+    {
+      "id": "village_square",
+      "display_name": "Stand in the Square",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "hold_zone",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2,
+        "description": "Hold the square"
+      },
+      "recipes": [
+        "village_place"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "square_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More of them come up the street."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 2,
       "terrains": [
         "Grassland",
         "Road",

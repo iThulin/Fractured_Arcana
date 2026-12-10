@@ -388,6 +388,10 @@ public partial class HexGridManager : Node3D
 
     private Vector2I GetMidpoint(Vector2I a, Vector2I b)
     {
+        // A place's fight may name the ground between its two sides (a junction the
+        // fight turns at). Between the layout anchors, that is the midpoint.
+        if (PlaceMiddleBetween(a, b) is Vector2I placeMiddle)
+            return placeMiddle;
         return new Vector2I((a.X + b.X) / 2, (a.Y + b.Y) / 2);
     }
 
@@ -450,6 +454,7 @@ public partial class HexGridManager : Node3D
         ApplyDensityPreset();
         ResolveDeployment();      // battlefield_variety_spec_v1 §3: rolls the axis + variant; no-op without a deployments block
         DetermineLayoutAnchors();
+        ApplyPlaceAnchors();      // a place's fight names its own two ends (HexGridManager.Places.cs)
 
         MapField field = _activeRecipe != null ? BuildFieldFromRecipe(_activeRecipe) : BuildField();
         ApplyFieldTerrainAndHeight(field);
@@ -459,6 +464,8 @@ public partial class HexGridManager : Node3D
             RunRecipeFeatures(_activeRecipe, "skeleton");
         else
             GenerateLayoutSkeleton();
+
+        PaintActivePlace();       // the place's ground, buildings, walls and props, before anyone is seated
 
         GenerateSpawnPlan();
 
@@ -491,6 +498,7 @@ public partial class HexGridManager : Node3D
         // blend outward into it); vista MESHES build after ApplyTileVisuals,
         // once _lastWorldFloor + the splat template exist. See HexGridManager.Vista.cs.
         GenerateVistaRing(InteriorActive ? null : field);   // indoors there is no world past the board
+        PaintPlaceScenery();      // the place's streets carry on past the board (HexGridManager.Places.cs)
 
         // Water bodies (playable + vista water) must sit in real basins dug
         // below their banks BEFORE heights bake. See WaterPlane partial.

@@ -1,0 +1,58 @@
+{
+  "id": "village_authored",
+  "display_name": "The Village (hand-drawn)",
+  "notes": "The hand-drawn village, Data/Places/village.json, by name. No template uses this recipe: it is for the launcher and for story places. The generated villages (recipe village_place) fall back to the same place file when none passes its checks.",
+  "place": "village",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "flat": true,
+    "palette": [
+      {
+        "terrain": "grass"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1.0,
+      0.86,
+      0.62
+    ],
+    "sun_energy": 1.35,
+    "ambient_color": [
+      0.55,
+      0.5,
+      0.6
+    ],
+    "ambient_energy": 0.75,
+    "fog_color": [
+      0.82,
+      0.74,
+      0.62
+    ],
+    "fog_density": 0.006
+  },
+  "obstacles": {
+    "low": "fence",
+    "high": "rock",
+    "pillar": "old_trunk"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0
+      ]
+    }
+  ]
+}

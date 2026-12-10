@@ -5309,6 +5309,13 @@ public partial class CombatManager : Node3D
                 obj != null && obj.Kind == CombatObjectiveDef.KindHoldZone &&
                 (obj.ZoneAnchor == "midpoint" || obj.ZoneAnchor == "center");
             ConfigureGridForReach(obj);   // C2: a larger board, the enemy in the middle, a way through (CombatManager.Reach.cs)
+            grid.PlaceObjectiveKind = obj?.Kind ?? "";   // a place picks the fight that suits the objective (HexGridManager.Places.cs)
+            // A generated village is made from the overworld tile it stands on, so the
+            // same site is the same village. The launcher has no site: every launch differs.
+            Vector2I placeSite = EncounterRouter.Instance?.SavedCombatHexCoord ?? Vector2I.Zero;
+            grid.PlaceSiteSeed = PlayerSession.DebugCombat || EncounterRouter.Instance == null
+                ? 0
+                : unchecked((placeSite.X * 73856093) ^ (placeSite.Y * 19349663) ^ 0x5F3759DF);
             ConfigureGridObstruction(obj);   // C8: a barrier across the board, or none (CombatManager.Obstructions.cs)
             grid.DensityControlMode = HexGridManager.DensityMode.Preset;
             grid.DensityPreset = DensityForTier(EncounterContextCarrier.Tier);

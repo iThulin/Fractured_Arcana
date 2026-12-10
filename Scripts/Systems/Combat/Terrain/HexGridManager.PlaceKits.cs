@@ -39,7 +39,9 @@ using System.Collections.Generic;
 //                 HexGridManager.Visuals.cs (SpawnObstacleVisuals skips
 //                   structure tiles and calls SpawnPlacedStructures),
 //                 Data/Maps/tp_*.json (the recipes that use them)
-// See:            docs/place_kits_blockout_v1.md
+//                 HexGridManager.Places.cs (a place's buildings come
+//                   through PlaceStructureAt, in metres)
+// See:            docs/place_kits_blockout_v1.md, docs/place_first_maps_v1.md
 // ============================================================
 
 public partial class HexGridManager
@@ -52,10 +54,12 @@ public partial class HexGridManager
     {
         public string Kind = "";
         public string Style = "house";
-        /// <summary>First tile of the footprint's centre line.</summary>
-        public Vector2I Start;
-        /// <summary>Offset from Start's world position to the footprint's centre.</summary>
-        public Vector3 CentreOffset;
+        /// <summary>The footprint's centre, in the grid's own space (as AxialToWorld gives it).</summary>
+        public Vector3 Centre;
+        /// <summary>Drawn even with no tile on the board: a place's building beyond the fight.</summary>
+        public bool KeepOffBoard;
+        /// <summary>Height against the style's usual (PlaceBuilding.Tall).</summary>
+        public float Tall = 1f;
         public float Yaw;
         public float LengthWorld;
         public float WidthWorld;
@@ -88,6 +92,22 @@ public partial class HexGridManager
         int along = op.GetInt(key + "_axis", 0);
         int across = op.GetInt(key + "_flank", 0);
         return at + HexDirs[_layoutAxis] * along + HexDirs[(_layoutAxis + 2) % 6] * across;
+    }
+
+    /// <summary>The tile a point in the grid's own space falls on (the inverse of
+    /// AxialToWorld), whether or not there is a tile there.</summary>
+    private Vector2I KitAxialAt(Vector3 local)
+    {
+        float q = local.X / (HexRadius * 1.5f);
+        float r = local.Z / (HexRadius * Mathf.Sqrt(3f)) - q * 0.5f;
+        float x = q, z = r, y = -x - z;
+        int rx = Mathf.RoundToInt(x), ry = Mathf.RoundToInt(y), rz = Mathf.RoundToInt(z);
+        float dx = Mathf.Abs(rx - x), dy = Mathf.Abs(ry - y), dz = Mathf.Abs(rz - z);
+        if (dx > dy && dx > dz)
+            rx = -ry - rz;
+        else if (dy <= dz)
+            rz = -rx - ry;
+        return new Vector2I(rx, rz);
     }
 
     // ── Features ────────────────────────────────────────────────────────────
@@ -136,10 +156,8 @@ public partial class HexGridManager
     }
 
     /// <summary>A building `length` tiles long from `start` along `direction` and
-    /// `width` tiles wide, centred on that line. The footprint is every tile whose
-    /// centre lies inside that rectangle (or within a third of a tile of it), so the
-    /// drawn walls and the blocked tiles agree. Reserved (spawn) tiles, water and
-    /// tiles another structure holds are left out.</summary>
+    /// `width` tiles wide, centred on that line. The first tile's centre sits half a
+    /// tile inside the near wall.</summary>
     private void PaintStructure(Vector2I start, Vector2I direction, int length, int width, string style)
     {
         length = Math.Max(1, length);
@@ -152,19 +170,34 @@ public partial class HexGridManager
         if (along.LengthSquared() < 0.0001f)
             return;
         along = along.Normalized();
-        var across = new Vector3(-along.Z, 0f, along.X);
 
         float lengthWorld = length * spacing;
-        float widthWorld = width * spacing;
-        float slack = spacing * 0.3f;
-        float nearEnd = -spacing * 0.5f;                 // the first tile's centre sits half a tile in
-        float farEnd = lengthWorld - spacing * 0.5f;
+        Vector3 centre = origin + along * ((lengthWorld - spacing) * 0.5f);
+        PlaceStructureAt(centre, along, lengthWorld, width * spacing, style, keepOffBoard: false);
+    }
+
+    /// <summary>A building by its centre, the direction its long side runs, and its
+    /// size in metres. The footprint is every board tile whose centre lies inside
+    /// that rectangle (or within a third of a tile of it), so the drawn walls and
+    /// the blocked tiles agree. Reserved (spawn) tiles, water and tiles another
+    /// structure holds are left out. `centre` and `along` are in the grid's own
+    /// space. With `keepOffBoard` the building is drawn even when none of it is on
+    /// the board (HexGridManager.Places.cs: the rest of the place).</summary>
+    private void PlaceStructureAt(Vector3 centre, Vector3 along, float lengthWorld, float widthWorld,
+        string style, bool keepOffBoard, float tall = 1f)
+    {
+        along.Y = 0f;
+        if (along.LengthSquared() < 0.0001f)
+            return;
+        along = along.Normalized();
+        float slack = KitTileSpacing * 0.3f;
 
         var placed = new PlacedStructure
         {
             Style = string.IsNullOrEmpty(style) ? "house" : style.Trim().ToLowerInvariant(),
-            Start = start,
-            CentreOffset = along * ((nearEnd + farEnd) * 0.5f),
+            Centre = new Vector3(centre.X, 0f, centre.Z),
+            KeepOffBoard = keepOffBoard,
+            Tall = tall,
             Yaw = Mathf.Atan2(along.X, along.Z),         // local +Z lies along the footprint
             LengthWorld = lengthWorld,
             WidthWorld = widthWorld,
@@ -176,10 +209,7 @@ public partial class HexGridManager
             TileData tile = kv.Value;
             if (tile == null)
                 continue;
-            Vector3 rel = AxialToWorld(kv.Key) - origin;
-            float a = rel.X * along.X + rel.Z * along.Z;
-            float b = rel.X * across.X + rel.Z * across.Z;
-            if (a < nearEnd - slack || a > farEnd + slack || Mathf.Abs(b) > widthWorld * 0.5f + slack)
+            if (!InsideStructure(placed, AxialToWorld(kv.Key), slack))
                 continue;
 
             if (IsReserved(kv.Key) || tile.IsOccupied)
@@ -198,8 +228,30 @@ public partial class HexGridManager
             placed.Footprint.Add(kv.Key);
         }
 
-        if (placed.Footprint.Count > 0)
+        if (placed.Footprint.Count > 0 || keepOffBoard)
             _placedStructures.Add(placed);
+    }
+
+    /// <summary>True when a point in the grid's own space lies inside the
+    /// structure's rectangle, grown by `slack` on every side.</summary>
+    private static bool InsideStructure(PlacedStructure s, Vector3 point, float slack)
+    {
+        var along = new Vector3(Mathf.Sin(s.Yaw), 0f, Mathf.Cos(s.Yaw));
+        return KitInsideRect(s.Centre, along, s.LengthWorld, s.WidthWorld, slack, point);
+    }
+
+    /// <summary>The footprint test itself: is `point` inside the rectangle centred on
+    /// `centre`, `length` long along the unit direction `along` and `width` wide,
+    /// grown by `slack` on every side. All in the grid's own space, heights ignored.
+    /// The one place this is worked out, for the painting and for the checks.</summary>
+    private static bool KitInsideRect(Vector3 centre, Vector3 along, float length, float width, float slack, Vector3 point)
+    {
+        var across = new Vector3(-along.Z, 0f, along.X);
+        float relX = point.X - centre.X;
+        float relZ = point.Z - centre.Z;
+        float a = relX * along.X + relZ * along.Z;
+        float b = relX * across.X + relZ * across.Z;
+        return Mathf.Abs(a) <= length * 0.5f + slack && Mathf.Abs(b) <= width * 0.5f + slack;
     }
 
     /// <summary>Cliff along the board's two long sides: every tile with no
@@ -278,32 +330,66 @@ public partial class HexGridManager
     {
         Node parent = ObstacleParent ?? (Node)this;
 
+        // Where the grid's (0,0) is in the world, from any tile that has a view.
+        Vector3? gridOrigin = null;
+        foreach (var kv in Tiles)
+        {
+            if (kv.Value?.TileView == null)
+                continue;
+            Vector3 o = kv.Value.TileView.GlobalPosition - AxialToWorld(kv.Key);
+            gridOrigin = new Vector3(o.X, 0f, o.Z);
+            break;
+        }
+        if (gridOrigin == null)
+            return;
+
         foreach (var s in _placedStructures)
         {
             // The ground the building stands on: the highest tile it still holds.
             float baseY = float.MinValue;
-            Vector3? anchor = null;
             foreach (var coord in s.Footprint)
             {
                 if (!Tiles.TryGetValue(coord, out var tile) || tile?.TileView == null)
                     continue;
                 if (!tile.IsBlocked || tile.ObstacleKind != s.Kind)
                     continue;
-                Vector3 p = tile.TileView.GlobalPosition;
-                baseY = Mathf.Max(baseY, p.Y);
-                anchor ??= p - AxialToWorld(coord);   // where the grid's (0,0) is in the world
+                baseY = Mathf.Max(baseY, tile.TileView.GlobalPosition.Y);
             }
-            if (anchor == null)
-                continue;   // every tile of it was cleared
 
-            Vector3 centre = anchor.Value + AxialToWorld(s.Start) + s.CentreOffset;
+            Vector3 centre = gridOrigin.Value + s.Centre;
+            if (baseY == float.MinValue)
+            {
+                if (!s.KeepOffBoard)
+                    continue;   // every tile of it was cleared
+                // Off the board: stand it on the out-of-bounds ground under it.
+                TileData under = GetTileOrVista(KitAxialAt(s.Centre));
+                if (under?.TileView == null)
+                    continue;   // past the ground that was built
+                baseY = SampleGrassSurfaceY(under, centre.X, centre.Z);
+            }
+
             var root = new Node3D { Name = $"Kit_{s.Style}" };
             parent.AddChild(root);
             root.GlobalPosition = new Vector3(centre.X, baseY, centre.Z);
             root.Rotation = new Vector3(0f, s.Yaw, 0f);
             root.AddToGroup("generated_obstacle");
-            BuildStructureShape(root, s.Style, s.WidthWorld, s.LengthWorld);
+            // A place may bring its own wall and roof colours. Each building is a
+            // shade lighter or darker, by where it stands, so a row is not one slab.
+            Color wall = KitPlaster;
+            Color roof = KitRoofTile;
+            if (_activePlace != null && _activePlace.HasPalette)
+            {
+                wall = _activePlace.WallColor;
+                roof = _activePlace.RoofColor;
+            }
+            float shade = (PlaceHash(KitAxialAt(s.Centre)) & 0xFF) / 255f - 0.5f;
+            wall = shade >= 0f ? wall.Lightened(shade * 0.16f) : wall.Darkened(-shade * 0.16f);
+            roof = shade >= 0f ? roof.Darkened(shade * 0.14f) : roof.Lightened(-shade * 0.14f);
+            BuildStructureShape(root, s.Style, s.WidthWorld, s.LengthWorld, s.Tall, wall, roof);
         }
+
+        SpawnPlaceTrees(parent);     // blockout trees on a place's woodland past the board (HexGridManager.Places.cs)
+        SpawnPlaceScenery(parent);   // its fences, walls and props past the board
 
         foreach (var (coord, edge, row) in _kitBackdrop)
         {
@@ -337,14 +423,27 @@ public partial class HexGridManager
     /// <summary>The placeholder for one style, sized in metres. Local +Z runs along
     /// the footprint, local Y is up from the ground the structure stands on.
     /// `width` and `length` are the footprint's.</summary>
-    private void BuildStructureShape(Node3D root, string style, float width, float length)
+    private void BuildStructureShape(Node3D root, string style, float width, float length,
+        float tall, Color wall, Color roof)
     {
         switch (style)
         {
             case "barn":
-                KitWalls(root, width, 3.4f, length, Vector3.Zero, KitTimber);
-                KitRoof(root, new Vector3(width * 1.1f, 2.6f, length * 1.03f), new Vector3(0f, 3.4f + 1.3f, 0f), KitThatch);
+            {
+                float walls = 3.4f * tall;
+                KitWalls(root, width, walls, length, Vector3.Zero, KitTimber);
+                KitRoof(root, new Vector3(width * 1.1f, 2.6f, length * 1.03f), new Vector3(0f, walls + 1.3f, 0f), roof.Darkened(0.25f));
                 break;
+            }
+
+            case "shed":
+            {
+                // An outbuilding: low timber walls and a shallow roof.
+                float walls = 2.1f * tall;
+                KitWalls(root, width, walls, length, Vector3.Zero, KitTimber.Lightened(0.08f));
+                KitRoof(root, new Vector3(width * 1.12f, 1.1f, length * 1.05f), new Vector3(0f, walls + 0.55f, 0f), roof.Darkened(0.3f));
+                break;
+            }
 
             case "church":
             {
@@ -389,9 +488,12 @@ public partial class HexGridManager
                 break;
 
             default:   // "house"
-                KitWalls(root, width, 3.0f, length, Vector3.Zero, KitPlaster);
-                KitRoof(root, new Vector3(width * 1.1f, 2.2f, length * 1.03f), new Vector3(0f, 3.0f + 1.1f, 0f), KitRoofTile);
+            {
+                float walls = 3.0f * tall;
+                KitWalls(root, width, walls, length, Vector3.Zero, wall);
+                KitRoof(root, new Vector3(width * 1.1f, 2.2f, length * 1.03f), new Vector3(0f, walls + 1.1f, 0f), roof);
                 break;
+            }
         }
     }
 

@@ -116,7 +116,9 @@ public partial class HexGridManager
     {
         Tiles.Clear();
 
-        List<Vector2I> coords = MapShapeBuilder.Build(Shape, GridWidth, GridHeight, MapRadius, BlobErosion, _rng);
+        // A recipe that names a place takes its board from the place (HexGridManager.Places.cs).
+        List<Vector2I> coords = PlaceBoardCoords()
+            ?? MapShapeBuilder.Build(Shape, GridWidth, GridHeight, MapRadius, BlobErosion, _rng);
 
         bool first = true;
         Vector3 min = Vector3.Zero;

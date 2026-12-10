@@ -648,6 +648,12 @@ public sealed class MapRecipe
     /// JSON: "anchors": { "player": 0.25, "enemy": 0.75 }.</summary>
     public float AnchorPlayer = 0.12f;
     public float AnchorEnemy = 0.88f;
+    /// <summary>Place-first maps: the place this map is cut from (Data/Places) and which
+    /// of its fights. With a place, the board is the tiles inside that fight's areas and
+    /// `shape` is only the fallback for a place that cannot be loaded. Empty = no place.
+    /// JSON: "place": "village", "fight": "street_to_square". See HexGridManager.Places.cs.</summary>
+    public string Place = "";
+    public string Fight = "";
     public List<FeatureOp> Features = new();
     public List<MapEventDef> MapEvents = new();
     /// <summary>battlefield_variety_spec_v1 §3: deployment variants. Empty = the
@@ -679,6 +685,8 @@ public sealed class MapRecipe
             Interior = Interior,
             AnchorPlayer = AnchorPlayer,
             AnchorEnemy = AnchorEnemy,
+            Place = Place,
+            Fight = Fight,
             Features = Features,
             MapEvents = MapEvents,
             Deployments = Deployments,
@@ -718,6 +726,8 @@ public sealed class MapRecipe
             r.Atmosphere = AtmosphereSpec.FromDict(d["atmosphere"].AsGodotDictionary());
 
         r.HardGround = d.ContainsKey("hard_ground") && d["hard_ground"].AsBool();
+        r.Place = Str(d, "place", "").Trim();
+        r.Fight = Str(d, "fight", "").Trim();
 
         if (d.ContainsKey("water"))
             r.Water = WaterSpec.FromDict(d["water"].AsGodotDictionary());
