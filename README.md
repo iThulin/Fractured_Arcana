@@ -38,7 +38,7 @@ All eight schools (Adept, Elementalist, Arcanist, Enchanter, Chronomancer, Druid
 ### Requirements
 
 - **Godot 4.6.1** (exact version. Do not use 4.5 or any 4.7 build; compat mode rules are version-specific)
-- **.NET 8 SDK** (not .NET 6 or .NET 9)
+- **.NET 10 SDK**
 - A C# IDE: Rider or VS Code with the C# Dev Kit extension
 
 ### Opening the Project
@@ -47,7 +47,7 @@ All eight schools (Adept, Elementalist, Arcanist, Enchanter, Chronomancer, Druid
 2. Open **Godot 4.6.1**.
 3. Click **Import** and select the repo root folder (the one containing `project.godot`).
 4. Do **not** open the `.sln` in Godot. Use the `.sln` only from your IDE for code editing.
-5. On first open, Godot will build the C# project automatically. If it fails, verify your .NET 8 SDK is on `PATH`.
+5. On first open, Godot will build the C# project automatically. If it fails, verify your .NET 10 SDK is on `PATH`.
 
 ### Building & Running
 

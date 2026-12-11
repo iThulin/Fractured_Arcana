@@ -3,7 +3,7 @@
   "display_name": "The Village",
   "notes": [
     "Place-first maps, stage PF1 (docs/place_first_maps_v1.md). The village at its real size, drawn with no board in mind. Metres. x runs east along the main street, y runs south. The well's square is at 0,0. One tile is about 2 metres: tiles are 1.73 apart along a row, rows are 1.5 apart, and a row lies along x.",
-    "paths and patches are ground. buildings are a centre, a length along x (turn 90 for along y) and a width; a building blocks movement and sight where it stands on the board and is scenery where it does not. walls are a run of one obstacle kind, with gaps. props are one obstacle each. areas are the pieces a fight can be staged in. A fight names its areas, where the party stands and the far end, the objectives it suits, and any walls and props that are there only for that fight (a barricade across a street the fight does not use).",
+    "paths and patches are ground. buildings are a centre, a length along x (turn 90 for along y) and a width; a building blocks movement and sight where it stands on the board and is scenery where it does not. walls are a run of one obstacle kind, with gaps. props are one obstacle each. areas are the pieces a fight can be staged in. A fight names its areas, where the party stands and the far end, the objectives it suits, and any walls and props that are there only for that fight (a barricade across a street the fight does not use). An advancing fight (docs/advancing_fights_v1.md) also lists stages: the first is the ground open at the start, and each later one names its areas, the points of the gate that opens it (one for each tile across), where the gate's winch stands and where its defenders are placed; middle is where the first defenders stand. A recipe asks for one with fight suits:push.",
     "The street is 5 metres wide between front yards, 10 metres from house front to house front. The houses on the street stand with their fronts on the edge of the street areas, so the edge of a street fight is a row of house fronts and the fences between them."
   ],
   "paths": [
@@ -39,6 +39,8 @@
     { "id": "back_cottage", "style": "house", "at": [22, -22], "length": 7, "width": 6 }
   ],
   "walls": [
+    { "kind": "fence", "points": [[-45, -6], [-27, -6]] },
+    { "kind": "fence", "points": [[-45, 6], [-27, 6]] },
     { "kind": "fence", "points": [[-27, -6], [-11, -6]] },
     { "kind": "fence", "points": [[-27, 6], [-11, 6]] },
     { "kind": "fence", "points": [[11, -6], [27, -6]] },
@@ -76,6 +78,7 @@
   ],
   "areas": [
     { "id": "west_street", "rect": [-27, -6.6, -11, 6.6] },
+    { "id": "west_approach", "rect": [-45, -6.6, -11, 6.6] },
     { "id": "west_mouth", "rect": [-18, -6.6, -11, 6.6] },
     { "id": "square", "rect": [-11, -12.6, 11, 11.1] },
     { "id": "east_mouth", "rect": [11, -6.6, 18, 6.6] },
@@ -126,6 +129,24 @@
       "party": [-15.6, 0],
       "enemy": [15.6, 0],
       "facing": 0,
+      "props": [
+        { "kind": "barricade", "at": [2.6, 10.5] },
+        { "kind": "barricade", "at": [4.3, 10.5] }
+      ]
+    },
+    {
+      "id": "push_west_to_east",
+      "suits": ["push"],
+      "areas": ["west_approach", "square", "east_street"],
+      "party": [-40, 0],
+      "enemy": [22.5, 0],
+      "middle": [-20.8, 0],
+      "facing": 0,
+      "stages": [
+        { "areas": ["west_approach"] },
+        { "areas": ["square"], "gate": [[-10.2, -4.5], [-10.2, -3], [-10.2, -1.5], [-10.2, 0], [-10.2, 1.5], [-10.2, 3], [-10.2, 4.5]], "winch": [-13, 1.5], "post": [0, -3] },
+        { "areas": ["east_street"], "gate": [[10.2, -4.5], [10.2, -3], [10.2, -1.5], [10.2, 0], [10.2, 1.5], [10.2, 3], [10.2, 4.5]], "winch": [7.8, -1.5], "post": [19, 0] }
+      ],
       "props": [
         { "kind": "barricade", "at": [2.6, 10.5] },
         { "kind": "barricade", "at": [4.3, 10.5] }

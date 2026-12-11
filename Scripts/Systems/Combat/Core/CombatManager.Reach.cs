@@ -88,6 +88,10 @@ public partial class CombatManager
         var obj = EncounterContextCarrier.Current?.Objective;
         if (grid == null || obj == null || obj.Kind != CombatObjectiveDef.KindReach)
             return;
+        // An advancing fight has a gate across the way to the exit already, and the
+        // exit's ground is sealed until it opens. No ring (CombatManager.Stages.cs).
+        if (grid.PlaceGatedStages > 0)
+            return;
         Vector2I centre = grid.ResolveRecipeCoord(obj.ZoneAnchor);
         int ringAt = Mathf.Max(1, obj.ZoneRadius) + ReachBarricadeGap;
 

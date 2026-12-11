@@ -93,11 +93,26 @@ public sealed class PlaceArea
     public float Radius;
     public readonly List<Vector2> StripPoints = new();
     public float StripHalfWidth;
+    /// <summary>A strip's ends are round unless this is set: it then stops square at
+    /// its first and last point. A stage of an advancing fight needs that, or the
+    /// round end of a street would reach past the gate across it.</summary>
+    public bool StripSquareEnds;
 
     public bool Contains(Vector2 p)
     {
         if (IsStrip)
-            return PlaceLayout.DistanceToLine(p, StripPoints) <= StripHalfWidth;
+        {
+            if (PlaceLayout.DistanceToLine(p, StripPoints) > StripHalfWidth)
+                return false;
+            if (!StripSquareEnds || StripPoints.Count < 2)
+                return true;
+            // Past the first point, or past the last, along the line: outside.
+            Vector2 first = StripPoints[0];
+            Vector2 last = StripPoints[StripPoints.Count - 1];
+            if ((p - first).Dot(StripPoints[1] - first) < 0f)
+                return false;
+            return (p - last).Dot(StripPoints[StripPoints.Count - 2] - last) >= 0f;
+        }
         if (IsCircle)
             return p.DistanceSquaredTo(Centre) <= Radius * Radius;
         return p.X >= Min.X && p.X <= Max.X && p.Y >= Min.Y && p.Y <= Max.Y;
@@ -119,6 +134,22 @@ public sealed class PlaceArea
         reach = Mathf.Max(reach, new Vector2(Min.X, Max.Y).Length());
         return Mathf.Max(reach, new Vector2(Max.X, Min.Y).Length());
     }
+}
+
+/// <summary>One stage of an advancing fight (docs/advancing_fights_v1.md). The first
+/// stage of a fight is open from the start and has no gate. Every later stage is
+/// sealed until its gate opens.</summary>
+public sealed class PlaceStage
+{
+    /// <summary>The areas whose ground this stage is. They need not be among the
+    /// fight's own areas, only inside them.</summary>
+    public readonly List<string> Areas = new();
+    /// <summary>One point for each tile of the gate that opens this stage.</summary>
+    public readonly List<Vector2> Gate = new();
+    /// <summary>Where the gate's winch stands: on the side the party comes from.</summary>
+    public Vector2 Winch;
+    /// <summary>Where this stage's defenders are placed when it opens.</summary>
+    public Vector2 Post;
 }
 
 public sealed class PlaceFight
@@ -146,6 +177,11 @@ public sealed class PlaceFight
     /// (a reach fight seeds the enemy there, a hold zone sits there).</summary>
     public bool HasMiddle;
     public Vector2 Middle;
+    /// <summary>An advancing fight's stages, in order. Empty or one entry = an ordinary
+    /// fight with the whole board open. All the fight's areas are on the board from
+    /// the start; a tile opens with the first stage, in order, whose areas hold it,
+    /// and a tile in no stage's areas opens with the first gate.</summary>
+    public readonly List<PlaceStage> Stages = new();
 }
 
 public sealed class PlaceLayout
@@ -377,6 +413,21 @@ public static class PlaceRegistry
                 && TryReadPoint(item, "party", out fight.Party)
                 && TryReadPoint(item, "enemy", out fight.Enemy);
             fight.HasMiddle = TryReadPoint(item, "middle", out fight.Middle);
+            foreach (JsonElement stageItem in Items(item, "stages"))
+            {
+                var stage = new PlaceStage();
+                if (stageItem.TryGetProperty("areas", out JsonElement stageAreas) && stageAreas.ValueKind == JsonValueKind.Array)
+                    foreach (JsonElement a in stageAreas.EnumerateArray())
+                        if (a.ValueKind == JsonValueKind.String)
+                            stage.Areas.Add((a.GetString() ?? "").Trim());
+                ReadPoints(stageItem, "gate", stage.Gate);
+                TryReadPoint(stageItem, "winch", out stage.Winch);
+                TryReadPoint(stageItem, "post", out stage.Post);
+                foreach (string areaId in stage.Areas)
+                    if (place.FindArea(areaId) == null)
+                        GD.PushWarning($"[Place] '{place.Id}': a stage of fight '{fight.Id}' names area '{areaId}', which the place does not have.");
+                fight.Stages.Add(stage);
+            }
             foreach (string areaId in fight.Areas)
                 if (place.FindArea(areaId) == null)
                 {
@@ -438,6 +489,7 @@ public static class PlaceRegistry
                 Id = id,
                 IsStrip = true,
                 StripHalfWidth = Math.Max(0.5f, ReadFloat(strip, "width", 10f) * 0.5f),
+                StripSquareEnds = strip.TryGetProperty("square_ends", out JsonElement square) && square.ValueKind == JsonValueKind.True,
             };
             ReadPoints(strip, "points", area.StripPoints);
             return area.StripPoints.Count >= 2 ? area : null;

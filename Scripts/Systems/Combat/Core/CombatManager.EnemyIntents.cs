@@ -1784,7 +1784,7 @@ public partial class CombatManager
         await DrainTriggerStackAsync();
 
         // Lock next round's plans NOW so they're visible all player turn.
-        PlanAllEnemyIntents();
+        PlanAllEnemyIntentsTimed();   // the same call, timed and logged (CombatManager.Stages.cs)
     }
 
     /// <summary>Forbidden Word: a caster Named with Backfire has its spell land on its own

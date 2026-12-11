@@ -47,7 +47,10 @@ using System.Collections.Generic;
 //                             thinly built one
 //                   fights    in by one arm and out by another (so most
 //                             turn a corner), and a stand in the centre;
-//                             an arm a fight leaves out is barricaded
+//                             an arm a fight leaves out is barricaded.
+//                             The first two ways through are also laid
+//                             out as advancing fights, in three stages
+//                             with a gate across each arm's mouth
 //
 //                 Metres, the centre at 0,0 (see PlaceLayout.cs). A row
 //                 of tiles runs along each of the six directions used
@@ -83,6 +86,11 @@ public static class VillageGenerator
     private const float ArmBeyond = 18f;
     /// <summary>The short piece of an arm a stand in the centre uses.</summary>
     private const float MouthLength = 7f;
+    /// <summary>How much of the arm it starts in an advancing fight uses: room for the
+    /// party and the first defenders before the first gate.</summary>
+    private const float ArmPush = 26f;
+    /// <summary>How far out from the centre's rim a barricade or a gate crosses an arm.</summary>
+    private const float GateOut = 0.9f;
 
     /// <summary>A street or a lane leaving the centre.</summary>
     private sealed class Arm
@@ -406,6 +414,11 @@ public static class VillageGenerator
         {
             place.Areas.Add(Strip($"arm{i}", d.Arms[i], d.R + ArmFight));
             place.Areas.Add(Strip($"mouth{i}", d.Arms[i], d.R + MouthLength));
+            // For an advancing fight: the arm at its longer length, and the arm past
+            // its gate at both lengths, square-ended so neither reaches back over the gate.
+            place.Areas.Add(Strip($"long{i}", d.Arms[i], d.R + ArmPush));
+            place.Areas.Add(Strip($"outer{i}", d.Arms[i], d.R + ArmFight, d.R + GateOut + 0.1f));
+            place.Areas.Add(Strip($"outerlong{i}", d.Arms[i], d.R + ArmPush, d.R + GateOut + 0.1f));
         }
 
         // Every way of coming in by one arm and going out by another, in a rolled order.
@@ -452,6 +465,60 @@ public static class VillageGenerator
             AddFight(d, fight);
         }
 
+        // An advancing fight (docs/advancing_fights_v1.md): the same way in and out,
+        // in three stages. The arm the party comes up, longer than in a fixed fight
+        // and held by the first defenders; the centre, behind a gate at the arm's
+        // mouth; and the arm that leads out, behind a second gate. The first two ways.
+        for (int n = 0; n < pairs.Count && n < 2; n++)
+        {
+            (int enter, int leave) = pairs[n];
+            Arm armIn = d.Arms[enter];
+            Arm armOut = d.Arms[leave];
+            var push = new PlaceFight
+            {
+                Id = $"push_arm{enter}_to_arm{leave}",
+                Party = Along(armIn.Points, d.R + ArmPush - 4f, out _),
+                Enemy = Along(armOut.Points, d.R + ArmFight - 4.5f, out _),
+                HasMiddle = true,
+                Middle = Along(armIn.Points, d.R + 8f, out _),   // where the first defenders stand
+            };
+            push.Areas.Add($"long{enter}");
+            push.Areas.Add("centre");
+            push.Areas.Add($"arm{leave}");
+            push.Suits.Add("push");
+
+            var start = new PlaceStage();
+            start.Areas.Add($"outerlong{enter}");
+            push.Stages.Add(start);
+
+            var middle = new PlaceStage
+            {
+                Winch = Along(armIn.Points, d.R + GateOut + 1.9f, out Vector2 inDir) + Normal(inDir) * 1.5f,
+                Post = Vector2.Zero,
+            };
+            middle.Areas.Add("centre");
+            GateAcross(d, push, middle, armIn);
+            push.Stages.Add(middle);
+
+            var last = new PlaceStage
+            {
+                Winch = Along(armOut.Points, d.R - 1f, out Vector2 outDir) + Normal(outDir) * 1.5f,
+                Post = Along(armOut.Points, d.R + 9f, out _),
+            };
+            last.Areas.Add($"outer{leave}");
+            GateAcross(d, push, last, armOut);
+            push.Stages.Add(last);
+
+            for (int other = 0; other < count; other++)
+                if (other != enter && other != leave)
+                    CloseArm(d, push, other);
+            AddFight(d, push);
+            d.KeepClear.Add(push.Middle);
+            d.KeepClear.Add(middle.Winch);
+            d.KeepClear.Add(last.Winch);
+            d.KeepClear.Add(last.Post);
+        }
+
         // A stand in the centre, with the mouth of every arm part of the ground. The
         // two sides start in the arms that point most nearly opposite ways.
         int widest = 0;
@@ -494,6 +561,41 @@ public static class VillageGenerator
             if (Mathf.Abs(Mathf.AngleDifference(angle, tall)) < Mathf.DegToRad(80f))
                 return true;
         return false;
+    }
+
+    /// <summary>An arm from `from` metres out to `to` metres out, square at both ends.</summary>
+    private static PlaceArea Strip(string id, Arm arm, float to, float from)
+    {
+        var area = new PlaceArea { Id = id, IsStrip = true, StripHalfWidth = arm.Half, StripSquareEnds = true };
+        area.StripPoints.Add(Along(arm.Points, from, out _));
+        float walked = 0f;
+        for (int i = 0; i + 2 < arm.Points.Count; i++)
+        {
+            // A bend that falls between the two ends is a point of the strip.
+            walked += arm.Points[i].DistanceTo(arm.Points[i + 1]);
+            if (walked > from + 0.01f && walked < to - 0.01f)
+                area.StripPoints.Add(arm.Points[i + 1]);
+        }
+        area.StripPoints.Add(Along(arm.Points, to, out _));
+        return area;
+    }
+
+    /// <summary>The gate that opens a stage: gate pieces across the arm's mouth, a little
+    /// way out from the centre's rim, one point every half tile so each tile across
+    /// gets one. Only the middle of the mouth is gate, within reach of one winch;
+    /// the two ends, by the house fronts, are fixed barricade.</summary>
+    private static void GateAcross(Draft d, PlaceFight fight, PlaceStage stage, Arm arm)
+    {
+        Vector2 at = Along(arm.Points, d.R + GateOut, out Vector2 dir);
+        Vector2 across = Normal(dir);
+        float gateHalf = arm.Face - 0.9f;
+        for (float offset = -(arm.Half - 0.3f); offset <= arm.Half - 0.3f + 0.001f; offset += 0.866f)
+        {
+            if (Mathf.Abs(offset) <= gateHalf)
+                stage.Gate.Add(at + across * offset);
+            else
+                fight.Props.Add(new PlaceProp { Kind = "barricade", At = at + across * offset });
+        }
     }
 
     /// <summary>The first `length` metres of an arm, as an area.</summary>

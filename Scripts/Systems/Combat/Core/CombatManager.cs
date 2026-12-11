@@ -2596,6 +2596,7 @@ public partial class CombatManager : Node3D
     private void StartPlayerTurn()
     {
         State.EnemyPhaseContext = false;   // Time Bank: reaction costs revert to pure mana
+        CheckPlaceStages();                // advancing fights: a gate may be due to open (CombatManager.Stages.cs)
         _scrollReadThisTurn = false;       // consumables: one scroll per player turn, party-wide
 
         // Chronomancer §2e: where everyone stood, and their HP, as this round begins.
@@ -4251,6 +4252,10 @@ public partial class CombatManager : Node3D
         if (currentPhase == CombatPhase.Victory || currentPhase == CombatPhase.Defeat)
             return true;
 
+        // Advancing fights: with the last enemy on open ground down, the next gate
+        // opens and its defenders arrive before the fight is judged (CombatManager.Stages.cs).
+        CheckPlaceStages();
+
         // S2: the Long Second has stopped the fight. It ends when the candidate walks out of the
         // hall, never on the board (CombatManager.Sundering.cs).
         if (currentPhase == CombatPhase.Frozen)
@@ -5379,6 +5384,7 @@ public partial class CombatManager : Node3D
         SpawnReachBarricade();    // C6: a reach fight rings its far exit (CombatManager.Reach.cs)
         SpawnMissionObjects();    // C11: the stores to break or the caches to carry out (CombatManager.Missions.cs)
         grid.BuildBarrierRunOff();   // C8: the wall carries on past the board's edges (looks only)
+        InitPlaceStages();        // advancing fights: seal the ground behind each gate, now its pieces stand (CombatManager.Stages.cs)
     }
 
     /// <summary>

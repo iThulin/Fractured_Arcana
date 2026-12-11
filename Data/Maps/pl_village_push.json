@@ -1,0 +1,59 @@
+{
+  "id": "village_push",
+  "display_name": "The Village, Street by Street",
+  "notes": "Advancing fights (docs/advancing_fights_v1.md). A generated village, as recipe village_place, but \"fight\": \"suits:push\" asks for one of its advancing fights: up one street, through a gate into the centre, through a second gate and out by another street. All of that ground is on the board from the start; the ground behind a gate is sealed until the gate opens. Falls back to the hand-drawn village's push_west_to_east.",
+  "place": "generated:village",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "flat": true,
+    "palette": [
+      {
+        "terrain": "grass"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1.0,
+      0.86,
+      0.62
+    ],
+    "sun_energy": 1.35,
+    "ambient_color": [
+      0.55,
+      0.5,
+      0.6
+    ],
+    "ambient_energy": 0.75,
+    "fog_color": [
+      0.82,
+      0.74,
+      0.62
+    ],
+    "fog_density": 0.006
+  },
+  "obstacles": {
+    "low": "fence",
+    "high": "rock",
+    "pillar": "old_trunk"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0
+      ]
+    }
+  ],
+  "fight": "suits:push"
+}

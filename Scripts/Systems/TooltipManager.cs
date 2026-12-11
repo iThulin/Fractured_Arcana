@@ -158,6 +158,8 @@ public partial class TooltipManager : Control
         // Walkable / blocked
         if (tile.IsBlocked)
             AddColoredRow("Blocked", "", UITheme.Danger);
+        else if (HexGridManager.PlaceSealedNote(tile) is string sealedNote)
+            AddRow(sealedNote, "");   // advancing fights: ground behind a gate (HexGridManager.Places.cs)
         else if (!tile.IsWalkable)
             AddColoredRow("Impassable", "", UITheme.Warning);
 

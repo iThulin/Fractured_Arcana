@@ -70,6 +70,42 @@
       "requires": {
         "min_enemies": 3
       },
+      "weight": 1,
+      "terrains": [
+        "Grassland",
+        "Road",
+        "Forest",
+        "Hills"
+      ]
+    },
+    {
+      "id": "village_push",
+      "display_name": "Street by Street",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "reach",
+        "description": "Fight through the village and out the far side"
+      },
+      "recipes": [
+        "village_push"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "pursuit",
+        "round": 4,
+        "repeat_every": 2,
+        "at": "player_anchor",
+        "count": 1,
+        "pool": "skirmish",
+        "announce": "They have come round behind you."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
       "weight": 2,
       "terrains": [
         "Grassland",

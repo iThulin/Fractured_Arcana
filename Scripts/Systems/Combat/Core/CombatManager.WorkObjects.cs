@@ -176,6 +176,7 @@ public partial class CombatManager
                     foreach (var g in standing)
                         RemoveFieldObjectQuietly(g);
                     combatUI?.AppendActionLog($"{who} works the Gate Winch. The gate is open.");
+                    CheckPlaceStages();   // advancing fights: this may be a stage's gate (CombatManager.Stages.cs)
                     break;
                 }
 

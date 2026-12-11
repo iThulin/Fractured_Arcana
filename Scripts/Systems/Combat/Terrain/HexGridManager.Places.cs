@@ -32,6 +32,11 @@ using System.Collections.Generic;
 //                 (PlaceObjectiveKind), so one village gives a street
 //                 fight, a lane fight and a stand in the square.
 //
+//                 An advancing fight has stages. All of its ground is on
+//                 the board from the start, and the ground of a stage
+//                 behind a gate is sealed until the gate opens (the
+//                 stage section near the end of this file).
+//
 //                 A recipe whose place is "generated:<fallback>" gets a
 //                 village made by VillageGenerator from the site's seed,
 //                 checked here before it is built (PlaceFightWorks), and
@@ -105,6 +110,12 @@ public partial class HexGridManager
     /// shorter one than PlaceMinWalk, is set aside.</summary>
     private const int PlaceMaxWalk = 34;
     private const int PlaceMinWalk = 10;
+    /// <summary>An advancing fight is a longer walk by design.</summary>
+    private const int PlaceMaxWalkStaged = 50;
+
+    /// <summary>A recipe's "fight" that starts with this asks for any fight of the place
+    /// that suits what follows ("suits:push"), in place of one that suits the objective.</summary>
+    private const string PlaceSuitsPrefix = "suits:";
 
     // ── Frame ───────────────────────────────────────────────────────────────
 
@@ -126,6 +137,7 @@ public partial class HexGridManager
         _activeFight = null;
         _placeMiddle = null;
         _placeScenery.Clear();
+        ClearPlaceStages();
 
         if (_activeRecipe == null || string.IsNullOrEmpty(_activeRecipe.Place))
             return null;
@@ -192,7 +204,13 @@ public partial class HexGridManager
             return null;
 
         List<PlaceFight> suited;
-        if (!string.IsNullOrEmpty(_activeRecipe.Fight))
+        if (_activeRecipe.Fight != null && _activeRecipe.Fight.StartsWith(PlaceSuitsPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            // "suits:push": any fight of the place laid out for that, whatever the objective.
+            string kind = _activeRecipe.Fight.Substring(PlaceSuitsPrefix.Length).Trim();
+            suited = place.Fights.FindAll(f => f.Suits.Exists(x => string.Equals(x, kind, StringComparison.OrdinalIgnoreCase)));
+        }
+        else if (!string.IsNullOrEmpty(_activeRecipe.Fight))
         {
             suited = new List<PlaceFight>();
             PlaceFight named = place.FindFight(_activeRecipe.Fight);
@@ -376,7 +394,8 @@ public partial class HexGridManager
             why = "the party cannot walk to the far end";
             return false;
         }
-        if (steps[enemy] > PlaceMaxWalk || steps[enemy] < PlaceMinWalk)
+        int maxWalk = fight.Stages.Count > 1 ? PlaceMaxWalkStaged : PlaceMaxWalk;
+        if (steps[enemy] > maxWalk || steps[enemy] < PlaceMinWalk)
         {
             why = $"the far end is {steps[enemy]} tiles' walk away";
             return false;
@@ -567,6 +586,8 @@ public partial class HexGridManager
             propsOnBoard++;
         }
 
+        PlanPlaceStages();   // an advancing fight: which tile opens with which gate (below)
+
         GD.Print($"[Place] '{_activePlace.Id}' painted: {_activePlace.Buildings.Count} building(s), " +
                  $"{onBoard} with ground on the board; {wallTiles} wall tile(s); {propsOnBoard} prop(s) on the board.");
     }
@@ -705,6 +726,176 @@ public partial class HexGridManager
         }
         Vector3 local = PlaceToLocal(dir);
         return Mathf.Atan2(-local.Z, local.X);
+    }
+
+    // ── Advancing fights: stages, gates and sealed ground ───────────────────
+    //
+    // docs/advancing_fights_v1.md. Every stage's ground is on the board from the
+    // start. A tile of a stage not yet open is sealed: not walkable, so no unit
+    // can stand on it, be moved onto it or be placed on it (TileData.CanEnter),
+    // and arrivals and spawns pass it over. It keeps its ground, its buildings
+    // and its grass, and is drawn as it will be. CombatManager.Stages.cs decides
+    // when a stage opens; this side only knows which tile belongs to which.
+
+    /// <summary>Each board tile's stage: 0 = open from the start.</summary>
+    private readonly Dictionary<Vector2I, int> _placeStageOf = new();
+    private readonly List<List<Vector2I>> _placeStageGates = new();
+    private readonly List<Vector2I> _placeStageWinch = new();
+    private readonly List<Vector2I> _placeStagePost = new();
+    private readonly List<HashSet<Vector2I>> _placeStageSealed = new();
+
+    /// <summary>Every tile sealed right now, for the hover text. One grid is live at a time.</summary>
+    private static readonly HashSet<TileData> PlaceSealedTiles = new();
+
+    /// <summary>How many stages of the active fight wait behind a gate. 0 on every ordinary map.</summary>
+    public int PlaceGatedStages => Math.Max(0, _placeStageGates.Count - 1);
+
+    /// <summary>The gate tiles of stage `stage` (1 = behind the first gate).</summary>
+    public IReadOnlyList<Vector2I> PlaceStageGate(int stage) =>
+        stage >= 1 && stage < _placeStageGates.Count ? _placeStageGates[stage] : new List<Vector2I>();
+
+    public Vector2I PlaceStageWinch(int stage) =>
+        stage >= 1 && stage < _placeStageWinch.Count ? _placeStageWinch[stage] : Vector2I.Zero;
+
+    public Vector2I PlaceStagePost(int stage) =>
+        stage >= 1 && stage < _placeStagePost.Count ? _placeStagePost[stage] : Vector2I.Zero;
+
+    /// <summary>Hover text for a sealed tile, or null for any other tile. Instruction
+    /// text: it says what the ground is and what changes it.</summary>
+    public static string PlaceSealedNote(TileData tile) =>
+        tile != null && PlaceSealedTiles.Contains(tile)
+            ? "Not in the fight yet. Open the gate ahead to fight here."
+            : null;
+
+    private void ClearPlaceStages()
+    {
+        _placeStageOf.Clear();
+        _placeStageGates.Clear();
+        _placeStageWinch.Clear();
+        _placeStagePost.Clear();
+        _placeStageSealed.Clear();
+        PlaceSealedTiles.Clear();
+    }
+
+    /// <summary>From PaintActivePlace. Works out each tile's stage, and lists the gate
+    /// pieces and winches as map objects for CombatManager to stand on the board.</summary>
+    private void PlanPlaceStages()
+    {
+        ClearPlaceStages();
+        if (_activePlace == null || _activeFight == null || _activeFight.Stages.Count < 2)
+            return;
+
+        var stageAreas = new List<List<PlaceArea>>();
+        foreach (PlaceStage stage in _activeFight.Stages)
+        {
+            var areas = new List<PlaceArea>();
+            foreach (string id in stage.Areas)
+            {
+                PlaceArea area = _activePlace.FindArea(id);
+                if (area != null)
+                    areas.Add(area);
+            }
+            stageAreas.Add(areas);
+            _placeStageGates.Add(new List<Vector2I>());
+            _placeStageWinch.Add(Vector2I.Zero);
+            _placeStagePost.Add(Vector2I.Zero);
+            _placeStageSealed.Add(new HashSet<Vector2I>());
+        }
+
+        foreach (Vector2I coord in Tiles.Keys)
+        {
+            Vector2 p = PlacePointOf(coord);
+            int found = 1;   // ground in no stage's areas opens with the first gate
+            for (int i = 0; i < stageAreas.Count; i++)
+            {
+                if (!stageAreas[i].Exists(area => area.Contains(p)))
+                    continue;
+                found = i;
+                break;
+            }
+            _placeStageOf[coord] = found;
+        }
+
+        for (int i = 1; i < _activeFight.Stages.Count; i++)
+        {
+            PlaceStage stage = _activeFight.Stages[i];
+            foreach (Vector2 point in stage.Gate)
+            {
+                Vector2I at = KitAxialAt(PlaceToLocal(point));
+                if (!Tiles.TryGetValue(at, out TileData tile) || tile == null)
+                    continue;
+                if (!tile.IsWalkable || tile.IsBlocked || _placeStageGates[i].Contains(at))
+                    continue;   // a fence or a prop already closes this tile
+                _placeStageGates[i].Add(at);
+                _placeStageOf[at] = i;          // the gate's own ground opens with it
+                PendingMapObjects.Add((at, "barricade_gate", 1));
+            }
+
+            // The winch stands on ground that is open before this gate is.
+            Vector2I winch = NearestTileTo(PlaceToLocal(stage.Winch));
+            _placeStageWinch[i] = winch;
+            _placeStageOf[winch] = Math.Min(_placeStageOf.TryGetValue(winch, out int was) ? was : i - 1, i - 1);
+            PendingMapObjects.Add((winch, "gate_winch", 1));
+
+            _placeStagePost[i] = NearestTileTo(PlaceToLocal(stage.Post));
+            GD.Print($"[Place] stage {i + 1}: gate of {_placeStageGates[i].Count} tile(s), winch at {winch}, post at {_placeStagePost[i]}.");
+        }
+    }
+
+    /// <summary>From CombatManager, once the map's objects stand (a gate piece cannot be
+    /// stood on sealed ground). Seals every open tile of every stage behind a gate.</summary>
+    public void SealPlaceStages()
+    {
+        int sealedCount = 0;
+        foreach (var kv in _placeStageOf)
+        {
+            if (kv.Value < 1 || !Tiles.TryGetValue(kv.Key, out TileData tile) || tile == null)
+                continue;
+            if (!tile.IsWalkable || tile.IsBlocked)
+                continue;   // a building, a fence, water: closed already, and stays as it is
+            // A tile something stands on (a gate piece, a crate) is left walkable under
+            // it, as every occupied tile is, and sealed by ReassertPlaceSeals the
+            // moment it is empty.
+            if (!tile.IsOccupied)
+                tile.IsWalkable = false;
+            _placeStageSealed[kv.Value].Add(kv.Key);
+            PlaceSealedTiles.Add(tile);
+            sealedCount++;
+        }
+        if (_placeStageGates.Count > 1)
+            GD.Print($"[Place] {sealedCount} tile(s) sealed behind {PlaceGatedStages} gate(s).");
+    }
+
+    /// <summary>Opens stage `stage`: its sealed tiles can be walked again. Returns how many.</summary>
+    public int OpenPlaceStage(int stage)
+    {
+        if (stage < 1 || stage >= _placeStageSealed.Count)
+            return 0;
+        int opened = 0;
+        foreach (Vector2I coord in _placeStageSealed[stage])
+        {
+            if (!Tiles.TryGetValue(coord, out TileData tile) || tile == null)
+                continue;
+            PlaceSealedTiles.Remove(tile);
+            if (tile.IsBlocked || tile.TerrainType == TileTerrainType.Water)
+                continue;   // something was built or flooded here while it was sealed
+            tile.IsWalkable = true;
+            opened++;
+        }
+        _placeStageSealed[stage].Clear();
+        return opened;
+    }
+
+    /// <summary>Keeps sealed ground sealed. A card that changes a tile's ground can make
+    /// it walkable again as a side effect, and a tile that had something standing
+    /// on it when the ground was sealed is only sealed once that is gone; this
+    /// does both. Cheap: one pass over the tiles still sealed.</summary>
+    public void ReassertPlaceSeals()
+    {
+        foreach (HashSet<Vector2I> sealedTiles in _placeStageSealed)
+            foreach (Vector2I coord in sealedTiles)
+                if (Tiles.TryGetValue(coord, out TileData tile) && tile != null && tile.IsWalkable && !tile.IsOccupied)
+                    tile.IsWalkable = false;
     }
 
     // ── Blockout trees ──────────────────────────────────────────────────────
