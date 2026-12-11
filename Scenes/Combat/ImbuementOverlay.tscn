@@ -1,22 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c1qmuj7luvy7o"]
 
 [ext_resource type="Script" uid="uid://dxqupxhqxkumf" path="res://Scripts/Systems/Combat/Core/ImbuementOverlay.cs" id="1_overlay_script"]
 [ext_resource type="Shader" uid="uid://cr1egkjghpt0y" path="res://Assets/Shaders/imbuement_aura.gdshader" id="2_aura_shader"]
 [ext_resource type="Shader" uid="uid://b2r2lwrb8m6w4" path="res://Assets/Shaders/imbuement_glyph.gdshader" id="3_glyph_shader"]
 [ext_resource type="Texture2D" uid="uid://bcp76ync0flw5" path="res://Assets/Materials/PainterlyMaterials/Painterly_wind_noise.tres" id="4_wind_noise"]
 
-; The wind_noise slot below is NOT optional and NOT interchangeable. It must be
-; the SAME asset painterly_grass.tres samples. The whole point of the painterly
-; pass is that the imbuement moves in phase with the field around it; a
-; different noise texture is a different phase, and the effect silently
-; degrades back into "the one thing on screen moving on its own clock".
-;
-; Every other wind uniform is left at its shader default, and those defaults are
-; deliberately copied from painterly_grass.tres, NOT from painterly_grass's own
-; shader defaults, which that material overrides. Do not pin duplicates here;
-; one source of truth is worth more than inspector convenience.
-;
-; See docs/imbuement_painterly_redesign_v1.md §3.5.
+[sub_resource type="CylinderMesh" id="CylinderMesh_aura"]
+top_radius = 0.55
+bottom_radius = 0.85
+height = 0.9
+radial_segments = 6
+rings = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_aura"]
 render_priority = 1
@@ -25,7 +19,31 @@ shader_parameter/element_id = 0
 shader_parameter/tint_color = Color(0.86, 0.44, 0.22, 1)
 shader_parameter/intensity = 1.0
 shader_parameter/alpha_ceiling = 0.88
+shader_parameter/aura_bands = 3.0
+shader_parameter/band_softness = 0.35
+shader_parameter/key_dir = Vector3(0.35, 0.78, 0.52)
+shader_parameter/facet_low = 0.62
+shader_parameter/facet_high = 1.22
+shader_parameter/arc_hot = 0.8
+shader_parameter/rim_power = 3.0
+shader_parameter/warp_amount = 0.045
+shader_parameter/warp_scale = 5.0
 shader_parameter/wind_noise = ExtResource("4_wind_noise")
+shader_parameter/wind_dir = Vector2(1, 0.35)
+shader_parameter/wind_bend = 0.22
+shader_parameter/wind_amplitude = 0.1
+shader_parameter/wave_scale = 0.075
+shader_parameter/wave_speed = 0.075
+shader_parameter/wave_strength = 1.0
+shader_parameter/wave_stretch = 0.599
+shader_parameter/detail_scale = 0.1
+shader_parameter/detail_speed = 0.035
+shader_parameter/detail_strength = 0.22
+shader_parameter/flow_speed = 0.35
+shader_parameter/column_height = 1.0
+
+[sub_resource type="QuadMesh" id="QuadMesh_glyph"]
+size = Vector2(0.7, 0.7)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_glyph"]
 render_priority = 2
@@ -36,46 +54,32 @@ shader_parameter/intensity = 1.1
 shader_parameter/alpha_ceiling = 0.72
 shader_parameter/pulse_speed = 0.9
 shader_parameter/pulse_amount = 0.22
+shader_parameter/ink_wobble = 0.022
+shader_parameter/ink_wobble_scale = 6.0
+shader_parameter/turn_rate = 0.18
+shader_parameter/use_rune_tex = false
+shader_parameter/rune_scale = 0.98
 shader_parameter/wind_noise = ExtResource("4_wind_noise")
+shader_parameter/wind_dir = Vector2(1, 0.35)
+shader_parameter/wind_amplitude = 0.1
+shader_parameter/wave_scale = 0.075
+shader_parameter/wave_speed = 0.075
+shader_parameter/wave_strength = 1.0
+shader_parameter/wave_stretch = 0.599
+shader_parameter/detail_scale = 0.1
+shader_parameter/detail_speed = 0.035
+shader_parameter/detail_strength = 0.22
+shader_parameter/flow_speed = 0.35
 
-; PLACEHOLDER MESH ONLY. ImbuementOverlay.ApplyElementalForm replaces this at
-; runtime with the element's procedural form from ImbuementForms.cs: flames,
-; crystals, plates, ribbons. It survives here for two reasons and no others:
-;
-;   1. _Ready reads the surface material off the MeshInstance3D via
-;      GetActiveMaterial(0), which needs SOME mesh present at load.
-;   2. It is what shows if ImbuementForms ever returns null. The overlay is
-;      hidden until SetElement runs, so this is a fallback, not a flash.
-;
-; Do not tune it. Everything about the silhouette lives in the table in
-; ImbuementForms.cs.
-[sub_resource type="CylinderMesh" id="CylinderMesh_aura"]
-top_radius = 0.55
-bottom_radius = 0.85
-height = 0.9
-radial_segments = 6
-rings = 1
-
-; Glyph: a flat quad facing up.
-[sub_resource type="QuadMesh" id="QuadMesh_glyph"]
-size = Vector2(0.7, 0.7)
-
-[node name="ImbuementOverlay" type="Node3D"]
+[node name="ImbuementOverlay" type="Node3D" unique_id=1956953284]
 script = ExtResource("1_overlay_script")
 
-; AURA COLUMN
-; The Y position here is a fallback; on _Ready, AutoFitToTile measures the
-; parent HexTile's actual mesh top and repositions this node correctly.
-; The default below assumes a tile top near Y=0.5 (typical chunky hex).
-[node name="Aura" type="MeshInstance3D" parent="."]
+[node name="Aura" type="MeshInstance3D" parent="." unique_id=1345999753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 mesh = SubResource("CylinderMesh_aura")
 surface_material_override/0 = SubResource("ShaderMaterial_aura")
 
-; GLYPH PLANE
-; Rotated -90° on X so it lies flat (pattern visible from above).
-; Y position is bob-anchored by the script at runtime.
-[node name="Glyph" type="MeshInstance3D" parent="."]
+[node name="Glyph" type="MeshInstance3D" parent="." unique_id=713303693]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 1.05, 0)
 mesh = SubResource("QuadMesh_glyph")
 surface_material_override/0 = SubResource("ShaderMaterial_glyph")

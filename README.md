@@ -27,7 +27,7 @@ All eight schools (Adept, Elementalist, Arcanist, Enchanter, Chronomancer, Druid
    - [Card Status Lifecycle](#56-card-status-lifecycle)
 6. [Systems Reference](#6-systems-reference)
 7. [Known Gotchas & Recurring Bugs](#7-known-gotchas--recurring-bugs)
-8. [Godot 4.6 Compatibility Rules](#8-godot-46-compatibility-rules)
+8. [Godot Compatibility Rules](#8-godot-compatibility-rules)
 9. [Git Conventions](#9-git-conventions)
 10. [Code Style & Comment Conventions](#10-code-style--comment-conventions)
 
@@ -37,14 +37,14 @@ All eight schools (Adept, Elementalist, Arcanist, Enchanter, Chronomancer, Druid
 
 ### Requirements
 
-- **Godot 4.6.1** (exact version. Do not use 4.5 or any 4.7 build; compat mode rules are version-specific)
+- **Godot 4.8 stable, Mono build** (exact version, matching `Godot.NET.Sdk/4.8.0` in `FracturedArcana.csproj`. Both machines must run the same version: the editor rewrites `.import`, `.tres` and `.tscn` files on open, and mixed versions fight over them)
 - **.NET 10 SDK**
 - A C# IDE: Rider or VS Code with the C# Dev Kit extension
 
 ### Opening the Project
 
 1. Clone the repo.
-2. Open **Godot 4.6.1**.
+2. Open **Godot 4.8**.
 3. Click **Import** and select the repo root folder (the one containing `project.godot`).
 4. Do **not** open the `.sln` in Godot. Use the `.sln` only from your IDE for code editing.
 5. On first open, Godot will build the C# project automatically. If it fails, verify your .NET 10 SDK is on `PATH`.
@@ -617,9 +617,9 @@ The project has two card-related type files. `CardData.cs` contains legacy `Card
 
 ---
 
-## 8. Godot 4.6 Compatibility Rules
+## 8. Godot Compatibility Rules
 
-These rules exist for Godot 4.6.2 Mac + Windows cross-platform compatibility. Violating them causes crashes on one platform that don't appear on the other.
+These rules exist for Mac + Windows cross-platform compatibility. They were written under Godot 4.6 and are kept under 4.8 (upgraded 2026-12-10) until a run on the Mac shows one is no longer needed. Violating them causes crashes on one platform that don't appear on the other.
 
 | Rule | Do this | Not this |
 |------|---------|----------|
@@ -769,7 +769,7 @@ Tag prefixes are case-insensitive but greppable. The `(name)` on `TODO` is the p
 
 ```csharp
 // TODO(magos): replace with proper status duration system once it lands
-// HACK: CallDeferred required. See README §8 (Godot 4.6 compat rules)
+// HACK: CallDeferred required. See README §8 (Godot compat rules)
 // FIXME: this loses precision for elements with > 4 attunement counters
 // NOTE: order matters. Conditions must run before Costs (see Ability.CanPlay)
 ```

@@ -5,6 +5,10 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_l0dur")
+shader_parameter/snow_cover_color = Color(0.9, 0.92, 0.95, 1)
+shader_parameter/snow_cover_threshold = 0.5
+shader_parameter/snow_cover_softness = 0.08
+shader_parameter/snow_cover_jitter = 0.5
 shader_parameter/normalize_coords = true
 shader_parameter/coord_scale = 1.0
 shader_parameter/plate_scale = 7.0

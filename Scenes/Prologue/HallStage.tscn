@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://clnpfidj4athp"]
 
-[ext_resource type="Script" path="res://Scripts/Systems/Prologue/HallStage.cs" id="1_stage"]
+[ext_resource type="Script" uid="uid://bl5jdr0x4m8kx" path="res://Scripts/Systems/Prologue/HallStage.cs" id="1_stage"]
 
-[node name="HallStage" type="Node3D"]
+[node name="HallStage" type="Node3D" unique_id=1525977191]
 script = ExtResource("1_stage")

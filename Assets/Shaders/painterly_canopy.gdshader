@@ -249,33 +249,33 @@ varying float v_permanent;     // permanent flag     (INSTANCE_CUSTOM.a)
 
 float hash21(vec2 p)
 {
-    p = fract(p * vec2(123.34, 345.45));
-    p += dot(p, p + 34.345);
-    return fract(p.x * p.y);
+	p = fract(p * vec2(123.34, 345.45));
+	p += dot(p, p + 34.345);
+	return fract(p.x * p.y);
 }
 
 float toon_band(float x, float bands, float softness)
 {
-    x = clamp(x, 0.0, 1.0);
-    float scaled = x * bands;
-    float lower = floor(scaled);
-    float f = scaled - lower;
-    float soft = smoothstep(0.5 - softness * 0.5, 0.5 + softness * 0.5, f);
-    return (lower + soft) / bands;
+	x = clamp(x, 0.0, 1.0);
+	float scaled = x * bands;
+	float lower = floor(scaled);
+	float f = scaled - lower;
+	float soft = smoothstep(0.5 - softness * 0.5, 0.5 + softness * 0.5, f);
+	return (lower + soft) / bands;
 }
 
 // Ordered 4x4 Bayer dither — used only when use_dither_fade is on.
 float dither_bayer(vec2 fc)
 {
-    int x = int(mod(fc.x, 4.0));
-    int y = int(mod(fc.y, 4.0));
-    int i = x + y * 4;
-    float m[16] = float[](
-         0.0,  8.0,  2.0, 10.0,
-        12.0,  4.0, 14.0,  6.0,
-         3.0, 11.0,  1.0,  9.0,
-        15.0,  7.0, 13.0,  5.0);
-    return (m[i] + 0.5) / 16.0;
+	int x = int(mod(fc.x, 4.0));
+	int y = int(mod(fc.y, 4.0));
+	int i = x + y * 4;
+	float m[16] = float[](
+		 0.0,  8.0,  2.0, 10.0,
+		12.0,  4.0, 14.0,  6.0,
+		 3.0, 11.0,  1.0,  9.0,
+		15.0,  7.0, 13.0,  5.0);
+	return (m[i] + 0.5) / 16.0;
 }
 
 // Lens compensation (camera_lens_slice1, 2026-10-06). The far-fade and depth-tint
@@ -288,162 +288,162 @@ uniform bool lens_compensate_distance = true;
 
 float lens_k(mat4 proj)
 {
-    // |proj[1][1]| = 1 / tan(vertical half-FOV) for a perspective camera; 0.767327 is
-    // tan(37.5 deg), the reference half-angle. The MAGNITUDE matters: Godot's Forward+
-    // renderer folds a Y flip into PROJECTION_MATRIX, so [1][1] is negative there (the
-    // signed value clamped to 0.05 and faded every blade as if it were 20x farther
-    // away). proj[3][3] is 1 for orthographic passes (directional shadow maps), which
-    // keep the raw distance.
-    if (!lens_compensate_distance || proj[3][3] > 0.5)
-        return 1.0;
-    return max(abs(proj[1][1]) * 0.767327, 0.05);
+	// |proj[1][1]| = 1 / tan(vertical half-FOV) for a perspective camera; 0.767327 is
+	// tan(37.5 deg), the reference half-angle. The MAGNITUDE matters: Godot's Forward+
+	// renderer folds a Y flip into PROJECTION_MATRIX, so [1][1] is negative there (the
+	// signed value clamped to 0.05 and faded every blade as if it were 20x farther
+	// away). proj[3][3] is 1 for orthographic passes (directional shadow maps), which
+	// keep the raw distance.
+	if (!lens_compensate_distance || proj[3][3] > 0.5)
+		return 1.0;
+	return max(abs(proj[1][1]) * 0.767327, 0.05);
 }
 
 void vertex()
 {
-    float stiffness = stiffness_from_model_height
-        ? clamp(VERTEX.y / max(model_height, 0.0001), 0.0, 1.0)
-        : clamp(UV.y, 0.0, 1.0);
-    v_stiffness = stiffness;
+	float stiffness = stiffness_from_model_height
+		? clamp(VERTEX.y / max(model_height, 0.0001), 0.0, 1.0)
+		: clamp(UV.y, 0.0, 1.0);
+	v_stiffness = stiffness;
 
-    v_tint = INSTANCE_CUSTOM.rgb;
-    v_permanent = INSTANCE_CUSTOM.a;
+	v_tint = INSTANCE_CUSTOM.rgb;
+	v_permanent = INSTANCE_CUSTOM.a;
 
-    vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-    v_world_pos = world_pos;
-    v_world_xz = world_pos.xz;
-    v_jitter = hash21(floor(world_pos.xz * 7.0)) * 2.0 - 1.0;
+	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_pos = world_pos;
+	v_world_xz = world_pos.xz;
+	v_jitter = hash21(floor(world_pos.xz * 7.0)) * 2.0 - 1.0;
 
-    v_view_dist = length((VIEW_MATRIX * vec4(world_pos, 1.0)).xyz);
+	v_view_dist = length((VIEW_MATRIX * vec4(world_pos, 1.0)).xyz);
 
-    // --- Two-layer world-space wind (identical model to the grass) ---
-    vec2 ndir = normalize(wind_dir);
-    vec2 perp = vec2(-ndir.y, ndir.x);
-    v_wind_ndir = ndir;
+	// --- Two-layer world-space wind (identical model to the grass) ---
+	vec2 ndir = normalize(wind_dir);
+	vec2 perp = vec2(-ndir.y, ndir.x);
+	v_wind_ndir = ndir;
 
-    float along = dot(world_pos.xz, ndir);
-    float across = dot(world_pos.xz, perp);
+	float along = dot(world_pos.xz, ndir);
+	float across = dot(world_pos.xz, perp);
 
-    vec2 wave_uv = vec2(along * wave_scale + TIME * wave_speed,
-                        across * wave_scale * wave_stretch);
-    float wave = texture(wind_noise, wave_uv).r * 2.0 - 1.0;
+	vec2 wave_uv = vec2(along * wave_scale + TIME * wave_speed,
+						across * wave_scale * wave_stretch);
+	float wave = texture(wind_noise, wave_uv).r * 2.0 - 1.0;
 
-    vec2 detail_uv = vec2(along, across) * detail_scale + ndir * TIME * detail_speed;
-    float detail = texture(wind_noise, detail_uv).r * 2.0 - 1.0;
+	vec2 detail_uv = vec2(along, across) * detail_scale + ndir * TIME * detail_speed;
+	float detail = texture(wind_noise, detail_uv).r * 2.0 - 1.0;
 
-    float gust = wave * wave_strength + detail * detail_strength + wind_amplitude;
-    v_wave = wave * wave_strength + detail * detail_strength;
+	float gust = wave * wave_strength + detail * detail_strength + wind_amplitude;
+	v_wave = wave * wave_strength + detail * detail_strength;
 
-    float sway = gust * wind_bend * stiffness * stiffness;
-    VERTEX.x += ndir.x * sway;
-    VERTEX.z += ndir.y * sway;
-    VERTEX.y -= abs(sway) * 0.15 * stiffness;
+	float sway = gust * wind_bend * stiffness * stiffness;
+	VERTEX.x += ndir.x * sway;
+	VERTEX.z += ndir.y * sway;
+	VERTEX.y -= abs(sway) * 0.15 * stiffness;
 }
 
 void fragment()
 {
-    // 1. Multi-stop gradient (shaded base -> lit crown).
-    float h = pow(clamp(v_stiffness, 0.0, 1.0), tip_bias);
-    vec3 col;
-    if (h < mid_position)
-        col = mix(base_color, mid_color, h / max(mid_position, 0.0001));
-    else
-        col = mix(mid_color, tip_color, (h - mid_position) / max(1.0 - mid_position, 0.0001));
-    col = mix(col, highlight_color, smoothstep(highlight_start, 1.0, h));
+	// 1. Multi-stop gradient (shaded base -> lit crown).
+	float h = pow(clamp(v_stiffness, 0.0, 1.0), tip_bias);
+	vec3 col;
+	if (h < mid_position)
+		col = mix(base_color, mid_color, h / max(mid_position, 0.0001));
+	else
+		col = mix(mid_color, tip_color, (h - mid_position) / max(1.0 - mid_position, 0.0001));
+	col = mix(col, highlight_color, smoothstep(highlight_start, 1.0, h));
 
-    // 2. Per-instance tint (multiply — keeps the gradient shape).
-    if (use_instance_tint)
-    {
-        vec3 tint = v_tint;
-        if (dot(tint, vec3(1.0)) < 0.003)
-            tint = fallback_tint;
-        col *= tint;
-    }
+	// 2. Per-instance tint (multiply — keeps the gradient shape).
+	if (use_instance_tint)
+	{
+		vec3 tint = v_tint;
+		if (dot(tint, vec3(1.0)) < 0.003)
+			tint = fallback_tint;
+		col *= tint;
+	}
 
-    // 3. Per-canopy brightness jitter.
-    col *= 1.0 + v_jitter * color_variation;
+	// 3. Per-canopy brightness jitter.
+	col *= 1.0 + v_jitter * color_variation;
 
-    // 4. Mass clumping — world-space colour masses.
-    if (use_mass_tint)
-    {
-        vec2 mass_flow = v_wind_ndir * v_wave * mass_wind_follow;
-        float m = texture(mass_tex, v_world_xz * mass_scale + mass_flow).r;
-        float darken = (1.0 - m) * mass_strength;
-        col = mix(col, col * mass_tint_color, darken);
-    }
+	// 4. Mass clumping — world-space colour masses.
+	if (use_mass_tint)
+	{
+		vec2 mass_flow = v_wind_ndir * v_wave * mass_wind_follow;
+		float m = texture(mass_tex, v_world_xz * mass_scale + mass_flow).r;
+		float darken = (1.0 - m) * mass_strength;
+		col = mix(col, col * mass_tint_color, darken);
+	}
 
-    // 5. Saturation.
-    if (color_saturation != 1.0)
-    {
-        float luma = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(vec3(luma), col, color_saturation);
-    }
+	// 5. Saturation.
+	if (color_saturation != 1.0)
+	{
+		float luma = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(vec3(luma), col, color_saturation);
+	}
 
-    // 6. AO base-darkening (under-canopy shadow).
-    float ao = mix(1.0 - ao_strength, 1.0, smoothstep(0.0, max(ao_height, 0.0001), v_stiffness));
-    col *= ao;
+	// 6. AO base-darkening (under-canopy shadow).
+	float ao = mix(1.0 - ao_strength, 1.0, smoothstep(0.0, max(ao_height, 0.0001), v_stiffness));
+	col *= ao;
 
-    // 7. Atmospheric depth tint.
-    if (use_depth_tint)
-    {
-        float dt = smoothstep(depth_start, depth_end, v_view_dist / lens_k(PROJECTION_MATRIX)) * depth_strength;
-        col = mix(col, depth_color, dt);
-    }
+	// 7. Atmospheric depth tint.
+	if (use_depth_tint)
+	{
+		float dt = smoothstep(depth_start, depth_end, v_view_dist / lens_k(PROJECTION_MATRIX)) * depth_strength;
+		col = mix(col, depth_color, dt);
+	}
 
-    ALBEDO = col;
-    ROUGHNESS = 1.0;
-    SPECULAR = 0.0;
+	ALBEDO = col;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 
-    // 8. Unit-occlusion cutout — clear the crown above any active unit.
-    float occ_alpha = 1.0;
-    if (use_occlusion_cutout && v_permanent < 0.5)
-    {
-        float clear = 0.0;
-        for (int i = 0; i < 16; i++)
-        {
-            if (i >= occluder_count)
-                break;
-            vec4 o = occluders[i];
-            if (o.w < 0.5)
-                continue;
-            float d = distance(v_world_pos.xz, o.xy);
-            float radial = 1.0 - smoothstep(cutout_radius - cutout_soft, cutout_radius, d);
-            float above = clamp((v_world_pos.y - o.z) / max(cutout_rise, 0.0001), 0.0, 1.0);
-            clear = max(clear, radial * above);
-        }
-        occ_alpha = 1.0 - clear;
-    }
+	// 8. Unit-occlusion cutout — clear the crown above any active unit.
+	float occ_alpha = 1.0;
+	if (use_occlusion_cutout && v_permanent < 0.5)
+	{
+		float clear = 0.0;
+		for (int i = 0; i < 16; i++)
+		{
+			if (i >= occluder_count)
+				break;
+			vec4 o = occluders[i];
+			if (o.w < 0.5)
+				continue;
+			float d = distance(v_world_pos.xz, o.xy);
+			float radial = 1.0 - smoothstep(cutout_radius - cutout_soft, cutout_radius, d);
+			float above = clamp((v_world_pos.y - o.z) / max(cutout_rise, 0.0001), 0.0, 1.0);
+			clear = max(clear, radial * above);
+		}
+		occ_alpha = 1.0 - clear;
+	}
 
-    // 9. Distance fade, combined with the cutout. v1.1: both resolve via
-    //    ordered Bayer dithering with discard, and ALPHA is never written —
-    //    see the render_mode note at the top. The material must stay opaque
-    //    or scatter-order overwrites come back (grass v7.2 bug).
-    float fade = 1.0;
-    if (use_distance_fade)
-        fade = 1.0 - smoothstep(fade_start, fade_end, v_view_dist / lens_k(PROJECTION_MATRIX));
+	// 9. Distance fade, combined with the cutout. v1.1: both resolve via
+	//    ordered Bayer dithering with discard, and ALPHA is never written —
+	//    see the render_mode note at the top. The material must stay opaque
+	//    or scatter-order overwrites come back (grass v7.2 bug).
+	float fade = 1.0;
+	if (use_distance_fade)
+		fade = 1.0 - smoothstep(fade_start, fade_end, v_view_dist / lens_k(PROJECTION_MATRIX));
 
-    float final_alpha = fade * occ_alpha;
+	float final_alpha = fade * occ_alpha;
 
-    if (final_alpha < 1.0 && final_alpha < dither_bayer(FRAGCOORD.xy))
-        discard;
+	if (final_alpha < 1.0 && final_alpha < dither_bayer(FRAGCOORD.xy))
+		discard;
 }
 
 void light()
 {
-    // Two-sided multi-band toon diffuse (abs NdotL) so away-facing canopy and
-    // backfaces under cull_disabled don't crush to black.
-    vec3 N = normalize(NORMAL);
-    float ndl = abs(dot(N, normalize(LIGHT)));
-    ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
-    float banded = toon_band(ndl, toon_bands, toon_softness);
-    DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR * ALBEDO;
+	// Two-sided multi-band toon diffuse (abs NdotL) so away-facing canopy and
+	// backfaces under cull_disabled don't crush to black.
+	vec3 N = normalize(NORMAL);
+	float ndl = abs(dot(N, normalize(LIGHT)));
+	ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
+	float banded = toon_band(ndl, toon_bands, toon_softness);
+	DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR * ALBEDO;
 
-    // Tip translucency — sun through the leaves, weighted to the crown.
-    if (use_translucency)
-    {
-        vec3 through = normalize(LIGHT + N * translucency_distortion);
-        float back = pow(clamp(dot(VIEW, -through), 0.0, 1.0), translucency_power);
-        DIFFUSE_LIGHT += back * translucency_strength * v_stiffness
-                         * translucency_color * LIGHT_COLOR * ATTENUATION;
-    }
+	// Tip translucency — sun through the leaves, weighted to the crown.
+	if (use_translucency)
+	{
+		vec3 through = normalize(LIGHT + N * translucency_distortion);
+		float back = pow(clamp(dot(VIEW, -through), 0.0, 1.0), translucency_power);
+		DIFFUSE_LIGHT += back * translucency_strength * v_stiffness
+						 * translucency_color * LIGHT_COLOR * ATTENUATION;
+	}
 }

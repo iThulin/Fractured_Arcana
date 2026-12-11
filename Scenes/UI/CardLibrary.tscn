@@ -1,10 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bdk21akrsmiod"]
 
-[ext_resource type="Script" path="res://Scripts/UI/CardLibraryUi.cs" id="1_lib"]
+[ext_resource type="Script" uid="uid://dyw3qwspf6d3y" path="res://Scripts/UI/CardLibraryUi.cs" id="1_lib"]
 [ext_resource type="PackedScene" uid="uid://iuge2orfh1hw" path="res://Scenes/Cards/CardUI.tscn" id="2_card"]
 
-; ── Root ───────────────────────────────────────────────────────────────────
-[node name="CardLibrary" type="Control"]
+[node name="CardLibrary" type="Control" unique_id=1312538904]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -13,10 +12,8 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_lib")
 CardUIScene = ExtResource("2_card")
-CardJsonDirectory = "res://Data/Cards"
 
-; ── Background ─────────────────────────────────────────────────────────────
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1229402847]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,8 +22,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.063, 0.059, 0.055, 1)
 
-; ── Margin wrapper (full rect, inset content) ──────────────────────────────
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="." unique_id=1098806582]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -38,116 +34,109 @@ theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 12
 
-; ── Main vertical layout ──────────────────────────────────────────────────
-[node name="VBox" type="VBoxContainer" parent="Margin"]
+[node name="VBox" type="VBoxContainer" parent="Margin" unique_id=532393189]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-; ── Top bar: back button + title ──────────────────────────────────────────
-[node name="TopBar" type="HBoxContainer" parent="Margin/VBox"]
+[node name="TopBar" type="HBoxContainer" parent="Margin/VBox" unique_id=844634828]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="BackButton" type="Button" parent="Margin/VBox/TopBar"]
-layout_mode = 2
+[node name="BackButton" type="Button" parent="Margin/VBox/TopBar" unique_id=455836199]
 custom_minimum_size = Vector2(80, 36)
+layout_mode = 2
 text = "← Back"
 
-[node name="Title" type="Label" parent="Margin/VBox/TopBar"]
+[node name="Title" type="Label" parent="Margin/VBox/TopBar" unique_id=1694534297]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
 text = "Card Library"
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 22
 
-; ── Filter section ─────────────────────────────────────────────────────────
-[node name="FilterBar" type="VBoxContainer" parent="Margin/VBox"]
+[node name="FilterBar" type="VBoxContainer" parent="Margin/VBox" unique_id=2001074144]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-; School filter row
-[node name="SchoolTabs" type="HBoxContainer" parent="Margin/VBox/FilterBar"]
+[node name="SchoolTabs" type="HBoxContainer" parent="Margin/VBox/FilterBar" unique_id=215647826]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-; Rarity filter row
-[node name="RarityTabs" type="HBoxContainer" parent="Margin/VBox/FilterBar"]
+[node name="RarityTabs" type="HBoxContainer" parent="Margin/VBox/FilterBar" unique_id=1061031193]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-; Mana filter + search + count row
-[node name="ManaRow" type="HBoxContainer" parent="Margin/VBox/FilterBar"]
+[node name="ManaRow" type="HBoxContainer" parent="Margin/VBox/FilterBar" unique_id=1220841533]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="ManaLabel" type="Label" parent="Margin/VBox/FilterBar/ManaRow"]
+[node name="ManaLabel" type="Label" parent="Margin/VBox/FilterBar/ManaRow" unique_id=346124252]
 layout_mode = 2
-text = "Mana:"
 theme_override_font_sizes/font_size = 12
+text = "Mana:"
 
-[node name="ManaTabs" type="HBoxContainer" parent="Margin/VBox/FilterBar/ManaRow"]
+[node name="ManaTabs" type="HBoxContainer" parent="Margin/VBox/FilterBar/ManaRow" unique_id=2004682607]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="Spacer" type="Control" parent="Margin/VBox/FilterBar/ManaRow"]
+[node name="Spacer" type="Control" parent="Margin/VBox/FilterBar/ManaRow" unique_id=1030386222]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SearchBox" type="LineEdit" parent="Margin/VBox/FilterBar/ManaRow"]
-layout_mode = 2
+[node name="SearchBox" type="LineEdit" parent="Margin/VBox/FilterBar/ManaRow" unique_id=1207222227]
 custom_minimum_size = Vector2(200, 30)
+layout_mode = 2
 placeholder_text = "Search cards…"
 
-[node name="CountLabel" type="Label" parent="Margin/VBox/FilterBar/ManaRow"]
-layout_mode = 2
+[node name="CountLabel" type="Label" parent="Margin/VBox/FilterBar/ManaRow" unique_id=868993127]
 custom_minimum_size = Vector2(90, 0)
-horizontal_alignment = 2
+layout_mode = 2
 theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
 
-; ── Separator ──────────────────────────────────────────────────────────────
-[node name="Sep" type="HSeparator" parent="Margin/VBox"]
+[node name="Sep" type="HSeparator" parent="Margin/VBox" unique_id=151997641]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="ContentRow" type="HBoxContainer" parent="Margin/VBox"]
+[node name="ContentRow" type="HBoxContainer" parent="Margin/VBox" unique_id=1200091321]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 12
 
-[node name="Scroll" type="ScrollContainer" parent="Margin/VBox/ContentRow"]
+[node name="Scroll" type="ScrollContainer" parent="Margin/VBox/ContentRow" unique_id=52643348]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="GridCentering" type="HBoxContainer" parent="Margin/VBox/ContentRow/Scroll"]
+[node name="GridCentering" type="HBoxContainer" parent="Margin/VBox/ContentRow/Scroll" unique_id=1484446838]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="CardGrid" type="GridContainer" parent="Margin/VBox/ContentRow/Scroll/GridCentering"]
+[node name="CardGrid" type="GridContainer" parent="Margin/VBox/ContentRow/Scroll/GridCentering" unique_id=1289766942]
 layout_mode = 2
-columns = 5
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
+columns = 5
 
-[node name="DetailPanel" type="ScrollContainer" parent="Margin/VBox/ContentRow"]
-layout_mode = 2
+[node name="DetailPanel" type="ScrollContainer" parent="Margin/VBox/ContentRow" unique_id=1617286680]
+visible = false
 custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
-visible = false
 
-[node name="DetailContent" type="VBoxContainer" parent="Margin/VBox/ContentRow/DetailPanel"]
+[node name="DetailContent" type="VBoxContainer" parent="Margin/VBox/ContentRow/DetailPanel" unique_id=1777318697]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12

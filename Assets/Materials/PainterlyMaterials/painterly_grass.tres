@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3 uid="uid://bb6cgw8ypa6eb"]
+[gd_resource type="ShaderMaterial" format=4 uid="uid://bb6cgw8ypa6eb"]
 
 [ext_resource type="Shader" uid="uid://e3m26c7664p0" path="res://Assets/Shaders/painterly_grass.gdshader" id="1_17omr"]
 [ext_resource type="Texture2D" uid="uid://cbf1kub3gh1ld" path="res://Assets/Terrain/PainterlyGrass/grass_normal_1.png" id="2_17omr"]
@@ -53,9 +53,35 @@ shader_parameter/wave_stretch = 0.5990000268225599
 shader_parameter/detail_scale = 0.10000000149012
 shader_parameter/detail_speed = 0.0350000016625
 shader_parameter/detail_strength = 0.22000001045
+shader_parameter/flood_surface_y = -1000.0
+shader_parameter/flood_t = 1.0
+shader_parameter/flood_origin = Vector2(0, 0)
+shader_parameter/flood_reach = 0.0
 shader_parameter/toon_bands = 6.0
 shader_parameter/toon_softness = 1.0
 shader_parameter/toon_wrap = 1.0
+shader_parameter/use_imbuement_field = false
+shader_parameter/field_origin = Vector2(0, 0)
+shader_parameter/field_extent = 96.0
+shader_parameter/snow_color = Color(0.88, 0.92, 0.96, 1)
+shader_parameter/snow_strength = 0.85
+shader_parameter/snow_shorten = 0.3
+shader_parameter/snow_stiffen = 1.0
+shader_parameter/scorch_color = Color(0.16, 0.13, 0.11, 1)
+shader_parameter/scorch_strength = 0.92
+shader_parameter/scorch_consume = 0.95
+shader_parameter/wet_color = Color(0.42, 0.55, 0.44, 1)
+shader_parameter/wet_strength = 0.55
+shader_parameter/wither_strength = 0.8
+shader_parameter/glyph_site_count = 0
+shader_parameter/glyph_sites = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/glyph_press_bend = 0.42
+shader_parameter/glyph_press_flatten = 0.72
+shader_parameter/glyph_press_reach = 1.25
+shader_parameter/glyph_ripple = 0.35
+shader_parameter/glyph_ripple_speed = 4.0
+shader_parameter/glyph_ripple_freq = 7.0
+shader_parameter/glyph_press_calm = 0.7
 shader_parameter/use_distance_fade = true
 shader_parameter/use_dither_fade = true
 shader_parameter/fade_start = 28.0
@@ -73,3 +99,4 @@ shader_parameter/translucency_color = Color(0.75, 0.95, 0.4, 1)
 shader_parameter/translucency_strength = 3.0
 shader_parameter/translucency_power = 10.350000444125
 shader_parameter/translucency_distortion = 0.3
+shader_parameter/lens_compensate_distance = true

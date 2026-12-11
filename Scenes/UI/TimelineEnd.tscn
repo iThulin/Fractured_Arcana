@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bcwcsa1s1jxxq"]
 
-[ext_resource type="Script" path="res://Scripts/UI/TimelineEndScreen.cs" id="1_tend"]
+[ext_resource type="Script" uid="uid://dq8o7vu7shx18" path="res://Scripts/UI/TimelineEndScreen.cs" id="1_tend"]
 
-[node name="TimelineEnd" type="Control"]
+[node name="TimelineEnd" type="Control" unique_id=621348169]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

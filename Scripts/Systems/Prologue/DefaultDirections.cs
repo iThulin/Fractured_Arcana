@@ -135,7 +135,7 @@ public static class DefaultDirections
         var open = new Animation { Length = OpenHold + NameSeconds + NameHold + FadeSeconds };
         Pose3D(open, StageDirection.LensNode, false, (0f, doorsEye - origin, Look(doorsEye, doorsAt), Linear));
         Pose3D(open, CandidatePath, false, (0f, doors - origin, Facing(Vector3.Right), Linear));
-        FadeKeys(open, (0f, 0f), (OpenHold + NameSeconds + NameHold, 0f), (open.Length, 1f));
+        FadeKeys(open, (0f, 0f), (OpenHold + NameSeconds + NameHold, 0f), ((float)open.Length, 1f));
         CueKeys(open, (OpenHold, FoundingStage.CueCutName, NameSeconds));
 
         float registerAt = FadeSeconds + WestHold;
@@ -150,7 +150,7 @@ public static class DefaultDirections
         var take = new Animation { Length = StepSeconds + TurnSeconds };
         Pose3D(take, StageDirection.LensNode, false,
             (0f, westEye - origin, Look(westEye, westAt), EaseInOut),
-            (take.Length, readerEye - origin, Look(readerEye, readerAt), Linear));
+            ((float)take.Length, readerEye - origin, Look(readerEye, readerAt), Linear));
         WalkRound(take, CandidatePath, front - origin, bow - origin, reader - origin);
         CueKeys(take, (0f, FoundingStage.CueCandidateClip + "walk", 0f),
                       (StepSeconds, FoundingStage.CueCandidateClip + "idle", 0f));
@@ -160,7 +160,7 @@ public static class DefaultDirections
         var goOut = new Animation { Length = PageSeconds };
         Pose3D(goOut, StageDirection.LensNode, false,
             (0f, readerEye - origin, Look(readerEye, readerAt), EaseInOut),
-            (goOut.Length, pageEye - origin, Look(pageEye, page), Linear));
+            ((float)goOut.Length, pageEye - origin, Look(pageEye, page), Linear));
 
         var player = new AnimationPlayer { Name = StageDirection.PlayerNode, Deterministic = false };
         root.AddChild(player);

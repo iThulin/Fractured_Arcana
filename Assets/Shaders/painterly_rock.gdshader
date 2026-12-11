@@ -32,11 +32,11 @@ render_mode cull_back, specular_disabled;
 // --------------------------------------------------------------- 1. mosaic --
 group_uniforms coords;
 /** Blender's "Generated" coords are 0..1 across the object bounding box — they
-    are SCALE-INVARIANT, so a pebble and a boulder get the same number of
-    voronoi cells across them. Raw local vertex coords are not: on a small mesh
-    every procedural feature ends up larger than the rock and the whole rock
-    collapses to one flat colour. On = project onto a unit sphere (scale-
-    invariant, correct for blob-shaped rocks). Off = raw local space / height_extent. */
+	are SCALE-INVARIANT, so a pebble and a boulder get the same number of
+	voronoi cells across them. Raw local vertex coords are not: on a small mesh
+	every procedural feature ends up larger than the rock and the whole rock
+	collapses to one flat colour. On = project onto a unit sphere (scale-
+	invariant, correct for blob-shaped rocks). Off = raw local space / height_extent. */
 uniform bool normalize_coords = true;
 /** Overall feature density multiplier once coords are normalised. */
 uniform float coord_scale : hint_range(0.1, 4.0) = 1.0;
@@ -56,9 +56,9 @@ uniform float plate_randomness : hint_range(0.0, 1.0) = 0.6;
 // ------------------------------------------------------------ 2. base ramp --
 group_uniforms base_ramp;
 /** Ramp stop positions, ascending. Defaults are rock_shader.001 (cool blue-grey).
-    NOTE: `source_color` uniforms are sRGB-encoded and Godot converts them to
-    linear. The node-to-python dump gives LINEAR values, so every colour here is
-    the Blender value re-encoded to sRGB — otherwise it lands ~8x too dark. */
+	NOTE: `source_color` uniforms are sRGB-encoded and Godot converts them to
+	linear. The node-to-python dump gives LINEAR values, so every colour here is
+	the Blender value re-encoded to sRGB — otherwise it lands ~8x too dark. */
 uniform float ramp_pos_0 : hint_range(0.0, 1.0) = 0.0409;
 uniform float ramp_pos_1 : hint_range(0.0, 1.0) = 0.6659;
 uniform float ramp_pos_2 : hint_range(0.0, 1.0) = 0.9682;
@@ -81,9 +81,9 @@ uniform vec3 patch_c_color : source_color = vec3(0.540, 0.735, 0.721);
 uniform float patch_c_scale : hint_range(0.5, 40.0) = 4.0;
 uniform float patch_c_strength : hint_range(0.0, 1.0) = 1.0;
 /** Distribution width of the blotch noise. Blender's Noise Texture is tighter
-    around 0.5 than a plain value-noise FBM, so without this correction far more
-    of the surface crosses the 0.582 blotch threshold and the rock drowns in
-    patch colour. Lower = fewer, smaller blotches. */
+	around 0.5 than a plain value-noise FBM, so without this correction far more
+	of the surface crosses the 0.582 blotch threshold and the rock drowns in
+	patch colour. Lower = fewer, smaller blotches. */
 uniform float patch_coverage : hint_range(0.1, 2.0) = 0.65;
 
 // --------------------------------------------------------- 4/5/6. height ----
@@ -131,8 +131,8 @@ uniform float shade_depth : hint_range(0.0, 1.0) = 0.45;
 
 group_uniforms debug;
 /** Isolate a stage to diagnose a bad look. 0 = off, 1 = plate mosaic,
-    2 = height gradient, 3 = lower mask, 4 = top mask, 5 = base ramp only
-    (no patches, no height masks), 6 = combined blotch coverage. */
+	2 = height gradient, 3 = lower mask, 4 = top mask, 5 = base ramp only
+	(no patches, no height masks), 6 = combined blotch coverage. */
 uniform int debug_view : hint_range(0, 6) = 0;
 
 // ---------------------------------------------------------------- varyings --
@@ -143,8 +143,8 @@ varying vec3 v_tint;
 // ------------------------------------------------------------------ noise ---
 vec3 rk_hash3(vec3 p) {
 	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)),
-	         dot(p, vec3(269.5, 183.3, 246.1)),
-	         dot(p, vec3(113.5, 271.9, 124.6)));
+			 dot(p, vec3(269.5, 183.3, 246.1)),
+			 dot(p, vec3(113.5, 271.9, 124.6)));
 	return fract(sin(p) * 43758.5453123);
 }
 
@@ -165,7 +165,7 @@ float rk_value_noise(vec3 p) {
 	float n011 = rk_hash1(i + vec3(0.0, 1.0, 1.0));
 	float n111 = rk_hash1(i + vec3(1.0, 1.0, 1.0));
 	return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-	           mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+			   mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
 }
 
 // FBM equivalent of Blender's Noise Texture (fac output).
@@ -336,8 +336,8 @@ void fragment() {
 	if (debug_view == 5) { col = base_only; }
 	if (debug_view == 6) {
 		col = vec3(rk_blotch(na, patch_coverage),
-		           rk_blotch(nb, patch_coverage),
-		           rk_blotch(nc, patch_coverage));
+				   rk_blotch(nb, patch_coverage),
+				   rk_blotch(nc, patch_coverage));
 	}
 
 	// The Blender material is Emission-only. Route (1 - shade_mix) of the

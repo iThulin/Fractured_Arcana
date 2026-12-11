@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bey33wv7altci"]
 
-[ext_resource type="Script" path="res://Scripts/Systems/Prologue/DirectionCues.cs" id="1_474cu"]
+[ext_resource type="Script" uid="uid://bynqoidhlgq52" path="res://Scripts/Systems/Prologue/DirectionCues.cs" id="1_474cu"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ptdk6"]
 albedo_color = Color(0.7, 0.66, 0.58, 1)
@@ -209,17 +209,17 @@ _data = {
 
 [node name="SetPreview" type="Node3D" parent="." unique_id=1621838743]
 
-[node name="Body" type="Node3D" parent="SetPreview" unique_id=1403930316 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/body.scn"]
+[node name="Body" parent="SetPreview" unique_id=1403930316 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/body.scn"]
 
-[node name="WallNorth" type="Node3D" parent="SetPreview" unique_id=1797710166 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/wall_north.scn"]
+[node name="WallNorth" parent="SetPreview" unique_id=1797710166 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/wall_north.scn"]
 
-[node name="WallSouth" type="Node3D" parent="SetPreview" unique_id=1948994552 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/wall_south.scn"]
+[node name="WallSouth" parent="SetPreview" unique_id=1948994552 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/wall_south.scn"]
 
-[node name="WallEast" type="Node3D" parent="SetPreview" unique_id=1999556239 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/wall_east.scn"]
+[node name="WallEast" parent="SetPreview" unique_id=1999556239 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/wall_east.scn"]
 
-[node name="WallWest" type="Node3D" parent="SetPreview" unique_id=1148792576 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/wall_west.scn"]
+[node name="WallWest" parent="SetPreview" unique_id=1148792576 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/wall_west.scn"]
 
-[node name="Ceiling" type="Node3D" parent="SetPreview" unique_id=1480331345 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/ceiling.scn"]
+[node name="Ceiling" parent="SetPreview" unique_id=1480331345 instance_placeholder="res://Scenes/Prologue/Sets/grand_hall/ceiling.scn"]
 
 [node name="Lens" type="Camera3D" parent="." unique_id=1550726180]
 transform = Transform3D(0.1321637, -0.29685485, -0.94573253, 1.4901161e-08, 0.954102, -0.29948196, 0.9912279, 0.039580643, 0.12609768, 11.050003, 1.9, 1.1999998)

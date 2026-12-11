@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dtou3p3jwnjnf"]
 
-[ext_resource type="Script" path="res://Scripts/Systems/Prologue/PrologueScreen.cs" id="1_prologue"]
+[ext_resource type="Script" uid="uid://dasfnj2h7rj3e" path="res://Scripts/Systems/Prologue/PrologueScreen.cs" id="1_prologue"]
 
-[node name="PrologueScreen" type="Control"]
+[node name="PrologueScreen" type="Control" unique_id=1117203818]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

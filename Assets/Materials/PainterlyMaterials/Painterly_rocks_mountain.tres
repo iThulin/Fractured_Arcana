@@ -1,10 +1,14 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://0d12dnowcfdv"]
 
 [ext_resource type="Shader" uid="uid://d1q7hb5vy0iw8" path="res://Assets/Shaders/painterly_rock.gdshader" id="1_l0dur"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_l0dur")
+shader_parameter/snow_cover_color = Color(0.9, 0.92, 0.95, 1)
+shader_parameter/snow_cover_threshold = 0.5
+shader_parameter/snow_cover_softness = 0.08
+shader_parameter/snow_cover_jitter = 0.5
 shader_parameter/normalize_coords = true
 shader_parameter/coord_scale = 1.0
 shader_parameter/plate_scale = 13.0
@@ -15,10 +19,10 @@ shader_parameter/plate_randomness = 0.6
 shader_parameter/ramp_pos_0 = 0.0409
 shader_parameter/ramp_pos_1 = 0.6659
 shader_parameter/ramp_pos_2 = 0.9682
-shader_parameter/ramp_col_0 = Color(0.40, 0.36, 0.31, 1)
-shader_parameter/ramp_col_1 = Color(0.56, 0.50, 0.43, 1)
+shader_parameter/ramp_col_0 = Color(0.4, 0.36, 0.31, 1)
+shader_parameter/ramp_col_1 = Color(0.56, 0.5, 0.43, 1)
 shader_parameter/ramp_col_2 = Color(0.75, 0.71, 0.65, 1)
-shader_parameter/patch_a_color = Color(0.31, 0.26, 0.20, 1)
+shader_parameter/patch_a_color = Color(0.31, 0.26, 0.2, 1)
 shader_parameter/patch_a_scale = 5.0
 shader_parameter/patch_a_strength = 0.6
 shader_parameter/patch_b_color = Color(0.45, 0.46, 0.34, 1)
@@ -36,12 +40,12 @@ shader_parameter/lower_darken = 0.9
 shader_parameter/lower_floor = 0.34
 shader_parameter/top_lo = 0.86
 shader_parameter/top_hi = 0.96
-shader_parameter/top_color = Color(0.79, 0.76, 0.70, 1)
-shader_parameter/top_strength = 0.30
+shader_parameter/top_color = Color(0.79, 0.76, 0.7, 1)
+shader_parameter/top_strength = 0.3
 shader_parameter/use_instance_tint = true
 shader_parameter/fallback_tint = Color(1, 1, 1, 1)
 shader_parameter/instance_variation = 12.0
-shader_parameter/saturation = 0.90
+shader_parameter/saturation = 0.9
 shader_parameter/brightness = 1.0
 shader_parameter/shade_mix = 0.25
 shader_parameter/shade_threshold = 0.45

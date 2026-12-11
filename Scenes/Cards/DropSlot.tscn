@@ -11,11 +11,11 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[node name="DropSlot" type="Control"]
+[node name="DropSlot" type="Control" unique_id=2022880992]
 layout_mode = 3
 anchors_preset = 0
 
-[node name="Panel" type="Panel" parent="."]
+[node name="Panel" type="Panel" parent="." unique_id=1978380710]
 custom_minimum_size = Vector2(200, 300)
 layout_mode = 0
 offset_right = 40.0

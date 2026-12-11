@@ -1,0 +1,344 @@
+**THE COURT ****&**** COUNCIL SYSTEM**
+
+*Envoys, Court Politics **&** the Favor Economy*
+
+*Design Reference Document — v1.1 (open decisions ruled and incorporated)*
+
+This document defines the Court & Council system — the strategic-layer diplomacy game that runs in parallel with overworld expeditions. The player dispatches companions as envoys to the courts of the world's kingdoms, where they build personal relationships with named courtiers, accrue and spend favors, run intrigue, and ultimately open the paths to alliance and shard access that feed the existing archmage disposition pipeline. The system is medieval in texture: power flows through named individuals, the currencies are favor, honor, obligation, and gift, and the core verbs are attendance, gifting, rumor, and the calling-in of debts. It is a consumer of the lunation tick defined in the Single-World Refactor (v2) and depends on that tick existing (Phase 2 of the refactor build order).
+
+# **1. Core Design Philosophy**
+
+**The Problem: **Parallel dispatch systems in games almost universally rot into checkbox management — agents sent on cooldown, numbers collected, no decisions made. A council layer only earns its existence if every dispatch is a sacrifice, and every returning report is information the player acts on.
+
+**The Solution: **Envoys are companions — the same pool that fills expedition slots and forms the party's overworld HP buffer. Sending your Cunning Chronomancer to a distant court for three lunations means she is not in your party, not contributing to the companion HP pool, and not supplying her leverage tokens when you personally negotiate. Every dispatch is a strategic trade against the expedition layer.
+
+**The Principle: **Medieval, not modern. There is no relations bar per kingdom and no treaty menu. Each kingdom has a court of named courtiers with archetypes, offices, personal regard, and secrets. Your standing is emergent from individual relationships; favors are discrete, typed, and owed in both directions; intrigue is a first-class track with real exposure risk. The player never has a relationship with a kingdom — they have a relationship with the Marshal whose caravan they saved and an enemy in the Court Wizard who whispers against them.
+
+**The Payoff: **Court standing is the pipeline that moves the existing ArchmageDisposition system. Unite and Coerce stop being abstract options and become the culmination of lunations of court work — or the thing you failed to build in time as corruption closed the window.
+
+# **2. Envoys: Companions in the Field of Words**
+
+Any companion may serve as an envoy. While on mission, the companion is removed from the active party pool: they contribute no HP to the party pool, cannot fill expedition slots, cannot supply leverage tokens in the player's own negotiations, and their companion-arc POIs do not spawn. They return when the mission completes, is aborted (costing one lunation of travel), or ends in consequence (see §8).
+
+## **2a. Envoy Fitness**
+
+An envoy's effectiveness is expressed entirely in the leverage-token language of the negotiation system. Each companion already implies token affinities (school innates, personality traits, arc completion). A mission's resolution rolls are weighted by the envoy's token affinities against the target courtier's archetype, using the same matchup logic the negotiation system defines: Charm bounces off Commanders, Persuade lands on Scholars, Intimidate detonates against Idealists. No new resolution math is introduced — the court layer is the strategic-scale application of the tactical-scale matchup table, and player knowledge transfers in both directions.
+
+Companions with completed story arcs gain +1 to mission rolls (they have learned to articulate their position — the same justification as their Persuade token grant). A companion whose school matches the court's archmage gains +1 at that court; a companion whose school matches the archmage the court's kingdom is at odds with suffers −1.
+
+## **2b. Concurrency Cap: The Embassy**
+
+| **Embassy Tier** | **Concurrent Envoy Missions** | **Additional Effect** |
+| --- | --- | --- |
+| No Embassy | 1 | Council screen accessible; Tier C interactive climaxes unavailable (no diplomatic standing to convene them) |
+| Embassy I | 2 | Unlocks Tier C climaxes; unlocks Petition missions |
+| Embassy II | 3 | Unlocks a second Patron slot (across all courts, not per court); −1 base Exposure gain from intrigue |
+| Embassy III | 4 | Unlocks Broker the Compact; visiting-dignitary events at campus (existing Embassy hook) |
+
+The cap is the primary economy knob. At cap 1 the player runs one thread of court work and feels every choice; the growth to 4 tracks the guild's institutional maturation and keeps late-cycle diplomacy from bottlenecking on a single companion.
+
+# **3. The Court**
+
+Each kingdom's court is generated at cycle start from the cycle seed — consistent with the loop fiction; Kassian rebuilds the courts along with the world — and stored in CycleState. A court consists of the Seat and 3–5 named courtiers.
+
+**The Seat. **The kingdom's archmage where one is placed (per CampaignGenerator), or a mundane regent in archmage-less kingdoms. The Seat's disposition toward the player is the existing ArchmageDisposition enum; the court system is the machinery that moves it. Regent courts cannot produce alliance or shard outcomes but remain full courts: their favors, passage rights, and intelligence are worth pursuing on their own terms — and, ruled in v1.1, a regent court raised to Trusted contributes one minor final-battle asset (levies, supplies, or a one-use battlefield effect, defined per kingdom), so no court on the map is second-class to invest in.
+
+## **3a. Courtiers**
+
+Every courtier has an archetype (reused verbatim from the negotiation system's NPC archetypes), an office, Regard, Influence, and a secret.
+
+| **Property** | **Range / Values** | **Meaning** |
+| --- | --- | --- |
+| Archetype | Merchant, Commander, Scholar, Idealist, Opportunist, Survivor | Behavioral profile — identical semantics to the negotiation system's archetypes. Determines gift preferences, mission-roll matchups, and which deeds echo to them (§7). |
+| Office | Chancellor, Marshal, Spymaster, Court Wizard, Steward, Favorite | Determines what this courtier's favors can do (§4) and which missions they anchor. One courtier per office; small courts omit offices. |
+| Regard | −3 … +3 | This courtier's personal stance toward the guild. The atomic unit the whole system moves. |
+| Influence | 1 … 3 | The courtier's weight at court. Moves through intrigue: a discredited Chancellor drops to 1; a flattered Favorite rises to 3. |
+| Secret | 1 per courtier, hidden | Generated at court creation; discoverable via Gather Intelligence or Spymaster favors. Usable as blackmail (forces one favor, sets Regard to −3, +3 Exposure) or returned quietly (+2 Regard — the fastest legitimate Regard gain in the game). |
+
+## **3b. Court Standing**
+
+Standing score = Σ (Regard × Influence) over all courtiers, plus a Seat modifier derived from the archmage's disposition (Neutral +0, Allied/Coerced not applicable — the court is resolved). With four courtiers at average Influence 2, the practical score range is roughly ±24. Standing maps to bands; bands gate missions, asks, and the disposition pipeline. *First contact — any completed mission at the court — moves the court out of Unknown regardless of score.*
+
+| **Band** | **Score** | **What It Unlocks / Means** |
+| --- | --- | --- |
+| Unknown | (no contact) | The court does not know the guild. Only Attend Court may be dispatched. |
+| Hostile | ≤ −6 | Envoys refused entry; expeditions in the kingdom's territory face +1 patrol pressure; only Gifts (at double cost) and intrigue-by-proxy available. Recovery path: gifts, deeds in territory, or discrediting the courtiers who hate you. |
+| Received | −5 … +2 | Standard access. Attend Court, Present Gifts, Gather Intelligence, Court a Courtier. |
+| Welcome | +3 … +8 | Petition unlocked (mint favors). Rumor/Discredit unlocked. Coerce path to the Seat opens (subject to corruption threshold). |
+| Favored | +9 … +15 | Passage favors purchasable outright; staging rights from the kingdom's settlements; Expose the Agent available if an agent is present. |
+| Trusted | ≥ +16 | Broker the Compact available (Unite path / shard access, subject to MaxCorruptionForUnite). The court volunteers intelligence each lunation (1 free charted-tile packet). |
+
+# **4. The Favor Ledger**
+
+A favor is a discrete token in a bidirectional ledger: who owes it, to whom, its type, its weight (minor/major), and how it was earned. Favors owed TO the guild are earned through Petitions, deeds in territory (§7), returned secrets, and negotiation outcomes. Favors owed BY the guild accrue from asking for help early, accepting hospitality while Hostile-adjacent, taking the easy branch in tactical negotiations (the Black Market Dealer's 'future favor clause' hidden terms write into this ledger — the negotiation system already generates the input; this is where it lands), and from Petitions paid on credit.
+
+**Obligation decay. **A favor the guild owes and has not repaid within 3 lunations begins to fester: −1 Regard with the creditor courtier every 2 lunations thereafter, and the courtier's dispatches turn cold. Repayment is a mission (deliver goods/gold), a deed (their echo tags note repayment opportunities), or accepting a called-in demand event. The web of reciprocal debt — not a number that goes up — is the medieval texture of the whole system.
+
+## **4a. Favor Types and Expedition Call-Ins**
+
+The Ledger is accessible from the expedition UI at any time as a read-only reference plus exactly one action: call in a favor. Call-ins are contextual — most require the party to be operating inside the creditor kingdom's territory. Mechanically these are one-shot overworld effects, close cousins of the planned cantrip system; they ship first as bespoke effects behind an enum and may migrate to the ICantripEffect seam later. Do not couple the two builds.
+
+| **Type** | **Source Office** | **Minor Call-In (expedition-time)** | **Major Call-In** |
+| --- | --- | --- | --- |
+| Military | Marshal | One patrol in the window stands down for this expedition | A fortress or checkpoint opens; or a friendly unit joins one combat encounter |
+| Economic | Steward | Resupply at any settlement in territory: restore 25% party HP pool, once | Free rest-site services + a purse of gold; attrition relief for the full expedition (halved corruption drain in this kingdom's tiles — partial mitigation only; this must not substitute for the corruption-resistance progression axis) |
+| Arcane | Court Wizard | Identify/uncurse one item; reroll one card reward | One shard-adjacent boon: temporary school-matched buff for the expedition |
+| Political | Chancellor | Cancel one negative echo before it lands (§7) | Shift another court's standing: the Chancellor writes a letter of introduction (+2 score at a court of your choice) |
+| Passage | Chancellor / Marshal | Cross a contested border hex without triggering hostility | Staging rights: launch next expedition from one of this kingdom's settlements |
+| Intelligence | Spymaster | Chart a radius-3 packet of tiles in this kingdom | Reveal all hidden POIs in the current window; or reveal one courtier's secret at any court |
+
+# **5. Missions**
+
+An envoy mission = envoy + court + mission type + duration in lunations + cost + risk. Missions resolve at lunation boundaries on the world-simulation tick. Duration counts lunation boundaries crossed; a mission dispatched mid-lunation ticks its first boundary at the next one.
+
+| **Mission** | **Dur.** | **Requires** | **Cost** | **Exposure** | **Effect on Success** | **Tier** |
+| --- | --- | --- | --- | --- | --- | --- |
+| Attend Court | 1 | — | Small stipend | 0 | +1 Regard with the highest-Influence receptive courtier; moves Unknown → Received | A |
+| Present Gifts | 1 | Received | Goods/gold (archetype-matched) | 0 | +1/+2 Regard by match quality; mismatched gift = insult, −1 Regard | A |
+| Gather Intelligence | 1–2 | Received | Stipend | +1 (+2 on failure) | Chart tiles in the kingdom; or reveal a hidden POI; or (2-lunation variant) discover a courtier's secret | A |
+| Court a Courtier | 3 | Received | Stipend + a gift | 0 | Courtier becomes Patron: permanent +1 leverage token of their archetype's type in negotiations inside this kingdom; their favors at discount. One Patron per court. Final scene is interactive (the Patron Oath). | A→C |
+| Spread Rumor / Discredit | 2 | Welcome | Gold | +2 (+3 on failure) | Target courtier's Influence ±1. The route around a Chancellor you cannot win over. | B |
+| Petition (minor) | 1 | Welcome | A favor owed by you OR a gift | 0 | Mint one minor favor owed to you, office of your choice among receptive courtiers | A |
+| Petition (major) | 2 | Favored | A major favor owed by you OR major gift | 0 | Mint one major favor. Interactive: plays as a negotiation encounter. | C |
+| Expose the Agent | 2 | Favored + secret or Spymaster favor | The secret / the favor | +2 | Removes the Astrologer's agent from the court (§9); −1 corruption in the kingdom; +2 Regard with all courtiers. Interactive. | C |
+| Broker the Compact | 3+ | Trusted + Embassy III + corruption ≤ MaxCorruptionForUnite | Varies (the court's price) | 0 | Seat becomes Allied — or, for shard access without alliance, a standing Arcane compact. Interactive; the climax negotiation of the court game. | C |
+
+**Abort: **any mission may be recalled; the envoy returns after 1 lunation of travel and the mission yields nothing. Dispatch and recall are both strategic-view actions and cost no calendar phases themselves — the calendar cost of diplomacy is paid in envoy-lunations, not phases. Ruled (v1.1): dispatch is instant regardless of distance; distance-scaled travel is deferred until the base loop is tuned.
+
+# **6. The Interactivity Model**
+
+Not all missions play out interactively. The council layer's identity is that it runs while the player expeditions; if every mission demanded played scenes, the layer would serialize with expeditions and double session overhead, and routine Regard maintenance would grind the negotiation system's novelty flat. Interactive play is reserved for stakes.
+
+| **Tier** | **What Resolves This Way** | **Presentation** |
+| --- | --- | --- |
+| A — Automated | Attend Court, Gifts, Gather Intelligence, minor Petitions, Court a Courtier (lunations 1–2) | Resolves silently on the lunation tick; outcome delivered as a dispatch in the Herald's Report (§7c). Zero interruption. |
+| B — Interjection | Rumor/Discredit decision points; obligation call-in demands; envoy incident events (20% chance per active mission per lunation) | A single-scene choice card (2–3 options, envoy-written in character). Queues; presented at extraction, at campus, or at the lunation-boundary summary. Never interrupts combat or an active expedition turn. |
+| C — Interactive Climax | The Patron Oath, major Petitions, Expose the Agent, Broker the Compact, post-rescue reconciliation (§8) | A full negotiation encounter using the existing tactical negotiation system. Court state pre-loads it: starting tension derives from standing band (Trusted starts Cordial; Welcome starts Strained), the token pool includes the envoy's affinities and the Patron bonus, and courtier Regard seeds hidden terms. |
+
+Tier C is where the two systems fuse: the negotiation encounter is the shared skill ceiling of both the tactical and strategic layers. A player who has spent lunations building a court arrives at the Compact negotiation with a stacked deck — and can still fumble it, because the negotiation system has real decision space. A player who rushed arrives at a cold table. The court game is, in the end, the meta-game of loading the negotiation table in your favor.
+
+# **7. Word Spreads: The Echo System**
+
+Expedition actions inside a kingdom's territory write Regard automatically — the world watches. Legibility is mandatory: the player must always be able to trace a Regard change to its cause, or 'automatic' reads as random.
+
+## **7a. Deeds and Echoes**
+
+A deed is any tagged expedition outcome inside a kingdom's territory. Each deed emits an echo: target court, magnitude, valence, and the archetype(s) it routes to. Echoes land after a 1-lunation delay — news travels — and apply their Regard at the next tick.
+
+| **Deed (in kingdom territory)** | **Valence** | **Routes To** | **Magnitude** |
+| --- | --- | --- | --- |
+| Clear a corrupted POI / defeat corrupted forces | + | Commander, Idealist | Minor (+1 to one courtier); Major sites +1 to two |
+| Complete a negotiation at 4–5 stars with a kingdom-aligned NPC | + | Matching archetype | Minor |
+| Rescue / aid a caravan, refugees, or patrol | + | Steward, Survivor | Minor; mints a minor favor if the beneficiary is a courtier's client |
+| Defeat a monster threat near a settlement | + | Commander, Favorite | Minor |
+| Kill the kingdom's own patrols or soldiers | − | Commander, Chancellor | Major (−1 to two courtiers) |
+| Fleece a kingdom-aligned NPC (1-star exploitative deal) | − | Matching archetype, Steward | Minor |
+| Loot a marked site the kingdom claims | − | Steward, Court Wizard | Minor |
+| Trespass staging / operate in territory while Hostile | − | Chancellor | Minor per expedition |
+
+Negative echoes are not optional. Without them, automatic Regard is a passive buff and the watching world is a fiction. A Political favor call-in can cancel one negative echo in flight (§4a) — the Chancellor buries the story.
+
+## **7b. Deed-Time Feedback**
+
+At the moment a deed is committed, a toast fires: 'Word of this will reach the court of Sylvanna.' (valence-colored, no numbers). The player knows immediately that the world registered the act, before the echo lands.
+
+## **7c. The Herald****'****s Report**
+
+At every lunation boundary the player receives the Herald's Report: a single summary panel listing, per court, every Regard/Influence/standing change that tick with its attributed cause — mission outcomes, landed echoes, obligation decay, agent whispers. The report is also the delivery channel for Tier A dispatches and the queue-presentation point for Tier B interjections. One screen, once per lunation, and the entire parallel layer is legible. The court screen itself additionally lists the last 3 lunations of echoes per court with source attribution.
+
+# **8. Exposure and Consequences**
+
+Exposure is a 0–10 counter per court, raised by intrigue-class missions (and blackmail), decaying −1 per lunation in which no intrigue mission ran at that court. Thresholds fire in order:
+
+| **Threshold** | **Consequence** |
+| --- | --- |
+| 4 — Scandal | Standing score −4; the envoy is recalled in disgrace (1 lunation travel); Exposure resets to 2. The Herald's Report names which courtier caught the scent. |
+| 7 — Expulsion | All envoys expelled; the court refuses missions for 2 lunations; standing capped at Received during the freeze. Exposure resets to 3. |
+| 10 — Imprisonment | The resident envoy — a real companion, with their arc and their share of the party HP pool — is seized. A rescue objective spawns in the kingdom's territory on the strategic map: a Prison POI, garrisoned by the kingdom's forces (or the Astrologer's, in corrupted courts). Freeing them is an expedition. Diplomacy failure generates exploration content, not a fail-state popup. |
+
+A rescued envoy returns to the pool; the court drops to Hostile. A Tier C reconciliation negotiation (available after 3 lunations, requiring a major gift) can lift the court back to Received — playing out the formal apology before the throne. If the player never rescues the envoy, the companion is returned at cycle end by the loop, scarred (temporary arc setback), consistent with defeat-deposits.
+
+# **9. The Astrologer at Court**
+
+The Astrologer plays the court game too. When a kingdom's corruption level first reaches 2, a rival agent manifests at its court: an existing courtier is flagged IsCorruptedAgent (weighted toward the Favorite and the Court Wizard). The agent's whispers apply −1 standing score per lunation and accelerate the Seat toward the corruption thresholds' bad side.
+
+**Diplomatic counterplay to the doomsday clock: **while any envoy is resident at a court, when SelectRegionToCorrupt targets that kingdom, there is a 50% chance the tick is deflected to the Astrologer's next-priority target (tunable; see §13). This gives the council layer a defensive role — expeditions are no longer the only answer to corruption pressure — without stopping the clock: deflection redirects pressure, it does not delete it.
+
+Expose the Agent (§5) removes the agent, refunds −1 corruption in the kingdom, and grants +2 Regard court-wide — the court is grateful, and briefly, dangerously curious about how you knew.
+
+# **10. Integration with the Archmage Disposition Pipeline**
+
+The existing corruption gates (MaxCorruptionForUnite, MaxCorruptionForCoerce) are unchanged. The court system adds standing gates in front of them:
+
+| **Resolution** | **Corruption Gate (existing)** | **Standing Gate (new)** | **Path** |
+| --- | --- | --- | --- |
+| Allied (Unite) | corruption ≤ MaxCorruptionForUnite | Trusted | Broker the Compact (Tier C) — the court path. The in-region boss-adjacent Unite encounter remains as the expedition path but now requires Favored, so some court work is mandatory for any Unite. |
+| Coerced | corruption ≤ MaxCorruptionForCoerce | Welcome | Expedition path unchanged; court work merely opens it earlier and cheaper. |
+| Overthrown | — | — | Pure expedition path, unchanged. Overthrowing a Seat collapses its court: standing void, favors owed to you preserved (the new regime honors debts to the victor), favors you owed cancelled. |
+| Corrupted | corruption = 3 before resolution | — | The court decays: courtiers flee (roster shrinks each lunation), the agent's Influence rises to 3, envoys at the court are auto-recalled, and only Gather Intelligence remains dispatchable — at +2 Exposure. |
+
+The shard-access-without-alliance variant of the Compact (a standing Arcane compact granting shard invocation privileges while the archmage remains politically neutral) is the reward for players who want the power without the entanglement — priced accordingly by the court, typically at a major favor owed plus a permanent obligation that persists to the final battle.
+
+# **11. Campus Integration**
+
+| **Building** | **Court-Layer Effect** |
+| --- | --- |
+| Embassy (I–III) | Concurrency cap and unlock ladder (§2b). The system's spine. |
+| Courier Station | Echo delay reduced to 0 lunations (word arrives same tick); Herald's Report previews echoes in flight before they land |
+| Tavern | +1 to Attend Court rolls (your hospitality precedes you); envoy incident interjections trend friendlier |
+| Library | Gather Intelligence missions take 1 lunation instead of 2 for secret discovery |
+| War Room | Preview a mission's success band and exposure risk before dispatch |
+| Hall of Records | Ledger keeps cross-cycle renown annotations: courts in later cycles begin at Received instead of Unknown once a renown threshold is met (breadth-unlock consistent with the loop's ledger) |
+| Charm Parlor / Seance Chamber / Temporal Observatory (school buildings) | School-specific envoy riders: Enchanter envoys +1 Charm-affinity rolls; Necromancer envoys may consult the court's dead (one free secret per court, once); Chronomancer envoys may re-roll one failed mission resolution per cycle |
+
+# **12. Data Model**
+
+All court state is per-cycle and serializes into CycleState alongside KingdomState. Courtiers regenerate each cycle from the cycle seed; the ledger clears at cycle end (loop fiction); envoy skill persistence rides the existing companion system for free; cross-cycle renown annotations live in the EternalLedger.
+
+public class CourtState
+
+{
+
+    public string KingdomId = "";
+
+    public List<CourtierState> Courtiers = new();
+
+    public int Exposure = 0;              // 0-10, decays -1/lunation idle
+
+    public string PatronCourtierId = "";  // one per court
+
+    public bool HasContact = false;        // Unknown-band flag
+
+    public int MissionFreezeLunations = 0; // expulsion lockout
+
+    // StandingScore and Band are DERIVED - never stored
+
+}
+
+public class CourtierState
+
+{
+
+    public string Id = "";
+
+    public string DisplayName = "";
+
+    public string Archetype = "";   // negotiation archetype ids
+
+    public string Office = "";      // Chancellor, Marshal, ...
+
+    public int Regard = 0;           // -3..+3
+
+    public int Influence = 2;        // 1..3
+
+    public string SecretId = "";    // hidden until discovered
+
+    public bool SecretKnown = false;
+
+    public bool IsCorruptedAgent = false;
+
+}
+
+public class Favor
+
+{
+
+    public string Id = "";
+
+    public bool OwedToGuild = true;  // false = guild owes it
+
+    public string KingdomId = "";
+
+    public string CourtierId = "";  // creditor/debtor courtier
+
+    public string Type = "";        // Military, Economic, Arcane,
+
+                                     // Political, Passage, Intelligence
+
+    public bool IsMajor = false;
+
+    public string SourceDescription = ""; // ledger attribution line
+
+    public int LunationMinted = 0;   // drives obligation decay
+
+}
+
+public class EnvoyMission
+
+{
+
+    public string CompanionId = "";
+
+    public string KingdomId = "";
+
+    public string MissionType = "";
+
+    public int LunationsRemaining = 0;
+
+    public string TargetCourtierId = ""; // gifts, courtship, rumor
+
+    public bool Recalled = false;         // 1-lunation travel home
+
+}
+
+public class EchoEvent
+
+{
+
+    public string KingdomId = "";
+
+    public string DeedTag = "";     // routing + report attribution
+
+    public int Valence = 1;          // +1 / -1
+
+    public bool IsMajor = false;
+
+    public int LandsOnLunation = 0;  // dispatch delay
+
+    public bool Cancelled = false;   // Political favor call-in
+
+}
+
+Container: a *CouncilState* root object inside CycleState holding Dictionary<string, CourtState> Courts, List<Favor> Ledger, List<EnvoyMission> ActiveMissions, List<EchoEvent> EchoesInFlight, and Queue<InterjectionEvent> PendingInterjections. JSON via System.Text.Json with the project's CamelCase + IncludeFields options; additionalProperties: false on any authored JSON (courtier name pools, secret tables, mission definitions) per schema discipline.
+
+# **13. Lunation Tick Resolution Order and Initial Tuning**
+
+Order matters: echoes must land before missions resolve (so a landed insult can sour a gift), and corruption deflection must be evaluated before corruption spread. Proposed order within the world-sim tick:
+
+| **#** | **Step** |
+| --- | --- |
+| 1 | Land echoes whose LandsOnLunation ≤ current lunation; apply Regard; log to Herald's Report |
+| 2 | Obligation decay on overdue favors the guild owes |
+| 3 | Agent whispers (−1 standing score per agent court); Corrupted-court decay (courtier flight) |
+| 4 | Resolve envoy missions with LunationsRemaining hitting 0; decrement the rest; roll incident interjections (Tier B) |
+| 5 | Exposure decay (−1 at idle courts); threshold checks (Scandal / Expulsion / Imprisonment) |
+| 6 | Corruption target selection with envoy deflection (§9), THEN the existing corruption spread |
+| 7 | Kingdom drift / border pressure (existing Phase 2 sim) |
+| 8 | Compile and present the Herald's Report; flush the interjection queue to the summary screen |
+
+Initial tuning values — playtest starting points, not commitments: Regard ±3, Influence 1–3, standing bands per §3b; Embassy caps 1/2/3/4; exposure gains +1 intel / +2 rumor / +3 failed rumor / +3 blackmail, decay −1, thresholds 4/7/10; echo delay 1 lunation (0 with Courier Station); obligation grace 3 lunations then −1 Regard per 2; corruption deflection 50%; agent manifests at corruption 2; interjection incident chance 20% per active mission per lunation; mission durations per §5. The single most sensitive number is the deflection rate — it trades directly against the CorruptionTickInterval doomsday pressure and must be tuned with it as a pair.
+
+# **14. Build Order**
+
+Prerequisite: the Single-World Refactor's Phase 2 lunation-tick skeleton (kingdom drift, corruption spread on the world array). The council system is that tick's second tenant. Each phase below ends at a verifiable state; no stubs — every mission type registered in a phase has real resolution logic.
+
+| **Phase** | **Contents** | **Exit Criterion** |
+| --- | --- | --- |
+| C1 — Data + generation (headless) | CouncilState, CourtState, CourtierState; court generation from cycle seed (names, archetypes, offices, secrets); serialization round-trip | Generate a world; dump every court to log with coherent rosters; save/load preserves them |
+| C2 — Council screen + Tier A missions | Council UI (court list, courtier panels, dispatch flow); Attend/Gifts/Intel missions; lunation-tick resolution steps 4–5 (no intrigue yet); Herald's Report v1 (mission dispatches only) | Dispatch a companion from the strategic view; watch Regard move over lunations; companion provably absent from expedition pool while away |
+| C3 — Favor Ledger + expedition call-ins | Favor model; Petition (minor); the mid-expedition Ledger panel; 4–6 call-in effects (patrol stand-down, resupply, chart packet, border passage) | Mint a favor at court, call it in mid-expedition, observe the effect |
+| C4 — Word Spreads | Deed tagging at expedition outcome sites; EchoEvent pipeline; deed-time toast; Herald's Report v2 with full attribution; negative echoes | Fight a kingdom's patrol, extract, watch the echo land next lunation with the cause named |
+| C5 — Intrigue + consequences | Rumor/Discredit; Exposure with thresholds; Scandal/Expulsion; Imprisonment spawning the Prison POI rescue objective; Court a Courtier (automated portion) + Patron bonus wiring into negotiation token pools | Push exposure to 10; rescue the envoy by expedition; Patron token appears in an in-kingdom negotiation |
+| C6 — Tier C + the pipeline | Interactive climaxes wired to the negotiation encounter system with court-state preloading; Broker the Compact → Allied disposition; standing gates on Unite/Coerce; Astrologer agent + deflection + Expose the Agent; Hall of Records renown annotation | Full arc: build a court from Unknown to Trusted across a cycle and Unite an archmage entirely through the council layer |
+
+# **15. Resolved Rulings (v1.1)**
+
+The five open decisions from v1, ruled by the designer. Rulings are incorporated into the body sections noted.
+
+| **Decision** | **Ruling** | **Where Applied** |
+| --- | --- | --- |
+| Envoy travel time to court | Instant dispatch; recall costs 1 lunation. Distance-scaled travel deferred until the base loop is tuned. | §5 (Abort note) |
+| Do envoys level from missions? | Deferred until playtesting. Envoy fitness is read-only from existing companion state in v1. Revisit trigger: after C2 playtests, if court service feels unrewarded. | §2a unchanged |
+| Interjection frequency | 20% chance per active mission per lunation as the committed starting value. | §6 (Tier B), §13 (tuning) |
+| Regent courts and the final battle | Yes — a Trusted regent court contributes one minor final-battle asset (levies, supplies, or a one-use battlefield effect, defined per kingdom). Non-mage kingdoms must reward investment. | §3 (The Seat) |
+| Blackmail tone gating | Kept as specified: forces one favor, sets the courtier's Regard to −3, +3 Exposure. The punitive pricing stands; no softening. | §3a (Secret), §13 (tuning) |

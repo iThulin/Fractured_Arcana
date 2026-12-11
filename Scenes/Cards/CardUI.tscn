@@ -1,7 +1,7 @@
-[gd_scene load_steps=11 format=3 uid="uid://iuge2orfh1hw"]
+[gd_scene format=3 uid="uid://iuge2orfh1hw"]
 
 [ext_resource type="Script" uid="uid://birxykmprpeas" path="res://Scripts/Cards/CardUi.cs" id="1_huidv"]
-[ext_resource type="FontFile" path="res://Assets/Fonts/Caladea-Bold.ttf" id="2_namefont"]
+[ext_resource type="FontFile" uid="uid://c2hyyj3ooasop" path="res://Assets/Fonts/Caladea-Bold.ttf" id="2_namefont"]
 
 [sub_resource type="StyleBoxFlat" id="SBF_topPanel"]
 bg_color = Color(1, 1, 1, 1)
@@ -67,8 +67,8 @@ corner_radius_bottom_left = 10
 
 [node name="CardUi" type="Control" unique_id=654080223]
 z_index = 100
-clip_contents = true
 custom_minimum_size = Vector2(200, 300)
+clip_contents = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -161,13 +161,13 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.102, 0.086, 0.078, 1)
-theme_override_font_sizes/bold_font_size = 13
 theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/bold_font_size = 13
 bbcode_enabled = true
 text = "Rules text"
 scroll_active = false
 
-[node name="ElementTags" type="HBoxContainer" parent="CardVisual/SplitView/TopPanel/TopControl/TopContainer"]
+[node name="ElementTags" type="HBoxContainer" parent="CardVisual/SplitView/TopPanel/TopControl/TopContainer" unique_id=831057952]
 layout_mode = 2
 theme_override_constants/separation = 2
 
@@ -242,13 +242,13 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.102, 0.086, 0.078, 1)
-theme_override_font_sizes/bold_font_size = 13
 theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/bold_font_size = 13
 bbcode_enabled = true
 text = "Rules text"
 scroll_active = false
 
-[node name="ElementTags" type="HBoxContainer" parent="CardVisual/SplitView/BottomPanel/BottomControl/BottomContainer"]
+[node name="ElementTags" type="HBoxContainer" parent="CardVisual/SplitView/BottomPanel/BottomControl/BottomContainer" unique_id=778737090]
 layout_mode = 2
 theme_override_constants/separation = 2
 
@@ -355,8 +355,8 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.102, 0.086, 0.078, 1)
-theme_override_font_sizes/bold_font_size = 13
 theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/bold_font_size = 13
 bbcode_enabled = true
 text = "Rules text"
 scroll_active = false

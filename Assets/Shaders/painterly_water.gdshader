@@ -223,12 +223,12 @@ varying float v_calm;       // shore damping factor for the surface motion
 
 float toon_band(float x, float bands, float softness)
 {
-    x = clamp(x, 0.0, 1.0);
-    float scaled = x * bands;
-    float lower = floor(scaled);
-    float f = scaled - lower;
-    float soft = smoothstep(0.5 - softness * 0.5, 0.5 + softness * 0.5, f);
-    return clamp((lower + soft) / bands, 0.0, 1.0);
+	x = clamp(x, 0.0, 1.0);
+	float scaled = x * bands;
+	float lower = floor(scaled);
+	float f = scaled - lower;
+	float soft = smoothstep(0.5 - softness * 0.5, 0.5 + softness * 0.5, f);
+	return clamp((lower + soft) / bands, 0.0, 1.0);
 }
 
 // The animated water surface height at world-plane position p.
@@ -236,172 +236,172 @@ float toon_band(float x, float bands, float softness)
 // differences) for per-pixel normals — they MUST stay in sync.
 float surf_height(vec2 p, float t)
 {
-    vec2 da = normalize(swell_dir_a);
-    vec2 db = normalize(swell_dir_b);
-    float h = 0.0;
-    h += sin(dot(p, da) * swell_frequency + t * swell_speed) * swell_amplitude;
-    h += sin(dot(p, db) * swell_frequency * 1.31 + t * swell_speed * 0.83 + 1.7) * swell_amplitude * 0.8;
-    h += (texture(water_noise, p * ripple_scale + ripple_drift * t).r - 0.5) * 2.0 * ripple_amplitude;
-    return h;
+	vec2 da = normalize(swell_dir_a);
+	vec2 db = normalize(swell_dir_b);
+	float h = 0.0;
+	h += sin(dot(p, da) * swell_frequency + t * swell_speed) * swell_amplitude;
+	h += sin(dot(p, db) * swell_frequency * 1.31 + t * swell_speed * 0.83 + 1.7) * swell_amplitude * 0.8;
+	h += (texture(water_noise, p * ripple_scale + ripple_drift * t).r - 0.5) * 2.0 * ripple_amplitude;
+	return h;
 }
 
 void vertex()
 {
-    v_shore = COLOR.r;
-    v_spill = COLOR.a;
-    v_calm = mix(shore_calm_floor, 1.0, smoothstep(0.0, shore_calm_range, v_shore));
+	v_shore = COLOR.r;
+	v_spill = COLOR.a;
+	v_calm = mix(shore_calm_floor, 1.0, smoothstep(0.0, shore_calm_range, v_shore));
 
-    // Tide swell (map event tide_rises): UV2.x is where this vertex's surface WAS.
-    // Each vertex waits for the front (its distance from tide_origin, as a share
-    // of tide_reach, times tide_sweep) and then rises over the remaining share,
-    // with a crest riding the front. At rise_t = 1 all of this is the identity.
-    // Vertices are world-space (the plane's transform is identity).
-    float tide_phase = tide_reach > 0.0 ? clamp(distance(VERTEX.xz, tide_origin) / tide_reach, 0.0, 1.0) : 0.0;
-    float tide_local = smoothstep(0.0, 1.0, clamp((rise_t - tide_phase * tide_sweep) / max(1.0 - tide_sweep, 0.05), 0.0, 1.0));
-    float crest = sin(tide_local * 3.14159265) * tide_crest * (1.0 - rise_t);
-    VERTEX.y = mix(UV2.x, VERTEX.y, tide_local) + crest;
-    v_depth = mix(UV2.y, COLOR.g, tide_local);
+	// Tide swell (map event tide_rises): UV2.x is where this vertex's surface WAS.
+	// Each vertex waits for the front (its distance from tide_origin, as a share
+	// of tide_reach, times tide_sweep) and then rises over the remaining share,
+	// with a crest riding the front. At rise_t = 1 all of this is the identity.
+	// Vertices are world-space (the plane's transform is identity).
+	float tide_phase = tide_reach > 0.0 ? clamp(distance(VERTEX.xz, tide_origin) / tide_reach, 0.0, 1.0) : 0.0;
+	float tide_local = smoothstep(0.0, 1.0, clamp((rise_t - tide_phase * tide_sweep) / max(1.0 - tide_sweep, 0.05), 0.0, 1.0));
+	float crest = sin(tide_local * 3.14159265) * tide_crest * (1.0 - rise_t);
+	VERTEX.y = mix(UV2.x, VERTEX.y, tide_local) + crest;
+	v_depth = mix(UV2.y, COLOR.g, tide_local);
 
-    vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-    v_world_pos = wp;
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_pos = wp;
 
-    VERTEX.y += surf_height(wp.xz, TIME) * v_calm;
+	VERTEX.y += surf_height(wp.xz, TIME) * v_calm;
 }
 
 void fragment()
 {
-    vec2 p = v_world_pos.xz;
-    float t = TIME;
+	vec2 p = v_world_pos.xz;
+	float t = TIME;
 
-    // ── Per-pixel surface normal from the height field ──
-    float e = normal_sample_dist;
-    float hx = surf_height(p + vec2(e, 0.0), t) - surf_height(p - vec2(e, 0.0), t);
-    float hz = surf_height(p + vec2(0.0, e), t) - surf_height(p - vec2(0.0, e), t);
-    vec2 slope = vec2(hx, hz) * (v_calm / (2.0 * e));
+	// ── Per-pixel surface normal from the height field ──
+	float e = normal_sample_dist;
+	float hx = surf_height(p + vec2(e, 0.0), t) - surf_height(p - vec2(e, 0.0), t);
+	float hz = surf_height(p + vec2(0.0, e), t) - surf_height(p - vec2(0.0, e), t);
+	vec2 slope = vec2(hx, hz) * (v_calm / (2.0 * e));
 
-    // Fine micro-ripple bent into the normal only.
-    vec2 mp = p * micro_normal_scale;
-    float m1 = texture(water_noise, mp + vec2(t * 0.021, t * 0.017)).r;
-    float m2 = texture(water_noise, mp * 1.37 - vec2(t * 0.015, t * 0.024)).r;
-    slope += (vec2(m1, m2) - 0.5) * micro_normal_strength * v_calm;
+	// Fine micro-ripple bent into the normal only.
+	vec2 mp = p * micro_normal_scale;
+	float m1 = texture(water_noise, mp + vec2(t * 0.021, t * 0.017)).r;
+	float m2 = texture(water_noise, mp * 1.37 - vec2(t * 0.015, t * 0.024)).r;
+	slope += (vec2(m1, m2) - 0.5) * micro_normal_strength * v_calm;
 
-    vec3 n_world = normalize(vec3(-slope.x, 1.0, -slope.y));
-    NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
+	vec3 n_world = normalize(vec3(-slope.x, 1.0, -slope.y));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 
-    // ── Depth reads (gated): true water thickness + soft intersection ──
-    float depth01 = v_depth;
-    float edge_fade = 1.0;
-    float thickness_ws = 1000.0; // sentinel: "deep" when depth reads are off
-    if (use_depth_reads)
-    {
-        float depth_raw = texture(depth_texture, SCREEN_UV).x;
-        vec4 upos = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth_raw, 1.0);
-        float scene_dist = -(upos.xyz / upos.w).z;
-        float water_dist = -VERTEX.z;
-        thickness_ws = max(scene_dist - water_dist, 0.0);
-        depth01 = max(depth01, clamp(thickness_ws / depth_tint_distance, 0.0, 1.0));
-        edge_fade = clamp(thickness_ws / edge_fade_distance, 0.0, 1.0);
-    }
+	// ── Depth reads (gated): true water thickness + soft intersection ──
+	float depth01 = v_depth;
+	float edge_fade = 1.0;
+	float thickness_ws = 1000.0; // sentinel: "deep" when depth reads are off
+	if (use_depth_reads)
+	{
+		float depth_raw = texture(depth_texture, SCREEN_UV).x;
+		vec4 upos = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth_raw, 1.0);
+		float scene_dist = -(upos.xyz / upos.w).z;
+		float water_dist = -VERTEX.z;
+		thickness_ws = max(scene_dist - water_dist, 0.0);
+		depth01 = max(depth01, clamp(thickness_ws / depth_tint_distance, 0.0, 1.0));
+		edge_fade = clamp(thickness_ws / edge_fade_distance, 0.0, 1.0);
+	}
 
-    // ── The mirror: banded sky gradient by reflected ray ──
-    vec3 view_world = normalize(CAMERA_POSITION_WORLD - v_world_pos);
-    vec3 refl = reflect(-view_world, n_world);
+	// ── The mirror: banded sky gradient by reflected ray ──
+	vec3 view_world = normalize(CAMERA_POSITION_WORLD - v_world_pos);
+	vec3 refl = reflect(-view_world, n_world);
 
-    float wob = (texture(water_noise, p * 0.13 + vec2(t * 0.008, -t * 0.006)).r - 0.5) * band_wobble;
-    float sky_t = clamp(clamp(refl.y, 0.0, 1.0) + wob, 0.0, 1.0);
-    vec3 sky_col = mix(sky_horizon, sky_zenith, toon_band(sky_t, reflection_bands, reflection_band_softness));
+	float wob = (texture(water_noise, p * 0.13 + vec2(t * 0.008, -t * 0.006)).r - 0.5) * band_wobble;
+	float sky_t = clamp(clamp(refl.y, 0.0, 1.0) + wob, 0.0, 1.0);
+	vec3 sky_col = mix(sky_horizon, sky_zenith, toon_band(sky_t, reflection_bands, reflection_band_softness));
 
-    // Reflected clouds, smeared by the ripple normal.
-    if (cloud_strength > 0.0)
-    {
-        vec2 cp = p * cloud_scale + cloud_drift * t + n_world.xz * cloud_distort * cloud_scale;
-        float c = texture(water_noise, cp).r;
-        float cloud_mask = smoothstep(cloud_threshold, cloud_threshold + cloud_softness, c);
-        sky_col = mix(sky_col, cloud_color, cloud_mask * cloud_strength);
-    }
+	// Reflected clouds, smeared by the ripple normal.
+	if (cloud_strength > 0.0)
+	{
+		vec2 cp = p * cloud_scale + cloud_drift * t + n_world.xz * cloud_distort * cloud_scale;
+		float c = texture(water_noise, cp).r;
+		float cloud_mask = smoothstep(cloud_threshold, cloud_threshold + cloud_softness, c);
+		sky_col = mix(sky_col, cloud_color, cloud_mask * cloud_strength);
+	}
 
-    // ── Fresnel blend of body color vs mirror ──
-    float ndv = clamp(dot(n_world, view_world), 0.0, 1.0);
-    float fres = pow(1.0 - ndv, fresnel_power);
-    float refl_w = clamp(reflection_base + fres * (1.0 - reflection_base), 0.0, 1.0) * reflection_strength;
+	// ── Fresnel blend of body color vs mirror ──
+	float ndv = clamp(dot(n_world, view_world), 0.0, 1.0);
+	float fres = pow(1.0 - ndv, fresnel_power);
+	float refl_w = clamp(reflection_base + fres * (1.0 - reflection_base), 0.0, 1.0) * reflection_strength;
 
-    vec3 body = mix(shallow_color, deep_color, depth01);
-    vec3 col = mix(body, sky_col, refl_w);
+	vec3 body = mix(shallow_color, deep_color, depth01);
+	vec3 col = mix(body, sky_col, refl_w);
 
-    // ── Shore foam: main band + optional detached line (S1.3) ──
-    // Depth mode: the band spans foam_depth_range of true water thickness, so
-    // foam hugs the terrain∩surface waterline exactly (and rims anything
-    // opaque standing in the water). Baked mode: hex shore distance fallback.
-    float fwob = (texture(water_noise, p * foam_noise_scale + foam_drift * t).r - 0.5) * foam_wobble;
-    float s_src;
-    float w_src;
-    if (foam_from_depth && use_depth_reads)
-    {
-        s_src = clamp(thickness_ws / foam_depth_range, 0.0, 4.0);
-        w_src = 1.0;
-    }
-    else
-    {
-        s_src = v_shore;
-        w_src = foam_width;
-    }
-    float s = max(s_src + fwob, 0.0);
-    float foam_main = 1.0 - smoothstep(w_src * 0.55, w_src, s);
-    float foam_line = 0.0;
-    if (foam_line_pos > 0.0)
-    {
-        float d = abs(s - foam_line_pos);
-        foam_line = 1.0 - smoothstep(foam_line_thickness * 0.5, foam_line_thickness, d);
-    }
-    float foam_mask = smoothstep(0.22, 0.5, clamp(foam_main + foam_line * 0.9, 0.0, 1.0)) * foam_strength;
-    col = mix(col, foam_color, foam_mask);
+	// ── Shore foam: main band + optional detached line (S1.3) ──
+	// Depth mode: the band spans foam_depth_range of true water thickness, so
+	// foam hugs the terrain∩surface waterline exactly (and rims anything
+	// opaque standing in the water). Baked mode: hex shore distance fallback.
+	float fwob = (texture(water_noise, p * foam_noise_scale + foam_drift * t).r - 0.5) * foam_wobble;
+	float s_src;
+	float w_src;
+	if (foam_from_depth && use_depth_reads)
+	{
+		s_src = clamp(thickness_ws / foam_depth_range, 0.0, 4.0);
+		w_src = 1.0;
+	}
+	else
+	{
+		s_src = v_shore;
+		w_src = foam_width;
+	}
+	float s = max(s_src + fwob, 0.0);
+	float foam_main = 1.0 - smoothstep(w_src * 0.55, w_src, s);
+	float foam_line = 0.0;
+	if (foam_line_pos > 0.0)
+	{
+		float d = abs(s - foam_line_pos);
+		foam_line = 1.0 - smoothstep(foam_line_thickness * 0.5, foam_line_thickness, d);
+	}
+	float foam_mask = smoothstep(0.22, 0.5, clamp(foam_main + foam_line * 0.9, 0.0, 1.0)) * foam_strength;
+	col = mix(col, foam_color, foam_mask);
 
-    // ── Sparkle dabs (emissive paint daubs) ──
-    float sp1 = texture(water_noise, p * sparkle_scale * 0.31 + vec2(t * sparkle_speed, t * sparkle_speed * 0.7)).r;
-    float sp2 = texture(water_noise, p * sparkle_scale * 0.53 - vec2(t * sparkle_speed * 0.8, t * sparkle_speed * 1.1)).r;
-    float sp = smoothstep(sparkle_threshold, sparkle_threshold + 0.05, sp1 * sp2 * 1.35);
-    float sun_align = pow(clamp(dot(refl, -normalize(sun_direction)), 0.0, 1.0), sparkle_sun_focus);
-    EMISSION = sparkle_color * sp * (sparkle_ambient + sun_align * sparkle_sun_boost) * (1.0 - foam_mask);
+	// ── Sparkle dabs (emissive paint daubs) ──
+	float sp1 = texture(water_noise, p * sparkle_scale * 0.31 + vec2(t * sparkle_speed, t * sparkle_speed * 0.7)).r;
+	float sp2 = texture(water_noise, p * sparkle_scale * 0.53 - vec2(t * sparkle_speed * 0.8, t * sparkle_speed * 1.1)).r;
+	float sp = smoothstep(sparkle_threshold, sparkle_threshold + 0.05, sp1 * sp2 * 1.35);
+	float sun_align = pow(clamp(dot(refl, -normalize(sun_direction)), 0.0, 1.0), sparkle_sun_focus);
+	EMISSION = sparkle_color * sp * (sparkle_ambient + sun_align * sparkle_sun_boost) * (1.0 - foam_mask);
 
-    // ── Saturation + outputs ──
-    if (saturation != 1.0)
-    {
-        float luma = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(vec3(luma), col, saturation);
-    }
+	// ── Saturation + outputs ──
+	if (saturation != 1.0)
+	{
+		float luma = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(vec3(luma), col, saturation);
+	}
 
-    // Endless-sea horizon: far water dissolves toward the atmosphere the way
-    // the vista terrain does, going opaque so the bed vanishes with it.
-    float horizon_t = smoothstep(horizon_melt_start, horizon_melt_end, distance(p, board_center)) * horizon_melt_max;
-    col = mix(col, water_horizon_color, horizon_t);
-    EMISSION *= (1.0 - horizon_t);
+	// Endless-sea horizon: far water dissolves toward the atmosphere the way
+	// the vista terrain does, going opaque so the bed vanishes with it.
+	float horizon_t = smoothstep(horizon_melt_start, horizon_melt_end, distance(p, board_center)) * horizon_melt_max;
+	col = mix(col, water_horizon_color, horizon_t);
+	EMISSION *= (1.0 - horizon_t);
 
-    ALBEDO = clamp(col, 0.0, 1.0);
-    ROUGHNESS = 1.0;
-    SPECULAR = 0.0;
+	ALBEDO = clamp(col, 0.0, 1.0);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 
-    float a = mix(alpha_shallow, alpha_deep, depth01);
-    a = mix(a, max(a, 0.97), refl_w * mirror_opacity_boost);
-    a = max(a, foam_mask * 0.95);
-    // Spill feather: water seeping onto neighboring tiles thins out and
-    // vanishes well before the skirt's outer hex edge could show.
-    float spill_fade = 1.0 - smoothstep(spill_fade_start, spill_fade_end, v_spill);
-    a = mix(a, 1.0, horizon_t); // opaque haze at the horizon
-    ALPHA = clamp(a, 0.0, 1.0) * edge_fade * spill_fade;
+	float a = mix(alpha_shallow, alpha_deep, depth01);
+	a = mix(a, max(a, 0.97), refl_w * mirror_opacity_boost);
+	a = max(a, foam_mask * 0.95);
+	// Spill feather: water seeping onto neighboring tiles thins out and
+	// vanishes well before the skirt's outer hex edge could show.
+	float spill_fade = 1.0 - smoothstep(spill_fade_start, spill_fade_end, v_spill);
+	a = mix(a, 1.0, horizon_t); // opaque haze at the horizon
+	ALPHA = clamp(a, 0.0, 1.0) * edge_fade * spill_fade;
 }
 
 void light()
 {
-    // Gentle banded diffuse — water is mostly sky-lit; the sun only modulates.
-    vec3 n = normalize(NORMAL);
-    float ndl = clamp(dot(n, normalize(LIGHT)), 0.0, 1.0);
-    ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
-    float banded = max(toon_band(ndl, toon_bands, toon_softness), ambient_fill);
-    DIFFUSE_LIGHT += banded * diffuse_energy * ATTENUATION * LIGHT_COLOR * ALBEDO;
+	// Gentle banded diffuse — water is mostly sky-lit; the sun only modulates.
+	vec3 n = normalize(NORMAL);
+	float ndl = clamp(dot(n, normalize(LIGHT)), 0.0, 1.0);
+	ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
+	float banded = max(toon_band(ndl, toon_bands, toon_softness), ambient_fill);
+	DIFFUSE_LIGHT += banded * diffuse_energy * ATTENUATION * LIGHT_COLOR * ALBEDO;
 
-    // Banded glint from the real scene light: one crisp painted highlight step.
-    vec3 h = normalize(normalize(VIEW) + normalize(LIGHT));
-    float spec = clamp(dot(n, h), 0.0, 1.0);
-    float band = smoothstep(glint_threshold - glint_softness, glint_threshold + glint_softness, spec);
-    SPECULAR_LIGHT += band * glint_intensity * ATTENUATION * LIGHT_COLOR;
+	// Banded glint from the real scene light: one crisp painted highlight step.
+	vec3 h = normalize(normalize(VIEW) + normalize(LIGHT));
+	float spec = clamp(dot(n, h), 0.0, 1.0);
+	float band = smoothstep(glint_threshold - glint_softness, glint_threshold + glint_softness, spec);
+	SPECULAR_LIGHT += band * glint_intensity * ATTENUATION * LIGHT_COLOR;
 }

@@ -134,118 +134,118 @@ varying float v_obj_r;    // mesh-local XZ distance from origin (object-space fl
 
 float hash21(vec2 p)
 {
-    p = fract(p * vec2(123.34, 345.45));
-    p += dot(p, p + 34.345);
-    return fract(p.x * p.y);
+	p = fract(p * vec2(123.34, 345.45));
+	p += dot(p, p + 34.345);
+	return fract(p.x * p.y);
 }
 
 float toon_band(float x, float bands, float softness)
 {
-    x = clamp(x, 0.0, 1.0);
-    float scaled = x * bands;
-    float lower = floor(scaled);
-    float f = scaled - lower;
-    float soft = smoothstep(0.5 - softness * 0.5, 0.5 + softness * 0.5, f);
-    return (lower + soft) / bands;
+	x = clamp(x, 0.0, 1.0);
+	float scaled = x * bands;
+	float lower = floor(scaled);
+	float f = scaled - lower;
+	float soft = smoothstep(0.5 - softness * 0.5, 0.5 + softness * 0.5, f);
+	return (lower + soft) / bands;
 }
 
 void vertex()
 {
-    float stiffness = stiffness_from_model_height
-        ? clamp(VERTEX.y / max(model_height, 0.0001), 0.0, 1.0)
-        : clamp(UV.y, 0.0, 1.0);
-    v_stiffness = stiffness;
+	float stiffness = stiffness_from_model_height
+		? clamp(VERTEX.y / max(model_height, 0.0001), 0.0, 1.0)
+		: clamp(UV.y, 0.0, 1.0);
+	v_stiffness = stiffness;
 
-    // Object-space radius (before sway) for the flat gradient's object-space mode.
-    v_obj_r = length(VERTEX.xz);
+	// Object-space radius (before sway) for the flat gradient's object-space mode.
+	v_obj_r = length(VERTEX.xz);
 
-    v_bloom = INSTANCE_CUSTOM.rgb;
+	v_bloom = INSTANCE_CUSTOM.rgb;
 
-    vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-    v_jitter = hash21(floor(world_pos.xz * 7.0)) * 2.0 - 1.0;
+	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_jitter = hash21(floor(world_pos.xz * 7.0)) * 2.0 - 1.0;
 
-    vec2 ndir = normalize(wind_dir);
-    vec2 perp = vec2(-ndir.y, ndir.x);
-    float along = dot(world_pos.xz, ndir);
-    float across = dot(world_pos.xz, perp);
+	vec2 ndir = normalize(wind_dir);
+	vec2 perp = vec2(-ndir.y, ndir.x);
+	float along = dot(world_pos.xz, ndir);
+	float across = dot(world_pos.xz, perp);
 
-    vec2 wave_uv = vec2(along * wave_scale + TIME * wave_speed,
-                        across * wave_scale * wave_stretch);
-    float wave = texture(wind_noise, wave_uv).r * 2.0 - 1.0;
+	vec2 wave_uv = vec2(along * wave_scale + TIME * wave_speed,
+						across * wave_scale * wave_stretch);
+	float wave = texture(wind_noise, wave_uv).r * 2.0 - 1.0;
 
-    vec2 detail_uv = vec2(along, across) * detail_scale + ndir * TIME * detail_speed;
-    float detail = texture(wind_noise, detail_uv).r * 2.0 - 1.0;
+	vec2 detail_uv = vec2(along, across) * detail_scale + ndir * TIME * detail_speed;
+	float detail = texture(wind_noise, detail_uv).r * 2.0 - 1.0;
 
-    float gust = wave * wave_strength + detail * detail_strength + wind_amplitude;
-    float sway = gust * wind_bend * stiffness * stiffness;
+	float gust = wave * wave_strength + detail * detail_strength + wind_amplitude;
+	float sway = gust * wind_bend * stiffness * stiffness;
 
-    // TIDE (map event tide_rises): see painterly_grass.gdshader. Flowers rooted
-    // below the flood surface lean away from the tide and are consumed.
-    float root_y = MODEL_MATRIX[3].y;
-    float drowned = 1.0 - smoothstep(flood_surface_y - 0.20, flood_surface_y + 0.02, root_y);
-    if (drowned > 0.0)
-    {
-        vec2 from_origin = world_pos.xz - flood_origin;
-        float phase = flood_reach > 0.0 ? clamp(length(from_origin) / flood_reach, 0.0, 1.0) : 0.0;
-        float stagger = hash21(floor(world_pos.xz * 3.0)) * 0.12;
-        float gone = drowned * clamp((flood_t - phase * 0.6 - stagger) / 0.25, 0.0, 1.0);
-        vec2 away = flood_reach > 0.0 ? normalize(from_origin + vec2(0.001, 0.0)) : ndir;
-        sway *= 1.0 - gone;
-        VERTEX.x += away.x * gone * stiffness * 0.5;
-        VERTEX.z += away.y * gone * stiffness * 0.5;
-        VERTEX.y *= 1.0 - gone;
-    }
+	// TIDE (map event tide_rises): see painterly_grass.gdshader. Flowers rooted
+	// below the flood surface lean away from the tide and are consumed.
+	float root_y = MODEL_MATRIX[3].y;
+	float drowned = 1.0 - smoothstep(flood_surface_y - 0.20, flood_surface_y + 0.02, root_y);
+	if (drowned > 0.0)
+	{
+		vec2 from_origin = world_pos.xz - flood_origin;
+		float phase = flood_reach > 0.0 ? clamp(length(from_origin) / flood_reach, 0.0, 1.0) : 0.0;
+		float stagger = hash21(floor(world_pos.xz * 3.0)) * 0.12;
+		float gone = drowned * clamp((flood_t - phase * 0.6 - stagger) / 0.25, 0.0, 1.0);
+		vec2 away = flood_reach > 0.0 ? normalize(from_origin + vec2(0.001, 0.0)) : ndir;
+		sway *= 1.0 - gone;
+		VERTEX.x += away.x * gone * stiffness * 0.5;
+		VERTEX.z += away.y * gone * stiffness * 0.5;
+		VERTEX.y *= 1.0 - gone;
+	}
 
-    VERTEX.x += ndir.x * sway;
-    VERTEX.z += ndir.y * sway;
-    VERTEX.y -= abs(sway) * 0.15 * stiffness;
+	VERTEX.x += ndir.x * sway;
+	VERTEX.z += ndir.y * sway;
+	VERTEX.y -= abs(sway) * 0.15 * stiffness;
 }
 
 void fragment()
 {
-    vec3 col;
+	vec3 col;
 
-    if (use_flat_color)
-    {
-        // Stem / centre surface: one colour (or a radial gradient), still swayed + lit.
-        col = flat_color;
-        if (flat_gradient)
-        {
-            float rdist = flat_gradient_uv_space
-                ? length(UV - vec2(0.5))
-                : v_obj_r;
-            float t = smoothstep(0.0, 1.0, clamp(rdist / max(flat_gradient_radius, 0.0001), 0.0, 1.0));
-            col = mix(flat_center_color, flat_color, t);
-        }
-        col *= 1.0 + v_jitter * petal_variation * 0.5;
-    }
-    else
-    {
-        // Petal surface: per-instance palette colour from custom data.
-        vec3 bloom = v_bloom;
-        if (dot(bloom, vec3(1.0)) < 0.003)
-            bloom = fallback_color;
+	if (use_flat_color)
+	{
+		// Stem / centre surface: one colour (or a radial gradient), still swayed + lit.
+		col = flat_color;
+		if (flat_gradient)
+		{
+			float rdist = flat_gradient_uv_space
+				? length(UV - vec2(0.5))
+				: v_obj_r;
+			float t = smoothstep(0.0, 1.0, clamp(rdist / max(flat_gradient_radius, 0.0001), 0.0, 1.0));
+			col = mix(flat_center_color, flat_color, t);
+		}
+		col *= 1.0 + v_jitter * petal_variation * 0.5;
+	}
+	else
+	{
+		// Petal surface: per-instance palette colour from custom data.
+		vec3 bloom = v_bloom;
+		if (dot(bloom, vec3(1.0)) < 0.003)
+			bloom = fallback_color;
 
-        col = bloom * (1.0 + v_jitter * petal_variation);
-        col += vec3(tip_brighten) * smoothstep(0.45, 1.0, v_stiffness);
-    }
+		col = bloom * (1.0 + v_jitter * petal_variation);
+		col += vec3(tip_brighten) * smoothstep(0.45, 1.0, v_stiffness);
+	}
 
-    if (saturation != 1.0)
-    {
-        float luma = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(vec3(luma), col, saturation);
-    }
+	if (saturation != 1.0)
+	{
+		float luma = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(vec3(luma), col, saturation);
+	}
 
-    ALBEDO = clamp(col, 0.0, 1.0);
-    ROUGHNESS = 1.0;
-    SPECULAR = 0.0;
+	ALBEDO = clamp(col, 0.0, 1.0);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }
 
 void light()
 {
-    vec3 N = normalize(NORMAL);
-    float ndl = abs(dot(N, normalize(LIGHT)));
-    ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
-    float banded = max(toon_band(ndl, toon_bands, toon_softness), ambient_fill);
-    DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR * ALBEDO;
+	vec3 N = normalize(NORMAL);
+	float ndl = abs(dot(N, normalize(LIGHT)));
+	ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
+	float banded = max(toon_band(ndl, toon_bands, toon_softness), ambient_fill);
+	DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR * ALBEDO;
 }

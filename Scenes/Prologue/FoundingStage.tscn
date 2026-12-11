@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cd2fpgv4f660p"]
 
-[ext_resource type="Script" path="res://Scripts/Systems/Prologue/FoundingStage.cs" id="1_stage"]
+[ext_resource type="Script" uid="uid://dyy53nmd7p8eo" path="res://Scripts/Systems/Prologue/FoundingStage.cs" id="1_stage"]
 
-[node name="FoundingStage" type="Node3D"]
+[node name="FoundingStage" type="Node3D" unique_id=2086722258]
 script = ExtResource("1_stage")
