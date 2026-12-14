@@ -81,6 +81,8 @@ public static class FinaleDebug
         if (step == "walls")
         {
             conv.FrontResults = new Dictionary<string, string>();   // the walls are fought afresh
+            conv.Postings = new Dictionary<string, List<string>>();  // and posted afresh
+            conv.ClearAttrition();                                   // and nobody has been hurt yet
         }
         if (string.IsNullOrEmpty(conv.Path))
         {

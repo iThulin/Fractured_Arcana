@@ -37,6 +37,8 @@ public partial class CombatManager
             return;
         if (siege.Entry != "gate")
             return;   // a BREACH has no doors. The opening is rubble-choked
+        if (ConvergenceGateAlreadyBroken)
+            return;   // the finale's third front: the gate is down before the fight
 
         int spawned = 0;
         foreach (var coord in siege.GateGap)

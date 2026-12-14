@@ -4788,6 +4788,18 @@ public partial class CombatManager : Node3D
                          $"{wizard.Stats.Health}/{wizard.Stats.MaxHealth} (carried from earlier fights).");
             }
 
+            // The finale: the wizard's health carries from fight to fight with no healing
+            // between (docs/convergence_finale_v3_siege.md, Attrition). -1 is unhurt.
+            ConvergenceState finaleState = SaveManager.ActiveSave?.Cycle?.Convergence;
+            if (!PlayerSession.DebugCombat && finaleState != null && finaleState.WizardHealth >= 0
+                && finaleState.PostingPlaceNow().Length > 0)
+            {
+                wizard.Stats.Health = Mathf.Clamp(finaleState.WizardHealth, 1, wizard.Stats.MaxHealth);
+                wizard.RefreshHealthBar();
+                GD.Print($"[Convergence] {wizardName} fields at " +
+                         $"{wizard.Stats.Health}/{wizard.Stats.MaxHealth} (carried through the finale).");
+            }
+
             wizard.MoveRange = 2;   // baseline reach (2026-07-27)
             wizard.MaxActionPoints = wizard.Stats.BaseSpeed;      // ← add this
             wizard.CurrentActionPoints = wizard.MaxActionPoints;  // ← add this
@@ -4855,6 +4867,7 @@ public partial class CombatManager : Node3D
                 GD.Print($"[ExpeditionHP] {companion.Name} fields at " +
                          $"{unit.Stats.Health}/{unit.Stats.MaxHealth} (carried from earlier fights).");
             }
+            FieldConvergenceCompanion(unit, companion);   // the finale: damage carried from an earlier fight
 
             if (isMartial)
             {
@@ -5763,6 +5776,9 @@ public partial class CombatManager : Node3D
         // Siege defense: bar the door AFTER both sides are placed, so the gap
         // tiles' occupancy checks see the real board.
         SpawnGateDoors();
+        // The finale's walls: a front fought second or third starts worse off
+        // (CombatManager.ConvergencePressure.cs).
+        ApplyConvergencePressure();
         // Portal strike: foundations beside the guild's buildings, and the
         // ritualists who mean to foul them (campus corruption, SiegeBlight).
         SpawnBuildingFoundations();

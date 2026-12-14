@@ -193,6 +193,7 @@ public partial class CombatManager
     /// three declare tails, immediately before CombatCompleted is emitted.</summary>
     private void PublishOutcome(CombatResult result)
     {
+        RecordConvergenceParty();   // the finale: who is still standing (CombatManager.ConvergencePressure.cs)
         var outcome = new CombatOutcome
         {
             Result = result,
@@ -285,6 +286,12 @@ public partial class CombatManager
         {
             // C5: the debug launcher's "Allow Withdraw" box offers it off the field.
             if (PlayerSession.DebugCombat && PlayerSession.DebugAllowWithdraw && !ScriptedFight)
+                return true;
+            // The finale's walls (docs/convergence_finale_v3_siege.md, S3): a front can be
+            // given up. Withdrawing cedes it with no Anchor spent. The hall fights below
+            // are still fought to the end.
+            if (!PlayerSession.DebugCombat && !ScriptedFight
+                && SaveManager.ActiveSave?.Cycle?.Convergence?.WallFightNow() == true)
                 return true;
             if (!PlayerSession.IsOnExpedition || PlayerSession.DebugCombat || ScriptedFight)
                 return false;
@@ -640,6 +647,7 @@ public partial class CombatManager
         string who = UnitLabel(unit);
         bool isWizard = unit.CompanionId == "wizard";
         bool through = OnFarExit(unit);   // read now: the unit has no tile once it is lifted
+        NoteConvergenceLeaver(unit);       // the finale: a companion who withdrew keeps their health
 
         if (PlayerSession.IsOnExpedition && SaveManager.ActiveSave != null)
         {

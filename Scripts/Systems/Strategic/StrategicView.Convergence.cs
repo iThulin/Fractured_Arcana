@@ -25,9 +25,17 @@ using System.Collections.Generic;
 // gate, the Fracture, a placeholder Reckoning (stage 1), and the Walls:
 // three front fights on windows compiled from the player's campus, their
 // results, and a Fracture whose reinforcements come only through lost
-// fronts (docs/convergence_finale_v3_siege.md, stage 2, first increment).
-// Not yet: the posting screen and the order choice (the fronts are fought
-// in a fixed order with the active party), the Grounds, the Thresholds,
+// fronts (docs/convergence_finale_v3_siege.md, stage 2, first increment),
+// and the posting and the order of the fronts (second increment; the
+// screen is StrategicView.ConvergencePosting.cs).
+// The wizard's health carries from fight to fight (an Anchor spent
+// restores it), and a wall can be withdrawn from (third increment).
+// Pressure by order, a breach only when outnumbered on the line, and
+// companions: damage carried, the downed out, a lost front's survivors
+// falling back to the hall and the muster that chooses among them
+// (fourth and fifth increments).
+// Not yet: the Teleport Sigil's move, posted
+// archmagi and their powers, the Grounds, the Thresholds,
 // the Reckoning's own units, and the council, fates and seventh light,
 // whose arguments are passed empty until then.
 // ============================================================
@@ -42,7 +50,7 @@ public partial class StrategicView
     /// <summary>The hall as the Sundering staged it: the party at the lectern end.</summary>
     private const string ConvergenceHallRecipe = "ceremony_hall_sundering";
 
-    private const string FightFrontPrefix = "fight:front_";
+    private const string FightFrontPrefix = ConvergenceState.FrontFightPrefix;
     private const string FightFracture = "fight:fracture";
     private const string FightThreshold = "fight:threshold";
     private const string FightReckoning = "fight:reckoning";
@@ -59,7 +67,7 @@ public partial class StrategicView
     private static readonly string[] ConvergenceSteps =
     {
         "gathering", "council", "commit", "dissent", "nod",
-        "walls", FightFrontPrefix + "1", FightFrontPrefix + "2", FightFrontPrefix + "3",
+        "walls", "posting", FightFrontPrefix + "1", FightFrontPrefix + "2", FightFrontPrefix + "3", "muster",
         "fracture", "mirror", FightFracture, "fracture_won",
         "threshold", FightThreshold, "question_1", "question_2", "question_3",
         "reckoning", FightReckoning, "reckoning_won",
@@ -104,6 +112,8 @@ public partial class StrategicView
     private bool _convergenceWizardFielded;
     private bool _convergenceWithdrew;
     private bool _convergenceWizardFell;
+    /// <summary>The fight declared a result. False for a forfeit, which reports nothing.</summary>
+    private bool _convergenceReturnDeclared;
     private CanvasLayer _convergenceStage;
 
     // ══════════════════════════════════════════════════════════════════════
@@ -125,6 +135,8 @@ public partial class StrategicView
             conv.Outcome = "";
             conv.Step = "";
             conv.FrontResults = new Dictionary<string, string>();
+            conv.Postings = new Dictionary<string, List<string>>();
+            conv.ClearAttrition();
             SaveManager.MarkDirty();
         }
         // The siege's seed and order, also for a finale entered part-way (a debug jump, or a
@@ -159,6 +171,7 @@ public partial class StrategicView
             return;
         }
         _convergenceReturnWon = router.CombatWon;
+        _convergenceReturnDeclared = router.LastOutcome != null;
         // -1 means the wizard was not on the field (EncounterRouter.LastWizardHealth).
         // The wizard leads every finale fight, so a lost one is lost with the wizard fielded,
         // a forfeit from the pause menu included (the router's own rule for any lost fight).
@@ -166,12 +179,26 @@ public partial class StrategicView
         CombatOutcome outcome = router.LastOutcome;   // null for a forfeit: the fight declared no result
         _convergenceWithdrew = !router.CombatWon && outcome != null
             && outcome.Result == CombatResult.Withdrawn;
-        // The wizard fell: the whole party went down, or the fight ended with the wizard at
-        // nothing (0 while still in the unit list, -1 once the fall took it off). Read only
+        // The wizard fell: the fight ended with the wizard at nothing (0 while still in the
+        // unit list, -1 once the fall took it off). Read only
         // beside a declared result, because the health is recorded with it: after a forfeit
         // it is stale, and a stale -1 once read as a fall and ended a timeline (2026-12-14).
+        // A wizard who withdrew before the rest went down reports the health they left with
+        // (RecordWizardEndHealth), so a party that fell behind them is not the wizard's fall.
         _convergenceWizardFell = !router.CombatWon && outcome != null && !_convergenceWithdrew
-            && (outcome.EndKind == CombatEndKind.PartyDown || router.LastWizardHealth <= 0);
+            && router.LastWizardHealth <= 0;
+        // Attrition: what the wizard had left is what the next fight starts with. Recorded
+        // only beside a declared result (a forfeit leaves it as it was before the fight). A
+        // wizard who ended a fight down, in a fight that still counts, goes on at 1.
+        if (outcome != null)
+        {
+            cycle.Convergence.WizardHealth = Math.Max(1, router.LastWizardHealth);
+            if (router.LastWizardHealth > 0 && router.LastWizardMaxHealth > 0)
+            {
+                cycle.Convergence.WizardMaxHealth = router.LastWizardMaxHealth;
+            }
+            SaveManager.MarkDirty();
+        }
         router.HasPendingReturn = false;
         router.ReturnSceneOverride = "";
         _convergenceActive = true;
@@ -254,6 +281,29 @@ public partial class StrategicView
                 }
                 ConvergenceMark(conv, step);
                 ConvergenceLaunch(step);
+                return;
+            }
+
+            if (step == "posting")
+            {
+                // The director's own screen, not a panel (StrategicView.ConvergencePosting.cs).
+                ConvergenceMark(conv, step);
+                int afterPosting = i + 1;
+                ConvergenceShowPosting(() => ConvergenceRunIndex(afterPosting));
+                return;
+            }
+
+            if (step == "muster")
+            {
+                // Only when a lost front sent survivors back (StrategicView.ConvergencePosting.cs).
+                if (conv.FallenBack == null || conv.FallenBack.Count == 0)
+                {
+                    i++;
+                    continue;
+                }
+                ConvergenceMark(conv, step);
+                int afterMuster = i + 1;
+                ConvergenceShowMuster(() => ConvergenceRunIndex(afterMuster));
                 return;
             }
 
@@ -486,7 +536,7 @@ public partial class StrategicView
             ["anchor"] = "none",
             ["council_votes"] = "",
             ["dissenter_names"] = "",
-            ["front_news"] = ConvergenceFrontNews(conv),
+            ["front_news"] = ConvergenceFrontNews(save, conv),
             ["companion_fates"] = "",
             ["reading_recap"] = "",
         };
@@ -694,6 +744,7 @@ public partial class StrategicView
         router.SavedResolutionArchmageId = "";
         router.ReturnSceneOverride = StrategicScenePath;
         router.SetCurrentTier(def.Tier);
+        ConvergenceState.LastFightParty = null;   // only this fight's own report is read on return
 
         SaveManager.SaveIfDirty();
         EncounterContextCarrier.Set(def);
@@ -739,9 +790,10 @@ public partial class StrategicView
                 + "They were waiting in the weather. The host he has kept in the running world comes at the walls from three sides: up the Long Stair from the gatehouse, along the path under the observatory, and at the narrow door behind the Provost's lodging.\n\n"
                 + "Behind you the hall is still holding its breath. The Second lets go from the edge inward, and it has not reached the lectern yet.\n\n"
                 + "'Be it recorded,' says the Register, 'that the walls come first.'\n\n"
-                + "You will fight at each of the three fronts in turn. A front you lose is not fought again: the enemy is through it, and you fall back.",
+                + "You will fight at each of the three fronts in turn. A front you lose is not fought again: the enemy is through it, and you fall back.\n\n"
+                + "First you choose who stands at each front and who waits in the hall, and the order you fight the fronts in.",
         };
-        panel.Choices.Add(new EncounterChoice { Label = "Go to the walls." });
+        panel.Choices.Add(new EncounterChoice { Label = "Post your defenders." });
         return panel;
     }
 
@@ -774,6 +826,31 @@ public partial class StrategicView
             }
         }
         return here;
+    }
+
+    /// <summary>Who attacks a front, in its three groups (opening, round 3, round 5), by unit
+    /// id: the fixed Keeper host, one more Keeper in the opening for each front fought before
+    /// this one, and each marching column's two line units and one elite. The wall fight and
+    /// the posting screen both read it, so the screen cannot promise a different fight.</summary>
+    private static void ConvergenceFrontRoster(List<string> columns, int slot,
+        out List<string> opening, out List<string> middle, out List<string> last)
+    {
+        opening = new List<string> { "astrologer_read_ahead", "astrologer_read_ahead", "astrologer_read_ahead" };
+        for (int n = 0; n < slot; n++)
+        {
+            opening.Add("astrologer_read_ahead");
+        }
+        middle = new List<string> { "astrologer_read_ahead", "astrologer_read_ahead", "caster_hourglass_magus" };
+        last = new List<string> { "astrologer_foregone", "astrologer_read_ahead" };
+        foreach (string seat in columns)
+        {
+            if (ConvergenceColumns.TryGetValue(seat, out (string line, string elite) column))
+            {
+                opening.Add(column.line);
+                opening.Add(column.line);
+                last.Add(column.elite);
+            }
+        }
     }
 
     /// <summary>A wall fight: hold the opening for six rounds on a window compiled from the
@@ -835,38 +912,22 @@ public partial class StrategicView
                 Kind = CombatObjectiveDef.KindHoldZone,
                 Rounds = WallHoldRounds,
                 BreachLimit = 2,
+                Outnumber = true,
                 ZoneAnchor = "gate",
                 ZoneRadius = 2,
-                Description = $"Hold {name}",
+                Description = $"Hold {name}. Do not be outnumbered in the zone",
             },
         };
 
         var columns = ConvergenceColumnsAt(save, front);
-
-        // The opening force, with one more for each front fought before this one.
-        var opening = new List<string> { "astrologer_read_ahead", "astrologer_read_ahead", "astrologer_read_ahead" };
-        for (int n = 0; n < slot; n++)
-        {
-            opening.Add("astrologer_read_ahead");
-        }
-        var last = new List<string> { "astrologer_foregone", "astrologer_read_ahead" };
-        foreach (string seat in columns)
-        {
-            if (ConvergenceColumns.TryGetValue(seat, out var column))
-            {
-                opening.Add(column.line);
-                opening.Add(column.line);
-                last.Add(column.elite);
-            }
-        }
+        ConvergenceFrontRoster(columns, slot, out List<string> opening, out List<string> middle, out List<string> last);
         if (!ConvergenceAddUnits(def.Enemies, WallMult, out problem, opening.ToArray()))
         {
             return null;
         }
 
         var second = new ReinforcementWave { Round = 3, Announce = $"More of them reach {name}." };
-        if (!ConvergenceAddUnits(second.Enemies, WallMult, out problem,
-                "astrologer_read_ahead", "astrologer_read_ahead", "caster_hourglass_magus"))
+        if (!ConvergenceAddUnits(second.Enemies, WallMult, out problem, middle.ToArray()))
         {
             return null;
         }
@@ -894,13 +955,31 @@ public partial class StrategicView
         string name = ConvergenceFrontName(front);
         conv.FrontResults ??= new Dictionary<string, string>();
         conv.FrontResults[front] = _convergenceReturnWon ? "held" : "lost";
+        conv.FrontHolders ??= new Dictionary<string, string>();
+        if (conv.Postings != null && conv.Postings.TryGetValue(front, out List<string> stood)
+            && stood != null && stood.Count > 0)
+        {
+            conv.FrontHolders[front] = stood[0];   // before anyone falls back or is counted down
+        }
+        string partyNews = ConvergenceApplyParty(save, conv, front);
+        if (!_convergenceReturnWon)
+        {
+            partyNews += ConvergenceFallBack(save, conv, front);
+        }
         SaveManager.MarkDirty();
         GD.Print($"[Convergence] {name}: {conv.FrontResults[front]}.");
 
         if (_convergenceReturnWon)
         {
             SaveManager.SaveIfDirty();
-            ConvergenceRunIndex(index + 1);
+            var held = new NarrativeEncounterData
+            {
+                Id = "convergence_front_held",
+                Title = $"{name} Holds",
+                Body = $"The enemy falls back from {name}.{partyNews}\n\n{ConvergenceHealthLine(conv)}",
+            };
+            held.Choices.Add(new EncounterChoice { Label = "Go on." });
+            ShowFloatedPanelNarrative(held, () => ConvergenceRunIndex(index + 1));
             return;
         }
 
@@ -914,23 +993,27 @@ public partial class StrategicView
                 return;
             }
             TimelineAnchors.SpendOnDefeat(save, out line);
+            ConvergenceRestoreWizard(conv);
         }
         SaveManager.SaveIfDirty();
 
+        string how = _convergenceWithdrew
+            ? $"You gave up {name} and fell back toward the hall. The enemy is through it."
+            : $"The enemy is through {name}. You fall back toward the hall.";
         var panel = new NarrativeEncounterData
         {
             Id = "convergence_front_lost",
             Title = $"{name} Is Lost",
-            Body = $"The enemy is through {name}. You fall back toward the hall.\n\n{line}",
+            Body = $"{how}{partyNews}\n\n{line}\n\n{ConvergenceHealthLine(conv)}",
         };
         panel.Choices.Add(new EncounterChoice { Label = "Fall back." });
         ShowFloatedPanelNarrative(panel, () => ConvergenceRunIndex(index + 1));
     }
 
     /// <summary>The news of the three fronts for the panel after the Fracture, one paragraph
-    /// each from the chronicle's own lines. Until the posting screen exists nobody is named as
-    /// a front's holder.</summary>
-    private static string ConvergenceFrontNews(ConvergenceState conv)
+    /// each from the chronicle's own lines. A front's holder is the first companion posted
+    /// there; a front nobody was posted to has none.</summary>
+    private static string ConvergenceFrontNews(GuildSaveData save, ConvergenceState conv)
     {
         if (conv?.FrontResults == null || conv.FrontResults.Count == 0)
         {
@@ -947,8 +1030,8 @@ public partial class StrategicView
             {
                 ["front"] = front,
                 ["result"] = result,
-                ["holder"] = "none",
-                ["holder_name"] = "",
+                ["holder"] = ConvergenceHolderName(save, conv, front).Length > 0 ? "named" : "none",
+                ["holder_name"] = ConvergenceHolderName(save, conv, front),
             });
             if (news.Length > 0)
             {
@@ -956,6 +1039,33 @@ public partial class StrategicView
             }
         }
         return string.Join("\n\n", parts);
+    }
+
+    /// <summary>The name of the first companion posted at <paramref name="front"/>, or "".</summary>
+    private static string ConvergenceHolderName(GuildSaveData save, ConvergenceState conv, string front)
+    {
+        if (save?.Companions == null || conv == null)
+        {
+            return "";
+        }
+        var ids = new List<string>();
+        if (conv.FrontHolders != null && conv.FrontHolders.TryGetValue(front, out string led))
+        {
+            ids.Add(led);
+        }
+        if (conv.Postings != null && conv.Postings.TryGetValue(front, out List<string> posted) && posted != null)
+        {
+            ids.AddRange(posted);
+        }
+        foreach (string id in ids)
+        {
+            Companion who = save.Companions.Find(c => c != null && c.Id == id);
+            if (who != null && !string.IsNullOrEmpty(who.Name))
+            {
+                return who.Name;
+            }
+        }
+        return "";
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -988,10 +1098,13 @@ public partial class StrategicView
         if (_convergenceReturnWon)
         {
             conv.PhaseResults[conv.Phase] = "won";
+            ConvergenceApplyParty(save, conv, ConvergenceState.HallPosting);
             SaveManager.MarkDirty();
             ConvergenceRunIndex(index + 1);
             return;
         }
+        // A lost hall fight is fought again, by the same people in the state they came in.
+        ConvergenceState.LastFightParty = null;
 
         // The last Anchor is not broken here: the finale's own defeat ends the timeline, and
         // the record then reads as a defeat at the Convergence, not as the wizard's fall.
@@ -1006,6 +1119,8 @@ public partial class StrategicView
         if (_convergenceWizardFielded)
         {
             TimelineAnchors.SpendOnDefeat(save, out line);
+            ConvergenceRestoreWizard(conv);
+            line += " It restores you to full health.";
             SaveManager.SaveIfDirty();
         }
         var panel = new NarrativeEncounterData
@@ -1016,6 +1131,99 @@ public partial class StrategicView
         };
         panel.Choices.Add(new EncounterChoice { Label = "Fight again." });
         ShowFloatedPanelNarrative(panel, () => ConvergenceRunIndex(index));
+    }
+
+    /// <summary>Take the fight's report of who left it standing and apply it to everyone posted
+    /// at <paramref name="place"/>: the standing carry their health on, the rest are down and
+    /// out of the finale. Returns a sentence naming the downed, or "". A forfeit reports
+    /// nothing, and everyone is then as they were before the fight.</summary>
+    private string ConvergenceApplyParty(GuildSaveData save, ConvergenceState conv, string place)
+    {
+        Dictionary<string, int> standing = ConvergenceState.LastFightParty;
+        ConvergenceState.LastFightParty = null;
+        if (!_convergenceReturnDeclared || standing == null || conv.Postings == null
+            || !conv.Postings.TryGetValue(place, out List<string> ids) || ids == null)
+        {
+            return "";
+        }
+        conv.CompanionHealth ??= new Dictionary<string, int>();
+        conv.Downed ??= new List<string>();
+        var downNames = new List<string>();
+        foreach (string id in ids.ToArray())
+        {
+            if (standing.TryGetValue(id, out int health) && health > 0)
+            {
+                conv.CompanionHealth[id] = health;
+                continue;
+            }
+            ids.Remove(id);
+            conv.CompanionHealth.Remove(id);
+            if (!conv.Downed.Contains(id))
+            {
+                conv.Downed.Add(id);
+            }
+            downNames.Add(ConvergenceCompanionName(save, id));
+        }
+        SaveManager.MarkDirty();
+        if (downNames.Count == 0)
+        {
+            return "";
+        }
+        GD.Print($"[Convergence] Down at {place}: {string.Join(", ", downNames)}.");
+        return $"\n\n{string.Join(" and ", downNames)} {(downNames.Count == 1 ? "is" : "are")} down, and will not fight again today.";
+    }
+
+    /// <summary>A front is lost: whoever is still standing there falls back to the hall with
+    /// the damage they took. They wait in FallenBack until the muster. Returns a sentence
+    /// naming them, or "".</summary>
+    private static string ConvergenceFallBack(GuildSaveData save, ConvergenceState conv, string front)
+    {
+        if (conv.Postings == null || !conv.Postings.TryGetValue(front, out List<string> ids)
+            || ids == null || ids.Count == 0)
+        {
+            return "";
+        }
+        conv.FallenBack ??= new List<string>();
+        var names = new List<string>();
+        foreach (string id in ids)
+        {
+            if (!conv.FallenBack.Contains(id))
+            {
+                conv.FallenBack.Add(id);
+            }
+            names.Add(ConvergenceCompanionName(save, id));
+        }
+        ids.Clear();
+        SaveManager.MarkDirty();
+        return $"\n\n{string.Join(" and ", names)} {(names.Count == 1 ? "falls" : "fall")} back to the hall with you, hurt as they are.";
+    }
+
+    private static string ConvergenceCompanionName(GuildSaveData save, string id)
+    {
+        Companion who = save?.Companions?.Find(c => c != null && c.Id == id);
+        return who != null && !string.IsNullOrEmpty(who.Name) ? who.Name : id;
+    }
+
+    /// <summary>An Anchor was spent on the wizard: the next fight fields them unhurt. Without
+    /// this a fight lost at low health would be retried at low health, and every Anchor
+    /// would go the same way.</summary>
+    private static void ConvergenceRestoreWizard(ConvergenceState conv)
+    {
+        conv.WizardHealth = -1;
+        conv.WizardMaxHealth = -1;
+        SaveManager.MarkDirty();
+    }
+
+    /// <summary>What the wizard carries into the next fight, in a sentence.</summary>
+    private static string ConvergenceHealthLine(ConvergenceState conv)
+    {
+        if (conv.WizardHealth < 0)
+        {
+            return "You go on at full health.";
+        }
+        return conv.WizardMaxHealth > 0
+            ? $"You go on at {conv.WizardHealth} of {conv.WizardMaxHealth} health. Nothing heals you between fights."
+            : $"You go on at {conv.WizardHealth} health. Nothing heals you between fights.";
     }
 
     private void ConvergenceDefeat(string step)

@@ -183,6 +183,15 @@ public static class CompanionRoster
             return new List<string>();
         }
 
+        // The finale (docs/convergence_finale_v3_siege.md, section 4): whoever is posted
+        // where the fight in progress is fought. Null outside a finale fight, and for a
+        // place the posting screen never wrote.
+        List<string> posted = save.Cycle?.Convergence?.PostedNow();
+        if (posted != null)
+        {
+            return posted;
+        }
+
         if (PlayerSession.ExpeditionRunKind == ExpeditionRunKind.Field
             && save.Cycle?.FieldParties != null)
         {

@@ -80,6 +80,14 @@ public static class ProgressionSaveAssert
         src.Convergence.FrontOrder = new System.Collections.Generic.List<string> { "door", "stair", "observatory" };
         src.Convergence.FrontResults["stair"] = "lost";
         src.Convergence.SiegeSeed = 0xFEDCBA9876543210UL;
+        src.Convergence.CompanionHealth["brannoc_helm"] = 11;
+        src.Convergence.FallenBack.Add("brannoc_helm");
+        src.Convergence.Downed.Add("someone_down");
+        src.Convergence.FrontHolders["stair"] = "brannoc_helm";
+        src.Convergence.WizardHealth = 7;
+        src.Convergence.WizardMaxHealth = 30;
+        src.Convergence.Postings["stair"] = new System.Collections.Generic.List<string> { "brannoc_helm" };
+        src.Convergence.Postings[ConvergenceState.HallPosting] = new System.Collections.Generic.List<string>();
         var rt = RoundTrip(src);
         ok &= Check(sb, "ConvergenceState.Step", rt?.Convergence != null && rt.Convergence.Step == "fight:threshold");
         ok &= Check(sb, "ConvergenceState.Phase", rt?.Convergence != null && rt.Convergence.Phase == 3);
@@ -92,6 +100,42 @@ public static class ProgressionSaveAssert
                     && rt.Convergence.SiegeSeed == 0xFEDCBA9876543210UL);
         ok &= Check(sb, "Convergence: a step in progress reads as in progress",
                     rt?.Convergence != null && rt.Convergence.InProgress);
+        ok &= Check(sb, "Convergence: a new timeline carries no wizard health",
+                    fresh.Convergence.WizardHealth == -1 && fresh.Convergence.WizardMaxHealth == -1);
+        ok &= Check(sb, "ConvergenceState.WizardHealth", rt?.Convergence != null
+                    && rt.Convergence.WizardHealth == 7 && rt.Convergence.WizardMaxHealth == 30);
+        ok &= Check(sb, "ConvergenceState.CompanionHealth", rt?.Convergence?.CompanionHealth != null
+                    && rt.Convergence.CompanionHealth.TryGetValue("brannoc_helm", out int carriedHealth) && carriedHealth == 11);
+        ok &= Check(sb, "ConvergenceState.FallenBack", rt?.Convergence?.FallenBack != null
+                    && rt.Convergence.FallenBack.Count == 1 && rt.Convergence.FallenBack[0] == "brannoc_helm");
+        ok &= Check(sb, "ConvergenceState.Downed", rt?.Convergence?.Downed != null
+                    && rt.Convergence.Downed.Count == 1 && rt.Convergence.Downed[0] == "someone_down");
+        ok &= Check(sb, "ConvergenceState.FrontHolders", rt?.Convergence?.FrontHolders != null
+                    && rt.Convergence.FrontHolders.TryGetValue("stair", out string heldBy) && heldBy == "brannoc_helm");
+        ok &= Check(sb, "Convergence: a hall fight is not a wall fight",
+                    rt?.Convergence != null && !rt.Convergence.WallFightNow() && rt.Convergence.WallOrderNow() == -1);
+        ok &= Check(sb, "ConvergenceState.Postings", rt?.Convergence?.Postings != null
+                    && rt.Convergence.Postings.TryGetValue("stair", out System.Collections.Generic.List<string> postedStair)
+                    && postedStair != null && postedStair.Count == 1 && postedStair[0] == "brannoc_helm");
+        if (rt?.Convergence != null)
+        {
+            // The hall fights field the hall posting, here an empty one: the wizard alone.
+            ok &= Check(sb, "Postings: a hall fight reads the hall posting",
+                        rt.Convergence.PostingPlaceNow() == ConvergenceState.HallPosting
+                        && rt.Convergence.PostedNow() != null && rt.Convergence.PostedNow().Count == 0);
+            // FrontOrder is door, stair, observatory: the second wall fight is the Long Stair.
+            rt.Convergence.Step = ConvergenceState.FrontFightPrefix + "2";
+            ok &= Check(sb, "Postings: a wall fight reads its own front, by the saved order",
+                        rt.Convergence.PostingPlaceNow() == "stair" && rt.Convergence.WallFightNow()
+                        && rt.Convergence.WallOrderNow() == 1
+                        && rt.Convergence.PostedNow() != null && rt.Convergence.PostedNow().Count == 1);
+            rt.Convergence.Step = ConvergenceState.FrontFightPrefix + "1";
+            ok &= Check(sb, "Postings: a front nobody was posted to fields the ordinary party",
+                        rt.Convergence.PostingPlaceNow() == "door" && rt.Convergence.PostedNow() == null);
+            rt.Convergence.Step = "commit";
+            ok &= Check(sb, "Postings: a panel step fields the ordinary party",
+                        rt.Convergence.PostedNow() == null);
+        }
         sb.AppendLine(ok ? "  Convergence: PASS" : "  Convergence: FAIL");
         return ok;
     }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 // ============================================================
@@ -45,6 +46,107 @@ public class ConvergenceState
 
     /// <summary>Front id, then "held" or "lost". A front with a result is never fought again.</summary>
     public Dictionary<string, string> FrontResults = new();
+
+    /// <summary>The step prefix of a wall fight: "fight:front_1" is the first front fought.</summary>
+    public const string FrontFightPrefix = "fight:front_";
+
+    /// <summary>The fourth posting: the hall, where every fight after the walls is fought.</summary>
+    public const string HallPosting = "hall";
+
+    /// <summary>Who stands where (siege spec, section 4): a front id or <see cref="HallPosting"/>,
+    /// then the companion ids posted there. Written by the posting screen. A place with no
+    /// entry was never posted to, and its fight fields the ordinary party.</summary>
+    public Dictionary<string, List<string>> Postings = new();
+
+    /// <summary>The wizard's health carried from one finale fight to the next (siege spec,
+    /// Attrition). -1 is unhurt: the next fight fields the wizard at full health.</summary>
+    public int WizardHealth = -1;
+
+    /// <summary>The wizard's maximum health when <see cref="WizardHealth"/> was recorded, for
+    /// the lines that report it. -1 when nothing is carried.</summary>
+    public int WizardMaxHealth = -1;
+
+    /// <summary>Companion id, then the health they carry from the finale fights they have
+    /// fought. No entry is unhurt. Anyone who fights twice keeps their damage (ruled
+    /// 2026-12-14).</summary>
+    public Dictionary<string, int> CompanionHealth = new();
+
+    /// <summary>Survivors of a lost front who fell back to the hall and are not standing in
+    /// the hall posting. The muster before the hall fights chooses among them.</summary>
+    public List<string> FallenBack = new();
+
+    /// <summary>Companions who went down in a finale fight. Out for the rest of it.</summary>
+    public List<string> Downed = new();
+
+    /// <summary>Front id, then the companion who led its posting when it was fought. Kept
+    /// because a lost front's posting empties when its survivors fall back.</summary>
+    public Dictionary<string, string> FrontHolders = new();
+
+    /// <summary>Written by the fight as it ends, read once by the director when the scene
+    /// comes back: companion id, then health, for everyone who left the fight standing. Null
+    /// when the fight declared nothing. Static, so it is never saved.</summary>
+    public static Dictionary<string, int> LastFightParty;
+
+    /// <summary>Forget what the fights have cost: for a finale begun or fought afresh.</summary>
+    public void ClearAttrition()
+    {
+        WizardHealth = -1;
+        WizardMaxHealth = -1;
+        CompanionHealth = new Dictionary<string, int>();
+        FallenBack = new List<string>();
+        Downed = new List<string>();
+        FrontHolders = new Dictionary<string, string>();
+    }
+
+    /// <summary>The share of full health a companion starts at on the front fought third.</summary>
+    public const int WoundedDefenderPercent = 60;
+
+    /// <summary>The order the wall fight in progress is fought in (0 first, 2 third), or -1
+    /// when no wall fight is in progress. Pressure rises with it (siege spec, S1).</summary>
+    public int WallOrderNow()
+    {
+        if (!WallFightNow())
+        {
+            return -1;
+        }
+        return int.TryParse(Step.Substring(FrontFightPrefix.Length), out int n) ? n - 1 : -1;
+    }
+
+    /// <summary>True while a wall fight is in progress: one of the three fronts, not the hall.</summary>
+    public bool WallFightNow()
+    {
+        string place = PostingPlaceNow();
+        return place.Length > 0 && place != HallPosting;
+    }
+
+    /// <summary>The place the fight in progress is fought at: a front id, the hall, or "" when
+    /// the step in progress is not a fight.</summary>
+    public string PostingPlaceNow()
+    {
+        if (!InProgress || string.IsNullOrEmpty(Step) || !Step.StartsWith("fight:", StringComparison.Ordinal))
+        {
+            return "";
+        }
+        if (!Step.StartsWith(FrontFightPrefix, StringComparison.Ordinal))
+        {
+            return HallPosting;
+        }
+        bool numbered = int.TryParse(Step.Substring(FrontFightPrefix.Length), out int n);
+        return numbered && FrontOrder != null && n >= 1 && n <= FrontOrder.Count ? FrontOrder[n - 1] : "";
+    }
+
+    /// <summary>The companion ids posted where the fight in progress is fought, or null when no
+    /// finale fight is in progress or nobody was posted there through the posting screen.
+    /// Read by CompanionRoster.RunRosterIds, the one accessor for who is on the field.</summary>
+    public List<string> PostedNow()
+    {
+        string place = PostingPlaceNow();
+        if (place.Length == 0 || Postings == null)
+        {
+            return null;
+        }
+        return Postings.TryGetValue(place, out List<string> ids) ? ids : null;
+    }
 
     /// <summary>The seed the campus windows and the Corrupted columns are drawn from, fixed when
     /// the finale begins.</summary>

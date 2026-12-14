@@ -52,6 +52,12 @@ public class CombatObjectiveDef
     /// <summary>hold_zone: enemy-occupied round-ends tolerated before defeat. (O4)</summary>
     public int BreachLimit = 2;
 
+    /// <summary>hold_zone: when true, a round-end is a breach only if the enemies standing in
+    /// the zone outnumber the player's units standing in it (structures do not count). When
+    /// false, any one enemy in the zone is a breach. The finale's walls set it
+    /// (docs/convergence_finale_v3_siege.md, ruled 2026-12-14).</summary>
+    public bool Outnumber = false;
+
     /// <summary>hold_zone siting: "player_spawn" (default) | "ward" | "center" |
     /// "gate" (city sieges: the compiled recipe's SiegeSpec.GateGap tiles +
     /// ZoneRadius, falling back to player_spawn on a non-siege map). (O4)</summary>
