@@ -678,6 +678,7 @@ public partial class CombatManager
         if (target == null)
         {
             int worstHp = int.MaxValue;
+            List<Unit> gate = GateTargets(enemy);   // null unless a gate stands (CombatManager.SiegeDoors.cs)
             foreach (var player in playerUnits)
             {
                 if (player == null || !IsInstanceValid(player))
@@ -685,6 +686,8 @@ public partial class CombatManager
                 if (!player.Stats.IsAlive || player.CurrentTile == null)
                     continue;
                 if (player.HasStatus("untargetable"))
+                    continue;
+                if (gate != null && !gate.Contains(player))
                     continue;
                 if (player.Stats.Health < worstHp)
                 { worstHp = player.Stats.Health; target = player; }
@@ -824,9 +827,12 @@ public partial class CombatManager
         // Brute targeting: highest current HP among living player units.
         Unit target = null;
         int bestHp = -1;
+        List<Unit> gate = GateTargets(enemy);   // null unless a gate stands (CombatManager.SiegeDoors.cs)
         foreach (var u in playerUnits)
         {
             if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive || u.CurrentTile == null)
+                continue;
+            if (gate != null && !gate.Contains(u))
                 continue;
             if (u.Stats.Health > bestHp)
             { bestHp = u.Stats.Health; target = u; }

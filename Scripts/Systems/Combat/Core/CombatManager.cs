@@ -5922,6 +5922,8 @@ public partial class CombatManager : Node3D
 
         if (bestTaunter != null && bestTauntDist <= bestDist + 1)
             return MirrorPick(bestTaunter);
+        // A gate door is a target only while it bars the way (CombatManager.SiegeDoors.cs).
+        best = PastTheDoor(enemy, best);
         return MirrorPick(best);
     }
 

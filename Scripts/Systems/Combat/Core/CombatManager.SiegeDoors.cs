@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 // ============================================================
 // CombatManager.SiegeDoors.cs  (partial)
@@ -66,6 +67,76 @@ public partial class CombatManager
         if (spawned > 0)
             GD.Print($"[SiegeDoors] {spawned} gate door panel(s) barred. " +
                      "They do not fight back; they simply refuse.");
+    }
+
+    /// <summary>Who an attacker may pick while a gate stands (ruled 2026-12-14, from play: with
+    /// one panel down the attackers stood outside breaking the others, and the defenders were
+    /// never in danger). First, the defenders it can walk to: the ones now viable beyond the
+    /// broken gate. Only when there are none, the gate's own door panels. Null when no gate
+    /// door stands in this fight, and every planner then picks as it always has. A defender
+    /// behind an unbroken gate, or behind a gap its own side is standing in, is not viable to
+    /// a melee attacker, so it goes back to the doors. An attacker with reach also counts a
+    /// defender it can shoot.</summary>
+    private List<Unit> GateTargets(Unit enemy)
+    {
+        if (enemy?.CurrentTile == null)
+            return null;
+
+        List<Unit> doors = null;
+        foreach (var player in playerUnits)
+        {
+            if (player == null || !IsInstanceValid(player))
+                continue;
+            if (!player.Stats.IsAlive || player.CurrentTile == null)
+                continue;
+            if (player.IsStructure && player.DefinitionId == GateDoorUnitId)
+                (doors ??= new List<Unit>()).Add(player);
+        }
+        if (doors == null)
+            return null;
+
+        List<Unit> open = null;
+        foreach (var player in playerUnits)
+        {
+            if (player == null || !IsInstanceValid(player))
+                continue;
+            if (!player.Stats.IsAlive || player.CurrentTile == null || player.IsStructure)
+                continue;
+            // Viable two ways: by walking to it, or, for an attacker with reach, by a shot from
+            // within a step of where it stands. Sight is traced over tiles, so door panels and
+            // the attacker's own front line never block it; walls and buildings do.
+            bool inShot = enemy.AttackRange > 1
+                && grid.Distance(enemy.CurrentTile, player.CurrentTile) <= enemy.AttackRange + 1
+                && grid.HasLineOfSight(enemy.CurrentTile.Axial, player.CurrentTile.Axial);
+            if (!inShot && grid.GetPathTo(enemy, player.CurrentTile) == null)
+                continue;   // still walled off from this one
+            (open ??= new List<Unit>()).Add(player);
+        }
+        return open ?? doors;
+    }
+
+    /// <summary>The nearest-target pick under the gate rule: kept when the gate allows it,
+    /// otherwise the nearest target the gate does allow.</summary>
+    private Unit PastTheDoor(Unit enemy, Unit pick)
+    {
+        List<Unit> allowed = GateTargets(enemy);
+        if (allowed == null || (pick != null && allowed.Contains(pick)))
+            return pick;
+
+        Unit best = null;
+        int bestDist = int.MaxValue;
+        foreach (var unit in allowed)
+        {
+            if (unit.HasStatus("untargetable"))
+                continue;
+            int dist = grid.Distance(enemy.CurrentTile, unit.CurrentTile);
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                best = unit;
+            }
+        }
+        return best ?? pick;
     }
 
     /// <summary>Swaps the unit capsule for a tall thin door slab, rotated so

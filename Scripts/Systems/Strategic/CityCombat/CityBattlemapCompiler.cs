@@ -202,9 +202,12 @@ public static class CityBattlemapCompiler
     /// (deterministic tiebreak), i.e. where the wall is least watched.</summary>
     public static CityWindowResult CompileWallBreach(
         ICityCombatSource city, ulong seed, int mapRadius = DefaultMapRadius,
-        bool defending = false)
+        bool defending = false, int rank = 0)
     {
-        return CompileWindow(city, seed, PickPerimeterFocus(city, rank: 0),
+        // rank picks the face: 0 is the lot farthest from the gate, 1 the next (the finale's
+        // second breach, docs/convergence_finale_v3_siege.md section 4). Give each face its
+        // own seed, since the recipe id is built from the seed.
+        return CompileWindow(city, seed, PickPerimeterFocus(city, rank: rank),
             "rubble", defending, mapRadius);
     }
 

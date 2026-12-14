@@ -15,8 +15,8 @@ using System.Collections.Generic;
 // Collaborators:  CycleState (owner), StrategicView (writes Phase
 //                 and Outcome at the Conjunction gate),
 //                 CampusScreen.BeginNextCycle (reads Outcome to
-//                 archive the real LoopRecord), and (from I2)
-//                 ConvergenceDirector.
+//                 archive the real LoopRecord), and the director,
+//                 StrategicView.Convergence.cs (Step, Phase, Path).
 // See:            docs/convergence_finale_spec_v1.md §2 (this
 //                 block), §3 (the gate and outcome routing).
 //
@@ -32,6 +32,23 @@ public class ConvergenceState
 {
     /// <summary>−1 = not started; 1..5 = the phase the player is IN.</summary>
     public int Phase = -1;
+
+    /// <summary>The finale step in progress (StrategicView.Convergence.cs): a chronicle step
+    /// ("gathering", "commit") or a fight ("fight:fracture"). Written and saved before the
+    /// step shows or its fight launches, so a reload resumes there. Empty before the first
+    /// step (docs/convergence_finale_spec_v2.md, section 4.1).</summary>
+    public string Step = "";
+
+    /// <summary>The siege (docs/convergence_finale_v3_siege.md): the order the three fronts are
+    /// fought in, by front id ("stair", "observatory", "door").</summary>
+    public List<string> FrontOrder = new();
+
+    /// <summary>Front id, then "held" or "lost". A front with a result is never fought again.</summary>
+    public Dictionary<string, string> FrontResults = new();
+
+    /// <summary>The seed the campus windows and the Corrupted columns are drawn from, fixed when
+    /// the finale begins.</summary>
+    public ulong SiegeSeed = 0;
 
     /// <summary>"", "Restoration", "Harness", "Synthesis". Committed at the end of
     /// Phase 1. NOTE the naming canon: the second path's code id is "Harness" (it

@@ -38,6 +38,7 @@ public static class ProgressionSaveAssert
 
         bool ok = AssertCardCommission(sb);
         ok &= AssertAnchors(sb);
+        ok &= AssertConvergence(sb);
 
         sb.AppendLine(ok
             ? "RESULT: ALL PASSED. Progression save-adjacent structs round-trip clean."
@@ -62,6 +63,36 @@ public static class ProgressionSaveAssert
         ok &= Check(sb, "Anchors: the base is within the cap",
                     TimelineAnchors.BaseAnchors >= 1 && TimelineAnchors.BaseAnchors <= TimelineAnchors.MaxAnchors);
         sb.AppendLine(ok ? "  Anchors: PASS" : "  Anchors: FAIL");
+        return ok;
+    }
+
+    /// <summary>The finale (docs/convergence_finale_spec_v2.md, section 4.1): the step in
+    /// progress, with the path and phase it resumes under.</summary>
+    private static bool AssertConvergence(StringBuilder sb)
+    {
+        var fresh = new CycleState();
+        bool ok = Check(sb, "Convergence: a new timeline has not begun the finale",
+                        fresh.Convergence != null && fresh.Convergence.Step == "" && !fresh.Convergence.InProgress);
+        var src = new CycleState();
+        src.Convergence.Phase = 3;
+        src.Convergence.Step = "fight:threshold";
+        src.Convergence.Path = "Harness";
+        src.Convergence.FrontOrder = new System.Collections.Generic.List<string> { "door", "stair", "observatory" };
+        src.Convergence.FrontResults["stair"] = "lost";
+        src.Convergence.SiegeSeed = 0xFEDCBA9876543210UL;
+        var rt = RoundTrip(src);
+        ok &= Check(sb, "ConvergenceState.Step", rt?.Convergence != null && rt.Convergence.Step == "fight:threshold");
+        ok &= Check(sb, "ConvergenceState.Phase", rt?.Convergence != null && rt.Convergence.Phase == 3);
+        ok &= Check(sb, "ConvergenceState.Path", rt?.Convergence != null && rt.Convergence.Path == "Harness");
+        ok &= Check(sb, "ConvergenceState.FrontOrder", rt?.Convergence?.FrontOrder != null
+                    && rt.Convergence.FrontOrder.Count == 3 && rt.Convergence.FrontOrder[0] == "door");
+        ok &= Check(sb, "ConvergenceState.FrontResults", rt?.Convergence?.FrontResults != null
+                    && rt.Convergence.FrontResults.TryGetValue("stair", out string frontResult) && frontResult == "lost");
+        ok &= Check(sb, "ConvergenceState.SiegeSeed", rt?.Convergence != null
+                    && rt.Convergence.SiegeSeed == 0xFEDCBA9876543210UL);
+        ok &= Check(sb, "Convergence: a step in progress reads as in progress",
+                    rt?.Convergence != null && rt.Convergence.InProgress);
+        sb.AppendLine(ok ? "  Convergence: PASS" : "  Convergence: FAIL");
         return ok;
     }
 
