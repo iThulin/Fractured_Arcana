@@ -27,7 +27,7 @@ using System.Collections.Generic;
 // ============================================================
 
 /// <summary>What a bar button does when armed.</summary>
-public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, PhaseStep, FreeDefer }
+public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, PhaseStep, FreeDefer, MageSight }
 
 /// <summary>One button on the action bar.</summary>
 public sealed class UnitActionDef
@@ -142,6 +142,9 @@ public partial class CombatManager
                 Armed = false,
             });
         }
+        var mageSight = MageSightAction(unit, myTurn);   // every caster's innate reveal (CombatManager.MageSight.cs)
+        if (mageSight != null)
+            list.Add(mageSight);
         if (unit.HasFixedHour)
         {
             bool used = unit.FixedHourDeferRound == roundNumber;
@@ -201,6 +204,7 @@ public partial class CombatManager
                 UnitAction.Swap => "Swap",
                 UnitAction.PhaseStep => "Phase Step",
                 UnitAction.FreeDefer => "Defer (The Fixed Hour)",
+                UnitAction.MageSight => "Mage Sight",
                 _ => "",
             };
             combatUI?.SetHintText(_armedAction == UnitAction.PhaseStep
@@ -284,6 +288,16 @@ public partial class CombatManager
                     return true;   // armed click consumed; the button stays available
                 }
                 selectedUnit.FixedHourDeferRound = roundNumber;
+                break;
+            }
+            case UnitAction.MageSight:
+            {
+                string why = TryMageSight(selectedUnit, target);
+                if (why != null)
+                {
+                    combatUI?.AppendActionLog($"Mage Sight: {why}.");
+                    return true;   // armed click consumed; nothing was spent
+                }
                 break;
             }
             default:

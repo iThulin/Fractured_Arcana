@@ -1,7 +1,7 @@
 {
   "id": "debug_pack_hound",
   "threatLabel": "Pack Hound (dbg)",
-  "maxHealth": 15, "baseSpeed": 3, "armor": 0,
+  "maxHealth": 15, "baseSpeed": 3, "readiness": 8, "armor": 0,
   "attackRange": 1, "attackDamage": 4, "preferredDistance": 1,
   "behaviorKey": "melee_advance",
   "behaviorTags": ["pack"],

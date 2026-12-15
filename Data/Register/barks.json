@@ -216,11 +216,11 @@
       "key": "trial.combat.tile_intent",
       "category": "explain",
       "once": true,
-      "title": "Marked ground",
+      "title": "Mage Sight",
       "lines": [
         "The Examiner: 'It has chosen your square, not you. Be somewhere else when it lands.'"
       ],
-      "note": "Enemy attacks lock onto a tile, not a unit. The marked tiles show where each blow will land. Step off a marked tile before the enemy turn and the attack lands on empty ground."
+      "note": "An enemy shows what kind of action it plans, not where. Press Mage Sight on the action bar (1 mana) and click an enemy to read its plan: its target, the tiles it marks and its damage. An ordinary strike or shot follows its target. A blast, a charge or a heavy blow is locked to the ground it marks: step off that ground before the enemy turn and it lands on nothing."
     },
     {
       "key": "trial.combat.deployment",
@@ -672,11 +672,11 @@
       "key": "combat.tile_intent",
       "category": "explain",
       "once": true,
-      "title": "Marked ground",
+      "title": "Mage Sight",
       "lines": [
         "It has written your square into its plans. Plans can be... amended. Stand elsewhere."
       ],
-      "note": "Enemy attacks lock onto a tile, not a unit. The marked tiles show where each blow will land. Step off a marked tile before the enemy turn and the attack lands on empty ground."
+      "note": "An enemy shows what kind of action it plans, not where. Press Mage Sight on the action bar (1 mana) and click an enemy to read its plan: its target, the tiles it marks and its damage. An ordinary strike or shot follows its target. A blast, a charge or a heavy blow is locked to the ground it marks: step off that ground before the enemy turn and it lands on nothing."
     },
     {
       "key": "combat.deployment",

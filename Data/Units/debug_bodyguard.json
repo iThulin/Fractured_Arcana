@@ -4,6 +4,7 @@
   "intelDescription": "You cannot shoot past it. Kill it or go around.",
   "maxHealth": 28,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 5,

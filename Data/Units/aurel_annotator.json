@@ -6,6 +6,7 @@
   "intelDescription": "It does not interfere. It stays at range and writes down what you failed to do.",
   "maxHealth": 18,
   "baseSpeed": 2,
+  "readiness": 4,
   "armor": 0,
   "attackRange": 3,
   "attackDamage": 4,

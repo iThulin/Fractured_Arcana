@@ -6,6 +6,7 @@
   "intelDescription": "It does not close and it does not blast. It tends the ground, laying fire where you stand and waiting for you to be forced back onto it.",
   "maxHealth": 14,
   "baseSpeed": 2,
+  "readiness": 2,
   "armor": 0,
   "attackRange": 4,
   "attackDamage": 4,

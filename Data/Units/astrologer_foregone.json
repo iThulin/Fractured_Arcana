@@ -6,6 +6,7 @@
   "intelDescription": "Two turns to read the passage aloud. What it read then happens, and the struck are slowed by the reading.",
   "maxHealth": 34,
   "baseSpeed": 1,
+  "readiness": 1,
   "armor": 1,
   "attackRange": 5,
   "attackDamage": 8,

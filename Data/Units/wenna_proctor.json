@@ -6,6 +6,7 @@
   "intelDescription": "It stands at the front of the hall and does not move. You come to it, or you don't.",
   "maxHealth": 26,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 4,

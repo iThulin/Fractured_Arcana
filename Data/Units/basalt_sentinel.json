@@ -5,6 +5,7 @@
   "intelDescription": "Old-war construct. It does not chase - it makes you pay to pass.",
   "maxHealth": 26,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 4,

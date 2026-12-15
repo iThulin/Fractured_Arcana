@@ -3,6 +3,7 @@
   "threatLabel": "The Final Service",
   "maxHealth": 55,
   "baseSpeed": 1,
+  "readiness": 5,
   "armor": 2,
   "attackRange": 1,
   "attackDamage": 9,

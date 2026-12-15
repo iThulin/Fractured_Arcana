@@ -5,6 +5,7 @@
   "intelDescription": "Rooted vent-gun. Stationary, patient, and it has the range.",
   "maxHealth": 16,
   "baseSpeed": 0,
+  "readiness": 4,
   "armor": 2,
   "attackRange": 4,
   "attackDamage": 5,

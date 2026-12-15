@@ -5,6 +5,7 @@
   "intelDescription": "Ignores the healthy and goes for the bleeding. Finish your wounded or it will.",
   "maxHealth": 16,
   "baseSpeed": 3,
+  "readiness": 3,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

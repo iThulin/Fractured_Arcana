@@ -6,6 +6,7 @@
   "intelDescription": "Earth wants to stay. It will not come to you, and it does not break.",
   "maxHealth": 26,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 4,

@@ -5,6 +5,7 @@
   "intelDescription": "A mind-spike that stuns on landing. Low damage, but the struck unit loses its turn.",
   "maxHealth": 12,
   "baseSpeed": 1,
+  "readiness": 1,
   "armor": 0,
   "attackRange": 5,
   "attackDamage": 6,

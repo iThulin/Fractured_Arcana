@@ -5,6 +5,7 @@
   "intelDescription": "It does not see you. It sees the thing you are protecting, and it walks toward it through anything.",
   "maxHealth": 18,
   "baseSpeed": 3,
+  "readiness": 7,
   "armor": 1,
   "attackRange": 1,
   "attackDamage": 5,

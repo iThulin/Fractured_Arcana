@@ -82,6 +82,8 @@ public partial class CombatManager
     public const string TutorialStepRiposte = "riposte";
     public const string TutorialStepMark = "mark";
     public const string TutorialStepTurnSpells = "turn_spells";
+    /// <summary>The player reads an enemy's intent: Mage Sight, or any card that reveals one.</summary>
+    public const string TutorialStepSight = "sight";
 
     /// <summary>The moments a checklist step can name, each a key raised through NoteMoment.
     /// The C4 keys are the ones the engine offers the Register at each school's verb; the
@@ -130,7 +132,7 @@ public partial class CombatManager
         {
             TutorialStepWalk, TutorialStepDamage, TutorialStepDodge, TutorialStepReflex,
             TutorialStepBlock, TutorialStepNegate, TutorialStepRiposte, TutorialStepMark,
-            TutorialStepTurnSpells,
+            TutorialStepTurnSpells, TutorialStepSight,
         };
         ids.AddRange(TutorialMomentKeys);
         return ids.ToArray();

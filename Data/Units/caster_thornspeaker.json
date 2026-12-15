@@ -5,6 +5,7 @@
   "intelDescription": "Calls roots up through the strike tile. The hit unit can't reposition next turn.",
   "maxHealth": 12,
   "baseSpeed": 1,
+  "readiness": 1,
   "armor": 0,
   "attackRange": 5,
   "attackDamage": 8,

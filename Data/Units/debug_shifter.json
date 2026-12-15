@@ -4,6 +4,7 @@
   "intelDescription": "Rooted and armoured. Until it isn't.",
   "maxHealth": 40,
   "baseSpeed": 0,
+  "readiness": 6,
   "armor": 5,
   "attackRange": 1,
   "attackDamage": 5,

@@ -6,6 +6,7 @@
   "intelDescription": "It does not stop you. It waits, and it makes whatever you do next worse.",
   "maxHealth": 48,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 8,

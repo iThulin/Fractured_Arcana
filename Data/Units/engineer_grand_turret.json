@@ -6,6 +6,7 @@
   "intelDescription": "Fully operational, bolted to the ground, and outranging everything you brought.",
   "maxHealth": 46,
   "baseSpeed": 0,
+  "readiness": 4,
   "armor": 3,
   "attackRange": 5,
   "attackDamage": 7,

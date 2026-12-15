@@ -24,7 +24,8 @@
 // Unit-locked today: Attack and RangedAttack aimed at a living player
 // unit, except chargers (the charge tag), the brute key and unerring
 // shots, which keep their own rules until their stages. Scripted
-// fights, the tutorial and exams keep tile-locking throughout.
+// fights, the tutorial, exams and the Sundering all follow the same rules
+// (ruled 2026-12-15).
 //
 // Layer:          System (combat AI)
 // Collaborators:  CombatManager.EnemyIntents.cs (PlanIntent,
@@ -48,8 +49,6 @@ public partial class CombatManager
     private EnemyIntent CommitPlan(Unit enemy, EnemyIntent intent)
     {
         if (intent == null)
-            return intent;
-        if (ScriptedFight || TutorialStepsArmed || EncounterRouter.Instance?.ExamFitting != null)
             return intent;
         if (CommitFacing(enemy, intent))   // chargers, the brute, the gust (CombatManager.Facing.cs)
             return intent;

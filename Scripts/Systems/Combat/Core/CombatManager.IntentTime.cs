@@ -333,7 +333,7 @@ public partial class CombatManager
             return false;
 
         var due = _deferredAttacks
-            .OrderByDescending(e => e.enemy != null && IsInstanceValid(e.enemy) ? e.enemy.Stats.BaseSpeed : 0)
+            .OrderByDescending(e => ReadinessOf(e.enemy))
             .ToList();
         _deferredAttacks.Clear();
 

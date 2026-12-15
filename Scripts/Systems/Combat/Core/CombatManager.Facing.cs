@@ -28,7 +28,7 @@
 // the locked tile underneath; this file is where they will read the
 // facing from.
 //
-// Not in scripted fights, the tutorial or exams (CommitPlan's gate).
+// In every fight (ruled 2026-12-15).
 //
 // Layer:          System (combat AI) and its board marks
 // Collaborators:  CombatManager.Commitment.cs (CommitPlan),

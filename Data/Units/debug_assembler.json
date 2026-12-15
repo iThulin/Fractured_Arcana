@@ -4,6 +4,7 @@
   "intelDescription": "It builds one more every second round. Race it.",
   "maxHealth": 26,
   "baseSpeed": 0,
+  "readiness": 4,
   "armor": 2,
   "attackRange": 4,
   "attackDamage": 4,

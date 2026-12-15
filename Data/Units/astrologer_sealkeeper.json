@@ -6,6 +6,7 @@
   "intelDescription": "It already knows where you will be standing. It is waiting there.",
   "maxHealth": 26,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 4,

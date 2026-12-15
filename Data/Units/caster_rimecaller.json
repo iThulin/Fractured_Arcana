@@ -6,6 +6,7 @@
   "intelDescription": "Glazes the ground to ice a round ahead. Step onto it and you slide, usually into worse.",
   "maxHealth": 14,
   "baseSpeed": 2,
+  "readiness": 2,
   "armor": 0,
   "attackRange": 4,
   "attackDamage": 4,

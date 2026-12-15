@@ -6,6 +6,7 @@
   "intelDescription": "Deals no wound. Reads the wind a turn ahead and hurls you three tiles back: off a ledge, across the ice, onto your own fire. Step off the marked tile or pay for where you land.",
   "maxHealth": 26,
   "baseSpeed": 2,
+  "readiness": 2,
   "armor": 1,
   "attackRange": 4,
   "attackDamage": 4,

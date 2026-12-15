@@ -6,6 +6,7 @@
   "intelDescription": "Bound in sevens and worth very little alone. Splitting them is the whole working.",
   "maxHealth": 18,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 4,

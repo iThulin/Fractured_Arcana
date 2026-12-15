@@ -1,7 +1,7 @@
 {
   "id": "debug_scout_flanker",
   "threatLabel": "Scout Flanker (dbg)",
-  "maxHealth": 12, "baseSpeed": 3, "armor": 0,
+  "maxHealth": 12, "baseSpeed": 3, "readiness": 9, "armor": 0,
   "attackRange": 1, "attackDamage": 4, "preferredDistance": 1,
   "behaviorKey": "melee_advance",
   "behaviorTags": ["scout"],

@@ -6,6 +6,7 @@
   "intelDescription": "Painted rings and a small crossbow. It shoots whatever stands nearest, out to 4 squares. In an examination it is warded: each step under the objective breaks one ward.",
   "maxHealth": 36,
   "baseSpeed": 0,
+  "readiness": 4,
   "armor": 0,
   "attackRange": 4,
   "attackDamage": 4,

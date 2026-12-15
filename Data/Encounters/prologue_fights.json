@@ -41,6 +41,11 @@
           "count": 1
         },
         {
+          "id": "sight",
+          "label": "Read her intent (Mage Sight, 1 mana)",
+          "count": 1
+        },
+        {
           "id": "damage",
           "label": "Damage the Examiner",
           "count": 10
@@ -684,8 +689,8 @@
       "onLoss": "prologue_practical_after_floor",
       "steps": [
         {
-          "id": "dodge",
-          "label": "Step off its marked square",
+          "id": "sight",
+          "label": "Read its intent (Mage Sight, 1 mana)",
           "count": 1
         },
         {

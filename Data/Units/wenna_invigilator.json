@@ -6,6 +6,7 @@
   "intelDescription": "It finds whoever is struggling most and attends to them personally.",
   "maxHealth": 16,
   "baseSpeed": 3,
+  "readiness": 3,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

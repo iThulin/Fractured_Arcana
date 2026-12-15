@@ -5,6 +5,7 @@
   "intelDescription": "Patient past reason. It moves on whoever is already hurt.",
   "maxHealth": 16,
   "baseSpeed": 3,
+  "readiness": 3,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

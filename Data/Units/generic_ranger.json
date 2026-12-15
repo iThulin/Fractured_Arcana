@@ -3,6 +3,7 @@
   "threatLabel": "Ranger",
   "maxHealth": 15,
   "baseSpeed": 2,
+  "readiness": 4,
   "armor": 0,
   "attackRange": 3,
   "attackDamage": 4,

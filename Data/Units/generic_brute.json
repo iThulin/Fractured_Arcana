@@ -3,6 +3,7 @@
   "threatLabel": "Brute",
   "maxHealth": 40,
   "baseSpeed": 1,
+  "readiness": 5,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 8,

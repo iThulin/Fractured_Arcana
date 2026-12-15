@@ -5,6 +5,7 @@
   "intelDescription": "Lays a bleeding geas on whatever its blast finds. Damage keeps coming until the witch dies.",
   "maxHealth": 12,
   "baseSpeed": 1,
+  "readiness": 1,
   "armor": 0,
   "attackRange": 5,
   "attackDamage": 8,

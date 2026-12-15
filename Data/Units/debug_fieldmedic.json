@@ -4,6 +4,7 @@
   "intelDescription": "Every 2 rounds it armours whoever you hurt most.",
   "maxHealth": 18,
   "baseSpeed": 2,
+  "readiness": 4,
   "armor": 0,
   "attackRange": 3,
   "attackDamage": 3,

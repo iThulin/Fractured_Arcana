@@ -72,6 +72,9 @@ public sealed class NameplateData
     public ElementReaction IntentReaction = ElementReaction.None;
     /// <summary>Revealed lookahead: the next beat's kind word ("" when hidden) and note.</summary>
     public string IntentNext = "";
+    public int IntentOrder;   // place in the enemy turn, 1 first; 0 hides it
+    public bool IntentIndirect;   // a lobbed blast: no line of sight needed
+    public int IntentArea;        // a blast's spread from its centre, in tiles
     public string IntentNextNote = "";
     public string CoverTag = "";
     public Color CoverTagColor = Colors.White;
@@ -88,7 +91,7 @@ public sealed class NameplateData
           .Append('|').Append(HasIntent).Append(IntentKind).Append(IntentRevealed).Append(IntentPursues).Append(IntentFacing).Append(IntentFrontArc).Append(IntentValue).Append(',').Append(IntentShoveTiles).Append(IntentElement).Append(IntentNote)
           .Append(Staggered).Append(Poise).Append('/').Append(MaxPoise).Append(',').Append(Openings).Append(',').Append(Postponed).Append(IntentMarkers)
           .Append(',').Append(IntentTiming).Append(',').Append(IntentReaction)
-          .Append(',').Append(IntentNext).Append(IntentNextNote)
+          .Append(',').Append(IntentNext).Append(IntentNextNote).Append(',').Append(IntentOrder).Append(IntentIndirect).Append(IntentArea)
           .Append('|').Append(CoverTag).Append(CoverTagColor.ToHtml()).Append('|');
         foreach (var c in Conditions)
             sb.Append(c.Key).Append(':').Append(c.Count).Append(':').Append(c.Description).Append(';');

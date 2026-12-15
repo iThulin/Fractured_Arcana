@@ -5,6 +5,7 @@
   "intelDescription": "Charter ironwork. Roots, raises its wall, and dares the board to come to it.",
   "maxHealth": 26,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 4,

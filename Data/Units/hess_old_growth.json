@@ -6,6 +6,7 @@
   "intelDescription": "Sixty years of not intervening, standing directly in your way.",
   "maxHealth": 52,
   "baseSpeed": 1,
+  "readiness": 5,
   "armor": 3,
   "attackRange": 1,
   "attackDamage": 8,

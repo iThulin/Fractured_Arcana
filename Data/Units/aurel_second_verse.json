@@ -6,6 +6,7 @@
   "intelDescription": "It will not close and it will not stop retreating. Every death on its side is a line the author forgot was there.",
   "maxHealth": 34,
   "baseSpeed": 2,
+  "readiness": 4,
   "armor": 1,
   "attackRange": 4,
   "attackDamage": 7,

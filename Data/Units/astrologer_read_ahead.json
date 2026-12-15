@@ -6,6 +6,7 @@
   "intelDescription": "It moves to where you have not gone yet. Closing the distance costs it nothing.",
   "maxHealth": 18,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

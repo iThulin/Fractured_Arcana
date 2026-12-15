@@ -275,7 +275,8 @@ public partial class CombatManager
         // The Third Eye (Scrying Chambers doctrine, design §15): on expedition,
         // every enemy's intent is read in full, as the Namer's true name does.
         bool thirdEye = PlayerSession.IsOnExpedition && LoreHalls.ThirdEyeActive(SaveManager.ActiveSave);
-        foreach (var enemy in enemyUnits)
+        BeginTargetSpread();   // 0F: who is already being attacked (CombatManager.TargetSpread.cs)
+        foreach (var enemy in EnemiesInActionOrder())   // they plan in the order they will act
         {
             if (!IsValidActor(enemy))
                 continue;
@@ -284,6 +285,7 @@ public partial class CombatManager
 
             enemy.AttackTiming = IntentTiming.Normal;   // a new plan is a new attack (Defer/Advance)
             enemy.CurrentIntent = PlanIntent(enemy);
+            ApplyTargetSpread(enemy);   // 0F: it may leave a crowded target to the others
 
             if (enemy.CurrentIntent != null)
                 enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed
@@ -300,8 +302,9 @@ public partial class CombatManager
         {
             // An unerring shot has no marked tile to step off, so it never raises the
             // marked-ground explanation.
-            if (IsValidActor(enemy) && enemy.CurrentIntent?.TargetTile != null && !enemy.CurrentIntent.Unerring
-                && enemy.CurrentIntent.Commitment != IntentCommitment.Unit)
+            // The Mage Sight explanation: offered once there is a plan the player cannot read.
+            if (IsValidActor(enemy) && enemy.CurrentIntent != null && !enemy.CurrentIntent.Revealed
+                && !enemy.CurrentIntent.Unerring && !AimShownByDefault)
             {
                 RegisterManager.Fire("combat.tile_intent");
                 break;
@@ -416,6 +419,9 @@ public partial class CombatManager
         enemy.Stats.Health = Mathf.Clamp(Mathf.RoundToInt(def.MaxHealth * frac), 1, def.MaxHealth);
         enemy.Stats.Armor = def.Armor;
         enemy.Stats.BaseSpeed = def.BaseSpeed;
+        enemy.Readiness = def.Readiness;
+        enemy.MinimumRange = def.MinimumRange;
+        enemy.AreaRadius = def.AreaRadius;
         enemy.AttackRange = def.AttackRange;
         enemy.AttackDamage = def.AttackDamage;
         enemy.BehaviorKey = def.BehaviorKey;
@@ -1114,7 +1120,7 @@ public partial class CombatManager
                 {
                     Kind = IntentKind.Channel,
                     TargetTile = locked,
-                    ThreatTiles = { locked },
+                    ThreatTiles = BlastFootprint(enemy, locked),
                     Value = rdmg,
                     BaseValue = rdmg
                 };
@@ -1124,7 +1130,7 @@ public partial class CombatManager
             {
                 Kind = IntentKind.Release,
                 TargetTile = locked,
-                ThreatTiles = { locked },
+                ThreatTiles = BlastFootprint(enemy, locked),
                 Value = rdmg,
                 BaseValue = rdmg
             };
@@ -1133,6 +1139,9 @@ public partial class CombatManager
         var target = FindNearestPlayerUnit(enemy);
         if (target?.CurrentTile == null)
             return null;
+
+        if (UsesBombardment(enemy))   // artillery picks its own aim point (CombatManager.Indirect.cs)
+            return PlanBombardment(enemy, target);
 
         var tile = target.CurrentTile.Axial;
         int dmg = (enemy.AttackDamage > 0 ? enemy.AttackDamage : 4) + ChannelReleaseBonus;
@@ -1160,6 +1169,7 @@ public partial class CombatManager
         enemy.CurrentIntent.Revealed = true;
         if (markPermanent)
             enemy.IntentPermanentlyRevealed = true;
+        AdvanceTutorialStep(TutorialStepSight, 1);   // a checklist's "read its intent" step
 
         UpdateIntentDisplay(enemy);
         RefreshThreatTiles();
@@ -1459,6 +1469,7 @@ public partial class CombatManager
     public void RefreshThreatTiles()
     {
         SyncPursuitTiles();   // a unit-locked attack's tile follows its mark
+        StampActionOrder();   // each enemy's place in the enemy turn, for its nameplate
 
         foreach (var coord in _paintedThreatTiles)
             grid?.GetTileView(coord)?.SetThreatHighlight(false);
@@ -1488,8 +1499,7 @@ public partial class CombatManager
             if (enemy.AttackTiming == IntentTiming.Spent)
                 continue;   // Advance: that blow has already landed
             bool revealed = enemy.CurrentIntent.Revealed;
-            bool aimShown = revealed || enemy.AttackTiming == IntentTiming.Deferred
-                || (ShowIntentKindByDefault && ShowIntentAimByDefault);
+            bool aimShown = revealed || enemy.AttackTiming == IntentTiming.Deferred || AimShownByDefault;
             if (!aimShown)
                 continue;
 
@@ -1597,9 +1607,7 @@ public partial class CombatManager
         // is a STABLE sort, so equal-speed units keep their spawn order. For a
         // fight with no reinforcements this produces the identical sequence to
         // before the change, which is what makes it safe to land mid-playtest.
-        var snapshot = enemyUnits
-            .OrderByDescending(u => u?.Stats?.BaseSpeed ?? 0)
-            .ToList();
+        var snapshot = EnemiesInActionOrder();   // readiness, highest first (CombatManager.ActionOrder.cs)
 
         foreach (var enemy in snapshot)
         {
@@ -2718,8 +2726,7 @@ public partial class CombatManager
 
         var tile = locked.Value;
 
-        if (grid.Distance(enemy.CurrentTile.Axial, tile) > enemy.AttackRange ||
-            !grid.HasLineOfSight(enemy.CurrentTile.Axial, tile))
+        if (!BlastCanReach(enemy, tile))   // range, the minimum range, and sight unless it is lobbed
         {
             string missMsg = $"{enemy.Name} finds the blast point beyond reach. The charge is wasted.";
             GD.Print(missMsg);
@@ -2734,7 +2741,10 @@ public partial class CombatManager
         LastStrikeVictim = null;
         // Arcanist (slice 14b): a Blot or a ready Red Ink cuts the blast as it lands.
         int blast = AnnotateEnemySpell(enemy, tile, intent.Value);
+        int strikesBefore = _strikesResolved;
         await StrikeTile(enemy, tile, blast, ranged: true, label: "Charged Blast");
+        if (_strikesResolved > strikesBefore)   // it landed (not cancelled): the tiles around it
+            await SplashBlast(enemy, tile, blast);
 
         // Slow rider follows whoever was actually hit (dodge = nobody; redirect = new victim).
         var victim = LastStrikeVictim;
@@ -3052,6 +3062,7 @@ public partial class CombatManager
     internal void ResolveStrike(Unit attacker, Vector2I tile, int damage, bool ranged,
                                 Unit redirected, Unit originalVictim = null)
     {
+        _strikesResolved++;   // read by the blast's splash (CombatManager.Indirect.cs)
         LastStrikeVictim = null;
         // Enchanter Names: an attack breaks "if it attacks" (the blow still lands; Names punish, never forbid).
         if (attacker != null && IsInstanceValid(attacker))

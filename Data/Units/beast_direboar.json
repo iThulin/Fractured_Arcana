@@ -5,6 +5,7 @@
   "intelDescription": "Commits to a lane and does not stop. Reposition, or be run down where you stand.",
   "maxHealth": 14,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

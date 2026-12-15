@@ -582,6 +582,16 @@ public partial class Unit : Node3D
     /// IsPlayerControlled on a structure.
     /// </summary>
     public bool IsStructure = false;
+    /// <summary>When this unit plans and acts in the enemy turn: highest first. Null uses
+    /// BaseSpeed. Set from the unit's definition at spawn; a fight may change it.</summary>
+    public int? Readiness;
+    /// <summary>Its place in the coming enemy turn (1 is first), for the nameplate. 0 when it
+    /// will not act. Written by CombatManager.StampActionOrder.</summary>
+    public int ActionOrder;
+    /// <summary>Artillery (CombatManager.Indirect.cs): the nearest its blast may land, and how
+    /// far the blast spreads from its centre. Both 0 for every other unit.</summary>
+    public int MinimumRange;
+    public int AreaRadius;
 
     /// <summary>castle_defense_v1: fielded but off the board until the waystone
     /// arrival round. No tile, hidden, unselectable; still owns its deck.</summary>

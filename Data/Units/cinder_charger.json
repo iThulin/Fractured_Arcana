@@ -5,6 +5,7 @@
   "intelDescription": "A thing of slag and momentum. Its charge line glows before it moves.",
   "maxHealth": 14,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

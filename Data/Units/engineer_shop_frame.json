@@ -6,6 +6,7 @@
   "intelDescription": "A chassis he never got around to arming properly. It is still very much in the way.",
   "maxHealth": 34,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 5,

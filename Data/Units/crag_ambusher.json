@@ -5,6 +5,7 @@
   "intelDescription": "Ranger country's other kind. Circles wide to hit you from the blind side.",
   "maxHealth": 12,
   "baseSpeed": 3,
+  "readiness": 9,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 4,

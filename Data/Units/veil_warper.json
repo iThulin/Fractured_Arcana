@@ -5,6 +5,7 @@
   "intelDescription": "It does not knock. Kill it while it channels or meet it in your courtyard. The wall means nothing to the veil.",
   "maxHealth": 12,
   "baseSpeed": 2,
+  "readiness": 2,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 4,

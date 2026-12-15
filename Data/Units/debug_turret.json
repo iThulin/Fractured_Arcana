@@ -1,7 +1,7 @@
 {
   "id": "debug_turret",
   "threatLabel": "Bolt Turret (dbg)",
-  "maxHealth": 16, "baseSpeed": 0, "armor": 2,
+  "maxHealth": 16, "baseSpeed": 0, "readiness": 4, "armor": 2,
   "attackRange": 4, "attackDamage": 5, "preferredDistance": 4,
   "behaviorKey": "ranged_kite",
   "behaviorTags": ["immobile"],

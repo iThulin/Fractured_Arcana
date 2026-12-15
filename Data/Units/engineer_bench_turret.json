@@ -6,6 +6,7 @@
   "intelDescription": "A turret is a question with a satisfying answer. It cannot follow you and does not need to.",
   "maxHealth": 22,
   "baseSpeed": 0,
+  "readiness": 4,
   "armor": 2,
   "attackRange": 4,
   "attackDamage": 6,

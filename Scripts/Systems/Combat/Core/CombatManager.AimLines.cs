@@ -92,8 +92,7 @@ public partial class CombatManager
             var intent = enemy.CurrentIntent;
             if (intent?.TargetTile == null || enemy.AttackTiming == IntentTiming.Spent)
                 continue;
-            if (!intent.Revealed && enemy.AttackTiming != IntentTiming.Deferred
-                && !(ShowIntentKindByDefault && ShowIntentAimByDefault))
+            if (!intent.Revealed && enemy.AttackTiming != IntentTiming.Deferred && !AimShownByDefault)
                 continue;
             // An unerring shot is aimed at its mark, not at a tile, so its arc follows the mark.
             var target = (intent.Unerring || intent.Commitment == IntentCommitment.Unit)

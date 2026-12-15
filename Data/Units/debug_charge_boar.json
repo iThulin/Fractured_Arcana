@@ -1,7 +1,7 @@
 {
   "id": "debug_charge_boar",
   "threatLabel": "Charging Boar (dbg)",
-  "maxHealth": 14, "baseSpeed": 3, "armor": 0,
+  "maxHealth": 14, "baseSpeed": 3, "readiness": 8, "armor": 0,
   "attackRange": 1, "attackDamage": 5, "preferredDistance": 1,
   "behaviorKey": "melee_advance",
   "behaviorTags": ["charge"],

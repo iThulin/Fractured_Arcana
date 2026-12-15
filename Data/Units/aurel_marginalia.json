@@ -6,6 +6,7 @@
   "intelDescription": "It works the edges of the page. Crowd it and it simply moves to a cleaner margin.",
   "maxHealth": 18,
   "baseSpeed": 3,
+  "readiness": 9,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

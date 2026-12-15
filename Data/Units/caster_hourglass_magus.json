@@ -5,6 +5,7 @@
   "intelDescription": "Bends time around its blast. Whoever it hits is dragged to half speed for two turns. Break its aim early.",
   "maxHealth": 12,
   "baseSpeed": 1,
+  "readiness": 1,
   "armor": 0,
   "attackRange": 5,
   "attackDamage": 7,

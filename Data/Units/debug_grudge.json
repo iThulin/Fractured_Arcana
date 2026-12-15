@@ -5,6 +5,7 @@
   "intelDescription": "Casting your own school feeds it. Splash, or watch it grow.",
   "maxHealth": 34,
   "baseSpeed": 2,
+  "readiness": 7,
   "armor": 1,
   "attackRange": 1,
   "attackDamage": 5,

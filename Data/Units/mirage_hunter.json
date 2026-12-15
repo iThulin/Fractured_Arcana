@@ -5,6 +5,7 @@
   "intelDescription": "The heat-shimmer that waits until you're weak, then isn't a mirage.",
   "maxHealth": 16,
   "baseSpeed": 3,
+  "readiness": 3,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

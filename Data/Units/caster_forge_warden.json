@@ -5,6 +5,7 @@
   "intelDescription": "Fires, then wards its most-wounded ally with +armor. Kill it or the line never breaks.",
   "maxHealth": 12,
   "baseSpeed": 1,
+  "readiness": 1,
   "armor": 0,
   "attackRange": 5,
   "attackDamage": 7,

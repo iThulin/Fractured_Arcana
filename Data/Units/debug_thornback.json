@@ -4,6 +4,7 @@
   "intelDescription": "Hitting it in melee costs you 3.",
   "maxHealth": 22,
   "baseSpeed": 1,
+  "readiness": 7,
   "armor": 2,
   "attackRange": 1,
   "attackDamage": 5,

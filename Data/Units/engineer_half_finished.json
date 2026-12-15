@@ -6,6 +6,7 @@
   "intelDescription": "Not finished. Going to try anyway. He will write down what happens.",
   "maxHealth": 18,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

@@ -1,7 +1,7 @@
 {
   "id": "debug_bulwark_guardian",
   "threatLabel": "Bulwark Guardian (dbg)",
-  "maxHealth": 26, "baseSpeed": 1, "armor": 4,
+  "maxHealth": 26, "baseSpeed": 1, "readiness": 6, "armor": 4,
   "attackRange": 1, "attackDamage": 4, "preferredDistance": 1,
   "behaviorKey": "hold_until_near",
   "behaviorTags": ["bulwark"],

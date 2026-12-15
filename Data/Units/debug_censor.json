@@ -5,6 +5,7 @@
   "intelDescription": "Whatever it hits loses a card for good. Play them or lose them.",
   "maxHealth": 16,
   "baseSpeed": 2,
+  "readiness": 4,
   "armor": 0,
   "attackRange": 3,
   "attackDamage": 4,

@@ -32,10 +32,19 @@ public class UnitDefinition
 
     public int MaxHealth = 20;
     public int BaseSpeed = 2;
+    /// <summary>When the unit plans and acts in the enemy turn: highest first. Not authored
+    /// (null): its BaseSpeed, the order before 2026-12-15 (CombatManager.ActionOrder.cs).</summary>
+    public int? Readiness;
     public int Armor = 0;
     public int AttackRange = 1;
     public int AttackDamage = 5;
     public int PreferredDistance = 1;
+    /// <summary>Artillery (CombatManager.Indirect.cs): its channelled blast cannot be aimed at,
+    /// or land on, a tile nearer than this. 0 (default) = no dead zone.</summary>
+    public int MinimumRange = 0;
+    /// <summary>Artillery: how far its blast spreads from the centre tile, by the burst rules.
+    /// 0 (default) = the centre tile only.</summary>
+    public int AreaRadius = 0;
 
     /// <summary>Elemental strike rider (tile_interaction_spec). Enum-name element
     /// string ("fire" / "frost" / "lightning" / "earth" / "arcane"); the unit's

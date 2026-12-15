@@ -5,6 +5,7 @@
   "intelDescription": "Play three cards in a round and it takes two turns in the next one.",
   "maxHealth": 30,
   "baseSpeed": 1,
+  "readiness": 4,
   "armor": 1,
   "attackRange": 3,
   "attackDamage": 5,

@@ -6,6 +6,7 @@
   "intelDescription": "It goes for whoever is standing best. Killing it does not end the lesson.",
   "maxHealth": 50,
   "baseSpeed": 1,
+  "readiness": 5,
   "armor": 2,
   "attackRange": 1,
   "attackDamage": 9,

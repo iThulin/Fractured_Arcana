@@ -5,6 +5,7 @@
   "intelDescription": "Stilled mid-stampede for a century; still remembers the direction it was going.",
   "maxHealth": 14,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

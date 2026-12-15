@@ -73,12 +73,22 @@ public partial class UnitNameplate
 
     private static Color TemporalColor => ElementColors.Get("temporal");
 
+    /// <summary>1 gives "1st", 2 "2nd", 11 "11th".</summary>
+    private static string OrdinalText(int n)
+    {
+        int tens = n % 100;
+        string end = tens >= 11 && tens <= 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
+        return n + end;
+    }
+
     /// <summary>Small worded tags after the state icons, in draw order:
     /// DEFERRED (clock) or SPENT, then the reaction the intent would form.</summary>
     private List<IntentTag> IntentTags()
     {
         var tags = new List<IntentTag>();
         var d = _data;
+        if (d.IntentOrder > 0)   // its place in the enemy turn
+            tags.Add(new IntentTag(OrdinalText(d.IntentOrder).ToUpperInvariant(), UITheme.TextSecondary, clock: false));
         if (d.IntentTiming == IntentTiming.Deferred)
             tags.Add(new IntentTag("DEFERRED", TemporalColor.Lightened(0.15f), clock: true));
         else if (d.IntentTiming == IntentTiming.Spent)
@@ -169,6 +179,13 @@ public partial class UnitNameplate
             sb.Append($"\nWill form {ElementReactions.DisplayName(d.IntentReaction)} on the marked ground: {ElementReactions.Describe(d.IntentReaction)}");
         if (!string.IsNullOrEmpty(d.IntentNext))
             sb.Append($"\nNext turn it {d.IntentNextNote}. Where it strikes is decided when it plans.");
+        if (d.IntentIndirect)
+            sb.Append("\nLobbed: it needs no line of sight. A wall between you does not stop it.");
+        if (d.IntentArea > 0)
+            sb.Append(rv ? "\nThe blast fills the marked tiles: full damage at the centre, less around it, and it hits its own side too."
+                         : "\nThe blast fills an area, not one tile.");
+        if (d.IntentOrder > 0)
+            sb.Append($"\nActs {OrdinalText(d.IntentOrder)} in the enemy turn.");
 
         var lines = IntentMarkerText.Translate(d.IntentMarkers);
         if (lines.Count > 0)

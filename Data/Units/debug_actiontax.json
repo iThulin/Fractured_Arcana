@@ -5,6 +5,7 @@
   "intelDescription": "Standing near it costs you an action. Fight it from somewhere else.",
   "maxHealth": 26,
   "baseSpeed": 0,
+  "readiness": 6,
   "armor": 3,
   "attackRange": 1,
   "attackDamage": 4,

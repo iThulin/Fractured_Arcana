@@ -6,6 +6,7 @@
   "intelDescription": "A brass arm that reads a spell at your square at the end of its turn. On its next turn the spell lands on that square, whoever stands there. It is warded: each answer you show breaks one ward.",
   "maxHealth": 36,
   "baseSpeed": 0,
+  "readiness": 4,
   "armor": 0,
   "attackRange": 12,
   "attackDamage": 4,

@@ -2,7 +2,7 @@
   "id": "debug_cycle_opener",
   "threatLabel": "Slumbering Thing (dbg)",
   "intelDescription": "It braces twice, then it wakes up and comes for you.",
-  "maxHealth": 30, "baseSpeed": 2, "armor": 2,
+  "maxHealth": 30, "baseSpeed": 2, "readiness": 7, "armor": 2,
   "attackRange": 1, "attackDamage": 7, "preferredDistance": 1,
   "behaviorKey": "melee_advance",
   "intentCycle": ["hold_ground", "hold_ground"],

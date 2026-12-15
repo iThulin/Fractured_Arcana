@@ -5,6 +5,7 @@
   "intelDescription": "Your spells cost +1 mana while it lives. It is also the hardest thing on the board to reach.",
   "maxHealth": 20,
   "baseSpeed": 0,
+  "readiness": 4,
   "armor": 2,
   "attackRange": 3,
   "attackDamage": 3,

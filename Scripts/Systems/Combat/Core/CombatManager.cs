@@ -5771,6 +5771,9 @@ public partial class CombatManager : Node3D
                 : p.NamePrefix;
             unit.DisplayName = unit.Name;
             unit.DefinitionId = p.Def.Id;
+            unit.Readiness = p.Def.Readiness;
+            unit.MinimumRange = p.Def.MinimumRange;
+            unit.AreaRadius = p.Def.AreaRadius;
             unit.BehaviorKey = p.Def.BehaviorKey;
             unit.BehaviorTags = new List<string>(p.Def.BehaviorTags);
             unit.ImbueOnHit = MapRecipe.ParseElement(p.Def.ImbueOnHit);
@@ -6356,6 +6359,9 @@ public partial class CombatManager : Node3D
         unit.Name = sameKind > 1 ? $"{def.ThreatLabel}_{sameKind}" : def.ThreatLabel;
         unit.DisplayName = unit.Name;
         unit.DefinitionId = def.Id;
+        unit.Readiness = def.Readiness;
+        unit.MinimumRange = def.MinimumRange;
+        unit.AreaRadius = def.AreaRadius;
         unit.IsMidFightSummon = isMidFightSummon;   // Marginalia: summon-seam kills never count
         unit.BehaviorKey = def.BehaviorKey;
         unit.BehaviorTags = new List<string>(def.BehaviorTags);

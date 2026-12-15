@@ -5,6 +5,7 @@
   "intelDescription": "Its charged bolt leaves a wound that keeps draining. The poison lingers all fight, so kill it fast.",
   "maxHealth": 12,
   "baseSpeed": 1,
+  "readiness": 1,
   "armor": 0,
   "attackRange": 5,
   "attackDamage": 8,

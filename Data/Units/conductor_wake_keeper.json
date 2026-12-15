@@ -3,6 +3,7 @@
   "threatLabel": "Wake-Keeper",
   "maxHealth": 12,
   "baseSpeed": 2,
+  "readiness": 4,
   "armor": 0,
   "attackRange": 3,
   "attackDamage": 3,

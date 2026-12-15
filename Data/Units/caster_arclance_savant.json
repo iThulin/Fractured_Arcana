@@ -5,6 +5,7 @@
   "intelDescription": "Pure arcane artillery, the heaviest single blast in the field. No rider, just damage. Dodge the tile.",
   "maxHealth": 12,
   "baseSpeed": 1,
+  "readiness": 1,
   "armor": 0,
   "attackRange": 5,
   "attackDamage": 11,

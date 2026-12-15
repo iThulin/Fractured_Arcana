@@ -6,6 +6,7 @@
   "intelDescription": "Fire wants to spread. It closes the distance and does not put the question to a vote.",
   "maxHealth": 18,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,

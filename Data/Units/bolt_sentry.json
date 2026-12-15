@@ -5,6 +5,7 @@
   "intelDescription": "Fixed workshop emplacement. Cannot move - but its lane is death. Break line of sight.",
   "maxHealth": 16,
   "baseSpeed": 0,
+  "readiness": 4,
   "armor": 2,
   "attackRange": 4,
   "attackDamage": 5,

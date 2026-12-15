@@ -5,6 +5,7 @@
   "intelDescription": "Repositioning costs health. Stand and fight.",
   "maxHealth": 18,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 4,

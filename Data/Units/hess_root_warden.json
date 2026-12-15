@@ -6,6 +6,7 @@
   "intelDescription": "The land decided this ground stays. Nothing rooted in it intends to move.",
   "maxHealth": 26,
   "baseSpeed": 1,
+  "readiness": 6,
   "armor": 4,
   "attackRange": 1,
   "attackDamage": 4,

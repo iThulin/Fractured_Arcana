@@ -309,6 +309,10 @@ public partial class HealthBarRoot : Node3D
             d.IntentRevealed = intent.Revealed;
             d.IntentValue = intent.Value;
             d.IntentShoveTiles = intent.ShoveTiles;
+            d.IntentOrder = _unit.ActionOrder;
+            bool blast = intent.Kind == IntentKind.Channel || intent.Kind == IntentKind.Release;
+            d.IntentIndirect = blast && _unit.HasBehaviorTag("indirect");
+            d.IntentArea = blast ? _unit.AreaRadius : 0;
             d.IntentPursues = intent.Commitment == IntentCommitment.Unit;
             d.IntentFacing = intent.Commitment == IntentCommitment.Direction;
             d.IntentFrontArc = intent.FrontArc;

@@ -218,6 +218,8 @@ public static class UnitRegistry
         var knownTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "pack", "bulwark", "charge", "scout", "immobile",
+            // 2026-12-15: a channelled blast that needs no line of sight (CombatManager.Indirect.cs).
+            "indirect",
             // tile_interaction §7 hazard-avoidance temperament (read by Unit.HazardCaution):
             "reckless", "cautious",
             // forced_movement_v1 §4: read by the planners and movers, but missing from this

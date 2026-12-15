@@ -5,6 +5,7 @@
   "intelDescription": "Levy horse bound by charm-oath. It picks a target and lowers the lance a turn early.",
   "maxHealth": 14,
   "baseSpeed": 3,
+  "readiness": 8,
   "armor": 0,
   "attackRange": 1,
   "attackDamage": 5,
