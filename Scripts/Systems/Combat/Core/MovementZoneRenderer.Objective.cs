@@ -74,7 +74,7 @@ public partial class MovementZoneRenderer : Node3D
             float tileY = 0.02f;
             var td = grid.GetTile(coord);
             if (td != null)
-                tileY = td.Height * 0.5f + 0.02f;
+                tileY = td.Height * HexTile.HeightStep + 0.02f;
 
             var center2D = AxialToWorld2D(coord);
 

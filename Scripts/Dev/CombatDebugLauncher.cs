@@ -25,8 +25,10 @@ using System.Collections.Generic;
 public partial class CombatDebugLauncher : CanvasLayer
 {
     private const string BattlefieldScene = "res://Scenes/Combat/Battlefield.tscn";
+    private const string TitleScene = "res://Scenes/UI/TitleScreen.tscn";
     private const string CampusScene = "res://Scenes/Overworld/StrategicScene.tscn";   // hub swap 2026-08-19
 
+    private static string _returnScene = CampusScene;
     private static CombatDebugLauncher _instance;
     public static bool IsOpen => _instance != null && IsInstanceValid(_instance);
 
@@ -77,6 +79,9 @@ public partial class CombatDebugLauncher : CanvasLayer
     {
         if (IsOpen) { _instance.QueueFree(); _instance = null; return; }
         if (host == null) return;
+        // A title-screen playtest should never auto-load the last guild.
+        _returnScene = host.GetTree().CurrentScene is TitleScreen || SaveManager.ActiveSave == null
+            ? TitleScene : CampusScene;
         _instance = new CombatDebugLauncher { Name = "CombatDebugLauncher", Layer = 200 };
         host.AddChild(_instance);
     }
@@ -106,9 +111,9 @@ public partial class CombatDebugLauncher : CanvasLayer
         CompanionRoster.DebugPartyOverride = null;
         CompanionLoader.ClearCache();
         var tree = ctx?.GetTree();
-        SceneTransition.Go(tree, CampusScene, "Debug fight over", "Returning to the hub.");
+        SceneTransition.Go(tree, _returnScene, "Debug fight over", "Returning to the launcher.");
         if (tree != null && _savedForm != null)
-            ReopenWhenCampusReady(tree);   // straight back to the launcher, settings kept
+            ReopenWhenReady(tree);   // straight back to the launcher, settings kept
     }
 
     public override void _Ready() => CallDeferred(nameof(BuildUI));
@@ -176,6 +181,7 @@ public partial class CombatDebugLauncher : CanvasLayer
         form.AddThemeConstantOverride("separation", 8);
         sm.AddChild(form);
         _form = form;
+        AddPlaytestTools(form);
 
         _schoolOpt = AddEnumDropdown(form, "Player school:", Enum.GetValues(typeof(CardSchool)),
             Convert.ToInt32(PlayerSession.SelectedSchool));
@@ -216,6 +222,8 @@ public partial class CombatDebugLauncher : CanvasLayer
         // PC1: an encounter template sets the objective, ground and pressure together.
         // "(none)" = this form decides, as before. "(roll)" = the director picks.
         _templateOpt = AddStringDropdown(form, "Template:", EncounterDirector.DebugChoices());
+        _templateOpt.FitToLongestItem = false;
+        _templateOpt.ClipText = true;
         _mapSeedSpin = AddSpin(form, "Map seed (0 rolls)", int.MinValue, int.MaxValue, 1, 0);
         _mapSeedSpin.TooltipText = "Keep the same template, roster and seed to replay a layout. Try village seeds 9 and 12.";
         _diffSpin = AddSpin(form, "Difficulty ×:", 0.5, 3.0, 0.25, 1.0);
@@ -592,20 +600,21 @@ public partial class CombatDebugLauncher : CanvasLayer
             return false;
         ReturnPending = false;
         _autoLaunch = launch;
-        tree.ChangeSceneToFile(CampusScene);
-        ReopenWhenCampusReady(tree);
+        tree.ChangeSceneToFile(_returnScene);
+        ReopenWhenReady(tree);
         return true;
     }
 
-    /// <summary>Waits for the campus scene to be current and ready (a SceneTransition
+    /// <summary>Waits for the return scene to be current and ready (a SceneTransition
     /// fade takes a while), then reopens the launcher over it.</summary>
-    private static async void ReopenWhenCampusReady(SceneTree tree)
+    private static async void ReopenWhenReady(SceneTree tree)
     {
         for (int frame = 0; frame < 900; frame++)
         {
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             var scene = tree.CurrentScene;
-            if (scene != null && IsInstanceValid(scene) && scene.SceneFilePath == CampusScene && scene.IsNodeReady())
+            if (scene != null && IsInstanceValid(scene) && scene.SceneFilePath == _returnScene
+                && scene.IsNodeReady() && !SceneTransition.IsTransitioning)
             {
                 await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
                 if (!IsOpen && IsInstanceValid(scene))
@@ -613,7 +622,7 @@ public partial class CombatDebugLauncher : CanvasLayer
                 return;
             }
         }
-        GD.Print("[DebugLauncher] The campus never became current; the launcher was not reopened.");
+        GD.Print("[DebugLauncher] The return scene never became current. Could not reopen the launcher.");
     }
 
     private void OnLaunch()
@@ -646,8 +655,7 @@ public partial class CombatDebugLauncher : CanvasLayer
 
         if (total == 0)
         {
-            _status.Text = "Add at least one enemy before launching.";
-            _status.AddThemeColorOverride("font_color", UITheme.Danger);
+            LaunchError("Add at least one enemy before launching.");
             return;
         }
 
@@ -711,6 +719,27 @@ public partial class CombatDebugLauncher : CanvasLayer
         foreach (var (chk, comp) in _allyChecks)
         {
             if (chk.ButtonPressed) party.Add(comp);
+        }
+        string chosen = _templateOpt.GetItemText(_templateOpt.Selected);
+        if (chosen != EncounterDirector.DebugNone && chosen != EncounterDirector.DebugRoll)
+        {
+            var preset = EncounterDirector.DebugTemplate(chosen);
+            string kind = preset?.Objective.Kind;
+            if (def.Objective != null && def.Objective.Kind != kind)
+            {
+                LaunchError($"Clear the objective checkboxes to play {chosen}.");
+                return;
+            }
+            if (kind == CombatObjectiveDef.KindSlay && total < 3)
+            {
+                LaunchError("A leader needs at least 3 enemies in the roster.");
+                return;
+            }
+            if (kind == CombatObjectiveDef.KindSeize && party.Count == 0)
+            {
+                LaunchError("Select a companion to carry the second cache.");
+                return;
+            }
         }
         CompanionRoster.DebugPartyOverride = party.Count > 0 ? party : null;
 
@@ -789,6 +818,9 @@ public partial class CombatDebugLauncher : CanvasLayer
             return;
         }
 
+        _launchSnapshot = _savedForm;
+        _lastReport = "";
+        _lastTemplate = "";
         EncounterContextCarrier.Set(def);
         EncounterContextCarrier.SetContext(terrain, tier, neighborTerrains);
 

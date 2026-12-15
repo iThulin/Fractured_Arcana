@@ -6,9 +6,8 @@ using System.Linq;
 // CombatManager.Objectives.cs
 //
 // Purpose:        O-track runtime: non-kill victory conditions and
-//                 reinforcement waves. Every state change happens at
-//                 the ONE true round boundary (StartEnemyTurn, right
-//                 after roundNumber++), and every win/loss is still
+//                 reinforcement waves. Deadlines sample before
+//                 roundNumber++ and arrivals after it. Every win/loss is
 //                 DECLARED inside CheckCombatEnd, so objectives
 //                 inherit the trigger-settle ordering and the
 //                 emit-once guard that kill-victories already have.
@@ -57,6 +56,10 @@ public partial class CombatManager
     /// gen"). Built LAZILY at the first boundary/banner that needs it, because
     /// InitObjectiveState runs before the grid generates.</summary>
     private HashSet<Vector2I> _objectiveZone;
+    private int _captureRounds;
+    private bool CaptureActive => _objective?.Kind == CombatObjectiveDef.KindCapture;
+    private bool RitualActive => _objective?.Kind == CombatObjectiveDef.KindRitual;
+
     private int _breaches;
 
     /// <summary>Latch: the gold zone overlay has been handed to the renderer.
@@ -68,6 +71,60 @@ public partial class CombatManager
     /// <summary>The protect objective's ward, spawned player-side in
     /// SpawnTestUnits. Null on every other kind. Its death is the defeat.</summary>
     private Unit _wardUnit;
+    private int _nextObjectivePoint;
+
+    private static void MarkMissionTarget(Unit unit)
+    {
+        if (unit?.GetNodeOrNull<Label3D>("NameLabel") is Label3D label)
+        {
+            label.NoDepthTest = true;
+            label.Modulate = UITheme.GlassLine;
+        }
+    }
+
+    // Focus on a point so F still returns to the selected unit. In a
+    // staged fight the first useful destination is the next gate.
+    private bool FocusMission()
+    {
+        if (CombatCamera == null || grid == null || string.IsNullOrEmpty(grid.ActiveFightId) || ScriptedFight)
+            return false;
+
+        var points = new List<Vector2I>();
+        if (ReachActive && _placeStageNext <= _placeStageCount)
+            points.Add(grid.PlaceStageWinch(_placeStageNext));
+        else if (IsValidActor(_wardUnit))
+            points.Add(_wardUnit.CurrentTile.Axial);
+        else if (IsValidActor(_slayTarget))
+            points.Add(_slayTarget.CurrentTile.Axial);
+        else if (RitualActive || DestroyActive || SeizeActive)
+        {
+            string kind = RitualActive ? RitualAnchorKind : DestroyActive ? StoresKind : CacheKind;
+            foreach (var obj in fieldObjects)
+                if (IsValidActor(obj) && obj.MapObjectKind == kind)
+                    points.Add(obj.CurrentTile.Axial);
+            if (SeizeActive && _cacheCarriers.Count > 0 && ExitTiles() is { Count: > 0 } exits)
+                points.Add(exits.First());
+        }
+        else if (CaptureActive || ReachActive || _objective?.Kind == CombatObjectiveDef.KindHoldZone)
+        {
+            EnsureObjectiveZone();
+            if (_objectiveZone.Count != 0)
+                points.Add(_objectiveZone.First());
+        }
+        else
+        {
+            foreach (var enemy in enemyUnits)
+                if (IsValidActor(enemy))
+                    points.Add(enemy.CurrentTile.Axial);
+        }
+        if (points.Count == 0)
+            return false;
+        var tile = grid.GetTileView(points[_nextObjectivePoint++ % points.Count]);
+        if (tile == null)
+            return false;
+        CombatCamera.FocusOn(tile.GlobalPosition);
+        return true;
+    }
 
     private bool ObjectiveWavesPending => _pendingWaves != null && _pendingWaves.Count > 0;
 
@@ -87,6 +144,8 @@ public partial class CombatManager
         _objectiveZone = null;
         _breaches = 0;
         _objectiveZoneShown = false;
+        _captureRounds = 0;
+        _nextObjectivePoint = 0;
         _wardUnit = null;   // O3
         ResetScriptedFightState();   // C4 hook d: the fallen list is this fight's
         ArmTutorialSteps();          // C4: the trial's checklist (CombatManager.Tutorial.cs)
@@ -164,7 +223,11 @@ public partial class CombatManager
 
         var def = UnitRegistry.Get(_objective.WardUnitId);
         // castle_defense_v1: a recipe with a heart tile puts the ward THERE.
-        var ward = SpawnWardAtHeart(def) ?? SpawnUnitFromSide(HexGridManager.SpawnSide.Player, PlayerUnitScene,
+        var ward = SpawnWardAtHeart(def);
+        if (ward == null && grid?.PlaceWardSite is Vector2I site && grid.GetTile(site) is TileData tile
+            && tile.CanEnter(null))
+            ward = SpawnRegistryUnit(_objective.WardUnitId, tile, teamId: 0, isMidFightSummon: false);
+        ward ??= SpawnUnitFromSide(HexGridManager.SpawnSide.Player, PlayerUnitScene,
             teamId: 0, isPlayerControlled: true,
             namePrefix: "Ward",
             maxHealth: def.MaxHealth, health: def.MaxHealth,
@@ -182,6 +245,13 @@ public partial class CombatManager
         ward.IsMartial = false;
         ward.DisplayName = string.IsNullOrEmpty(def.ThreatLabel)
             ? "The Ward" : def.ThreatLabel;
+        if (grid?.PlaceWardSite != null)
+        {
+            ward.DisplayName = grid.ActivePlaceId == "ruined_abbey" ? "Abbey Relic" : "Observatory Anchor";
+            ward.Name = ward.DisplayName;
+            MarkMissionTarget(ward);
+            ward.RefreshNameLabel();
+        }
         ward.MaxActionPoints = 0;
         ward.CurrentActionPoints = 0;
         ward.MoveRange = 0;
@@ -238,6 +308,11 @@ public partial class CombatManager
             GD.PrintErr("[Objective] objective_turns with no 'to' kind. Ignored.");
             return false;
         }
+        if (to is CombatObjectiveDef.KindCapture or CombatObjectiveDef.KindRitual)
+        {
+            GD.PrintErr($"[Objective] {to} needs a prepared battlefield. Ignoring mid-fight change.");
+            return false;
+        }
         if (to == CombatObjectiveDef.KindProtect)
         {
             GD.PrintErr("[Objective] objective_turns to 'protect' is not supported mid-fight (no ward spawn). Ignored.");
@@ -284,6 +359,46 @@ public partial class CombatManager
         return true;
     }
 
+    // Sample the ground before the next round brings in arrivals or moves units.
+    private bool ResolveDeadline()
+    {
+        if (!CaptureActive && !RitualActive)
+            return false;
+        if (CaptureActive)
+        {
+            EnsureObjectiveZone();
+            bool clear = CountInObjectiveZone(playerUnits) > 0 && CountInObjectiveZone(enemyUnits) == 0;
+            int previous = _captureRounds;
+            _captureRounds = clear ? previous + 1 : 0;
+            if (clear)
+                combatUI?.AppendActionLog($"You control the marked ground for {_captureRounds} of 2 rounds.");
+            else if (previous > 0)
+                combatUI?.AppendActionLog("You lost control. Capture progress resets.");
+            if (_captureRounds >= 2)
+                _objectiveVictory = true;
+        }
+        if (!_objectiveVictory && roundNumber >= _objective.Rounds)
+        {
+            _objectiveDefeat = true;
+            combatUI?.AppendActionLog(CaptureActive ? "Time ran out before you captured the ground."
+                : "The ritual is complete. You ran out of time.");
+        }
+        if (!_objectiveDefeat && !_objectiveVictory)
+            return false;
+
+        RefreshObjectiveBanner();
+        CheckCombatEnd();
+        return true;
+    }
+
+    private string CaptureBanner()
+    {
+        EnsureObjectiveZone();
+        string status = CountInObjectiveZone(enemyUnits) > 0 ? "Enemy present"
+            : CountInObjectiveZone(playerUnits) > 0 ? "You control it" : "Empty";
+        return $"Keep a party member in the zone and enemies out for 2 consecutive round ends · {status} · {_captureRounds}/2";
+    }
+
     /// <summary>Living units of <paramref name="side"/> standing in the objective zone.
     /// Structures (a gate's door panels stand in the gap) are not counted.</summary>
     private int CountInObjectiveZone(List<Unit> side)
@@ -295,7 +410,8 @@ public partial class CombatManager
         {
             if (u == null || !IsInstanceValid(u) || u.CurrentTile == null || u.Stats == null || !u.Stats.IsAlive)
                 continue;
-            if (u.IsStructure)
+            if (u.IsStructure || (CaptureActive && (u.IsAwaitingArrival ||
+                (u.IsPlayerControlled && (!IsPartyUnit(u) || u.IsMidFightSummon)))))
                 continue;
             if (_objectiveZone.Contains(u.CurrentTile.Axial))
                 count++;
@@ -343,7 +459,7 @@ public partial class CombatManager
         // 2. Rounds check (survive; later, protect-with-rounds).
         //    roundNumber has just been incremented, so "roundNumber > Rounds"
         //    means the player finished round Rounds and lived.
-        if (_objective != null && _objective.Rounds > 0 && roundNumber > _objective.Rounds)
+        if (_objective != null && !CaptureActive && !RitualActive && _objective.Rounds > 0 && roundNumber > _objective.Rounds)
         {
             _objectiveVictory = true;
             GD.Print($"[Objective] Survived {_objective.Rounds} round(s). Objective met.");
@@ -442,7 +558,7 @@ public partial class CombatManager
                 if (depth.ContainsKey(n))
                     continue;
                 var td = grid.GetTile(n);
-                if (td == null || td.IsBlocked || !td.IsWalkable)
+                if (td == null || td.IsBlocked || !td.IsWalkable || (CaptureActive && !grid.StepLegal(c, n)))
                     continue;
                 depth[n] = depth[c] + 1;
                 queue.Enqueue(n);
@@ -594,7 +710,7 @@ public partial class CombatManager
         // re-fires on every phase change. The first call where grid AND renderer
         // exist wins, and the latch makes the rest no-ops.
         if (_objective != null
-            && (_objective.Kind == CombatObjectiveDef.KindHoldZone
+            && (CaptureActive || _objective.Kind == CombatObjectiveDef.KindHoldZone
                 || _objective.Kind == CombatObjectiveDef.KindReach)   // C2: the marked ground
             && !_objectiveZoneShown && grid != null && _zoneRenderer != null)
         {
@@ -622,15 +738,23 @@ public partial class CombatManager
         if (SunderingArmed)
             return SunderingBannerText();  // S1: the sentence so far replaces the line
         if (_objective == null && !ObjectiveWavesPending)
-            return "";
+            return EncounterDirector.Active?.Objective.Kind == CombatObjectiveDef.KindAnnihilate
+                ? $"Clear the position · Enemies left {CountEnemiesLeft()}" : "";
 
-        string line = "";
+        string line = _objective == null && EncounterDirector.Active?.Objective.Kind == CombatObjectiveDef.KindAnnihilate
+            ? "Clear the position" : "";
 
         if (_objective != null)
         {
             string label = string.IsNullOrEmpty(_objective.Description)
                 ? DefaultObjectiveLabel(_objective.Kind)
                 : _objective.Description;
+            if (CaptureActive)
+                label = CaptureBanner();
+            if (RitualActive)
+                label = $"Break {MissionNeeded} Ritual Anchors before time runs out · {_storesBroken}/{MissionNeeded}";
+            if (_objective.Kind == CombatObjectiveDef.KindProtect && grid?.PlaceWardSite != null && IsInstanceValid(_wardUnit))
+                label = $"Protect the {_wardUnit.DisplayName} · {_wardUnit.Stats.Health} HP";
             if (_objective.Kind == CombatObjectiveDef.KindSlay)
                 label = SlayBannerLabel();   // C1: names the leader and its health
             if (_objective.Kind == CombatObjectiveDef.KindReach)
@@ -645,7 +769,7 @@ public partial class CombatManager
                 // roundNumber is the round in progress; clamp so the banner
                 // reads "8 / 8" on the last round rather than "9 / 8".
                 int shown = Mathf.Min(roundNumber, _objective.Rounds);
-                line = $"{label}: round {shown} / {_objective.Rounds}";
+                line = $"{label}   ·   Round {shown} / {_objective.Rounds}";
             }
             else
             {
@@ -683,6 +807,8 @@ public partial class CombatManager
         CombatObjectiveDef.KindHoldZone => "Hold the ground",
         CombatObjectiveDef.KindSlay => "Kill the enemy leader",
         CombatObjectiveDef.KindReach => "Leave by the far exit",
+        CombatObjectiveDef.KindCapture => "Capture the marked ground",
+        CombatObjectiveDef.KindRitual => "Stop the ritual",
         CombatObjectiveDef.KindDestroy => "Break the Supply Stores",
         CombatObjectiveDef.KindSeize => "Carry the Caches out",
         _ => "",

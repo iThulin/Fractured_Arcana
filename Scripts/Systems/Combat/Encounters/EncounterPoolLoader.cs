@@ -401,7 +401,13 @@ public static class EncounterPoolLoader
             return null;
 
         bool needsRounds = kind == CombatObjectiveDef.KindSurvive
-                        || kind == CombatObjectiveDef.KindHoldZone;
+                        || kind == CombatObjectiveDef.KindHoldZone
+                        || kind == CombatObjectiveDef.KindRitual;
+        if (kind == CombatObjectiveDef.KindCapture && od.Rounds < 2)
+        {
+            GD.PrintErr($"EncounterPoolLoader: '{source}' needs at least two rounds for capture.");
+            return null;
+        }
         if (needsRounds && od.Rounds <= 0)
         {
             GD.PrintErr($"EncounterPoolLoader: '{source}' objective " +

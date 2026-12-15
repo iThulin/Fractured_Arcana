@@ -760,7 +760,7 @@ public partial class HexGridManager
         if (tile.TerrainType == TileTerrainType.Water)
             return false;
 
-        if (_placeMissionSites.Contains(coord))
+        if (_placeMissionSites.Contains(coord) || PlaceWardSite == coord)
             return false;
 
         // Sealing happens after spawns are planned. For now, consult the

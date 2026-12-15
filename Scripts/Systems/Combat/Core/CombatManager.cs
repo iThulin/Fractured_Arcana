@@ -586,6 +586,8 @@ public partial class CombatManager : Node3D
             grid.AddChild(_zoneRenderer);
         }
         _zoneRenderer.HexRadius = grid.HexRadius;
+        _zoneRenderer.DrawPlaceEdges(grid);
+        RefreshObjectiveBanner();
     }
 
     private void InitializeUnitDecks()
@@ -969,6 +971,15 @@ public partial class CombatManager : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (e is InputEventKey { Keycode: Key.O, Pressed: true, Echo: false, CtrlPressed: false,
+            MetaPressed: false, AltPressed: false } && FocusMission())
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (PlayerSession.DebugCombat && HandlePlaytestView(e))
+            return;
+
         if (isInDeploymentPhase)
         {
             HandleDeploymentInput(e);
@@ -3622,6 +3633,9 @@ public partial class CombatManager : Node3D
             return;
         }
 
+        if (ResolveDeadline())
+            return;
+
         roundNumber++;
 
         // O-track: THE round boundary. Every objective state change (rounds
@@ -4306,7 +4320,7 @@ public partial class CombatManager : Node3D
         // authored wave has actually arrived. Inert on every encounter that
         // carries no waves, which is every encounter authored before O1.
         // S1: a fight that ends on its sentence (the Sundering) is never won by an empty board.
-        if (allEnemiesDead && !ObjectiveWavesPending && !SunderingEndsOnSentence)
+        if (allEnemiesDead && !ObjectiveWavesPending && !SunderingEndsOnSentence && !CaptureActive && !RitualActive)
             return DeclareVictory();
 
         if (allPlayersDead)
@@ -4430,7 +4444,7 @@ public partial class CombatManager : Node3D
         RefreshAllUI();
 
         // Auto-select first player unit that is actually on the field
-        var firstFielded = playerUnits.Find(u => u != null && !u.IsAwaitingArrival && !u.IsStructure);
+        var firstFielded = playerUnits.Find(u => u != null && !u.IsAwaitingArrival && !u.IsStructure && !u.IsObjectiveWard);
         if (firstFielded != null)
         {
             selectedDeployUnit = firstFielded;
@@ -4544,7 +4558,7 @@ public partial class CombatManager : Node3D
 
     private void TrySelectDeploymentUnit(Unit unit)
     {
-        if (unit == null || !unit.IsPlayerControlled || !playerUnits.Contains(unit) || unit.IsAwaitingArrival)
+        if (unit == null || !unit.IsPlayerControlled || !playerUnits.Contains(unit) || unit.IsAwaitingArrival || unit.IsObjectiveWard)
             return;
         if (selectedDeployUnit != null)
             selectedDeployUnit.SetSelected(false);
@@ -4586,7 +4600,7 @@ public partial class CombatManager : Node3D
         ClearDeploymentSelection();
         foreach (var kvp in originalDeployCoords)
         {
-            if (kvp.Key == null || kvp.Key.IsAwaitingArrival)
+            if (kvp.Key == null || kvp.Key.IsAwaitingArrival || kvp.Key.IsObjectiveWard)
                 continue;   // castle_defense_v1: the wizard in transit has no place to reset to
             var tile = grid.GetTile(kvp.Value);
             if (tile != null && tile.IsWalkable && !tile.IsBlocked)
@@ -5247,6 +5261,7 @@ public partial class CombatManager : Node3D
         // objective: the launcher's own dropdown is the source of truth there.
         if (EncounterContextCarrier.HasEncounter &&
             EncounterContextCarrier.Current.Objective == null &&
+            EncounterDirector.Active == null &&   // an explicit annihilation also has a null objective
             !PlayerSession.DebugCombat &&
             !ScriptedFight)   // C4: a scripted fight keeps its authored objective, or none
         {
@@ -5326,14 +5341,14 @@ public partial class CombatManager : Node3D
             // seeds the enemy there (they would breach it from round 1).
             var obj = EncounterContextCarrier.Current?.Objective;
             grid.KeepMidpointClearOfEnemies =
-                obj != null && obj.Kind == CombatObjectiveDef.KindHoldZone &&
+                obj != null && (obj.Kind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindCapture) &&
                 (obj.ZoneAnchor == "midpoint" || obj.ZoneAnchor == "center");
             ConfigureGridForReach(obj);   // C2: a larger board, the enemy in the middle, a way through (CombatManager.Reach.cs)
             grid.OpeningObjective = obj;
             grid.AllowOpeningCover = !ScriptedFight && EncounterRouter.Instance?.ExamFitting == null
                 && (string.IsNullOrEmpty(forcedRecipe) || PlayerSession.DebugCombat
                     || grid.MapRecipeId is "village_place" or "village_push");
-            grid.PlaceObjectiveKind = obj?.Kind ?? "";   // a place picks the fight that suits the objective (HexGridManager.Places.cs)
+            grid.PlaceObjectiveKind = obj?.Kind ?? EncounterDirector.Active?.Objective.Kind ?? "";   // a place picks the fight that suits the objective (HexGridManager.Places.cs)
             // A generated village is made from the overworld tile it stands on, so the
             // same site is the same village. The launcher uses the map seed instead.
             Vector2I placeSite = EncounterRouter.Instance?.SavedCombatHexCoord ?? Vector2I.Zero;
@@ -5806,6 +5821,10 @@ public partial class CombatManager : Node3D
         SpawnBuildingFoundations();
         BindSlayTarget();      // C1: a slay fight picks and marks its leader (CombatManager.Outcome.cs)
         AssignEnemyPosts();    // C3: the leader holds its ground; a reach fight posts a warden (CombatManager.Posts.cs)
+        if (UsesPlaceDefence)
+            combatUI?.AppendActionLog("Press O to cycle through objectives. Press F to return to your unit.");
+        if (PlayerSession.DebugCombat)
+            InspectOpening();
         ScaleExamToWizard();   // E4: a declaration exam fits its apparatus to the wizard (CombatManager.Exam.cs)
         RefreshEnemyRoster();
     }

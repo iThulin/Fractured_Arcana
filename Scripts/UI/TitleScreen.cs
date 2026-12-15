@@ -99,6 +99,12 @@ public partial class TitleScreen : Control
         var settingsBtn = MakeBtn("Settings", primary: false);
         settingsBtn.Pressed += OpenSettingsOverlay;
 
+        if (OS.IsDebugBuild())
+        {
+            var playtest = MakeBtn("Battlefield Playtest", primary: false);
+            playtest.Pressed += () => CombatDebugLauncher.Toggle(this);
+        }
+
         var quitBtn = MakeBtn("Quit", primary: false);
         quitBtn.Pressed += () => GetTree().Quit();
 

@@ -93,6 +93,7 @@
       "defence": [[5, 7], [-6, 11], [-3, 6]],
       "suits": ["protect"],
       "areas": ["east_yard", "covered_way", "grave_path", "infirmary", "graves", "south_door", "east_door", "cloister"],
+      "ward_site": [8.66, 12],
       "party": [15, 15],
       "middle": [-1, 10.5],
       "enemy": [-5, -4.5]
@@ -112,6 +113,7 @@
       "defence": [[3, 11], [4, 20], [9, 13]],
       "areas": ["infirmary", "graves", "east_yard", "covered_way", "grave_path"],
       "suits": ["protect"],
+      "ward_site": [-6.06, 10.5],
       "party": [-15, 15],
       "middle": [-1, 10.5],
       "enemy": [15, 15]
@@ -120,7 +122,7 @@
       "id": "abbey_stores",
       "defence": [[0, -18], [4, -27], [6, -19]],
       "areas": ["kitchen", "service_court", "stores", "wagon_lane", "cellar_way", "north_passage"],
-      "suits": ["destroy"],
+      "suits": ["destroy", "ritual"],
       "party": [-16, -21],
       "middle": [-1, -19.5],
       "enemy": [15, -18],

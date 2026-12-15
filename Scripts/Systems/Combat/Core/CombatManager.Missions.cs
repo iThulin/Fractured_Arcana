@@ -35,6 +35,7 @@ using System.Collections.Generic;
 
 public partial class CombatManager
 {
+    private const string RitualAnchorKind = "ritual_anchor";
     private const string StoresKind = "supply_stores";
     private const string CacheKind = "cache";
 
@@ -69,10 +70,12 @@ public partial class CombatManager
     private void SpawnMissionObjects()
     {
         _missionObjectsPlaced = 0;
+        _storesBroken = 0;
         var obj = EncounterContextCarrier.Current?.Objective;
         if (grid == null || obj == null)
             return;
-        string kind = obj.Kind == CombatObjectiveDef.KindDestroy ? StoresKind
+        string kind = obj.Kind == CombatObjectiveDef.KindRitual ? RitualAnchorKind
+                    : obj.Kind == CombatObjectiveDef.KindDestroy ? StoresKind
                     : obj.Kind == CombatObjectiveDef.KindSeize ? CacheKind
                     : null;
         if (kind == null)
@@ -143,7 +146,7 @@ public partial class CombatManager
     /// A mission with nothing placed cannot be won, so it runs as a plain fight.</summary>
     private void AnnounceMission()
     {
-        if (!DestroyActive && !SeizeActive)
+        if (!DestroyActive && !SeizeActive && !RitualActive)
             return;
         if (_missionObjectsPlaced == 0)
         {
@@ -152,7 +155,10 @@ public partial class CombatManager
             RefreshObjectiveBanner();
             return;
         }
-        if (DestroyActive)
+        if (RitualActive)
+            combatUI?.AppendActionLog($"Break {MissionNeeded} of {_missionObjectsPlaced} Ritual Anchors by the end of round {_objective.Rounds}. " +
+                "Killing the defenders does not stop the ritual.");
+        else if (DestroyActive)
             combatUI?.AppendActionLog(
                 $"── The enemy has {_missionObjectsPlaced} Supply Stores near where it starts. " +
                 $"Break {MissionNeeded} of them and the fight is won, whatever is still standing. ──");
@@ -170,14 +176,14 @@ public partial class CombatManager
     {
         if (obj == null)
             return;
-        if (DestroyActive && obj.MapObjectKind == StoresKind)
+        if ((DestroyActive && obj.MapObjectKind == StoresKind) || (RitualActive && obj.MapObjectKind == RitualAnchorKind))
         {
             _storesBroken++;
-            GD.Print($"[Objective] destroy: {_storesBroken}/{MissionNeeded} stores broken.");
+            GD.Print($"[Objective] {_objective.Kind}: {_storesBroken}/{MissionNeeded} broken.");
             if (_storesBroken >= MissionNeeded && !_objectiveVictory && !_objectiveDefeat)
             {
                 _objectiveVictory = true;
-                combatUI?.AppendActionLog("The Supply Stores are broken. The objective is met.");
+                combatUI?.AppendActionLog(RitualActive ? "You stopped the ritual." : "The Supply Stores are broken. The objective is met.");
                 CallDeferred(nameof(CheckCombatEnd));   // after the damage that broke it has settled
             }
             RefreshObjectiveBanner();

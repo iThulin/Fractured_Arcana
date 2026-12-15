@@ -36,7 +36,8 @@ public partial class HexGridManager
 
         Vector2I goal = RecipeMidpoint;
         int radius = 0;
-        if (OpeningObjective?.Kind is CombatObjectiveDef.KindReach or CombatObjectiveDef.KindHoldZone)
+        if (OpeningObjective?.Kind is CombatObjectiveDef.KindReach or CombatObjectiveDef.KindHoldZone
+            or CombatObjectiveDef.KindCapture)
         {
             string token = OpeningObjective.ZoneAnchor;
             if (token is "random" or "high_tile" or "low_tile")

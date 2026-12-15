@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 using System.Collections.Generic;
 
 // ============================================================
@@ -81,7 +82,10 @@ public partial class CombatManager : Node3D
     /// or unknown kind.</summary>
     private Unit SpawnMapObject(string kind, TileData tile)
     {
-        if (tile == null || tile.IsOccupied || !tile.IsWalkable || tile.IsBlocked)
+        if (tile == null || tile.IsOccupied || !tile.IsWalkable || tile.IsBlocked || grid?.PlaceWardSite == tile.Axial)
+            return null;
+        if (grid?.PlaceMissionSites.Contains(tile.Axial) == true
+            && kind is not (RitualAnchorKind or StoresKind or CacheKind))
             return null;
         if (!MapObjectCatalog.TryGet(kind, out var spec))
         {
@@ -111,6 +115,8 @@ public partial class CombatManager : Node3D
         unit.Name = spec.Label;
         unit.DisplayName = spec.Label;
         unit.DefinitionId = "mapobj_" + unit.MapObjectKind;
+        if (grid?.ActiveFightId.Length > 0 && unit.MapObjectKind is RitualAnchorKind or StoresKind or CacheKind or WinchKind)
+            MarkMissionTarget(unit);
         unit.SetBodyColor(spec.BodyColor);
         unit.RefreshNameLabel();
 

@@ -97,7 +97,7 @@
       "id": "quarry_rim",
       "defence": [[12, -3], [4, 8], [9, -5]],
       "areas": ["weighbridge", "saws", "cut", "overlook", "pump", "foot_track", "upper_west", "upper_east", "ledge"],
-      "suits": ["hold_zone"],
+      "suits": ["hold_zone", "annihilate"],
       "party": [-15, 0],
       "middle": [0, -9],
       "enemy": [15, 0]

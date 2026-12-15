@@ -73,7 +73,7 @@
     {
       "id": "toll_saddle",
       "defence": [[10, 1], [5, -7], [9, -4]],
-      "suits": ["hold_zone"],
+      "suits": ["hold_zone", "capture"],
       "areas": ["mule_yard", "toll_road", "saddle", "steps", "watch", "goat_trail", "east_bend"],
       "party": [-12, 0],
       "middle": [0, 0],
@@ -82,7 +82,7 @@
     {
       "id": "quarry_turn",
       "defence": [[46, 2], [41, -5], [44, -3]],
-      "suits": ["hold_zone"],
+      "suits": ["hold_zone", "capture"],
       "areas": ["cut", "switchback", "turn", "quarry", "haul_road", "ramp", "store", "upper_camp"],
       "party": [24.37, -4.5],
       "middle": [36.37, 3],

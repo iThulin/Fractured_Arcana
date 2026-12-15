@@ -90,6 +90,8 @@ public partial class CombatManager
             : leader.DisplayName;
         leader.DisplayName = $"{_slayTargetName} (leader)";
         leader.RefreshNameLabel();
+        if (UsesPlaceDefence)
+            MarkMissionTarget(leader);
 
         GD.Print($"[Objective] slay: the leader is '{_slayTargetName}' " +
                  $"({leader.Stats.Health} health{(promoted ? ", promoted from the line" : "")}).");
@@ -238,6 +240,12 @@ public partial class CombatManager
                  $"killed={outcome.EnemiesKilled} left={outcome.EnemiesLeft} " +
                  $"partyDowned={outcome.PartyDowned}");
 
+        if (PlayerSession.DebugCombat)
+        {
+            // Legacy hold and survive checks run after the round counter advances.
+            int played = _objective?.Rounds > 0 ? Mathf.Min(outcome.Rounds, _objective.Rounds) : outcome.Rounds;
+            CombatDebugLauncher.RecordResult(outcome, played, _playtestMoves, ObjectiveBannerText());
+        }
         if (EncounterRouter.Instance != null && !PlayerSession.DebugCombat)
             EncounterRouter.Instance.LastOutcome = outcome;
     }
@@ -529,7 +537,10 @@ public partial class CombatManager
 
     private void OnOutcomeTick()
     {
-        if (SlayActive || ReachActive)
+        if (_playtestView != Key.None)
+            RefreshPlaytestView();
+        if (SlayActive || ReachActive || CaptureActive || grid?.PlaceWardSite != null
+            || EncounterDirector.Active?.Objective.Kind == CombatObjectiveDef.KindAnnihilate)
             RefreshObjectiveBanner();   // no-ops unless the line changed (leader health, who is on the marked ground)
         RefreshWithdrawControl();
         // Ground marks are a held view, not always on: the ground's own material is the

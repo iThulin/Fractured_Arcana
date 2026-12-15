@@ -124,7 +124,7 @@
     },
     {
       "id": "hold_the_square",
-      "suits": ["hold_zone", "survive", "slay", "protect"],
+      "suits": ["hold_zone", "capture", "survive", "slay", "protect"],
       "areas": ["west_mouth", "square", "east_mouth"],
       "party": [-15.6, 0],
       "enemy": [15.6, 0],

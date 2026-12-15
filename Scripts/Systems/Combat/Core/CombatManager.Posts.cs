@@ -80,8 +80,9 @@ public partial class CombatManager
         if (!UsesPlaceDefence || group.Count < 2 || grid.DefencePost(stage) is not Vector2I goal)
             return;
         bool exit = stage > 0 && stage == grid.PlaceGatedStages;
+        bool centre = CaptureActive && stage == 0;
         Unit obj = grid.GetTile(goal)?.Occupant;
-        if (!exit && obj?.IsMapObject != true)
+        if (!exit && !centre && obj?.IsMapObject != true)
             return;
         Dictionary<Vector2I, int> distance = grid.WalkField(goal);
         Unit guard = null;
@@ -98,10 +99,10 @@ public partial class CombatManager
         }
         if (guard == null)
             return;
-        if (!exit)
+        if (!exit && !centre)
             _guardedObjects[guard] = (obj, guard.BehaviorKey);
         GivePost(guard, guard.CurrentTile.Axial);
-        string target = exit ? "the exit" : $"the {obj.DisplayName}";
+        string target = centre ? "the marked ground" : exit ? "the exit" : $"the {obj.DisplayName}";
         combatUI?.AppendActionLog($"{guard.DisplayName} guards {target}. " +
             $"It attacks within {PostLeash} tiles of its post and leaves when hurt.");
     }

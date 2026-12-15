@@ -179,6 +179,7 @@ public partial class CombatManager
         }
 
         int opened = grid.OpenPlaceStage(stage);
+        _zoneRenderer?.DrawPlaceEdges(grid);
         bool last = stage == _placeStageCount;
         combatUI?.AppendActionLog(breached
             ? "The gate is down. The ground behind it is part of the fight now."

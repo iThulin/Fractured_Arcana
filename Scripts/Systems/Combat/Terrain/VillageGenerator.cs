@@ -658,7 +658,7 @@ public static class VillageGenerator
             fight.Defence.AddRange(new[] { mouth, side, fight.Enemy + Normal(street) * 2f });
             for (int i = 0; i < count; i++)
                 fight.Areas.Add($"mouth{i}");
-            fight.Suits.AddRange(new[] { "hold_zone", "survive", "slay", "protect" });
+            fight.Suits.AddRange(new[] { "hold_zone", "capture", "survive", "slay", "protect" });
             AddFight(d, fight);
             stands++;
         }

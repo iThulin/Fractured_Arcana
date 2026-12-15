@@ -30,6 +30,8 @@ public partial class HexGridManager
             return PlaceStageWinch(stage + 1);
         if (stage > 0)
             return EnemyLayoutAnchor;
+        if (PlaceObjectiveKind == CombatObjectiveDef.KindCapture)
+            return RecipeMidpoint;
         if (_placeMissionSites.Count > 0)
             return _placeMissionSites[(int)((uint)MapSeed % _placeMissionSites.Count)];
         return null;
@@ -47,6 +49,8 @@ public partial class HexGridManager
             return null;
 
         var reserved = new HashSet<Vector2I>(_placeMissionSites);
+        if (PlaceWardSite is Vector2I ward)
+            reserved.Add(ward);
         Vector2I? fire = null;
         foreach (var obj in PendingMapObjects)
         {
@@ -79,7 +83,8 @@ public partial class HexGridManager
 
         // A hold starts as a race. Keep the nearest defenders a walk away
         // from the rim, even if they could see the square from much closer.
-        var toHold = KeepMidpointClearOfEnemies ? WalkField(RecipeMidpoint, reserved) : null;
+        bool capture = PlaceObjectiveKind == CombatObjectiveDef.KindCapture;
+        var toHold = KeepMidpointClearOfEnemies && !capture ? WalkField(RecipeMidpoint, reserved) : null;
         int radius = OpeningObjective?.ZoneRadius ?? 2;
         int Bank(Vector2I c) => _barrierDir.X * (c.Y - _barrierCentre.Y)
             - _barrierDir.Y * (c.X - _barrierCentre.X);
@@ -156,6 +161,8 @@ public partial class HexGridManager
                 // Spacing and terrain can move the post a few tiles, never
                 // across the board for a better view.
                 float score = -steps * (sentry ? 8f : 3f) + VistaHash01(c);
+                if (capture && sentry && steps <= radius)
+                    score += 80;   // the player must dislodge this defender to claim the centre
                 // The nearest eligible melee unit runs to the signal. Allow a
                 // response before a standard soldier can reach and light it.
                 if (!commander && !shooter && toFire != null && toFire.GetValueOrDefault(c) < 6)

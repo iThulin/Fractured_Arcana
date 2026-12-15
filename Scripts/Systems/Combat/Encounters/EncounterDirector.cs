@@ -195,6 +195,12 @@ public static class EncounterDirector
         return items.ToArray();
     }
 
+    internal static EncounterTemplate DebugTemplate(string id)
+    {
+        EnsureLoaded();
+        return _templates.Find(t => t.Id == id);
+    }
+
     /// <summary>Loaded encounters for a map recipe, before eligibility and history filtering.</summary>
     internal static List<EncounterTemplate> TemplatesForRecipe(string recipe)
     {

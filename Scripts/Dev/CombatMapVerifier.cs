@@ -40,6 +40,14 @@ internal static class CombatMapVerifier
                 Require(fights.Count == 2, $"Missing fight for {recipe}");
             }
             CheckFieldPlaces(host, scene);
+            CheckComparisons(host, scene);
+            foreach (string recipe in new[] { "pass_ruins", "village_place" })
+            {
+                var capture = EncounterDirector.TemplatesForRecipe(recipe)
+                    .Single(t => t.Objective.Kind == CombatObjectiveDef.KindCapture);
+                foreach (int seed in new[] { 1, 2, 9, 12, 23, 24 })
+                    Check(host, scene, seed, recipe, false, capture);
+            }
             GD.Print("[MapCheck] Passed all combat map checks.");
             return true;
         }
@@ -47,6 +55,30 @@ internal static class CombatMapVerifier
         {
             GD.PrintErr($"[MapCheck] {error}");
             return false;
+        }
+    }
+
+    // A comparison only isolates the mission when it preserves both the
+    // layout and its walkable terrain. Objects and guards may change.
+    private static void CheckComparisons(Node host, PackedScene scene)
+    {
+        foreach (var (a, b) in CombatDebugLauncher.Comparisons)
+        {
+            var first = EncounterDirector.DebugTemplate(a);
+            var second = EncounterDirector.DebugTemplate(b);
+            Require(first != null && second != null && first.Recipes.Count == 1 &&
+                first.Recipes.SequenceEqual(second.Recipes), $"Incompatible templates {a}, {b}");
+            string recipe = first.Recipes[0];
+            foreach (int seed in recipe == "village_place" ? new[] { 9, 12 } : new[] { 1, 2 })
+            {
+                string Surface(HexGridManager grid) => grid.ActiveFightId + "/" +
+                    string.Join("|", grid.Tiles.Values.Select(t =>
+                        $"{t.Axial},{t.Height},{t.IsWalkable},{t.IsBlocked},{t.BlocksLineOfSight}"));
+                string baseline = null;
+                Check(host, scene, seed, recipe, false, first, grid => baseline = Surface(grid));
+                Check(host, scene, seed, recipe, false, second, grid =>
+                    Require(Surface(grid) == baseline, $"Different ground for {a}, {b} on seed {seed}"));
+            }
         }
     }
 
@@ -62,7 +94,7 @@ internal static class CombatMapVerifier
             PlaceLayout place = PlaceRegistry.Get(recipe);
             Require(place != null, $"Missing place {recipe}");
             var templates = EncounterDirector.TemplatesForRecipe(recipe);
-            Require(templates.Count == 3, $"Missing encounter for {recipe}");
+            Require(templates.Count >= 3, $"Missing encounter for {recipe}");
             var tested = new HashSet<string>();
             foreach (EncounterTemplate template in templates)
             {
@@ -79,7 +111,7 @@ internal static class CombatMapVerifier
     }
 
     private static string Check(Node host, PackedScene scene, int seed, string recipe, bool reach,
-        EncounterTemplate template = null)
+        EncounterTemplate template = null, Action<HexGridManager> inspect = null)
     {
         GD.Print($"[MapCheck] {template?.Id ?? recipe} seed {seed}, reach {reach}");
         // Read the grid's real inspector settings without starting CombatManager.
@@ -96,13 +128,14 @@ internal static class CombatMapVerifier
             bool siege = recipe == "siege_lines";
             grid.PlaceObjectiveKind = template?.Objective.Kind ?? (siege ? CombatObjectiveDef.KindSlay
                 : reach ? CombatObjectiveDef.KindReach : CombatObjectiveDef.KindHoldZone);
-            grid.KeepMidpointClearOfEnemies = grid.PlaceObjectiveKind == CombatObjectiveDef.KindHoldZone;
+            grid.KeepMidpointClearOfEnemies = grid.PlaceObjectiveKind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindCapture;
             if (siege)
             {
                 grid.ObstructionKind = "barrier";
                 grid.ObstructionWall = "curtain_wall";
             }
-            grid.AllowOpeningCover = true;
+            // Explicit field recipes use campaign settings for the large roster.
+            grid.AllowOpeningCover = seed < 23 || recipe is "village_place" or "village_push";
             grid.OpeningObjective = new CombatObjectiveDef
             {
                 Kind = grid.PlaceObjectiveKind,
@@ -112,7 +145,8 @@ internal static class CombatMapVerifier
             if (template != null)
             {
                 grid.OpeningObjective = EncounterPoolLoader.BuildObjective(template.Objective, template.Id);
-                Require(grid.OpeningObjective?.Kind == grid.PlaceObjectiveKind, "Invalid objective");
+                Require((grid.OpeningObjective?.Kind ?? CombatObjectiveDef.KindAnnihilate) == grid.PlaceObjectiveKind,
+                    "Invalid objective");
             }
             if (reach)
             {
@@ -123,6 +157,7 @@ internal static class CombatMapVerifier
             }
             host.AddChild(grid);
             grid.GenerateBoard();
+            inspect?.Invoke(grid);
 
             bool village = recipe.StartsWith("village", StringComparison.Ordinal);
             bool push = recipe == "village_push" || template?.Id is "abbey_procession" or "observatory_crossing";
@@ -172,7 +207,7 @@ internal static class CombatMapVerifier
             }
             if (village || template != null)
                 Require(open.Contains(grid.EnemyLayoutAnchor), "Far end cut off");
-            if (template != null)
+            if (template != null && !village)
             {
                 Require(grid.ActivePlaceId == recipe, "Unexpected fallback");
                 CheckFieldGround(grid, open);
@@ -193,6 +228,11 @@ internal static class CombatMapVerifier
     {
         var party = grid.SpawnSlots.Where(s => s.Side == HexGridManager.SpawnSide.Player)
             .Select(s => s.Coord).ToList();
+        if (grid.PlaceWardSite is Vector2I ward)
+        {
+            // A placed ward replaces the spare ward slot in the live party.
+            party[^1] = ward;
+        }
         int count = stage == 0 ? grid.EnemySpawnCount : stage == grid.PlaceGatedStages ? 3 : 4;
         int leader = grid.PlaceObjectiveKind == CombatObjectiveDef.KindSlay ? 1 : -1;
         var ranges = Enumerable.Repeat(1, count).ToList();
@@ -207,10 +247,10 @@ internal static class CombatMapVerifier
         Require(coords.All(c => party.All(p => grid.Distance(c, p) >= 2)), "Enemy beside party");
         Require(coords.Any(a => coords.Any(b => grid.Distance(a, b) >= (stage == 0 ? 4 : 3))),
             "Defenders all in one cluster");
-        if (grid.KeepMidpointClearOfEnemies)
+        if (grid.KeepMidpointClearOfEnemies && grid.PlaceObjectiveKind != CombatObjectiveDef.KindCapture)
             Require(coords.All(c => grid.Distance(c, grid.RecipeMidpoint) > 2), "Enemy starts in hold zone");
         if (grid.DefencePost(stage) is Vector2I goal)
-            Require(grid.Distance(coords[0], goal) <= 3,
+            Require(grid.WalkField(goal).GetValueOrDefault(coords[0], int.MaxValue) <= 3,
                 "No sentry near the objective");
         if (leader >= 0)
             Require(grid.Distance(coords[leader], grid.EnemyLayoutAnchor) <= 3, "Leader left its ground");
@@ -230,7 +270,8 @@ internal static class CombatMapVerifier
             Require(small != null && small.Count == 3 && small.All(t => open.Contains(t.Axial)),
                 "Small defence lost a unit");
             if (grid.DefencePost(stage) is Vector2I target)
-                Require(grid.Distance(small[2].Axial, target) <= 3, "Wrong unit near the objective");
+                Require(grid.WalkField(target).GetValueOrDefault(small[2].Axial, int.MaxValue) <= 3,
+                    "Wrong unit near the objective");
         }
         var repeat = grid.PlanPlaceDefence(ranges, party, leader, stage, guard: 0);
         Require(repeat != null && plan.SequenceEqual(repeat), "Deployment changed on repeat");
@@ -239,14 +280,25 @@ internal static class CombatMapVerifier
     private static void CheckFieldGround(HexGridManager grid, HashSet<Vector2I> open)
     {
         Require(grid.TacticalVisibility is >= 0f and <= 0.5f, "Opening too exposed");
-        int sites = grid.PlaceObjectiveKind is CombatObjectiveDef.KindSeize or CombatObjectiveDef.KindDestroy ? 3 : 0;
+        int sites = grid.PlaceObjectiveKind is CombatObjectiveDef.KindSeize or CombatObjectiveDef.KindDestroy
+            or CombatObjectiveDef.KindRitual ? 3 : 0;
+        bool protect = grid.PlaceObjectiveKind == CombatObjectiveDef.KindProtect;
+        Require(grid.PlaceWardSite.HasValue == protect, "Missing or unexpected ward");
+        if (grid.PlaceWardSite is Vector2I ward)
+        {
+            var field = grid.WalkField(ward);
+            Require(grid.SpawnSlots.All(s => s.Coord != ward), "Spawn on ward");
+            Require(field.GetValueOrDefault(grid.PlayerLayoutAnchor, 99) is >= 3 and <= 9,
+                $"Ward outside response distance at {ward} from {grid.PlayerLayoutAnchor}");
+            Require(grid.GetNeighbors(ward).Count(open.Contains) >= 3, "Ward blocks a passage");
+        }
         Require(grid.PlaceMissionSites.Count == sites, "Missing or overlapping mission objects");
         Require(grid.PlaceMissionSites.All(c => grid.GetNeighbors(c).Any(open.Contains)), "Object inaccessible");
-        Require(open.Count + sites == grid.Tiles.Values.Count(t => t.IsWalkable && !t.IsBlocked),
+        Require(open.Count + sites + (protect ? 1 : 0) == grid.Tiles.Values.Count(t => t.IsWalkable && !t.IsBlocked),
             "Unreachable ground after opening all gates");
         if (grid.PlaceGatedStages == 0)
             Require(Walk(grid, avoidMain: true).Contains(grid.EnemyLayoutAnchor), "No second approach");
-        if (grid.PlaceObjectiveKind == CombatObjectiveDef.KindHoldZone)
+        if (grid.PlaceObjectiveKind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindCapture)
         {
             Require(grid.WalkField(grid.RecipeMidpoint).Count(p => p.Value <= 2) >= 12, "Hold area too small");
             Require(grid.SpawnSlots.All(s => grid.Distance(s.Coord, grid.RecipeMidpoint) > 2), "Spawn on zone");
@@ -304,6 +356,8 @@ internal static class CombatMapVerifier
         if (blocked != null)
             objects.UnionWith(blocked);
         objects.UnionWith(grid.PlaceMissionSites);
+        if (grid.PlaceWardSite is Vector2I ward)
+            objects.Add(ward);
         if (grid.BarrierBreach.HasValue)
             objects.UnionWith(grid.PendingMapObjects.Select(o => o.coord));
         for (int i = stage + 1; i <= grid.PlaceGatedStages; i++)

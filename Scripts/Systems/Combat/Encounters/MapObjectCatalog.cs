@@ -71,6 +71,10 @@ public static class MapObjectCatalog
                 spec = new MapObjectSpec { Hp = 8, BlocksLoS = false, Pushable = false,
                     BodyColor = new Color(0.55f, 0.50f, 0.42f), Label = "Signal Fire" };
                 return true;
+            case "ritual_anchor":
+                spec = new MapObjectSpec { Hp = 10, BlocksLoS = false, Pushable = false,
+                    BodyColor = UITheme.Violet, Label = "Ritual Anchor" };
+                return true;
             case "supply_stores":   // C11: the destroy mission's target
                 spec = new MapObjectSpec { Hp = 10, BlocksLoS = false, Pushable = false,
                     BodyColor = new Color(0.72f, 0.30f, 0.24f), Label = "Supply Stores" };

@@ -17,9 +17,8 @@ using System.Collections.Generic;
 
 /// <summary>
 /// What a combat is FOR, when it is not simply "kill everything".
-/// Evaluated at the single true round boundary (CombatManager.StartEnemyTurn,
-/// after roundNumber++) so every state change is a fact the player can read
-/// off the phase banner.
+/// Capture and ritual deadlines are evaluated at round end before incoming
+/// waves. Other timed objectives are evaluated on entry to the new round.
 /// </summary>
 public class CombatObjectiveDef
 {
@@ -38,8 +37,10 @@ public class CombatObjectiveDef
     /// <summary>C11: pick up the enemy's Caches and carry them out by the exit
     /// (CombatManager.Missions.cs).</summary>
     public const string KindSeize = "seize";
+    public const string KindCapture = "capture";
+    public const string KindRitual = "ritual";
 
-    /// <summary>"annihilate" (default) | "survive" | "protect" | "hold_zone" | "slay" | "reach".</summary>
+    /// <summary>One of the implemented objective kinds. Capture and ritual use Rounds as a deadline.</summary>
     public string Kind = KindAnnihilate;
 
     /// <summary>survive / hold_zone: victory at the END of this round (1-based).
@@ -71,7 +72,7 @@ public class CombatObjectiveDef
     public static bool IsKnownKind(string kind) =>
         kind == KindAnnihilate || kind == KindSurvive ||
         kind == KindProtect || kind == KindHoldZone || kind == KindSlay || kind == KindReach
-        || kind == KindDestroy || kind == KindSeize;
+        || kind == KindDestroy || kind == KindSeize || kind == KindCapture || kind == KindRitual;
 
     /// <summary>True for kinds whose runtime this build actually implements.
     /// Authoring a not-yet-built kind is a loud load-time error, not a fight
@@ -83,7 +84,8 @@ public class CombatObjectiveDef
         || kind == KindSlay       // C1 (2026-11-23)
         || kind == KindReach      // C2 (2026-11-23)
         || kind == KindDestroy    // C11 (2026-11-28)
-        || kind == KindSeize;     // C11 (2026-11-28)
+        || kind == KindSeize      // C11 (2026-11-28)
+        || kind == KindCapture || kind == KindRitual;
 }
 
 /// <summary>

@@ -66,6 +66,7 @@ public partial class HexGridManager
 
     /// <summary>Open sites kept free of deployment for this fight's caches or stores.</summary>
     internal IReadOnlyList<Vector2I> PlaceMissionSites => _placeMissionSites;
+    internal Vector2I? PlaceWardSite { get; private set; }
 
     /// <summary>The tile a fight's own middle falls on, when it names one (PlaceFight.Middle).</summary>
     private Vector2I? _placeMiddle;
@@ -149,6 +150,7 @@ public partial class HexGridManager
         _placeScenery.Clear();
         _placeBoundary.Clear();
         _placeMissionSites.Clear();
+        PlaceWardSite = null;
         ClearPlaceStages();
 
         if (_activeRecipe == null || string.IsNullOrEmpty(_activeRecipe.Place))
@@ -677,7 +679,16 @@ public partial class HexGridManager
             }
         }
 
-        if (PlaceObjectiveKind is CombatObjectiveDef.KindDestroy or CombatObjectiveDef.KindSeize)
+        if (PlaceObjectiveKind == CombatObjectiveDef.KindProtect && _activeFight.WardSite is Vector2 ward)
+        {
+            Vector2I c = KitAxialAt(PlaceToLocal(ward));
+            if (Tiles.TryGetValue(c, out TileData site) && site.IsWalkable && !site.IsBlocked && !site.IsHazardous)
+                PlaceWardSite = c;
+            else
+                GD.PushWarning($"[Place] Invalid ward site in {_activeFight.Id} at {c}.");
+        }
+        if (PlaceObjectiveKind is CombatObjectiveDef.KindDestroy or CombatObjectiveDef.KindSeize
+            or CombatObjectiveDef.KindRitual)
         {
             foreach (Vector2 site in _activeFight.MissionSites)
             {

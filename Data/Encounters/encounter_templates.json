@@ -750,6 +750,200 @@
         "Ruins",
         "Volcanic"
       ]
+    },
+    {
+      "id": "village_capture",
+      "display_name": "Take the Market Square",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "capture",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "village_place"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "village_capture_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More of them come up the street."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Grassland",
+        "Road",
+        "Forest",
+        "Hills"
+      ]
+    },
+    {
+      "id": "pass_capture",
+      "display_name": "Seize the Pass",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "capture",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "pass_ruins"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "pass_capture_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More of them come up the pass."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Mountain",
+        "Hills",
+        "Snow",
+        "Tundra"
+      ]
+    },
+    {
+      "id": "oldgrowth_capture",
+      "display_name": "Reclaim the Shrine",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "capture",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "oldgrowth_forest"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "oldgrowth_capture_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies arrive along the mill road."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Forest"
+      ]
+    },
+    {
+      "id": "abbey_ritual",
+      "display_name": "Break the Abbey Ritual",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "ritual",
+        "rounds": 6
+      },
+      "recipes": [
+        "ruined_abbey"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Ruins",
+        "Forest",
+        "Hills"
+      ]
+    },
+    {
+      "id": "observatory_ritual",
+      "display_name": "Silence the Orrery",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "ritual",
+        "rounds": 6
+      },
+      "recipes": [
+        "fractured_observatory"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "ArcaneGround",
+        "Ruins",
+        "Volcanic"
+      ]
+    },
+    {
+      "id": "quarry_clear",
+      "display_name": "Clear the Quarry Rim",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "open_pit_quarry"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Mountain",
+        "Hills",
+        "Desert"
+      ]
     }
   ]
 }
