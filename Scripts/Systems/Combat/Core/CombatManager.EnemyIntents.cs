@@ -113,6 +113,18 @@ using System.Threading.Tasks;
 //   PerformAttack, PerformRangedAttack (legacy callers may remain).
 // ============================================================
 
+/// <summary>What an enemy has committed to (CombatManager.Commitment.cs). Tile is first so it
+/// is the default for every intent that does not say otherwise.</summary>
+public enum IntentCommitment
+{
+    Tile,
+    Unit,
+    Direction,
+    Area,
+    Reactive,
+    Self
+}
+
 public enum IntentKind
 {
     Attack,        // melee strike at a locked tile
@@ -134,6 +146,9 @@ public class EnemyIntent
     public Unit TargetUnit;
     /// <summary>The locked tile for Attack / RangedAttack / Channel / Release.</summary>
     public Vector2I? TargetTile;
+    /// <summary>Tile (default): the blow lands on TargetTile. Unit: it follows TargetUnit, and
+    /// TargetTile is kept on the mark's tile (CombatManager.Commitment.cs).</summary>
+    public IntentCommitment Commitment = IntentCommitment.Tile;
     /// <summary>Tiles painted as threatened when revealed.</summary>
     public List<Vector2I> ThreatTiles = new();
     /// <summary>Damage / armor value shown when revealed. This is the plan-time telegraph,
@@ -183,6 +198,12 @@ public partial class CombatManager
 
     /// <summary>True (default): intent KIND glyph always visible, details need a reveal. False: everything hidden until revealed.</summary>
     public bool ShowIntentKindByDefault = true;
+
+    /// <summary>Stage 0A (enemy_combat_integration_v1). False (default): an unrevealed intent
+    /// shows its kind glyph only. Its threat tiles and aim line need a reveal. True: the
+    /// behaviour before 2026-12-14, every locked tile painted dim. A Work intent is revealed
+    /// when planned and a deferred attack was pinned by the player, so both always show.</summary>
+    [Export] public bool ShowIntentAimByDefault = false;
 
     /// <summary>PLACEHOLDER TELEMETRY (2026-07-27, testing phase). Adds a second
     /// line of ASCII markers under each enemy's intent glyph spelling out what the
@@ -273,7 +294,8 @@ public partial class CombatManager
         {
             // An unerring shot has no marked tile to step off, so it never raises the
             // marked-ground explanation.
-            if (IsValidActor(enemy) && enemy.CurrentIntent?.TargetTile != null && !enemy.CurrentIntent.Unerring)
+            if (IsValidActor(enemy) && enemy.CurrentIntent?.TargetTile != null && !enemy.CurrentIntent.Unerring
+                && enemy.CurrentIntent.Commitment != IntentCommitment.Unit)
             {
                 RegisterManager.Fire("combat.tile_intent");
                 break;
@@ -293,7 +315,7 @@ public partial class CombatManager
         // as untargetable to every planner (Unit.HasStatus).
         var prev = Unit.PlanningFor;
         Unit.PlanningFor = enemy;
-        try { return TelegraphBreach(enemy, PlanIntentCore(enemy)); }   // C10: a breach is shown as Work
+        try { return CommitPlan(enemy, TelegraphBreach(enemy, PlanIntentCore(enemy))); }   // C10: a breach is shown as Work
         finally { Unit.PlanningFor = prev; }
     }
 
@@ -1427,6 +1449,8 @@ public partial class CombatManager
     /// </summary>
     public void RefreshThreatTiles()
     {
+        SyncPursuitTiles();   // a unit-locked attack's tile follows its mark
+
         foreach (var coord in _paintedThreatTiles)
             grid?.GetTileView(coord)?.SetThreatHighlight(false);
         _paintedThreatTiles.Clear();
@@ -1455,7 +1479,9 @@ public partial class CombatManager
             if (enemy.AttackTiming == IntentTiming.Spent)
                 continue;   // Advance: that blow has already landed
             bool revealed = enemy.CurrentIntent.Revealed;
-            if (!revealed && !ShowIntentKindByDefault)
+            bool aimShown = revealed || enemy.AttackTiming == IntentTiming.Deferred
+                || (ShowIntentKindByDefault && ShowIntentAimByDefault);
+            if (!aimShown)
                 continue;
 
             foreach (var coord in enemy.CurrentIntent.ThreatTiles)
@@ -1645,6 +1671,7 @@ public partial class CombatManager
                 enemy.CurrentIntent.ThreatTiles.Clear();
                 enemy.CurrentIntent.ThreatTiles.Add(newTile);
                 enemy.CurrentIntent.Unerring = false;   // a redirected shot lands where it was drawn
+                enemy.CurrentIntent.Commitment = IntentCommitment.Tile;   // and so does a redirected pursuit
                 if (enemy.CurrentIntent.Kind == IntentKind.Release)
                     enemy.ChannelTile = newTile;
                 GD.Print($"{enemy.Name}'s intent is redirected to {newTile}.");
@@ -1941,7 +1968,7 @@ public partial class CombatManager
         if (!IsValidActor(enemy) || intent.TargetTile == null)
             return;
 
-        var tile = intent.TargetTile.Value;
+        var tile = FollowMark(enemy, intent);   // unit-locked: go after the mark, not the tile it left
         bool chargedIn = false;
 
         if (grid.Distance(enemy.CurrentTile.Axial, tile) > 1)
@@ -1970,6 +1997,8 @@ public partial class CombatManager
 
         if (!IsValidActor(enemy))
             return;
+
+        tile = FollowMark(enemy, intent);   // the mark may have been moved while this unit walked
 
         if (grid.Distance(enemy.CurrentTile.Axial, tile) <= 1)
         {
@@ -2370,7 +2399,7 @@ public partial class CombatManager
         if (!IsValidActor(enemy) || intent.TargetTile == null)
             return;
 
-        var tile = intent.TargetTile.Value;
+        var tile = FollowMark(enemy, intent);   // unit-locked: aimed where the mark stands now
 
         // unerring: the shot goes where its mark stands now, not where it stood at planning.
         if (intent.Unerring)
@@ -2425,6 +2454,8 @@ public partial class CombatManager
         // unerring: aim again after the kite, in case anything moved the mark meanwhile.
         if (intent.Unerring && UnerringAim(enemy, intent) is Vector2I late)
             tile = late;
+        else if (intent.Commitment == IntentCommitment.Unit)
+            tile = FollowMark(enemy, intent);
 
         await FireRangedShot(enemy, intent, tile);
     }

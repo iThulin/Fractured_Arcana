@@ -79,6 +79,10 @@ public partial class CombatManager
         if (DragPayloadManager.IsDragging || GetViewport().GuiIsDragging())
             return;   // never touch the scene mid-drag; the signature catches up after
 
+        // A unit-locked attack's tile follows its mark. Repaint when a mark has moved.
+        if (SyncPursuitTiles())
+            RefreshThreatTiles();
+
         var aims = new List<(Vector3 from, Vector3 to, Color color)>();
         var sig = new StringBuilder();
         foreach (var enemy in enemyUnits)
@@ -88,10 +92,12 @@ public partial class CombatManager
             var intent = enemy.CurrentIntent;
             if (intent?.TargetTile == null || enemy.AttackTiming == IntentTiming.Spent)
                 continue;
-            if (!intent.Revealed && !ShowIntentKindByDefault)
+            if (!intent.Revealed && enemy.AttackTiming != IntentTiming.Deferred
+                && !(ShowIntentKindByDefault && ShowIntentAimByDefault))
                 continue;
             // An unerring shot is aimed at its mark, not at a tile, so its arc follows the mark.
-            var target = intent.Unerring && IsValidActor(intent.TargetUnit)
+            var target = (intent.Unerring || intent.Commitment == IntentCommitment.Unit)
+                    && IsValidActor(intent.TargetUnit) && intent.TargetUnit.CurrentTile != null
                 ? intent.TargetUnit.CurrentTile.Axial
                 : intent.TargetTile.Value;
             if (grid.Distance(enemy.CurrentTile.Axial, target) <= 1)

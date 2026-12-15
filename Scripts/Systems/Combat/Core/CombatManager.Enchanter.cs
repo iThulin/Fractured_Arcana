@@ -264,6 +264,7 @@ public partial class CombatManager
         }
         if (other == null)
             return "it has no ally to hit";
+        PinIntent(enemy);   // the wrong name is a tile from here on
         var dest = other.CurrentTile.Axial;
         var offset = dest - intent.TargetTile.Value;
         intent.TargetTile = dest;

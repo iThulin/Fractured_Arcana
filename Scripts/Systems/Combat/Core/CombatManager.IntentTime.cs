@@ -68,6 +68,8 @@ public partial class CombatManager
         var ib = b.CurrentIntent;
         if (ia?.TargetTile == null || ib?.TargetTile == null)
             return "both must have an attack locked on a tile";
+        PinIntent(a);   // a traded mark is a tile, not a pursuit
+        PinIntent(b);
         (ia.TargetTile, ib.TargetTile) = (ib.TargetTile, ia.TargetTile);
         (ia.ThreatTiles, ib.ThreatTiles) = (ib.ThreatTiles, ia.ThreatTiles);
         (ia.TargetUnit, ib.TargetUnit) = (ib.TargetUnit, ia.TargetUnit);
@@ -166,6 +168,7 @@ public partial class CombatManager
         if (enemy.AttackTiming == IntentTiming.Spent)
             return "its attack has already landed";
 
+        PinIntent(enemy);   // a deferred pursuit is fixed to where its mark stands now
         enemy.AttackTiming = IntentTiming.Deferred;
         string msg = $"{enemy.Name}'s attack is deferred. It lands at the end of the round on {DescribeLockedGround(enemy.CurrentIntent, enemy)}.";
         GD.Print($"[Defer] {msg}");
@@ -189,6 +192,7 @@ public partial class CombatManager
         // queued it, take it back out so it does not land twice.
         _deferredAttacks.RemoveAll(e => e.enemy == enemy);
 
+        PinIntent(enemy);   // an advanced pursuit lands where its mark stands now
         enemy.AttackTiming = IntentTiming.Spent;
         string msg = $"{enemy.Name}'s attack is advanced and lands now on {DescribeLockedGround(enemy.CurrentIntent, enemy)}.";
         GD.Print($"[Advance] {msg}");

@@ -136,9 +136,9 @@ public partial class UnitNameplate
 
         sb.Append(d.IntentKind switch
         {
-            IntentKind.Attack       => rv ? $"Strikes the marked tile for {v} damage." : "Strikes a marked tile.",
-            IntentKind.RangedAttack => rv ? $"Shoots the marked tile for {v} damage. Needs line of sight when it fires." : "Shoots a marked tile. Needs line of sight when it fires.",
-            IntentKind.Channel      => rv ? $"Charging a blast of {v}. It lands on the marked tile next turn." : "Charging a blast. It lands on the marked tile next turn.",
+            IntentKind.Attack       => rv ? (d.IntentPursues ? $"Follows its mark and strikes for {v} damage. It goes as far as it can move. Out of its reach, the blow is lost." : $"Strikes the marked tile for {v} damage.") : "Preparing a melee strike.",
+            IntentKind.RangedAttack => rv ? (d.IntentPursues ? $"Shoots its mark for {v} damage, wherever the mark stands. Needs range and line of sight when it fires." : $"Shoots the marked tile for {v} damage. Needs line of sight when it fires.") : "Preparing a shot. Needs line of sight when it fires.",
+            IntentKind.Channel      => rv ? $"Charging a blast of {v}. It lands on the marked tile next turn." : "Charging a blast. It lands next turn.",
             IntentKind.Release      => rv ? $"The channelled blast lands on the marked tile this turn for {v} damage." : "The channelled blast lands this turn.",
             IntentKind.Guard        => rv ? $"Moves to defend and gains {v} armor." : "Moves to defend and gains armor.",
             IntentKind.Imbue        => string.IsNullOrEmpty(d.IntentElement)
@@ -151,7 +151,7 @@ public partial class UnitNameplate
             _                       => "Its plan is unknown.",
         });
         if (!rv && d.IntentKind != IntentKind.Work)
-            sb.Append(" Reveal it to see the number.");
+            sb.Append(" Reveal it to see the number and where it is aimed.");
 
         if (d.Staggered)
             sb.Append("\nStaggered: this action will be cancelled.");
