@@ -33,6 +33,7 @@ root, named by date. They record what was built and what was left unverified.
 - `combat_c8_obstructions_v1.md`: Combat C8: obstructions (spec v1, 2026-11-25)
 - `combat_c9_enemy_interactions_v1.md`: Combat C9: enemy-side interactions (spec v1, 2026-11-25)
 - `combat_environments_v1_1.docx`
+- `combat_map_approaches_v1.md`: Combat map approaches (2026-12-14)
 - `combat_objectives_spec_v1.md`: Fractured Arcana: Combat Objectives Substrate Spec (O-track, v1)
 - `combat_overhaul_v1.md`: Combat overhaul v1: engagements, missions and ground (proposed 2026-11-22)
 - `combat_render_performance_notes_v1.md`: Combat render performance notes v1
@@ -40,6 +41,9 @@ root, named by date. They record what was built and what was left unverified.
 - `cover_and_zoc_v1.md`: Cover, Delivery, and Zone of Control v1
 - `forced_movement_v1.md`: Forced Movement v1
 - `map_pressure_v1.md`: Map Pressure v1
+- `field_places_v1.md`: Six field locations (2026-12-14)
+- `pass_and_siege_places_v1.md`: Mountain Pass and Siege Battery (2026-12-14)
+- `place_defence_v1.md`: Enemy placement on place maps (2026-12-15)
 - `place_first_maps_v1.md`: Place-first maps (spec v1.1, 2026-12-09)
 - `place_kits_blockout_v1.md`: Place kits, blockout (v1.1, 2026-12-08)
 - `procedural_combat_addendum_n1_civilian_escort.md`: Procedural combat: addendum N1, civilian escort

@@ -645,11 +645,8 @@ public partial class HexGridManager
         {
             var current = queue.Dequeue();
 
-            if (Tiles.TryGetValue(current, out var tile))
-            {
-                if (tile.IsWalkable && !tile.IsBlocked && !doorway.Contains(current))
-                    zone.Tiles.Add(current);
-            }
+            if (IsValidSpawnTile(current) && !doorway.Contains(current))
+                zone.Tiles.Add(current);
 
             foreach (var neighbor in GetNeighbors(current))
             {
@@ -659,6 +656,8 @@ public partial class HexGridManager
                 visited.Add(neighbor);
                 if (doorway.Contains(neighbor))
                     continue;   // don't traverse through the doorway either
+                if (_activePlace != null && !IsValidSpawnTile(neighbor))
+                    continue;   // stop the flood at houses, water and gates
                 if (!StepAllowed(current, neighbor))
                     continue;   // cliff rule: no zoning onto rampart tops
                 queue.Enqueue(neighbor);
@@ -761,7 +760,13 @@ public partial class HexGridManager
         if (tile.TerrainType == TileTerrainType.Water)
             return false;
 
-        return true;
+        if (_placeMissionSites.Contains(coord))
+            return false;
+
+        // Sealing happens after spawns are planned. For now, consult the
+        // stage plan itself, including the winch on the open side.
+        return PlaceGatedStages == 0 || (_placeStageOf.GetValueOrDefault(coord) == 0
+            && !PendingMapObjects.Exists(o => o.coord == coord));
     }
 
     private int CountNearbySpawnableTiles(Vector2I start, int maxCount, int maxDistance = 3)
@@ -789,6 +794,8 @@ public partial class HexGridManager
                     continue;
 
                 if (Distance(start, neighbor) > maxDistance)
+                    continue;
+                if (_activePlace != null && !IsValidSpawnTile(neighbor))
                     continue;
 
                 visited.Add(neighbor);

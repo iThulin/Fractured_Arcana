@@ -1,0 +1,108 @@
+{
+  "id": "flooded_marsh",
+  "display_name": "Flooded Marsh",
+  "surround": "water",
+  "edge_cover": "barricade",
+  "notes": "Fishing families built the hamlet on mud islands. Two plank walks cross the reed beds. The ferry lies beyond the eastern huts.",
+  "paths": [
+    {"points": [[-23, 0], [-14, 1.5], [-6, 0]], "width": 3, "terrain": "sand", "boardwalk": true},
+    {"points": [[-6, 0], [4, 1.5], [13, 0]], "width": 3, "terrain": "sand", "boardwalk": true},
+    {"points": [[-23, 0], [-20, -7], [-10, -10], [5, -9], [13, 0]], "width": 2.8, "terrain": "sand", "boardwalk": true},
+    {"points": [[-10, -10], [-5, 0]], "width": 2.2, "terrain": "sand", "boardwalk": true},
+    {"points": [[-45, -5], [-24, 0]], "width": 2.2, "terrain": "sand"},
+    {"points": [[15, 0], [25, -3]], "width": 3, "terrain": "sand", "boardwalk": true},
+    {"points": [[-5, 0], [-11, 8], [-8, 16], [1, 18], [10, 17]], "width": 2.6, "terrain": "sand"},
+    {"points": [[-5, 0], [4, 7], [11, 10], [10, 17]], "width": 2.6, "terrain": "sand", "boardwalk": true},
+    {"points": [[-8, 16], [4, 7]], "width": 2.2, "terrain": "sand", "boardwalk": true},
+    {"points": [[10, 17], [14, 9], [13, 0]], "width": 2.8, "terrain": "sand", "boardwalk": true}
+  ],
+  "buildings": [
+    {"id": "hamlet_hall", "style": "house", "at": [-5, -4.7], "length": 6, "width": 3.2, "turn": -7, "tall": 0.72},
+    {"id": "hut", "style": "shed", "at": [-2, 4], "length": 3.8, "width": 2.7, "turn": -18},
+    {"id": "fisher", "style": "shed", "at": [-11, -12.2], "length": 4.4, "width": 2.7, "turn": 12},
+    {"id": "ferry_shelter", "style": "tent", "at": [15, -4], "length": 4.2, "width": 2, "turn": 11},
+    {"id": "fish_store", "style": "barn", "at": [-10.5, 18.5], "length": 4.7, "width": 3, "turn": -12, "tall": 0.74},
+    {"id": "watch_hut", "style": "shed", "at": [5.8, 5.5], "length": 3.2, "width": 2.7},
+    {"id": "boathouse", "style": "barn", "at": [13, 18], "length": 5, "width": 3, "turn": 52, "tall": 0.75}
+  ],
+  "props": [
+    {"kind": "reed_bank", "at": [-24, -3]},
+    {"kind": "reed_bank", "at": [-7.8, 3]},
+    {"kind": "reed_bank", "at": [4.3, -10.5]},
+    {"kind": "reed_bank", "at": [10, 3]},
+    {"kind": "sunk_piling", "at": [-16, 0]},
+    {"kind": "sunk_piling", "at": [-9, -9]},
+    {"kind": "sunk_piling", "at": [13, 4.5]},
+    {"kind": "old_trunk", "at": [-8.66, 0]},
+    {"kind": "old_trunk", "at": [5, -7.5]},
+    {"kind": "crate", "at": [-4, 1.5]},
+    {"kind": "crate", "at": [14, 1.5]},
+    {"kind": "crate", "at": [9, 19.5]},
+    {"kind": "crate", "at": [-9, 13.5]},
+    {"kind": "sunk_piling", "at": [10, 13.5]},
+    {"kind": "sunk_piling", "at": [2, 9]},
+    {"kind": "reed_bank", "at": [-10, 9]},
+    {"kind": "reed_bank", "at": [-2, 18]},
+    {"kind": "reed_bank", "at": [6, 16.5]}
+  ],
+  "areas": [
+    {"id": "levee", "circle": [-23, 0, 5.8]},
+    {"id": "hamlet", "circle": [-5, 0, 6.8]},
+    {"id": "ferry", "circle": [13, 0, 6.6]},
+    {"id": "net_shed", "circle": [-10, -10, 4.6]},
+    {"id": "reeds", "circle": [5, -9, 3.4]},
+    {"id": "levee_walk", "strip": {"points": [[-23, 0], [-14, 1.5], [-6, 0]], "width": 3.85}},
+    {"id": "plank_walk", "strip": {"points": [[-6, 0], [4, 1.5], [13, 0]], "width": 3.85}},
+    {"id": "huts", "strip": {"points": [[-23, 0], [-20, -7], [-10, -10], [5, -9], [13, 0]], "width": 3.65}},
+    {"id": "net_walk", "strip": {"points": [[-10, -10], [-5, 0]], "width": 3.55}},
+    {"id": "west_bank", "strip": {"points": [[-45, -5], [-24, 0]], "width": 5}},
+    {"id": "marsh_bank", "circle": [-36, 0, 10]},
+    {"id": "pier", "strip": {"points": [[15, 0], [25, -3]], "width": 3.7}},
+    {"id": "kilns", "circle": [-8, 16, 4.95]},
+    {"id": "slipway", "circle": [10, 17, 5.7]},
+    {"id": "causeway", "strip": {"points": [[-5, 0], [-11, 8], [-8, 16], [1, 18], [10, 17]], "width": 4}},
+    {"id": "rush_lane", "strip": {"points": [[-5, 0], [4, 7], [11, 10], [10, 17]], "width": 3.9}},
+    {"id": "watch", "circle": [4, 7, 4.3]},
+    {"id": "rope_walk", "strip": {"points": [[-8, 16], [4, 7]], "width": 3.3}},
+    {"id": "town_pier", "strip": {"points": [[10, 17], [14, 9], [13, 0]], "width": 3.6}}
+  ],
+  "fights": [
+    {
+      "id": "hamlet_levee",
+      "defence": [[-17, 0], [-12, -10], [-16, -8]],
+      "suits": ["hold_zone"],
+      "areas": ["levee", "levee_walk", "hamlet", "net_shed", "reeds", "ferry", "plank_walk", "huts", "net_walk"],
+      "party": [13, 0],
+      "middle": [-5, 0],
+      "enemy": [-23, 0]
+    },
+    {
+      "id": "marsh_ferry",
+      "defence": [[-5, 0], [-10, -10], [-5, -4]],
+      "areas": ["levee", "levee_walk", "hamlet", "ferry", "net_shed", "reeds", "plank_walk", "huts", "net_walk"],
+      "suits": ["reach"],
+      "party": [-23, 0],
+      "middle": [-5, 0],
+      "enemy": [13, 0]
+    },
+    {
+      "id": "marsh_hamlet",
+      "defence": [[8, 1], [11, 13], [10, 7]],
+      "areas": ["kilns", "hamlet", "watch", "ferry", "causeway", "rush_lane", "slipway", "town_pier", "rope_walk", "plank_walk"],
+      "suits": ["hold_zone"],
+      "party": [-8, 16],
+      "middle": [-5, 0],
+      "enemy": [13, 0]
+    },
+    {
+      "id": "marsh_caches",
+      "defence": [[6, 8], [-6, 15], [4, 14]],
+      "areas": ["hamlet", "kilns", "slipway", "causeway", "rush_lane", "watch", "rope_walk"],
+      "suits": ["seize"],
+      "party": [-5, 0],
+      "middle": [4, 7],
+      "enemy": [10, 17],
+      "mission_sites": [[-6, 16], [4, 9], [10, 15]]
+    }
+  ]
+}

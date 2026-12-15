@@ -1,0 +1,57 @@
+{
+  "id": "fractured_observatory",
+  "display_name": "Fractured Observatory",
+  "place": "fractured_observatory",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "flat": true,
+    "palette": [
+      {
+        "terrain": "stone"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      0.87,
+      0.82,
+      1
+    ],
+    "sun_energy": 1.28,
+    "ambient_color": [
+      0.5,
+      0.46,
+      0.72
+    ],
+    "ambient_energy": 0.81,
+    "fog_color": [
+      0.57,
+      0.56,
+      0.8
+    ],
+    "fog_density": 0.009
+  },
+  "obstacles": {
+    "low": "rune_stone",
+    "high": "crystal",
+    "pillar": "ley_pillar"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0
+      ]
+    }
+  ]
+}

@@ -42,6 +42,70 @@ public partial class CombatManager
 
     private readonly Dictionary<Unit, Vector2I> _posts = new();
 
+    private bool UsesPlaceDefence => grid?.HasPlaceDefence == true && !ScriptedFight
+        && EncounterRouter.Instance?.ExamFitting == null;
+
+    // Reserve the sentry position for someone who can actually take the post.
+    // A faster scripted unit may be first in the roster.
+    private List<TileData> PlanEnemyPositions(List<UnitDefinition> group, int leader = -1, int stage = 0)
+    {
+        int guard = group.FindIndex(d => d.AttackRange <= 1 && d.IntentCycle.Count == 0
+            && !d.HasTag("immobile") && !d.HasTag("bulwark") && PostRoutine(d.BehaviorKey));
+        return grid.PlanPlaceDefence(group.ConvertAll(d => d.AttackRange), PartyPositions(), leader, stage, guard);
+    }
+
+    private List<Vector2I> PartyPositions() =>
+        playerUnits.FindAll(u => u?.CurrentTile != null && !u.IsStructure && u.Stats.IsAlive)
+            .ConvertAll(u => u.CurrentTile.Axial);
+
+    // A guard no longer needs to stand by a worked winch or an empty cache site.
+    private readonly Dictionary<Unit, (Unit target, string routine)> _guardedObjects = new();
+
+    // Release on the next plan. An intent the player has seen stays locked.
+    private void ReleaseEmptyPost(Unit enemy)
+    {
+        if (enemy == null || !_guardedObjects.TryGetValue(enemy, out var watch))
+            return;
+        Unit obj = watch.target;
+        if (IsInstanceValid(obj) && !obj.IsDeathQueued && obj.CurrentTile?.Occupant == obj && obj.Stats.IsAlive)
+            return;
+        _guardedObjects.Remove(enemy);
+        _posts.Remove(enemy);
+        if (enemy.BehaviorKey == HoldPostKey)
+            enemy.BehaviorKey = watch.routine;
+    }
+
+    private void PostPlaceGuard(List<Unit> group, int stage)
+    {
+        if (!UsesPlaceDefence || group.Count < 2 || grid.DefencePost(stage) is not Vector2I goal)
+            return;
+        bool exit = stage > 0 && stage == grid.PlaceGatedStages;
+        Unit obj = grid.GetTile(goal)?.Occupant;
+        if (!exit && obj?.IsMapObject != true)
+            return;
+        Dictionary<Vector2I, int> distance = grid.WalkField(goal);
+        Unit guard = null;
+        int best = PostLeash + 1;
+        foreach (Unit unit in group)
+        {
+            if (!CanHoldPost(unit) || unit == _slayTarget || unit == _signalRunner)
+                continue;
+            if (distance.TryGetValue(unit.CurrentTile.Axial, out int steps) && steps < best)
+            {
+                guard = unit;
+                best = steps;
+            }
+        }
+        if (guard == null)
+            return;
+        if (!exit)
+            _guardedObjects[guard] = (obj, guard.BehaviorKey);
+        GivePost(guard, guard.CurrentTile.Axial);
+        string target = exit ? "the exit" : $"the {obj.DisplayName}";
+        combatUI?.AppendActionLog($"{guard.DisplayName} guards {target}. " +
+            $"It attacks within {PostLeash} tiles of its post and leaves when hurt.");
+    }
+
     /// <summary>From SpawnAndPlaceEnemies, after the slay leader is bound.</summary>
     private void AssignEnemyPosts()
     {
@@ -56,7 +120,7 @@ public partial class CombatManager
         AnnounceObstruction();   // C8 (CombatManager.Obstructions.cs)
         AnnounceMission();       // C11 (CombatManager.Missions.cs)
 
-        if (ReachActive)
+        if (ReachActive && _placeStageCount == 0)
         {
             PostReachWarden();
             PostReachPicket();
@@ -69,6 +133,7 @@ public partial class CombatManager
         }
 
         AssignSignalRunner();   // C9: after the posts, so a post-holder is never the runner (CombatManager.SignalFire.cs)
+        PostPlaceGuard(enemyUnits, 0);
     }
 
     /// <summary>A reach fight fields extra enemies in front of the far exit: half
@@ -100,6 +165,31 @@ public partial class CombatManager
             spots.Add(td);
         }
         spots.Sort((a, b) => grid.Distance(a.Axial, mid).CompareTo(grid.Distance(b.Axial, mid)));
+
+        if (UsesPlaceDefence)
+        {
+            // The ring can fold back against a pier across deep water. Only use
+            // spots that the party can walk to, and leave a gap between watchers.
+            var approach = grid.WalkField(grid.PlayerLayoutAnchor);
+            spots.RemoveAll(t => !approach.ContainsKey(t.Axial) || t.IsHazardous);
+            for (int i = 0; i < want && i < spots.Count; i++)
+            {
+                int best = i;
+                int score = int.MinValue;
+                for (int j = i; j < spots.Count; j++)
+                {
+                    Vector2I c = spots[j].Axial;
+                    int value = -grid.Distance(c, mid) + (grid.HasAnyCover(c) ? 2 : 0);
+                    for (int k = 0; k < i; k++)
+                        value += 3 * Mathf.Min(4, grid.Distance(c, spots[k].Axial));
+                    if (value <= score)
+                        continue;
+                    best = j;
+                    score = value;
+                }
+                (spots[i], spots[best]) = (spots[best], spots[i]);
+            }
+        }
 
         int spawned = 0;
         int posted = 0;
@@ -143,11 +233,11 @@ public partial class CombatManager
             return false;
         if (unit.HasBehaviorTag("immobile") || unit.HasBehaviorTag("bulwark"))
             return false;
-        return unit.BehaviorKey == "melee_advance"
-            || unit.BehaviorKey == "melee_target_highest_hp"
-            || unit.BehaviorKey == "hold_until_near"
-            || unit.BehaviorKey == "melee_hunt_wounded";
+        return PostRoutine(unit.BehaviorKey);
     }
+
+    private static bool PostRoutine(string key) => key is "melee_advance" or "melee_target_highest_hp"
+        or "hold_until_near" or "melee_hunt_wounded";
 
     private void GivePost(Unit unit, Vector2I tile)
     {

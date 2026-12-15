@@ -1,0 +1,120 @@
+{
+  "id": "oldgrowth_forest",
+  "display_name": "Oldgrowth Forest",
+  "surround": "forest",
+  "edge_cover": "fallen_log",
+  "notes": "The old mill road skirts a stone shrine. A charcoal track runs into the camp. The creek cuts through the southern glade.",
+  "paths": [
+    {"points": [[-14, 0], [-7, 2], [1, -0.5], [8, -2], [14, -1]], "width": 2.2, "terrain": "sand"},
+    {"points": [[-3, -9], [0, -4], [0, 0]], "width": 1.7, "terrain": "stone"},
+    {"points": [[-48, 7], [-24, -1], [-15, 0]], "width": 2.2, "terrain": "sand"},
+    {"points": [[14, -1], [13, -8], [14, -13], [20, -15], [28, -13]], "width": 2.2, "terrain": "sand"},
+    {"points": [[28, -13], [44, -11], [61, -25]], "width": 2.2, "terrain": "sand"},
+    {"points": [[-22, 13], [-12, 13], [-5, 13], [3, 10], [7, 10], [15, 13]], "width": 2.8, "terrain": "water"},
+    {"points": [[-11, 18], [-12, 10], [-8, 6], [0, 0]], "width": 3, "terrain": "stone"},
+    {"points": [[-10, 18], [4, 14], [7, 8], [3, 4]], "width": 3, "terrain": "sand"}
+  ],
+  "patches": [
+    {"at": [0, 0], "radius": 4.2, "terrain": "stone"},
+    {"at": [14, -13], "radius": 3.9, "terrain": "stone"}
+  ],
+  "buildings": [
+    {"id": "mill_ruin", "style": "ruin", "at": [-15, 4.1], "length": 4.7, "width": 2.6, "turn": 16, "tall": 0.85},
+    {"id": "kiln", "style": "ruin", "at": [16, -11.3], "length": 3.6, "width": 3, "turn": 32},
+    {"id": "shelter", "style": "tent", "at": [31.4, -15.5], "length": 4, "width": 3, "turn": 6}
+  ],
+  "walls": [
+    {"kind": "fallen_log", "points": [[-19, -1.5], [-19, 1.5]]}
+  ],
+  "props": [
+    {"kind": "standing_stone", "at": [-2.6, -3]},
+    {"kind": "standing_stone", "at": [2.6, 3]},
+    {"kind": "standing_stone", "at": [5.2, 0]},
+    {"kind": "standing_stone", "at": [-8.6, 0]},
+    {"kind": "fallen_log", "at": [-12, -3]},
+    {"kind": "fallen_log", "at": [-6, 3]},
+    {"kind": "fallen_log", "at": [2, -7.5]},
+    {"kind": "fallen_log", "at": [12, 1.5]},
+    {"kind": "low_boulder", "at": [-1.7, 3]},
+    {"kind": "low_boulder", "at": [7.8, -3]},
+    {"kind": "stump", "at": [-3.5, -9]},
+    {"kind": "old_trunk", "at": [22, -1.5]},
+    {"kind": "old_trunk", "at": [27.7, -7.5]},
+    {"kind": "old_trunk", "at": [16, -6]},
+    {"kind": "old_trunk", "at": [24, -12]},
+    {"kind": "crate", "at": [27, -16.5]},
+    {"kind": "crate", "at": [30.3, -10.5]},
+    {"kind": "fallen_log", "at": [10.4, -12]},
+    {"kind": "fallen_log", "at": [19, -15]},
+    {"kind": "fallen_log", "at": [26, -3]},
+    {"kind": "old_trunk", "at": [-8.66, 15]},
+    {"kind": "old_trunk", "at": [0, 15]},
+    {"kind": "old_trunk", "at": [4, 6]},
+    {"kind": "fallen_log", "at": [-10.4, 9]},
+    {"kind": "fallen_log", "at": [-3.5, 9]},
+    {"kind": "fallen_log", "at": [5.2, 12]},
+    {"kind": "low_boulder", "at": [-12, 21]},
+    {"kind": "low_boulder", "at": [-7.8, 16.5]}
+  ],
+  "areas": [
+    {"id": "mill", "circle": [-14, 0, 5.3]},
+    {"id": "shrine", "circle": [0, 0, 5.9]},
+    {"id": "fork", "circle": [14, -1, 5.5]},
+    {"id": "mill_road", "strip": {"points": [[-14, 0], [-7, 2], [1, -0.5], [8, -2], [14, -1]], "width": 5.2}},
+    {"id": "deer_run", "strip": {"points": [[-14, 0], [-10, -6], [-4, -9], [4, -9], [10, -4], [14, -1]], "width": 3.6}},
+    {"id": "hollow", "circle": [-3, -9, 3.4]},
+    {"id": "shrine_steps", "strip": {"points": [[-3, -9], [0, -4], [0, 0]], "width": 3.4}},
+    {"id": "west_road", "strip": {"points": [[-48, 7], [-24, -1], [-15, 0]], "width": 4}},
+    {"id": "camp", "circle": [28, -13, 6.5]},
+    {"id": "kiln", "circle": [14, -13, 4.5]},
+    {"id": "charcoal_track", "strip": {"points": [[14, -1], [13, -8], [14, -13], [20, -15], [28, -13]], "width": 5.3}},
+    {"id": "gully", "strip": {"points": [[14, -1], [23, 0], [30, -5], [28, -13]], "width": 3.9}},
+    {"id": "den", "circle": [27, -4, 4.3]},
+    {"id": "cut", "strip": {"points": [[14, -13], [19, -10], [25, -4]], "width": 3.45}},
+    {"id": "forest_road", "strip": {"points": [[28, -13], [44, -11], [61, -25]], "width": 4}},
+    {"id": "refuge", "circle": [-11, 18, 5.9]},
+    {"id": "creek", "circle": [3, 14, 5.4]},
+    {"id": "riverbed", "strip": {"points": [[-11, 18], [-3, 17], [4, 14], [8, 7], [2, 1]], "width": 5.5}},
+    {"id": "stepping_stones", "strip": {"points": [[-11, 18], [-13, 10], [-8, 6], [0, 0]], "width": 4.6}},
+    {"id": "thicket", "circle": [-11, 10, 3.6]},
+    {"id": "ridge_path", "strip": {"points": [[-11, 10], [-4, 9], [3, 14]], "width": 3.4}}
+  ],
+  "fights": [
+    {
+      "id": "shrine_ford",
+      "defence": [[10, -1], [-10, 1], [7, 1]],
+      "suits": ["hold_zone"],
+      "areas": ["refuge", "creek", "riverbed", "stepping_stones", "thicket", "ridge_path", "shrine", "mill_road", "fork", "mill"],
+      "party": [-11, 18],
+      "middle": [0, 0],
+      "enemy": [13, -1]
+    },
+    {
+      "id": "oldgrowth_shrine",
+      "defence": [[11, -1], [3, -9], [9, -5]],
+      "areas": ["mill", "shrine", "fork", "mill_road", "deer_run", "hollow", "shrine_steps"],
+      "suits": ["hold_zone"],
+      "party": [-13, 0],
+      "middle": [0, 0],
+      "enemy": [13, -1]
+    },
+    {
+      "id": "oldgrowth_hunt",
+      "defence": [[15, -13], [28, -4], [20, -10]],
+      "areas": ["fork", "camp", "kiln", "charcoal_track", "gully", "den", "cut"],
+      "suits": ["slay"],
+      "party": [14, -1],
+      "middle": [12, -13],
+      "enemy": [28, -13]
+    },
+    {
+      "id": "oldgrowth_ambush",
+      "defence": [[3, 14], [-8, 6], [-3, 9]],
+      "areas": ["refuge", "creek", "riverbed", "stepping_stones", "thicket", "ridge_path", "shrine"],
+      "suits": ["survive"],
+      "party": [-11, 18],
+      "middle": [3, 14],
+      "enemy": [0, 0]
+    }
+  ]
+}

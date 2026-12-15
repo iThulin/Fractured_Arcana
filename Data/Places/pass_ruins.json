@@ -1,0 +1,92 @@
+{
+  "id": "pass_ruins",
+  "display_name": "The Old Wall",
+  "surround": "cliff",
+  "notes": "The toll road climbs past the old wall and doubles back at a quarry. The cart track and stretches beyond the two stands continue into scenery. All distances are in metres.",
+  "paths": [
+    {"points": [[-55, -5], [-25, 0], [-14, 0], [-8, 2], [-4, 1.5], [0, 0], [7, 2.5], [13, 0], [17, 0], [23, -4]], "width": 2.5, "terrain": "sand"},
+    {"points": [[-12, -1], [-9, -6], [-3, -8], [3, -8], [8, -4], [12, 0]], "width": 1.7, "terrain": "stone"},
+    {"points": [[-3, -8], [0, -4], [0, 0]], "width": 1.8, "terrain": "stone"},
+    {"points": [[23.37, -4], [28.37, -3], [29.37, 2], [32.37, 4], [37.37, 3], [42.37, 1], [47.37, 3], [53.37, 5], [67.37, 0], [97.37, 1]], "width": 2.6, "terrain": "sand"},
+    {"points": [[23.37, -4], [29.37, -7], [36.37, -6], [42.37, -4], [47.37, 3]], "width": 2, "terrain": "sand"},
+    {"points": [[41.37, -4], [38.37, -2], [36.37, 3]], "width": 1.8, "terrain": "sand"}
+  ],
+  "patches": [
+    {"at": [-3, -8], "radius": 3.4, "terrain": "stone"},
+    {"at": [0, 0], "radius": 4.5, "terrain": "stone"},
+    {"at": [36.37, 2], "radius": 6.5, "terrain": "stone"},
+    {"at": [39.37, -5], "radius": 5, "terrain": "stone"}
+  ],
+  "buildings": [
+    {"id": "watch_ruin", "style": "ruin", "at": [-4.6, -9.4], "length": 3.5, "width": 2.6, "turn": -10},
+    {"id": "quarry_shed", "style": "shed", "at": [39.77, -7], "length": 4.6, "width": 2.4, "turn": 9, "tall": 0.84},
+    {"id": "upper_shelter", "style": "tent", "at": [49.37, 6.3], "length": 4, "width": 2.6, "turn": 15}
+  ],
+  "walls": [
+    {"kind": "ruined_wall", "points": [[3.5, -3], [5.2, 0]]},
+    {"kind": "broken_wall", "points": [[-4.3, -1.5], [-2.6, -1.5]]},
+    {"kind": "rock_ledge", "points": [[-18.18, -1.5], [-19.05, 0], [-18.18, 1.5]]},
+    {"kind": "broken_wall", "points": [[18.18, -1.5], [19.05, 0], [18.18, 1.5]]},
+    {"kind": "ruined_wall", "points": [[33.77, 4.5], [34.64, 6]]},
+    {"kind": "broken_wall", "points": [[38.97, 4.5], [40.7, 4.5]]},
+    {"kind": "fallen_log", "points": [[19.05, -3], [19.92, -1.5]]},
+    {"kind": "rock_ledge", "points": [[53.69, 3], [54.55, 4.5], [53.69, 6]]}
+  ],
+  "props": [
+    {"kind": "rock_ledge", "at": [-9, 3]},
+    {"kind": "rock_ledge", "at": [-1, 4.5]},
+    {"kind": "rock_ledge", "at": [8, -3]},
+    {"kind": "standing_stone", "at": [-7, 0]},
+    {"kind": "standing_stone", "at": [11, 3]},
+    {"kind": "low_boulder", "at": [-14, -3]},
+    {"kind": "low_boulder", "at": [12, -3]},
+    {"kind": "standing_stone", "at": [41.57, 0]},
+    {"kind": "standing_stone", "at": [27.71, -3]},
+    {"kind": "rock_ledge", "at": [28.57, 4.5]},
+    {"kind": "rock_ledge", "at": [35.51, -4.5]},
+    {"kind": "rock_ledge", "at": [45.03, 3]},
+    {"kind": "rock_ledge", "at": [24.37, -7.5]},
+    {"kind": "crate", "at": [41.57, -3]},
+    {"kind": "crate", "at": [50.37, 1.5]}
+  ],
+  "areas": [
+    {"id": "mule_yard", "circle": [-13, 0, 4.7]},
+    {"id": "toll_road", "strip": {"points": [[-14, 0], [-8, 2], [-4, 1.5], [0, 0], [7, 2.5], [13, 0]], "width": 5.3}},
+    {"id": "goat_trail", "strip": {"points": [[-12, -1], [-9, -6], [-3, -8], [3, -8], [8, -4], [12, 0]], "width": 3.7}},
+    {"id": "steps", "strip": {"points": [[-3, -8], [0, -4], [0, 0]], "width": 3.4}},
+    {"id": "watch", "circle": [-3, -8, 3.7]},
+    {"id": "saddle", "circle": [0, 0, 5.6]},
+    {"id": "east_bend", "circle": [13, 0, 4.8]},
+    {"id": "valley_road", "strip": {"points": [[-57, -5], [-25, 0], [-15, 0]], "width": 4.4}},
+    {"id": "cart_track", "strip": {"points": [[14, 0], [17, 0], [23, -4]], "width": 4.1}},
+    {"id": "cut", "circle": [24.37, -4, 4.9]},
+    {"id": "switchback", "strip": {"points": [[23.37, -4], [28.37, -3], [29.37, 2], [32.37, 4], [37.37, 3], [42.37, 1], [47.37, 3]], "width": 5.1}},
+    {"id": "turn", "circle": [30.37, 3, 3.5]},
+    {"id": "quarry", "circle": [36.37, 3, 5.4]},
+    {"id": "haul_road", "strip": {"points": [[23.37, -4], [29.37, -7], [36.37, -6], [42.37, -4], [47.37, 3]], "width": 4.1}},
+    {"id": "ramp", "strip": {"points": [[41.37, -4], [38.37, -2], [36.37, 3]], "width": 4.1}},
+    {"id": "store", "circle": [40.37, -5, 4]},
+    {"id": "upper_camp", "circle": [48.37, 3, 5.1]},
+    {"id": "summit_road", "strip": {"points": [[49.37, 3], [53.37, 5], [67.37, 0], [97.37, 1]], "width": 4.3}}
+  ],
+  "fights": [
+    {
+      "id": "toll_saddle",
+      "defence": [[10, 1], [5, -7], [9, -4]],
+      "suits": ["hold_zone"],
+      "areas": ["mule_yard", "toll_road", "saddle", "steps", "watch", "goat_trail", "east_bend"],
+      "party": [-12, 0],
+      "middle": [0, 0],
+      "enemy": [12, 0]
+    },
+    {
+      "id": "quarry_turn",
+      "defence": [[46, 2], [41, -5], [44, -3]],
+      "suits": ["hold_zone"],
+      "areas": ["cut", "switchback", "turn", "quarry", "haul_road", "ramp", "store", "upper_camp"],
+      "party": [24.37, -4.5],
+      "middle": [36.37, 3],
+      "enemy": [48.37, 3]
+    }
+  ]
+}

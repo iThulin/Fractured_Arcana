@@ -145,6 +145,9 @@ public partial class HexGridManager
             if (!tile.IsBlocked)
                 continue;   // walkable "rubble" is a terrain scar, not a body (SetTerrainScar)
 
+            if (_placeBoundary.Contains(kvp.Key) && tile.ObstacleKind is "cliff" or "oldgrowth_tree")
+                continue;   // the ground mesh or the tree batch draws it
+
             // A place-kit structure is drawn once across its whole footprint, below.
             if (tile.ObstacleKind.StartsWith(StructureKindPrefix))
                 continue;

@@ -160,6 +160,9 @@ public static class PlayerSession
     /// every launch, cleared on return.</summary>
     public static string DebugTemplateId = null;
 
+    /// <summary>Debug battlefield seed. Zero rolls a fresh map on launch.</summary>
+    public static int DebugMapSeed;
+
     /// <summary>When set, HexGridManager.EnforceHazardCap is skipped so the
     /// guarantee-pass hazard trim can be A/B-compared against an uncapped map.</summary>
     public static bool DebugDisableHazardCap = false;

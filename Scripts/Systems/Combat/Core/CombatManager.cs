@@ -5329,9 +5329,13 @@ public partial class CombatManager : Node3D
                 obj != null && obj.Kind == CombatObjectiveDef.KindHoldZone &&
                 (obj.ZoneAnchor == "midpoint" || obj.ZoneAnchor == "center");
             ConfigureGridForReach(obj);   // C2: a larger board, the enemy in the middle, a way through (CombatManager.Reach.cs)
+            grid.OpeningObjective = obj;
+            grid.AllowOpeningCover = !ScriptedFight && EncounterRouter.Instance?.ExamFitting == null
+                && (string.IsNullOrEmpty(forcedRecipe) || PlayerSession.DebugCombat
+                    || grid.MapRecipeId is "village_place" or "village_push");
             grid.PlaceObjectiveKind = obj?.Kind ?? "";   // a place picks the fight that suits the objective (HexGridManager.Places.cs)
             // A generated village is made from the overworld tile it stands on, so the
-            // same site is the same village. The launcher has no site: every launch differs.
+            // same site is the same village. The launcher uses the map seed instead.
             Vector2I placeSite = EncounterRouter.Instance?.SavedCombatHexCoord ?? Vector2I.Zero;
             grid.PlaceSiteSeed = PlayerSession.DebugCombat || EncounterRouter.Instance == null
                 ? 0
@@ -5340,7 +5344,9 @@ public partial class CombatManager : Node3D
             grid.DensityControlMode = HexGridManager.DensityMode.Preset;
             grid.DensityPreset = DensityForTier(EncounterContextCarrier.Tier);
 
-            if (EncounterRouter.Instance != null && EncounterRouter.Instance.HasSavedSeed)
+            if (PlayerSession.DebugCombat)
+                grid.MapSeed = PlayerSession.DebugMapSeed;
+            else if (EncounterRouter.Instance != null && EncounterRouter.Instance.HasSavedSeed)
                 grid.MapSeed = EncounterRouter.Instance.SavedRunSeed;
 
             GD.Print($"[CombatMap] terrain='{terrain}' → recipe='{grid.MapRecipeId}', " +
@@ -5658,6 +5664,20 @@ public partial class CombatManager : Node3D
         var availableTiles = enemyZoneTiles
             .Where(td => !claimed.Contains(td.Axial))
             .ToList();
+
+        // Keep the roster in spawn order so names, triggers and leader ties stay stable.
+        if (UsesPlaceDefence)
+        {
+            int leader = SlayActive && sorted.Count >= SlayMinEnemies
+                ? SlayLeaderIndex(sorted.Count, i => sorted[i].Def.IsElite || sorted[i].Def.IsBoss,
+                    i => sorted[i].MaxHealth, out _)
+                : -1;
+            List<TileData> plan = PlanEnemyPositions(sorted.ConvertAll(p => p.Def), leader);
+            if (plan != null)
+                availableTiles = plan;
+            else
+                GD.PushWarning($"[Defence] {grid.ActiveFightId} has too little free ground. Using the spawn zone.");
+        }
 
         // (2026-07-29 playtest) Zone-shortfall fallback: widen outward ring by
         // ring instead of silently dropping spawns. With ConfigureAndGenerateMap

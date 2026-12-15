@@ -74,27 +74,11 @@ public partial class CombatManager
             return;
         }
 
-        // The composition's one elite or boss, when it has exactly one.
-        Unit leader = null;
-        int ranked = 0;
-        foreach (var c in candidates)
-        {
-            if (!IsRankedEnemy(c))
-                continue;
-            ranked++;
-            leader = c;
-        }
-
-        bool promoted = ranked != 1;
+        int index = SlayLeaderIndex(candidates.Count, i => IsRankedEnemy(candidates[i]),
+            i => candidates[i].Stats.MaxHealth, out bool promoted);
+        Unit leader = candidates[index];
         if (promoted)
         {
-            // Otherwise the toughest body on the field, first in spawn order on a tie.
-            leader = candidates[0];
-            foreach (var c in candidates)
-            {
-                if (c.Stats.MaxHealth > leader.Stats.MaxHealth)
-                    leader = c;
-            }
             int raised = Mathf.CeilToInt(leader.Stats.MaxHealth * SlayLeaderHealthMult);
             leader.Stats.MaxHealth = raised;
             leader.Stats.Health = raised;
@@ -113,6 +97,28 @@ public partial class CombatManager
             $"── Kill the leader: {_slayTargetName}. The others flee when it falls. ──");
         _lastObjectiveBanner = "";
         RefreshObjectiveBanner();
+    }
+
+    // Deployment and binding must agree on the leader without changing spawn order.
+    // The one ranked enemy takes precedence. Otherwise use the toughest, first on ties.
+    private static int SlayLeaderIndex(int count, System.Func<int, bool> ranked,
+        System.Func<int, int> health, out bool promoted)
+    {
+        int lastRanked = -1;
+        int rankedCount = 0;
+        int toughest = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (ranked(i))
+            {
+                lastRanked = i;
+                rankedCount++;
+            }
+            if (health(i) > health(toughest))
+                toughest = i;
+        }
+        promoted = rankedCount != 1;
+        return promoted ? toughest : lastRanked;
     }
 
     private static bool IsRankedEnemy(Unit unit)

@@ -1,0 +1,57 @@
+{
+  "id": "flooded_marsh",
+  "display_name": "Flooded Marsh",
+  "place": "flooded_marsh",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "flat": true,
+    "palette": [
+      {
+        "terrain": "grass"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      0.86,
+      0.93,
+      0.85
+    ],
+    "sun_energy": 1.28,
+    "ambient_color": [
+      0.45,
+      0.57,
+      0.63
+    ],
+    "ambient_energy": 0.81,
+    "fog_color": [
+      0.64,
+      0.73,
+      0.71
+    ],
+    "fog_density": 0.012
+  },
+  "obstacles": {
+    "low": "reed_bank",
+    "high": "old_trunk",
+    "pillar": "sunk_piling"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0
+      ]
+    }
+  ]
+}

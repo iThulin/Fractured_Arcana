@@ -91,7 +91,22 @@ public partial class CombatManager
         }
 
         var chosen = new List<Vector2I>();
-        for (int n = 0; n < MissionObjectCount && spots.Count > 0; n++)
+        foreach (Vector2I coord in grid.PlaceMissionSites)
+        {
+            if (chosen.Count == MissionObjectCount)
+                break;
+            TileData site = grid.GetTile(coord);
+            if (site == null || !site.IsWalkable || site.IsBlocked || site.IsOccupied)
+                continue;
+            if (SpawnMapObject(kind, site) == null)
+                continue;
+            spots.Remove(site);
+            chosen.Add(coord);
+            _missionObjectsPlaced++;
+        }
+
+        // Fill any remaining sites with the ordinary placement rule.
+        for (int n = chosen.Count; n < MissionObjectCount && spots.Count > 0; n++)
         {
             // Farthest from the ones already chosen. The first is the nearest to the anchor.
             TileData best = null;

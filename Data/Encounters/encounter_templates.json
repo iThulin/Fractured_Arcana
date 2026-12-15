@@ -185,6 +185,571 @@
         "Ruins"
       ],
       "barrier_wall": "curtain_wall"
+    },
+    {
+      "id": "oldgrowth_shrine",
+      "display_name": "Stand at the Shrine",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "hold_zone",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "oldgrowth_forest"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "oldgrowth_shrine_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies arrive along the mill road."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Forest"
+      ]
+    },
+    {
+      "id": "oldgrowth_hunt",
+      "display_name": "Hunt in the Oldgrowth",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "slay"
+      },
+      "recipes": [
+        "oldgrowth_forest"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Forest"
+      ]
+    },
+    {
+      "id": "oldgrowth_ambush",
+      "display_name": "Ambush in the Woods",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "survive",
+        "rounds": 5
+      },
+      "recipes": [
+        "oldgrowth_forest"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "oldgrowth_ambush_wave",
+        "round": 2,
+        "repeat_every": 2,
+        "at": "midpoint",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies enter the clearing."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Forest"
+      ]
+    },
+    {
+      "id": "marsh_ferry",
+      "display_name": "Last Ferry",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "reach",
+        "zoneAnchor": "enemy_anchor",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "flooded_marsh"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "marsh_ferry_wave",
+        "round": 4,
+        "repeat_every": 2,
+        "at": "player_anchor",
+        "count": 1,
+        "pool": "skirmish",
+        "announce": "Pursuers reach the levee."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Marsh",
+        "Swamp",
+        "Lake"
+      ]
+    },
+    {
+      "id": "marsh_hamlet",
+      "display_name": "Hold the Fishing Hamlet",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "hold_zone",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "flooded_marsh"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "marsh_hamlet_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies land at the ferry."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Marsh",
+        "Swamp",
+        "Lake"
+      ]
+    },
+    {
+      "id": "marsh_caches",
+      "display_name": "Fishing Shack Caches",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "seize"
+      },
+      "recipes": [
+        "flooded_marsh"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Marsh",
+        "Swamp",
+        "Lake"
+      ]
+    },
+    {
+      "id": "abbey_procession",
+      "display_name": "Through the Cloister",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "reach",
+        "zoneAnchor": "enemy_anchor",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "ruined_abbey"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Ruins",
+        "Forest",
+        "Hills"
+      ]
+    },
+    {
+      "id": "abbey_relic",
+      "display_name": "Defend the Abbey Relic",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "protect",
+        "wardUnitId": "anchor_moment",
+        "rounds": 6
+      },
+      "recipes": [
+        "ruined_abbey"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "abbey_relic_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies enter the cemetery."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Ruins",
+        "Forest",
+        "Hills"
+      ]
+    },
+    {
+      "id": "abbey_stores",
+      "display_name": "Raid the Abbey Stores",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "destroy"
+      },
+      "recipes": [
+        "ruined_abbey"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Ruins",
+        "Forest",
+        "Hills"
+      ]
+    },
+    {
+      "id": "quarry_rim",
+      "display_name": "Hold the Quarry Rim",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "hold_zone",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "open_pit_quarry"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "quarry_rim_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies arrive at the saws."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Mountain",
+        "Hills",
+        "Desert"
+      ]
+    },
+    {
+      "id": "quarry_stores",
+      "display_name": "Raid the Stone Yard",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "destroy"
+      },
+      "recipes": [
+        "open_pit_quarry"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Mountain",
+        "Hills",
+        "Desert"
+      ]
+    },
+    {
+      "id": "quarry_foreman",
+      "display_name": "The Quarry Foreman",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "slay"
+      },
+      "recipes": [
+        "open_pit_quarry"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Mountain",
+        "Hills",
+        "Desert"
+      ]
+    },
+    {
+      "id": "harbour_raid",
+      "display_name": "Smugglers\u2019 Caches",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "seize"
+      },
+      "recipes": [
+        "smugglers_harbour"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Coast",
+        "Lake"
+      ]
+    },
+    {
+      "id": "harbour_blockade",
+      "display_name": "Break the Blockade",
+      "tiers": [
+        "battle",
+        "siege"
+      ],
+      "objective": {
+        "kind": "destroy"
+      },
+      "recipes": [
+        "smugglers_harbour"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Coast",
+        "Lake"
+      ]
+    },
+    {
+      "id": "harbour_escape",
+      "display_name": "Escape by the Outer Mole",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "reach",
+        "zoneAnchor": "enemy_anchor",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "smugglers_harbour"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "harbour_escape_wave",
+        "round": 4,
+        "repeat_every": 2,
+        "at": "player_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies arrive at the landing."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "Coast",
+        "Lake"
+      ]
+    },
+    {
+      "id": "observatory_crossing",
+      "display_name": "The Broken Spans",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "reach",
+        "zoneAnchor": "enemy_anchor",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "fractured_observatory"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "ArcaneGround",
+        "Ruins",
+        "Volcanic"
+      ]
+    },
+    {
+      "id": "observatory_ring",
+      "display_name": "Stand on the Sundial",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "hold_zone",
+        "rounds": 6,
+        "zoneAnchor": "midpoint",
+        "zoneRadius": 2
+      },
+      "recipes": [
+        "fractured_observatory"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "observatory_ring_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "enemy_anchor",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies enter the east library."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "ArcaneGround",
+        "Ruins",
+        "Volcanic"
+      ]
+    },
+    {
+      "id": "observatory_anchor",
+      "display_name": "Defend the Anchor",
+      "tiers": [
+        "battle",
+        "ambush"
+      ],
+      "objective": {
+        "kind": "protect",
+        "wardUnitId": "anchor_moment",
+        "rounds": 6
+      },
+      "recipes": [
+        "fractured_observatory"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "arrival",
+        "id": "observatory_anchor_wave",
+        "round": 3,
+        "repeat_every": 2,
+        "at": "midpoint",
+        "count": 2,
+        "pool": "skirmish",
+        "announce": "More enemies enter the upper ring."
+      },
+      "requires": {
+        "min_enemies": 3
+      },
+      "weight": 1,
+      "terrains": [
+        "ArcaneGround",
+        "Ruins",
+        "Volcanic"
+      ]
     }
   ]
 }

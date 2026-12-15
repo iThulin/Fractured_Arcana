@@ -60,6 +60,12 @@ public partial class HexGridManager
 {
     private PlaceLayout _activePlace;
     private PlaceFight _activeFight;
+    private bool _generatedPlace;
+    private readonly HashSet<Vector2I> _placeBoundary = new();
+    private readonly List<Vector2I> _placeMissionSites = new();
+
+    /// <summary>Open sites kept free of deployment for this fight's caches or stores.</summary>
+    internal IReadOnlyList<Vector2I> PlaceMissionSites => _placeMissionSites;
 
     /// <summary>The tile a fight's own middle falls on, when it names one (PlaceFight.Middle).</summary>
     private Vector2I? _placeMiddle;
@@ -119,10 +125,13 @@ public partial class HexGridManager
 
     // ── Frame ───────────────────────────────────────────────────────────────
 
-    private Vector3 PlaceToLocal(Vector2 p) => _placeU * p.X + _placeV * p.Y;
+    // Places are drawn on unit hexes. Battlefield.tscn uses a larger radius.
+    // Scale positions AND footprints at the boundary so the board, checks,
+    // props and scenery all refer to the same rows (docs/combat_map_approaches_v1.md).
+    private Vector3 PlaceToLocal(Vector2 p) => (_placeU * p.X + _placeV * p.Y) * HexRadius;
 
     private Vector2 LocalToPlace(Vector3 local) =>
-        new(local.X * _placeU.X + local.Z * _placeU.Z, local.X * _placeV.X + local.Z * _placeV.Z);
+        new Vector2(local.Dot(_placeU), local.Dot(_placeV)) / HexRadius;
 
     private Vector2 PlacePointOf(Vector2I coord) => LocalToPlace(AxialToWorld(coord));
 
@@ -135,8 +144,11 @@ public partial class HexGridManager
     {
         _activePlace = null;
         _activeFight = null;
+        _generatedPlace = false;
         _placeMiddle = null;
         _placeScenery.Clear();
+        _placeBoundary.Clear();
+        _placeMissionSites.Clear();
         ClearPlaceStages();
 
         if (_activeRecipe == null || string.IsNullOrEmpty(_activeRecipe.Place))
@@ -159,7 +171,10 @@ public partial class HexGridManager
                 PlaceLayout made = VillageGenerator.Generate(seed, attempt);
                 fight = PickPlaceFight(made, checkEach: true);
                 if (fight != null)
+                {
                     place = made;
+                    _generatedPlace = true;
+                }
             }
             if (place == null)
                 GD.PushWarning($"[Place] no generated village from seed {seed} had a fight for objective '{PlaceObjectiveKind}' that passed the checks. Using the authored place '{placeId}'.");
@@ -192,7 +207,58 @@ public partial class HexGridManager
 
         _activePlace = place;
         _activeFight = fight;
+        if (place.Surround is "cliff" or "forest" or "masonry")
+        {
+            // Vista alone has no rules. Keep the first row of solid cover
+            // on the board so a shot cannot pass through an inside bend.
+            foreach (Vector2I c in coords)
+                foreach (Vector2I dir in HexDirs)
+                    if (!InsidePlaceGround(PlacePointOf(c + dir)))
+                        _placeBoundary.Add(c + dir);
+            coords.AddRange(_placeBoundary);
+            coords.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y));
+        }
         return coords;
+    }
+
+    // Ground can continue past this fight, including another fight in the
+    // same place. The surround begins outside the union of all areas.
+    private bool InsidePlaceGround(Vector2 point)
+    {
+        foreach (PlaceArea area in _activePlace.Areas)
+            if (area.Contains(point))
+                return true;
+        return false;
+    }
+
+    private void PlaceGroundHeight(TileData tile, Vector2 point)
+    {
+        if (_activePlace.Surround == "rift")
+            tile.Height = 7;
+        foreach (PlaceArea area in _activePlace.Areas)
+            if (area.Height.HasValue && area.Contains(point))
+                tile.Height = area.HeightAt(point);
+    }
+
+    // Use the continuous terrain mesh for the rock face. The lip clears the
+    // cliff threshold even where the road runs right beside the ridge.
+    private void RaisePlaceCliff(TileData tile, int depth)
+    {
+        ApplyTerrainType(tile, TileTerrainType.Stone);
+        int relief = (int)(PlaceHash(tile.Axial) % 3);
+        int rise = CliffHeightThreshold + 2 + relief + Math.Min(depth, 5);
+        // A bench above the quarry floor needs a visible drop at its own edge.
+        // Ignore other boundary tiles so the height never depends on paint order.
+        if (depth == 0)
+        {
+            foreach (Vector2I dir in HexDirs)
+            {
+                Vector2I c = tile.Axial + dir;
+                if (!_placeBoundary.Contains(c) && Tiles.TryGetValue(c, out TileData ground))
+                    rise = Math.Max(rise, ground.Height + CliffHeightThreshold + 1);
+            }
+        }
+        tile.Height = rise;
     }
 
     /// <summary>The fight to stage in a place: the one the recipe names, or one that
@@ -263,7 +329,7 @@ public partial class HexGridManager
         }
 
         // Every tile within `rings` of (0,0) is tested. A ring is at least 1.5 across.
-        int rings = Mathf.CeilToInt(reach / (HexRadius * 1.5f)) + 2;
+        int rings = Mathf.CeilToInt(reach / 1.5f) + 2;
         var inside = new HashSet<Vector2I>();
         for (int q = -rings; q <= rings; q++)
         {
@@ -296,7 +362,7 @@ public partial class HexGridManager
     /// footprint test, wall reach and gap reach), before any tile exists. It asks:
     /// is the board big enough; do the party, the far end and the point half way
     /// stand on open ground; can the party walk to the other two; is there room to
-    /// seat each side. Ground is taken as flat and dry, which a place's ground is.</summary>
+    /// seat each side. The ground is flat. Water counts as blocked.</summary>
     private bool PlaceFightWorks(PlaceLayout place, PlaceFight fight, out string why)
     {
         why = "";
@@ -327,7 +393,7 @@ public partial class HexGridManager
             Vector3 along = _placeU * Mathf.Cos(turn) + _placeV * Mathf.Sin(turn);
             Vector3 centre = PlaceToLocal(b.At);
             foreach (Vector2I c in coords)
-                if (KitInsideRect(centre, along, b.Length, b.Width, slack, AxialToWorld(c)))
+                if (KitInsideRect(centre, along, b.Length * HexRadius, b.Width * HexRadius, slack, AxialToWorld(c)))
                     blocked.Add(c);
         }
 
@@ -527,7 +593,9 @@ public partial class HexGridManager
         {
             if (kv.Value == null)
                 continue;
-            if (PlaceGroundAt(_activePlace, PlacePointOf(kv.Key), out TileTerrainType terrain))
+            Vector2 point = PlacePointOf(kv.Key);
+            PlaceGroundHeight(kv.Value, point);
+            if (PlaceGroundAt(_activePlace, point, out TileTerrainType terrain))
                 ApplyTerrainType(kv.Value, terrain);
         }
 
@@ -537,7 +605,8 @@ public partial class HexGridManager
             float turn = Mathf.DegToRad(b.Turn);
             Vector3 along = _placeU * Mathf.Cos(turn) + _placeV * Mathf.Sin(turn);
             int before = _placedStructures.Count;
-            PlaceStructureAt(PlaceToLocal(b.At), along, b.Length, b.Width, b.Style, keepOffBoard: true, tall: b.Tall);
+            PlaceStructureAt(PlaceToLocal(b.At), along, b.Length * HexRadius, b.Width * HexRadius,
+                b.Style, keepOffBoard: true, tall: b.Tall);
             if (_placedStructures.Count > before && _placedStructures[_placedStructures.Count - 1].Footprint.Count > 0)
                 onBoard++;
         }
@@ -584,6 +653,39 @@ public partial class HexGridManager
                 continue;   // this prop stands in a part of the place the fight does not use
             PaintKitObstacle(at, prop.Kind);
             propsOnBoard++;
+        }
+
+        foreach (Vector2I c in _placeBoundary)
+        {
+            TileData tile = Tiles[c];
+            if (tile.ObstacleKind.StartsWith(StructureKindPrefix))
+                continue;
+            switch (_activePlace.Surround)
+            {
+                case "forest":
+                    ApplyTerrainType(tile, TileTerrainType.Forest);
+                    ApplyObstacle(tile, "oldgrowth_tree");
+                    break;
+                case "masonry":
+                    ApplyTerrainType(tile, TileTerrainType.Stone);
+                    ApplyObstacle(tile, "abbey_wall");
+                    break;
+                case "cliff":
+                    RaisePlaceCliff(tile, 0);
+                    ApplyObstacle(tile, "cliff");
+                    break;
+            }
+        }
+
+        if (PlaceObjectiveKind is CombatObjectiveDef.KindDestroy or CombatObjectiveDef.KindSeize)
+        {
+            foreach (Vector2 site in _activeFight.MissionSites)
+            {
+                Vector2I c = KitAxialAt(PlaceToLocal(site));
+                if (Tiles.TryGetValue(c, out TileData tile) && tile.IsWalkable && !tile.IsBlocked
+                    && !_placeMissionSites.Contains(c))
+                    _placeMissionSites.Add(c);
+            }
         }
 
         PlanPlaceStages();   // an advancing fight: which tile opens with which gate (below)
@@ -639,7 +741,32 @@ public partial class HexGridManager
             if (tile == null)
                 continue;
 
-            if (PlaceGroundAt(_activePlace, PlacePointOf(kv.Key), out TileTerrainType terrain) && tile.TerrainType != terrain)
+            Vector2 point = PlacePointOf(kv.Key);
+            if (_activePlace.Surround is "cliff" or "water" or "forest" or "rift" && !InsidePlaceGround(point))
+            {
+                switch (_activePlace.Surround)
+                {
+                    case "cliff":
+                        RaisePlaceCliff(tile, tile.VistaRing + 1);
+                        break;
+                    case "water":
+                        ApplyTerrainType(tile, TileTerrainType.Water);
+                        break;
+                    case "forest":
+                        ApplyTerrainType(tile, TileTerrainType.Forest);
+                        break;
+                    case "rift":
+                        ApplyTerrainType(tile, TileTerrainType.Arcane);
+                        tile.Height = 0;
+                        break;
+                }
+                tile.IsWalkable = false;
+                tile.MoveCost = 999;
+                continue;
+            }
+
+            PlaceGroundHeight(tile, point);
+            if (PlaceGroundAt(_activePlace, point, out TileTerrainType terrain) && tile.TerrainType != terrain)
             {
                 ApplyTerrainType(tile, terrain);
                 tile.IsWalkable = false;   // as GenerateVistaRing leaves every out-of-bounds tile
@@ -686,6 +813,27 @@ public partial class HexGridManager
                 continue;
             tile.IsBlocked = true;
             _placeScenery.Add((tile, prop.Kind, 0f));
+        }
+
+        if (_activePlace.EdgeCover.Length > 0)
+        {
+            // Where a dry track continues outside this particular fight, mark
+            // the far side of the seam. Never put a fence on open water or a drop.
+            foreach (TileData tile in VistaTiles.Values)
+            {
+                if (tile.VistaRing != 0 || tile.IsBlocked || tile.TerrainType == TileTerrainType.Water
+                    || !InsidePlaceGround(PlacePointOf(tile.Axial)))
+                    continue;
+                foreach (Vector2I dir in HexDirs)
+                {
+                    if (!Tiles.TryGetValue(tile.Axial + dir, out TileData near) || !near.IsWalkable || near.IsBlocked)
+                        continue;
+                    Vector3 across = AxialToWorld(dir);
+                    tile.IsBlocked = true;
+                    _placeScenery.Add((tile, _activePlace.EdgeCover, Mathf.Atan2(across.X, across.Z)));
+                    break;
+                }
+            }
         }
 
         int walkable = 0;
@@ -900,6 +1048,53 @@ public partial class HexGridManager
 
     // ── Blockout trees ──────────────────────────────────────────────────────
 
+    // Stand each plank on the ground mesh under its centre. Keep the timber
+    // narrower than the walkable strip so the edges and highlights stay visible.
+    private void SpawnBoardwalks(Node parent, Vector3 origin)
+    {
+        if (_activePlace == null)
+            return;
+
+        var boards = new List<Transform3D>();
+        var colours = new List<Color>();
+        foreach (PlacePath path in _activePlace.Paths)
+        {
+            if (!path.Boardwalk)
+                continue;
+            for (int i = 1; i < path.Points.Count; i++)
+            {
+                Vector3 start = PlaceToLocal(path.Points[i - 1]);
+                Vector3 run = PlaceToLocal(path.Points[i]) - start;
+                float length = run.Length();
+                if (length < 0.01f)
+                    continue;
+                int count = Mathf.CeilToInt(length / 0.55f);
+                float width = Mathf.Min(path.Width * 0.74f, 2.5f) * HexRadius;
+                Basis basis = new Basis(Vector3.Up, Mathf.Atan2(run.X, run.Z))
+                    * Basis.Identity.Scaled(new Vector3(width, 0.14f, length / count * 0.92f));
+                for (int j = 0; j < count; j++)
+                {
+                    Vector3 point = start + run * ((j + 0.5f) / count);
+                    TileData tile = GetTileOrVista(KitAxialAt(point));
+                    if (tile?.TileView == null || tile.IsBlocked || tile.TerrainType == TileTerrainType.Water)
+                        continue;
+                    Vector3 at = origin + point;
+                    at.Y = SampleGrassSurfaceY(tile, at.X, at.Z) - 0.035f;
+                    boards.Add(new Transform3D(basis, at));
+                    colours.Add(KitTimber.Lightened(0.09f + (j % 3) * 0.045f));
+                }
+            }
+        }
+        if (boards.Count == 0)
+            return;
+        var mesh = new BoxMesh
+        {
+            Size = Vector3.One,
+            Material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 1f },
+        };
+        PlaceTreeBatch(parent, "Boardwalks", mesh, boards, colours);
+    }
+
     private static readonly Color PlaceTreeLeaf = new(0.20f, 0.36f, 0.17f);
     private static readonly Color PlaceTreeBark = new(0.33f, 0.25f, 0.18f);
     private const float PlaceTreeNodeDepth = 500f;
@@ -914,8 +1109,8 @@ public partial class HexGridManager
     /// This stands a placeholder tree, a trunk and a cone, on most of those tiles so
     /// a copse reads as a copse. Two draw calls however many trees. Where and how
     /// tall each tree is comes from its tile's coordinates, so a village's trees are
-    /// the same on every visit. Tiles on the board get none: a unit can stand there.
-    /// When real canopy is in, delete this and its one call.</summary>
+    /// the same on every visit. A tree in the solid forest boundary gets a trunk
+    /// on its exact tile. Keep those even when scenery gets canopy meshes.</summary>
     private void SpawnPlaceTrees(Node parent)
     {
         if (_activePlace == null)
@@ -927,12 +1122,18 @@ public partial class HexGridManager
         foreach (var kv in VistaTiles)
         {
             TileData tile = kv.Value;
-            if (tile?.TileView == null || tile.IsBlocked || tile.TerrainType != TileTerrainType.Forest)
-                continue;
+            if (tile?.TileView != null && !tile.IsBlocked && tile.TerrainType == TileTerrainType.Forest)
+                AddTree(tile, false);
+        }
+        foreach (Vector2I c in _placeBoundary)
+            if (Tiles[c].ObstacleKind == "oldgrowth_tree" && Tiles[c].TileView != null)
+                AddTree(Tiles[c], true);
 
-            uint h = PlaceHash(kv.Key);
-            if (h % 10 >= 7)
-                continue;   // seven tiles in ten
+        void AddTree(TileData tile, bool solid)
+        {
+            uint h = PlaceHash(tile.Axial);
+            if (!solid && h % 10 >= 7)
+                return;   // seven scenery trees in ten
 
             float jitterX = (((h >> 4) & 0xFF) / 255f - 0.5f) * HexRadius;
             float jitterZ = (((h >> 12) & 0xFF) / 255f - 0.5f) * HexRadius;
@@ -940,13 +1141,20 @@ public partial class HexGridManager
             float spread = 1.3f + ((h >> 8) & 0x3F) / 63f * 0.9f;
             float shade = ((h >> 26) & 0x1F) / 31f;
 
+            if (solid)
+            {
+                jitterX = jitterZ = 0f;
+                height *= 0.75f;
+                spread *= 0.77f;
+            }
             Vector3 at = tile.TileView.GlobalPosition + new Vector3(jitterX, 0f, jitterZ);
             at.Y = SampleGrassSurfaceY(tile, at.X, at.Z);
             float trunk = height * 0.3f;
             float crown = height - trunk;
 
             // Both meshes are one unit tall and centred, so the scale is the size.
-            trunks.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(1f, trunk + 0.6f, 1f)),
+            float girth = solid ? 3.4f : 1f;
+            trunks.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(girth, trunk + 0.6f, girth)),
                 at + new Vector3(0f, (trunk - 0.6f) * 0.5f, 0f)));
             crowns.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(spread, crown, spread)),
                 at + new Vector3(0f, trunk + crown * 0.5f, 0f)));

@@ -38,6 +38,8 @@ public sealed class PlacePath
     public readonly List<Vector2> Points = new();
     /// <summary>Full width in metres.</summary>
     public float Width = 4f;
+    /// <summary>Draw planks along this path, including past the board.</summary>
+    public bool Boardwalk;
     public TileTerrainType Terrain = TileTerrainType.Sand;
 }
 
@@ -97,6 +99,22 @@ public sealed class PlaceArea
     /// its first and last point. A stage of an advancing fight needs that, or the
     /// round end of a street would reach past the gate across it.</summary>
     public bool StripSquareEnds;
+    /// <summary>Optional elevation in height steps, graded along a straight strip.</summary>
+    public int? Height;
+    public int? EndHeight;
+
+    /// <summary>Height at a point in this area. A strip's grade is constant across its width.</summary>
+    public int HeightAt(Vector2 point)
+    {
+        int start = Height.GetValueOrDefault();
+        if (!EndHeight.HasValue || !IsStrip || StripPoints.Count < 2)
+            return start;
+        Vector2 run = StripPoints[^1] - StripPoints[0];
+        if (run.IsZeroApprox())
+            return start;
+        float t = Mathf.Clamp((point - StripPoints[0]).Dot(run) / run.LengthSquared(), 0f, 1f);
+        return Mathf.RoundToInt(Mathf.Lerp(start, EndHeight.Value, t));
+    }
 
     public bool Contains(Vector2 p)
     {
@@ -141,6 +159,8 @@ public sealed class PlaceArea
 /// sealed until its gate opens.</summary>
 public sealed class PlaceStage
 {
+    /// <summary>Preferred ground for the main approach, side approach and lookout, in metres.</summary>
+    public readonly List<Vector2> Defence = new();
     /// <summary>The areas whose ground this stage is. They need not be among the
     /// fight's own areas, only inside them.</summary>
     public readonly List<string> Areas = new();
@@ -154,6 +174,8 @@ public sealed class PlaceStage
 
 public sealed class PlaceFight
 {
+    /// <summary>Preferred ground for the main approach, side approach and lookout, in metres.</summary>
+    public readonly List<Vector2> Defence = new();
     public string Id = "";
     public readonly List<string> Areas = new();
     /// <summary>The objective kinds this fight is laid out for (reach, hold_zone...). A
@@ -177,6 +199,10 @@ public sealed class PlaceFight
     /// (a reach fight seeds the enemy there, a hold zone sits there).</summary>
     public bool HasMiddle;
     public Vector2 Middle;
+    /// <summary>One permanent opening in the encounter barrier, in place metres.</summary>
+    public Vector2? Breach;
+    /// <summary>Where the caches or supply stores stand, in place metres.</summary>
+    public readonly List<Vector2> MissionSites = new();
     /// <summary>An advancing fight's stages, in order. Empty or one entry = an ordinary
     /// fight with the whole board open. All the fight's areas are on the board from
     /// the start; a tile opens with the first stage, in order, whose areas hold it,
@@ -188,6 +214,10 @@ public sealed class PlaceLayout
 {
     public string Id = "";
     public string DisplayName = "";
+    /// <summary>Terrain outside the place's areas. Empty keeps the ordinary field.</summary>
+    public string Surround = "";
+    /// <summary>Scenery at an open edge where an unselected area continues.</summary>
+    public string EdgeCover = "";
     /// <summary>The place's own colours for its houses' walls and every pitched roof.
     /// Without them the blockout's usual plaster and tile are used.</summary>
     public bool HasPalette;
@@ -317,6 +347,8 @@ public static class PlaceRegistry
         {
             Id = ReadString(root, "id", "").Trim(),
             DisplayName = ReadString(root, "display_name", ""),
+            Surround = ReadString(root, "surround", "").Trim().ToLowerInvariant(),
+            EdgeCover = ReadString(root, "edge_cover", "").Trim(),
         };
         if (string.IsNullOrEmpty(place.Id))
         {
@@ -338,6 +370,7 @@ public static class PlaceRegistry
             var p = new PlacePath
             {
                 Width = Math.Max(0.5f, ReadFloat(item, "width", 4f)),
+                Boardwalk = item.TryGetProperty("boardwalk", out JsonElement deck) && deck.ValueKind == JsonValueKind.True,
                 Terrain = MapRecipe.ParseTerrain(ReadString(item, "terrain", "sand")),
             };
             ReadPoints(item, "points", p.Points);
@@ -389,6 +422,12 @@ public static class PlaceRegistry
                                "a \"circle\" [x, y, radius] or a \"strip\" { points, width }; skipped.");
                 continue;
             }
+            if (item.TryGetProperty("height", out _))
+            {
+                area.Height = ReadInt(item, "height", 0);
+                if (item.TryGetProperty("end_height", out _))
+                    area.EndHeight = ReadInt(item, "end_height", area.Height.Value);
+            }
             place.Areas.Add(area);
         }
 
@@ -408,11 +447,15 @@ public static class PlaceRegistry
                     if (s.ValueKind == JsonValueKind.String)
                         fight.Suits.Add((s.GetString() ?? "").Trim());
             ReadWallsAndProps(item, place.Id, fight.Walls, fight.Props);
+            ReadPoints(item, "mission_sites", fight.MissionSites);
+            ReadPoints(item, "defence", fight.Defence);
 
             bool ok = !string.IsNullOrEmpty(fight.Id)
                 && TryReadPoint(item, "party", out fight.Party)
                 && TryReadPoint(item, "enemy", out fight.Enemy);
             fight.HasMiddle = TryReadPoint(item, "middle", out fight.Middle);
+            if (TryReadPoint(item, "breach", out Vector2 breach))
+                fight.Breach = breach;
             foreach (JsonElement stageItem in Items(item, "stages"))
             {
                 var stage = new PlaceStage();
@@ -421,6 +464,7 @@ public static class PlaceRegistry
                         if (a.ValueKind == JsonValueKind.String)
                             stage.Areas.Add((a.GetString() ?? "").Trim());
                 ReadPoints(stageItem, "gate", stage.Gate);
+                ReadPoints(stageItem, "defence", stage.Defence);
                 TryReadPoint(stageItem, "winch", out stage.Winch);
                 TryReadPoint(stageItem, "post", out stage.Post);
                 foreach (string areaId in stage.Areas)

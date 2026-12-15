@@ -598,6 +598,25 @@
       "note": "Place kits: the standing stretches of the Mountain Pass's old wall. Blocks sight."
     },
     {
+      "kind": "oldgrowth_tree",
+      "role": "high",
+      "silhouette": "pillar",
+      "material": "wood",
+      "color": [0.33, 0.25, 0.18],
+      "label": "Oldgrowth Tree",
+      "hp": 0
+    },
+    {
+      "kind": "abbey_wall",
+      "role": "high",
+      "silhouette": "slab",
+      "material": "masonry",
+      "color": [0.59, 0.57, 0.53],
+      "label": "Abbey Wall",
+      "height": 3.2,
+      "hp": 0
+    },
+    {
       "kind": "cliff",
       "role": "high",
       "silhouette": "mass",

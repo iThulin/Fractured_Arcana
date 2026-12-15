@@ -1,0 +1,57 @@
+{
+  "id": "smugglers_harbour",
+  "display_name": "Smugglers' Harbour",
+  "place": "smugglers_harbour",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "flat": true,
+    "palette": [
+      {
+        "terrain": "grass"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1,
+      0.81,
+      0.61
+    ],
+    "sun_energy": 1.28,
+    "ambient_color": [
+      0.47,
+      0.54,
+      0.65
+    ],
+    "ambient_energy": 0.81,
+    "fog_color": [
+      0.64,
+      0.75,
+      0.81
+    ],
+    "fog_density": 0.007
+  },
+  "obstacles": {
+    "low": "crate",
+    "high": "sea_stack",
+    "pillar": "sunk_piling"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0
+      ]
+    }
+  ]
+}

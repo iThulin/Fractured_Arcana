@@ -195,6 +195,13 @@ public static class EncounterDirector
         return items.ToArray();
     }
 
+    /// <summary>Loaded encounters for a map recipe, before eligibility and history filtering.</summary>
+    internal static List<EncounterTemplate> TemplatesForRecipe(string recipe)
+    {
+        EnsureLoaded();
+        return _templates.FindAll(t => t.Recipes.Contains(recipe));
+    }
+
     /// <summary>Test/debug: forget the table and the history.</summary>
     public static void Reload()
     {
@@ -226,6 +233,11 @@ public static class EncounterDirector
         }
 
         int enemies = cur.Enemies == null ? 0 : cur.Enemies.Count;
+        if (kind == CombatObjectiveDef.KindSeize && CompanionRoster.GetActiveParty().Count == 0)
+        {
+            why = "two caches need the wizard and at least one companion.";
+            return null;
+        }
         if (kind == CombatObjectiveDef.KindSlay && cur.Objective == null && enemies < 3)
         {
             why = "a slay fight needs three or more enemies.";

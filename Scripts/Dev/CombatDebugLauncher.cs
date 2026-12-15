@@ -49,6 +49,7 @@ public partial class CombatDebugLauncher : CanvasLayer
     private OptionButton _mapOpt;
     private OptionButton _vistaOpt;  // debug vista border terrain (same as map = no bias)
     private SpinBox _diffSpin;
+    private SpinBox _mapSeedSpin;
     private CheckBox _skipDeployChk;
     private CheckBox _stopOnTriggersChk;
     private CheckBox _wavesChk;
@@ -96,6 +97,7 @@ public partial class CombatDebugLauncher : CanvasLayer
         PlayerSession.DebugDeploymentId = null;
         PlayerSession.DebugObstruction = null;
         PlayerSession.DebugTemplateId = null;
+        PlayerSession.DebugMapSeed = 0;
         PlayerSession.DebugDisableHazardCap = false;
         PlayerSession.DebugMapObjects = null;
         PlayerSession.DebugMode = false;
@@ -214,6 +216,8 @@ public partial class CombatDebugLauncher : CanvasLayer
         // PC1: an encounter template sets the objective, ground and pressure together.
         // "(none)" = this form decides, as before. "(roll)" = the director picks.
         _templateOpt = AddStringDropdown(form, "Template:", EncounterDirector.DebugChoices());
+        _mapSeedSpin = AddSpin(form, "Map seed (0 rolls)", int.MinValue, int.MaxValue, 1, 0);
+        _mapSeedSpin.TooltipText = "Keep the same template, roster and seed to replay a layout. Try village seeds 9 and 12.";
         _diffSpin = AddSpin(form, "Difficulty ×:", 0.5, 3.0, 0.25, 1.0);
 
         // 2026-11-25: the objective boxes sit here, in the first section, so a
@@ -755,6 +759,7 @@ public partial class CombatDebugLauncher : CanvasLayer
         PlayerSession.DebugObstruction = obstruction == "(roll)" ? null : obstruction;
         string template = _templateOpt.GetItemText(_templateOpt.Selected);
         PlayerSession.DebugTemplateId = template == EncounterDirector.DebugNone ? null : template;
+        PlayerSession.DebugMapSeed = (int)_mapSeedSpin.Value;
         PlayerSession.DebugMapEventElement = _mapEventElemOpt.GetItemText(_mapEventElemOpt.Selected);
         PlayerSession.DebugDisableHazardCap = _noHazardCapChk.ButtonPressed;
 

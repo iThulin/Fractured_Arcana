@@ -1,0 +1,125 @@
+{
+  "id": "open_pit_quarry",
+  "display_name": "Open Pit Quarry",
+  "surround": "cliff",
+  "edge_cover": "rock_ledge",
+  "notes": "The quarry floor has flooded. The wagon road climbs to the crush house above the water. The other track stays at the foot of the rock.",
+  "paths": [
+    {"points": [[-14, 0], [-10, 6], [0, 8], [8, 7], [15, 0]], "width": 2.2, "terrain": "sand"},
+    {"points": [[-13, -2], [-4, -9]], "width": 2.2, "terrain": "sand"},
+    {"points": [[4, -9], [13, -2]], "width": 2.2, "terrain": "sand"},
+    {"points": [[-5, -9], [5, -9]], "width": 2.2, "terrain": "stone"},
+    {"points": [[-37, 0], [-15, 0]], "width": 2.2, "terrain": "sand"},
+    {"points": [[15, 0], [40, 4]], "width": 2.2, "terrain": "sand"},
+    {"points": [[-12, 19], [-1, 20]], "width": 2.2, "terrain": "sand"},
+    {"points": [[1, 20], [13, 18]], "width": 2.2, "terrain": "sand"},
+    {"points": [[-12, 19], [-6, 27]], "width": 2.2, "terrain": "sand"},
+    {"points": [[-6, 27], [10, 27]], "width": 2.2, "terrain": "stone"},
+    {"points": [[10, 27], [15, 18]], "width": 2.2, "terrain": "stone"},
+    {"points": [[0, 27], [0, 20]], "width": 2.2, "terrain": "sand"},
+    {"points": [[15, 2], [15, 16]], "width": 2.2, "terrain": "sand"},
+    {"points": [[2, 8], [8, 13], [4, 20]], "width": 2.2, "terrain": "stone"},
+    {"points": [[0, 8], [-7, 14], [-10, 19]], "width": 2.2, "terrain": "sand"}
+  ],
+  "patches": [
+    {"at": [0, 0], "radius": 6.5, "terrain": "water"},
+    {"at": [0, -9], "radius": 4.0, "terrain": "stone"}
+  ],
+  "buildings": [
+    {"id": "crush_house", "style": "shed", "at": [1, -12.5], "length": 5, "width": 2.5, "turn": 4, "tall": 0.84},
+    {"id": "pump_house", "style": "ruin", "at": [2, 10.5], "length": 4, "width": 2.8, "turn": -5},
+    {"id": "scales", "style": "tent", "at": [-18, 2.5], "length": 4.2, "width": 2.5, "turn": 59},
+    {"id": "stone_barn", "style": "barn", "at": [12, 14.8], "length": 5.3, "width": 3.3, "turn": -6, "tall": 0.8},
+    {"id": "office", "style": "shed", "at": [-14, 22.5], "length": 4, "width": 2.8, "turn": -4}
+  ],
+  "walls": [
+    {"kind": "rock_ledge", "points": [[-20.78, -1.5], [-20.78, 1.5]]},
+    {"kind": "drystone_wall", "points": [[2, 16.5], [3.5, 19.5]]}
+  ],
+  "props": [
+    {"kind": "boulder", "at": [-7, 0]},
+    {"kind": "boulder", "at": [7, 0]},
+    {"kind": "boulder", "at": [-10, 4.5]},
+    {"kind": "boulder", "at": [10, 4.5]},
+    {"kind": "rock_ledge", "at": [-4.4, -7.5]},
+    {"kind": "rock_ledge", "at": [4.4, -7.5]},
+    {"kind": "rock_ledge", "at": [-6.9, 6]},
+    {"kind": "rock_ledge", "at": [3.5, 6]},
+    {"kind": "crate", "at": [13, 3]},
+    {"kind": "crate", "at": [-15, -3]},
+    {"kind": "crate", "at": [0, 22.5]},
+    {"kind": "crate", "at": [15.6, 21]},
+    {"kind": "crate", "at": [6, 27]},
+    {"kind": "crate", "at": [-9, 16.5]},
+    {"kind": "boulder", "at": [-6, 19.5]},
+    {"kind": "boulder", "at": [9, 24]},
+    {"kind": "boulder", "at": [16, 10.5]},
+    {"kind": "low_boulder", "at": [13, 7.5]},
+    {"kind": "low_boulder", "at": [-1.7, 18]}
+  ],
+  "areas": [
+    {"id": "weighbridge", "circle": [-15, 0, 5.8], "height": 0},
+    {"id": "saws", "circle": [15, 0, 5.6], "height": 0},
+    {"id": "cut", "circle": [0, 0, 7.2], "height": 0},
+    {"id": "overlook", "circle": [0, -9, 5.4], "height": 5},
+    {"id": "pump", "circle": [1, 9, 4.2], "height": 0},
+    {"id": "foot_track", "strip": {"points": [[-14, 0], [-10, 6], [0, 8], [8, 7], [15, 0]], "width": 5.2}},
+    {"id": "upper_west", "strip": {"points": [[-13, -2], [-4, -9]], "width": 5.1}, "height": 0, "end_height": 5},
+    {"id": "upper_east", "strip": {"points": [[4, -9], [13, -2]], "width": 5.35}, "height": 5, "end_height": 0},
+    {"id": "ledge", "strip": {"points": [[-5, -9], [5, -9]], "width": 5.4}, "height": 5},
+    {"id": "west_entry", "strip": {"points": [[-37, 0], [-15, 0]], "width": 4.5}},
+    {"id": "east_entry", "strip": {"points": [[15, 0], [40, 4]], "width": 4.5}},
+    {"id": "derrick", "circle": [15, 18, 6.3], "height": 4},
+    {"id": "yard", "circle": [-12, 19, 6], "height": 1},
+    {"id": "freight", "circle": [0, 20, 5.4], "height": 2},
+    {"id": "cart_road", "strip": {"points": [[-12, 19], [-1, 20]], "width": 5}, "height": 1, "end_height": 2},
+    {"id": "cart_ramp", "strip": {"points": [[1, 20], [13, 18]], "width": 5.2}, "height": 2, "end_height": 4},
+    {"id": "tow_line", "strip": {"points": [[-12, 19], [-6, 27]], "width": 4.5}, "height": 1},
+    {"id": "rail", "strip": {"points": [[-6, 27], [10, 27]], "width": 4}, "height": 1, "end_height": 4},
+    {"id": "crane_steps", "strip": {"points": [[10, 27], [15, 18]], "width": 4}, "height": 4},
+    {"id": "rungs", "strip": {"points": [[0, 27], [0, 20]], "width": 3.6}, "height": 2, "end_height": 2},
+    {"id": "service_ramp", "strip": {"points": [[15, 2], [15, 16]], "width": 4.4}, "height": 0, "end_height": 4},
+    {"id": "drain", "strip": {"points": [[2, 8], [8, 13], [4, 20]], "width": 4.3}, "height": 0, "end_height": 2},
+    {"id": "spur", "strip": {"points": [[8, 13], [13, 17]], "width": 4}, "height": 1, "end_height": 4},
+    {"id": "effluent", "strip": {"points": [[0, 8], [-7, 14], [-10, 19]], "width": 4.5}, "height": 0, "end_height": 1}
+  ],
+  "fights": [
+    {
+      "id": "foreman_derrick",
+      "defence": [[3, 9], [10, -5], [12, 14]],
+      "suits": ["slay"],
+      "areas": ["weighbridge", "saws", "cut", "overlook", "pump", "foot_track", "upper_west", "upper_east", "ledge", "service_ramp", "drain", "spur", "derrick"],
+      "party": [-15, 0],
+      "middle": [1.7, 7.5],
+      "enemy": [15, 18]
+    },
+    {
+      "id": "quarry_rim",
+      "defence": [[12, -3], [4, 8], [9, -5]],
+      "areas": ["weighbridge", "saws", "cut", "overlook", "pump", "foot_track", "upper_west", "upper_east", "ledge"],
+      "suits": ["hold_zone"],
+      "party": [-15, 0],
+      "middle": [0, -9],
+      "enemy": [15, 0]
+    },
+    {
+      "id": "quarry_stores",
+      "defence": [[4, 19], [4, 27], [10, 18]],
+      "areas": ["yard", "freight", "derrick", "cart_road", "cart_ramp", "tow_line", "rail", "crane_steps", "rungs"],
+      "suits": ["destroy"],
+      "party": [-12, 19],
+      "middle": [0, 20],
+      "enemy": [15, 18],
+      "mission_sites": [[1.7, 18], [9, 27], [18, 16.5]]
+    },
+    {
+      "id": "quarry_foreman",
+      "defence": [[6, 15], [-4, 12], [13, 18]],
+      "areas": ["saws", "service_ramp", "derrick", "pump", "foot_track", "freight", "cart_ramp", "drain", "spur", "effluent", "yard", "cart_road"],
+      "suits": ["slay"],
+      "party": [15, 0],
+      "middle": [8, 13],
+      "enemy": [-12, 19]
+    }
+  ]
+}

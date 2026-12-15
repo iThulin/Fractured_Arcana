@@ -73,6 +73,13 @@ public partial class CombatManager
     {
         if (grid == null || grid.ActiveObstruction != "barrier")
             return;
+        if (grid.BarrierBreach.HasValue)
+        {
+            combatUI?.AppendActionLog(
+                "The main gate is open. Stand beside the Gate Winch and use Interact to close or open it. " +
+                "You and your enemies can still cross through the breach in the wall.");
+            return;
+        }
         combatUI?.AppendActionLog(
             "A palisade crosses the board with one gate, which is open. It blocks sight and movement. " +
             "The Gate Winch is on your side. Stand beside it and use Interact to close or open the gate. " +

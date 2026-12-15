@@ -1,0 +1,57 @@
+{
+  "id": "open_pit_quarry",
+  "display_name": "Open Pit Quarry",
+  "place": "open_pit_quarry",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "flat": true,
+    "palette": [
+      {
+        "terrain": "stone"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1,
+      0.83,
+      0.61
+    ],
+    "sun_energy": 1.28,
+    "ambient_color": [
+      0.58,
+      0.53,
+      0.55
+    ],
+    "ambient_energy": 0.81,
+    "fog_color": [
+      0.82,
+      0.72,
+      0.57
+    ],
+    "fog_density": 0.006
+  },
+  "obstacles": {
+    "low": "rock_ledge",
+    "high": "boulder",
+    "pillar": "standing_stone"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0
+      ]
+    }
+  ]
+}

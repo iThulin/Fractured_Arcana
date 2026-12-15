@@ -47,6 +47,9 @@ public partial class HexGridManager
     private Vector2I _barrierCentre;
     private Vector2I _barrierDir;
 
+    /// <summary>The open passage through this barrier, separate from the working gate.</summary>
+    public Vector2I? BarrierBreach { get; private set; }
+
     /// <summary>The gate's tiles. Left open by the generator. The winch closes
     /// and opens them (CombatManager.WorkObjects.cs).</summary>
     public readonly List<Vector2I> ObstructionGateTiles = new();
@@ -59,6 +62,7 @@ public partial class HexGridManager
     private void ApplyObstruction()
     {
         ObstructionGateTiles.Clear();
+        BarrierBreach = null;
         ActiveObstruction = "";
         if (ObstructionKind == "none" || _activeRecipe == null)
             return;
@@ -141,7 +145,9 @@ public partial class HexGridManager
     /// be walked to from it. Obstacles and field objects stop it. Units do not: they
     /// move. The start tile is in the result at 0 whatever stands on it, so it can
     /// be an occupied tile or the blocked tile a mover is heading for.</summary>
-    public Dictionary<Vector2I, int> WalkField(Vector2I from)
+    public Dictionary<Vector2I, int> WalkField(Vector2I from) => WalkField(from, null);
+
+    private Dictionary<Vector2I, int> WalkField(Vector2I from, HashSet<Vector2I> reserved)
     {
         var field = new Dictionary<Vector2I, int>();
         if (!Tiles.ContainsKey(from))
@@ -155,7 +161,7 @@ public partial class HexGridManager
             int next = field[current] + 1;
             foreach (var n in GetNeighbors(current))
             {
-                if (field.ContainsKey(n) || !Tiles.TryGetValue(n, out var tile))
+                if (field.ContainsKey(n) || reserved?.Contains(n) == true || !Tiles.TryGetValue(n, out var tile))
                     continue;
                 if (!tile.IsWalkable || tile.IsBlocked)
                     continue;
@@ -183,6 +189,7 @@ public partial class HexGridManager
         if (Tiles.ContainsKey(centre + dir))
             gate.Add(centre + dir);
 
+        Vector2I? breach = _activeFight?.Breach is Vector2 point ? KitAxialAt(PlaceToLocal(point)) : null;
         int painted = 0;
         for (int sign = 1; sign >= -1; sign -= 2)
         {
@@ -195,6 +202,13 @@ public partial class HexGridManager
                     continue;
                 if (IsReserved(c) || tile.IsOccupied || tile.TerrainType == TileTerrainType.Water)
                     continue;   // a spawn tile or open water stays a way through
+                if (_placeBoundary.Contains(c))
+                    break;   // keep the permanent edge intact
+                if (c == breach && tile.IsWalkable && !tile.IsBlocked)
+                {
+                    BarrierBreach = c;
+                    continue;
+                }
                 ApplyObstacle(tile, ObstructionWall);
                 painted++;
             }
@@ -261,7 +275,15 @@ public partial class HexGridManager
             if (td.TerrainType == TileTerrainType.Water)
                 continue;
             int toEnemy = Distance(td.Axial, EnemyLayoutAnchor);
-            if (toEnemy >= Distance(td.Axial, PlayerLayoutAnchor))
+            if (BarrierBreach is Vector2I gap)
+            {
+                // A river can bend back towards the enemy anchor on our
+                // side of the wall. Use the wall itself to tell the banks apart.
+                int Side(Vector2I c) => dir.X * (c.Y - centre.Y) - dir.Y * (c.X - centre.X);
+                if (Side(td.Axial) * Side(EnemyLayoutAnchor) <= 0 || Distance(td.Axial, gap) <= 1)
+                    continue;
+            }
+            else if (toEnemy >= Distance(td.Axial, PlayerLayoutAnchor))
                 continue;   // the party's side
             int toCentre = Distance(td.Axial, centre);
             if (toCentre < 4 || toCentre > 6)

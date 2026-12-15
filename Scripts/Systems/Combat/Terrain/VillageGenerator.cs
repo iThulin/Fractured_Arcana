@@ -23,8 +23,8 @@ using System.Collections.Generic;
 //                             way the whole village is turned is rolled.
 //                   centre    a bare junction, or a round green or square
 //                             of one of three sizes
-//                   plan      bend (the street turns at the centre), fork,
-//                             tee, cross, street: which arms there are
+//                   plan      bend, fork, tee, cross, street, or two ways
+//                             past a market hall or across a river
 //                   lots      houses, cottages, long houses, barns and
 //                             ruins down both sides of every arm, some
 //                             set back behind a fenced yard, some a few
@@ -114,6 +114,9 @@ public static class VillageGenerator
         public Rng Rng;
         public PlaceLayout Place;
         public string Plan = "";
+        public bool Split => Plan == "market" || Plan == "crossing";
+        // A fight contests the main route even when the origin is inside a hall.
+        public Vector2 Focus;
         /// <summary>The centre's radius.</summary>
         public float R;
         public bool Paved;
@@ -159,8 +162,15 @@ public static class VillageGenerator
 
         // Which arms there are, as directions before the village is turned.
         var dirs = new List<int>();
-        int roll = rng.Int(0, 9);
-        if (roll < 3)
+        // Keep the old roll and its random sequence on two sites in three.
+        int plan = rng.Int(0, 29);
+        int roll = plan % 10;
+        if (plan >= 20)
+        {
+            d.Plan = plan < 25 ? "market" : "crossing";
+            dirs.AddRange(new[] { 0, 3 });
+        }
+        else if (roll < 3)
         {
             d.Plan = "bend";
             dirs.Add(3);
@@ -192,8 +202,9 @@ public static class VillageGenerator
         for (int i = 0; i < dirs.Count; i++)
             dirs[i] = (dirs[i] + turned) % 6;
 
-        d.R = d.Plan == "street" ? rng.Pick(8.5f, 10.5f) : rng.Pick(6.6f, 8.5f, 10.5f, 12.5f);
-        d.Paved = rng.Chance(0.5f);
+        d.R = d.Split ? 12.5f
+            : d.Plan == "street" ? rng.Pick(8.5f, 10.5f) : rng.Pick(6.6f, 8.5f, 10.5f, 12.5f);
+        d.Paved = d.Split ? d.Plan == "market" : rng.Chance(0.5f);
         d.Burnt = rng.Chance(0.2f);
         d.Sparse = rng.Chance(0.25f);
         d.LandmarksWanted = rng.Pick(0, 1, 1, 1, 2);
@@ -205,6 +216,8 @@ public static class VillageGenerator
                 : d.Plan == "fork" ? "a village at a fork"
                 : d.Plan == "tee" ? "a village where a road joins"
                 : d.Plan == "cross" ? "a crossroads village"
+                : d.Plan == "market" ? "a village around a market hall"
+                : d.Plan == "crossing" ? "a village at two river crossings"
                 : "a village on a street",
         };
 
@@ -215,8 +228,13 @@ public static class VillageGenerator
         d.Place.RoofColor = roof;
 
         LayArms(d, dirs);
-        LayStream(d);
-        LayGround(d);
+        if (d.Split)
+            LaySplitCentre(d);
+        else
+        {
+            LayStream(d);
+            LayGround(d);
+        }
         LayLandmarks(d);          // before the fights: a tall one decides which way a fight should face
         LayAreasAndFights(d);     // before the lots and props, so the seats are known
         LayLots(d);
@@ -224,6 +242,8 @@ public static class VillageGenerator
         LayPaddocks(d);
         LayCentreFence(d);
         LayGreenery(d);
+        if (!d.Split)
+            LaySquareProps(d);
         LayProps(d);
         return d.Place;
     }
@@ -401,6 +421,80 @@ public static class VillageGenerator
         }
     }
 
+    // Both streets meet the same outer arms. Only the road surface forks.
+    // The arms still describe the approaches for lots, seats and gated stages.
+    private static void LaySplitCentre(Draft d)
+    {
+        Vector2 along = Vec(d.Arms[0].K);
+        Vector2 across = Normal(along) * d.Rng.Pick(-1f, 1f);
+        Vector2 Point(float x, float y) => along * x + across * y;
+        bool market = d.Plan == "market";
+        float main = market ? 4.5f : 0f;
+        float back = market ? -7.5f : d.Rng.Pick(-7.5f, -9f);
+        d.Focus = Point(0f, main);
+
+        if (market)
+        {
+            // The hall occupies the old junction. Leave the shop fronts on
+            // the wide side and the delivery yard along the narrower street.
+            d.Place.Buildings.Add(new PlaceBuilding
+            {
+                Id = "market_hall",
+                Style = d.Burnt ? "ruin" : "shed",
+                At = Point(0f, -1.5f),
+                Turn = Degrees(along),
+                Length = d.Rng.Pick(7f, 8.5f),
+                Width = 5.5f,
+            });
+        }
+        else
+        {
+            // Paint water first. Only the two road beds cross it. The
+            // bank between them breaks sight without blocking either path.
+            d.Stream = new List<Vector2> { -across * 80f, across * 80f };
+            var river = new PlacePath { Width = 5.4f, Terrain = TileTerrainType.Water };
+            river.Points.AddRange(d.Stream);
+            d.Place.Paths.Add(river);
+        }
+
+        foreach (Arm arm in d.Arms)
+        {
+            var road = new PlacePath { Width = arm.Width };
+            road.Points.AddRange(arm.Points);
+            road.Points[0] = Vec(arm.K) * 11f;
+            d.Place.Paths.Add(road);
+        }
+        foreach (float y in new[] { main, back })
+        {
+            var road = new PlacePath { Width = y == main ? 5f : 3.4f };
+            road.Points.AddRange(new[] { Point(-11f, 0f), Point(-6f, y), Point(6f, y), Point(11f, 0f) });
+            d.Place.Paths.Add(road);
+        }
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            void Place(string kind, float x, float y) =>
+                d.Place.Props.Add(new PlaceProp { Kind = kind, At = Point(side * x, y) });
+
+            if (market)
+            {
+                Place("crate", 5.2f, -3f);
+                Place("crate", 6.1f, -1.5f);
+                Place("low_wall", 4.3f, 7.5f);
+                Place("low_wall", 6.1f, 7.5f);
+                Place("haystack", 3.5f, -10.5f);
+            }
+            else
+            {
+                Place("old_trunk", 4.3f, -4.5f);
+                Place("driftwood", 6.1f, -4.5f);
+                Place("drystone_wall", 4.3f, 4.5f);
+                Place("drystone_wall", 5.2f, 6f);
+                Place("crate", 7.8f, 4.5f);
+            }
+        }
+    }
+
     // ── Areas and fights ────────────────────────────────────────────────────
 
     private static void LayAreasAndFights(Draft d)
@@ -452,13 +546,17 @@ public static class VillageGenerator
                 Party = Along(d.Arms[enter].Points, seat, out _),
                 Enemy = Along(d.Arms[leave].Points, seat, out _),
                 HasMiddle = true,
-                Middle = Vector2.Zero,
+                Middle = d.Focus,
             };
             fight.Areas.Add($"arm{enter}");
             fight.Areas.Add("centre");
             fight.Areas.Add($"arm{leave}");
             fight.Suits.Add("reach");
             fight.Suits.Add("annihilate");
+            // Across the square, with a second group on the other side of the street.
+            Vector2 across = Normal((fight.Enemy - fight.Party).Normalized());
+            fight.Defence.AddRange(new[] { d.Focus, d.Focus + across * (d.R - 1f),
+                Along(d.Arms[leave].Points, d.R, out _) - across * 1.5f });
             for (int other = 0; other < count; other++)
                 if (other != enter && other != leave)
                     CloseArm(d, fight, other);
@@ -486,6 +584,9 @@ public static class VillageGenerator
             push.Areas.Add("centre");
             push.Areas.Add($"arm{leave}");
             push.Suits.Add("push");
+            Vector2 curb = Normal((push.Party - push.Middle).Normalized()) * 2f;
+            push.Defence.AddRange(new[] { push.Middle + curb, push.Middle - curb,
+                Along(armIn.Points, d.R + 5f, out _) });
 
             var start = new PlaceStage();
             start.Areas.Add($"outerlong{enter}");
@@ -494,9 +595,11 @@ public static class VillageGenerator
             var middle = new PlaceStage
             {
                 Winch = Along(armIn.Points, d.R + GateOut + 1.9f, out Vector2 inDir) + Normal(inDir) * 1.5f,
-                Post = Vector2.Zero,
+                Post = d.Focus,
             };
             middle.Areas.Add("centre");
+            Vector2 side = Normal((push.Enemy - push.Party).Normalized()) * (d.R - 2f);
+            middle.Defence.AddRange(new[] { d.Focus + side, d.Focus - side, middle.Winch });
             GateAcross(d, push, middle, armIn);
             push.Stages.Add(middle);
 
@@ -506,6 +609,8 @@ public static class VillageGenerator
                 Post = Along(armOut.Points, d.R + 9f, out _),
             };
             last.Areas.Add($"outer{leave}");
+            Vector2 edge = Normal(outDir) * 2f;
+            last.Defence.AddRange(new[] { last.Post + edge, last.Post - edge, push.Enemy });
             GateAcross(d, push, last, armOut);
             push.Stages.Add(last);
 
@@ -538,9 +643,19 @@ public static class VillageGenerator
                 Party = Along(d.Arms[enter].Points, seat, out _),
                 Enemy = Along(d.Arms[leave].Points, seat, out _),
                 HasMiddle = true,
-                Middle = Vector2.Zero,
+                Middle = d.Focus,
             };
             fight.Areas.Add("centre");
+            // Hold a second street mouth if one exists, otherwise take the other curb.
+            Vector2 mouth = Along(d.Arms[leave].Points, d.R + 2f, out Vector2 street);
+            Vector2 side = mouth - Normal(street) * 2f;
+            for (int i = 0; i < count; i++)
+                if (i != enter && i != leave)
+                {
+                    side = Along(d.Arms[i].Points, d.R + 3f, out _);
+                    break;
+                }
+            fight.Defence.AddRange(new[] { mouth, side, fight.Enemy + Normal(street) * 2f });
             for (int i = 0; i < count; i++)
                 fight.Areas.Add($"mouth{i}");
             fight.Suits.AddRange(new[] { "hold_zone", "survive", "slay", "protect" });
@@ -548,7 +663,7 @@ public static class VillageGenerator
             stands++;
         }
 
-        d.KeepClear.Add(Vector2.Zero);
+        d.KeepClear.Add(d.Focus);
     }
 
     /// <summary>True when a tall landmark stands on the centre's rim within 80 degrees
@@ -1049,7 +1164,7 @@ public static class VillageGenerator
         Rng rng = d.Rng;
 
         // On a green: a pond or a great tree, off to one side.
-        if (d.R >= 10f && !d.Paved && rng.Chance(0.6f))
+        if (!d.Split && d.R >= 10f && !d.Paved && rng.Chance(0.6f))
         {
             float angle = rng.Range(0f, Mathf.Tau);
             Vector2 p = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (d.R * 0.68f);
@@ -1091,7 +1206,7 @@ public static class VillageGenerator
 
     // ── Props ───────────────────────────────────────────────────────────────
 
-    private static void LayProps(Draft d)
+    private static void LaySquareProps(Draft d)
     {
         Rng rng = d.Rng;
 
@@ -1110,9 +1225,11 @@ public static class VillageGenerator
                     new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance);
             }
         }
+    }
 
-        // Each arm: carts and crates on the street to break the long view, and
-        // something in the yards.
+    private static void LayProps(Draft d)
+    {
+        Rng rng = d.Rng;
         foreach (Arm arm in d.Arms)
         {
             float near = d.R + 2.5f;

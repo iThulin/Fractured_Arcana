@@ -317,6 +317,7 @@ public partial class CombatManager
 
     private EnemyIntent PlanIntent(Unit enemy)
     {
+        ReleaseEmptyPost(enemy);
         // Not Me (Enchanter): while this enemy plans, units it is Named away from read
         // as untargetable to every planner (Unit.HasStatus).
         var prev = Unit.PlanningFor;
@@ -2444,7 +2445,7 @@ public partial class CombatManager
 
             if (dist < minDist)
                 await MoveAwayFrom(enemy, intent.TargetUnit, minDist);
-            else if (dist > enemy.AttackRange)
+            else if (dist > enemy.AttackRange && !(UsesPlaceDefence && RangedShotAvailable(enemy, tile)))
                 await MoveToDistance(enemy, intent.TargetUnit, preferred);
 
             // Flank (cover_and_zoc_v1 §12): in range but the mark sits behind full
@@ -3174,14 +3175,18 @@ public partial class CombatManager
         int tiles = 0, moves = 0;
         const int SafetyCap = 6;
 
-        // C9 (CombatManager.EnemyBreach.cs): on a map with a wall across it, score by
-        // walking distance so the mover goes round by the gate. With no route at all,
-        // walk to the weakest thing in the way and hammer it. field stays null on
-        // every other map, and the scoring below is then what it always was.
+        // C9 handles closed walls. On place maps use the same walking distances
+        // around natural obstacles without treating a rift as a breakable wall.
         Vector2I? breach = null;
         Unit winchToWork = null;
         var field = IsValidActor(enemy) ? WallAwareField(goal) : null;
-        if (field != null && !field.ContainsKey(enemy.CurrentTile.Axial))
+        if (field == null && UsesPlaceDefence && IsValidActor(enemy))
+        {
+            var route = grid.WalkField(goal);
+            if (route.ContainsKey(enemy.CurrentTile.Axial))
+                field = route;
+        }
+        else if (field != null && !field.ContainsKey(enemy.CurrentTile.Axial))
         {
             // A post-holder never breaks out of its own post (the warden inside the barricade).
             // A winch it can walk to beats hammering: one action opens the whole gate.

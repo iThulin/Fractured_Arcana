@@ -437,7 +437,9 @@ public partial class HexGridManager : Node3D
 
     // Map Generation
 
-    public void GenerateMap()
+    // The headless map verifier stops after the same rules and deployment
+    // pass that a live fight uses. It needs no scenery, meshes or camera.
+    internal MapField GenerateBoard()
     {
         InitRng();
         ResolveRecipe();          // may override Shape/size from the recipe; null = enum path
@@ -486,13 +488,19 @@ public partial class HexGridManager : Node3D
         EnsureConnectivityBetweenSpawns();
         EnsureReachConnectivity();   // C2: the party can walk to the marked ground (HexGridManager.Reach.cs)
 
-        // Tactical report (cover_and_zoc_v1 §7.6): how open the fight actually is,
-        // measured on the final walkable/cover state, before hazards are capped.
-        ComputeTacticalMetrics();
+        // Use the actual deployments to place cover, then measure the result.
+        FinishTacticalLayout();
 
         // Guarantee pass (E2.1 #4): cap initial hazards AFTER connectivity so a
         // recipe (or dense element ring) can't hand the player a mostly-lava map.
         EnforceHazardCap();
+        return field;
+    }
+
+    /// <summary>Builds the combat board and the scenery around it from the configured recipe and seed.</summary>
+    public void GenerateMap()
+    {
+        MapField field = GenerateBoard();
 
         // Vista DATA must exist before the playable meshes build (edge tiles
         // blend outward into it); vista MESHES build after ApplyTileVisuals,
@@ -566,15 +574,16 @@ public partial class HexGridManager : Node3D
     {
         _rng = new RandomNumberGenerator();
 
-        if (MapSeed != 0)
-        {
-            _rng.Seed = (ulong)MapSeed;
-        }
-        else
+        if (MapSeed == 0)
         {
             _rng.Randomize();
-            MapSeed = (int)_rng.Randi(); // record the chosen seed so the map is reproducible
+            do
+            {
+                MapSeed = (int)_rng.Randi();
+            } while (MapSeed == 0);
         }
+        // Start at the recorded seed even on the first, random launch.
+        _rng.Seed = (ulong)MapSeed;
     }
 
     /// <summary>Recomputes GridBoundsMin/Max from actual tile-top positions,

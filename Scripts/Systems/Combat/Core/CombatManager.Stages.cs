@@ -197,7 +197,15 @@ public partial class CombatManager
         if (roster.Count > 0)
         {
             int wanted = Mathf.Clamp(Mathf.RoundToInt(roster.Count * (last ? 0.5f : 0.6f)), 2, last ? 4 : 5);
-            List<TileData> tiles = ArrivalTilesNear(grid.PlaceStagePost(stage), wanted);
+            List<TileData> tiles = null;
+            if (UsesPlaceDefence)
+            {
+                var group = new List<UnitDefinition>();
+                for (int i = 0; i < wanted; i++)
+                    group.Add(UnitRegistry.Get(roster[(i + stage) % roster.Count]));
+                tiles = PlanEnemyPositions(group, stage: stage);
+            }
+            tiles ??= ArrivalTilesNear(grid.PlaceStagePost(stage), wanted);
             var arrived = new List<Unit>();
             for (int i = 0; i < wanted && i < tiles.Count; i++)
             {
@@ -209,6 +217,7 @@ public partial class CombatManager
             placed = arrived.Count;
             if (placed > 0)
             {
+                PostPlaceGuard(arrived, stage);
                 RefreshEnemyRoster();
                 // A plan for each newcomer, as PlanAllEnemyIntents makes one. The
                 // plans the player has already read are left as they are.

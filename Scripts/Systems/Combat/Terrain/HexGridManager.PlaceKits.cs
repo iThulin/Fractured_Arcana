@@ -388,6 +388,7 @@ public partial class HexGridManager
             BuildStructureShape(root, s.Style, s.WidthWorld, s.LengthWorld, s.Tall, wall, roof);
         }
 
+        SpawnBoardwalks(parent, gridOrigin.Value);
         SpawnPlaceTrees(parent);     // blockout trees on a place's woodland past the board (HexGridManager.Places.cs)
         SpawnPlaceScenery(parent);   // its fences, walls and props past the board
 
@@ -475,6 +476,37 @@ public partial class HexGridManager
                     new Vector3(width * 0.5f - stub * 0.5f, 0f, -length * 0.5f + stub * 0.5f), KitStone);
                 KitWalls(root, stub, 3.0f, stub,
                     new Vector3(-width * 0.5f + stub * 0.5f, 0f, length * 0.5f - stub * 0.5f), KitStone);
+                break;
+            }
+
+            case "hull":
+            {
+                // The upturned keel stands proud of the shallows.
+                var hull = new CylinderMesh
+                {
+                    BottomRadius = 0.5f, TopRadius = 0.26f, Height = 1.85f,
+                    RadialSegments = 12, Material = KitMaterial(KitTimber),
+                };
+                root.AddChild(new MeshInstance3D
+                {
+                    Mesh = hull, Position = Vector3.Up * 0.65f, Scale = new Vector3(width, 1f, length),
+                });
+                KitBox(root, new Vector3(0.28f, 0.35f, length * 0.88f), Vector3.Up * 1.57f, KitSlate);
+                break;
+            }
+
+            case "orrery":
+            {
+                KitWalls(root, width * 0.72f, 0.8f, length * 0.72f, Vector3.Zero, KitStoneDark);
+                var band = new TorusMesh { InnerRadius = 1.36f, OuterRadius = 1.49f, Material = KitMaterial(KitThatch) };
+                for (int i = 0; i < 3; i++)
+                    root.AddChild(new MeshInstance3D
+                    {
+                        Mesh = band, Position = Vector3.Up * 2.15f,
+                        Rotation = new Vector3(0.4f + 0.53f * i, i * 0.97f, 0f),
+                    });
+                var globe = new SphereMesh { Radius = 0.68f, Height = 1.36f, Material = KitMaterial(KitSlate) };
+                root.AddChild(new MeshInstance3D { Mesh = globe, Position = Vector3.Up * 2.15f });
                 break;
             }
 

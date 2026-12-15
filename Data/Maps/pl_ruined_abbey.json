@@ -1,0 +1,57 @@
+{
+  "id": "ruined_abbey",
+  "display_name": "Ruined Abbey",
+  "place": "ruined_abbey",
+  "shape": {
+    "type": "parallelogram",
+    "width": 18,
+    "height": 9
+  },
+  "base_terrain": {
+    "flat": true,
+    "palette": [
+      {
+        "terrain": "grass"
+      }
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1,
+      0.86,
+      0.68
+    ],
+    "sun_energy": 1.28,
+    "ambient_color": [
+      0.56,
+      0.53,
+      0.59
+    ],
+    "ambient_energy": 0.81,
+    "fog_color": [
+      0.78,
+      0.73,
+      0.69
+    ],
+    "fog_density": 0.006
+  },
+  "obstacles": {
+    "low": "broken_wall",
+    "high": "ruined_wall",
+    "pillar": "stone_pillar"
+  },
+  "tactics": {
+    "max_visibility": 0.5,
+    "min_cover": 0.3
+  },
+  "features": [],
+  "deployments": [
+    {
+      "id": "line",
+      "weight": 1,
+      "axis": [
+        0
+      ]
+    }
+  ]
+}
