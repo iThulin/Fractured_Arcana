@@ -284,6 +284,25 @@ public partial class CombatManager
         return true;
     }
 
+    /// <summary>Living units of <paramref name="side"/> standing in the objective zone.
+    /// Structures (a gate's door panels stand in the gap) are not counted.</summary>
+    private int CountInObjectiveZone(List<Unit> side)
+    {
+        if (_objectiveZone == null || side == null)
+            return 0;
+        int count = 0;
+        foreach (Unit u in side)
+        {
+            if (u == null || !IsInstanceValid(u) || u.CurrentTile == null || u.Stats == null || !u.Stats.IsAlive)
+                continue;
+            if (u.IsStructure)
+                continue;
+            if (_objectiveZone.Contains(u.CurrentTile.Axial))
+                count++;
+        }
+        return count;
+    }
+
     private void EvaluateObjectiveRoundBoundary()
     {
         if (_objective == null && !ObjectiveWavesPending)
@@ -295,25 +314,24 @@ public partial class CombatManager
         if (_objective != null && _objective.Kind == CombatObjectiveDef.KindHoldZone)
         {
             EnsureObjectiveZone();
-            bool breachedNow = false;
-            foreach (var u in enemyUnits)
-            {
-                if (u?.CurrentTile == null || u.Stats == null || !u.Stats.IsAlive)
-                    continue;
-                if (_objectiveZone.Contains(u.CurrentTile.Axial))
-                {
-                    breachedNow = true;
-                    break;
-                }
-            }
+            // Outnumber (the finale's walls): a breach only when the enemies in the zone
+            // outnumber the party's units in it. Otherwise any one enemy there is a breach.
+            int attackersIn = CountInObjectiveZone(enemyUnits);
+            int defendersIn = _objective.Outnumber ? CountInObjectiveZone(playerUnits) : 0;
+            bool breachedNow = attackersIn > defendersIn;
+            if (_objective.Outnumber && attackersIn > 0 && !breachedNow)
+                combatUI?.AppendActionLog($"The line holds: {defendersIn} of yours against {attackersIn} of theirs in the zone.");
             if (breachedNow)
             {
                 _breaches++;
-                GD.Print($"[Objective] BREACH. An enemy holds the zone at round end " +
+                GD.Print($"[Objective] BREACH. {attackersIn} enemy unit(s) against {defendersIn} in the zone at round end " +
                          $"({_breaches}/{_objective.BreachLimit} tolerated).");
+                string how = _objective.Outnumber
+                    ? $"You are outnumbered in the zone, {attackersIn} to {defendersIn}"
+                    : "The zone is overrun";
                 combatUI?.AppendActionLog(_breaches > _objective.BreachLimit
                     ? "── The line is broken. ──"
-                    : $"── Breach! The zone is overrun ({_breaches}/{_objective.BreachLimit}). ──");
+                    : $"── Breach! {how} ({_breaches}/{_objective.BreachLimit}). ──");
                 if (_breaches > _objective.BreachLimit)
                 {
                     _objectiveDefeat = true;
@@ -634,7 +652,13 @@ public partial class CombatManager
                 line = label;
             }
 
-            if (_objective.Kind == CombatObjectiveDef.KindHoldZone)
+            if (_objective.Kind == CombatObjectiveDef.KindHoldZone && _objective.Outnumber)
+            {
+                EnsureObjectiveZone();
+                line += $"   ·   in the zone: yours {CountInObjectiveZone(playerUnits)}, theirs {CountInObjectiveZone(enemyUnits)}"
+                      + $"   ·   breaches {_breaches} / {_objective.BreachLimit}";
+            }
+            else if (_objective.Kind == CombatObjectiveDef.KindHoldZone)
                 line += $"   ·   breaches {_breaches} / {_objective.BreachLimit}";
         }
 

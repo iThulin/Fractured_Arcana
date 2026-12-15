@@ -336,7 +336,7 @@ public partial class StrategicView : Node2D
                 // A returning Convergence combat resolves the finale before
                 // anything renders, so the outcome beat lands on the map the
                 // player left rather than after a frame of normal play.
-                ConsumeConvergenceReturn(cycle);
+                ConvergenceOnReturn(cycle);
 
                 // A returning district FIGHT (Phase 3 explore) resolves here the
                 // same way: bank rewards, clear the district on victory, and queue
@@ -4307,6 +4307,8 @@ public partial class StrategicView : Node2D
     /// <summary>Nothing modal is up: no panel, card, dialog, overlay, march or menu.</summary>
     private bool ChronicleQuiet()
     {
+        if (_convergenceActive)
+            return false;   // the finale owns the screen (StrategicView.Convergence.cs)
         if (_world == null || _atlas3D == null || !_atlas3D.AcceptInput)
             return false;   // a panel, a card or a march owns the map
         if (_campusOverlay != null || _floatingPanel != null || _constructCard != null || _cityServices != null)
@@ -6883,6 +6885,9 @@ public partial class StrategicView : Node2D
     /// re-entry to the strategic map (school reselection happens there).</summary>
     private void ShowConjunction()
     {
+        // The finale is on stage (StrategicView.Convergence.cs): the gate has nothing to offer.
+        if (_convergenceActive)
+            return;
         var panelLayer = new CanvasLayer { Name = "ConjunctionUI" };
         AddChild(panelLayer);
 
@@ -6990,7 +6995,7 @@ public partial class StrategicView : Node2D
 
         if (inFinale)
         {
-            vbox.AddChild(GateButton("Return to the Final Battle", true, OpenAnchorhold));
+            vbox.AddChild(GateButton("Return to the Final Battle", true, ConvergenceEnter));
         }
         else if (!resolved)
         {
@@ -7011,123 +7016,15 @@ public partial class StrategicView : Node2D
         }
         else
         {
-            vbox.AddChild(GateButton("Begin the Final Battle", true, OpenAnchorhold));
+            vbox.AddChild(GateButton("Begin the Final Battle", true, ConvergenceEnter));
             vbox.AddChild(GateButton("End This Timeline", false, LetItUnmake));
         }
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // The Convergence, I1: gate, placeholder encounter, outcome routing
+    // The Convergence: outcome routing. The director is StrategicView.Convergence.cs
     // (docs/convergence_finale_spec_v1.md §3, §13 step 1)
     // ══════════════════════════════════════════════════════════════════════
-
-    /// <summary>Enter or resume the finale.
-    ///
-    /// <para>I1 ships the PLACEHOLDER form the spec asks for: one authored Siege
-    /// fight, then victory/defeat routing. There is no director, no five phases and
-    /// no path choice yet; those are I2 onward. What matters is that at the end of
-    /// this method the campaign can be WON, which it could not be for the first
-    /// hundred thousand lines of this project.</para>
-    ///
-    /// <para>Routes through the proven campus round-trip pattern
-    /// (CampusScreen.LaunchCampusCombat): set the router's return override, hand the
-    /// encounter to the carrier, swap scenes. ConsumeConvergenceReturn picks it up
-    /// on the way back.</para></summary>
-    private void OpenAnchorhold()
-    {
-        var cycle = SaveManager.ActiveSave?.Cycle;
-        if (cycle == null)
-            return;
-
-        if (cycle.Convergence.Phase < 1)
-            cycle.Convergence.Phase = 1;
-        cycle.Convergence.Outcome = "";
-        SaveManager.MarkDirty();
-
-        var def = BuildAnchorholdPlaceholder();
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
-
-        if (def == null || def.Enemies.Count == 0 || router == null)
-        {
-            // Never dead-end the player at the one door the whole campaign points
-            // at. If the roster cannot resolve, award the finale rather than
-            // stranding them on a map with nothing left to do.
-            GD.PrintErr("[Convergence] Anchorhold roster failed to resolve; " +
-                        "awarding the victory rather than stranding the player.");
-            ResolveConvergence(true);
-            return;
-        }
-
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        GD.Print("[Convergence] The Anchorhold opens. The Fracture begins.");
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "The Anchorhold Opens",
-            "The final battle begins.", 1.0f);
-    }
-
-    /// <summary>The Fracture, placeholder form. Real content (waves, the Anchor ward
-    /// unit, the mirror beat, per-path Thresholds) arrives with I2/I4 and the
-    /// ConvergenceEncounterBuilder reading Data/Encounters/convergence.json; this
-    /// builds the roster in code the way BuildCampusGuardianEncounter does, so I1
-    /// depends on no new data files.
-    ///
-    /// <para><b>R-F1: the wall is fixed.</b> CampaignEscalation.CombatDifficultyMult
-    /// is deliberately NOT applied: waiting extra years must not harden the finale,
-    /// because corruption pressure is already the price of waiting. All variance is
-    /// player-side, and lands with the prep ledger in I3.</para></summary>
-    private static EncounterDefinition BuildAnchorholdPlaceholder()
-    {
-        const float FractureMult = 2.0f;   // spec §5 base for the Fracture
-        string[] roster =
-        {
-            "astrologer_foregone",
-            "astrologer_sealkeeper", "astrologer_sealkeeper",
-            "astrologer_read_ahead", "astrologer_read_ahead",
-        };
-
-        var def = new EncounterDefinition
-        {
-            Id = "fracture_hall",
-            DisplayName = "The Fracture",
-            Tier = EncounterTier.Siege,
-            TerrainType = "Plains",
-            DifficultyMult = FractureMult,
-        };
-        foreach (var a in roster)
-            if (UnitRegistry.TryResolveId(a, out var uid))
-                def.Enemies.Add(new EnemySlot(uid, FractureMult));
-        return def.Enemies.Count > 0 ? def : null;
-    }
-
-    /// <summary>Pick up a returning Convergence combat. Keyed on the router's return
-    /// override being THIS scene, exactly as CampusScreen keys on its own path. An
-    /// expedition combat returns with an empty override and is untouched here.</summary>
-    private void ConsumeConvergenceReturn(CycleState cycle)
-    {
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn ||
-            router.ReturnSceneOverride != StrategicScenePath)
-            return;
-        if (cycle?.Convergence == null || !cycle.Convergence.InProgress)
-            return;
-
-        bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
-        ResolveConvergence(won);
-    }
 
     /// <summary>Write the finale's outcome and show the beat. This is where the three
     /// TODOs the codebase carried for weeks actually resolve: Convergence.Outcome,
@@ -7156,7 +7053,7 @@ public partial class StrategicView : Node2D
             // Permanent: survives the unmake, unlike everything else here.
             if (!save.Ledger.MetaNarrativeFlags.Contains("convergence_won"))
                 save.Ledger.MetaNarrativeFlags.Add("convergence_won");
-            string pathFlag = string.IsNullOrEmpty(conv.Path) ? "" : $"convergence_won_{conv.Path}";
+            string pathFlag = string.IsNullOrEmpty(conv.Path) ? "" : $"convergence_won_{conv.Path.ToLowerInvariant()}";
             if (pathFlag.Length > 0 && !save.Ledger.MetaNarrativeFlags.Contains(pathFlag))
                 save.Ledger.MetaNarrativeFlags.Add(pathFlag);
         }
@@ -7222,8 +7119,8 @@ public partial class StrategicView : Node2D
         var body = new Label
         {
             Text = won
-                ? "The Long Second closes, and this time it closes on your terms. The hall lets go of the moment it has been holding since before you were a wizard. Whatever else is true of this timeline, it ended in the one room nobody could read, and you were the one still standing in it.\n\nYou won the final battle. Continue this timeline into a harder year, or end it and start a new one."
-                : "The anchor takes you back before the blow lands. The timeline closes over the Convergence like water. He does not gloat; he schedules. Somewhere behind your eyes, the Long Second holds, and everything carried inside it holds with you.\n\nYou lost the final battle. This timeline is over.",
+                ? "You won the final battle. Continue this timeline into a harder year, or end it and start a new one."
+                : "You lost the final battle. This timeline is over.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             HorizontalAlignment = HorizontalAlignment.Center,
         };

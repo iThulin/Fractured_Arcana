@@ -204,5 +204,12 @@ public partial class CombatManager
         var wizard = playerUnits.Find(u => u != null && IsInstanceValid(u) && u.CompanionId == "wizard");
         router.LastWizardHealth = wizard != null ? wizard.Stats.Health : -1;
         router.LastWizardMaxHealth = wizard != null ? wizard.Stats.MaxHealth : -1;
+        // A wizard who withdrew is off the board but did not fall: report what they left
+        // with, whoever ended the fight after them (CombatManager.Outcome.cs, WithdrawUnit).
+        if (wizard == null && _leftWizardHealth >= 0)
+        {
+            router.LastWizardHealth = _leftWizardHealth;
+            router.LastWizardMaxHealth = _leftWizardMaxHealth;
+        }
     }
 }

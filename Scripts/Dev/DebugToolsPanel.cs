@@ -315,6 +315,33 @@ public partial class DebugToolsPanel : VBoxContainer
         // caption and the dropdown keep their row in the three-column grid.
         expedition.AddChild(new Control());
 
+        // ── THE FINALE ───────────────────────────────────────────────────
+        // docs/convergence_finale_v3_siege.md. Each lever saves and opens the strategic map,
+        // where the Conjunction's gate offers the finale (FinaleDebug.cs).
+        var finale = Section("THE FINALE", "Each lever saves and opens the strategic map. The gate there begins or resumes the finale.");
+        void FinaleGo(System.Func<bool> lever)
+        {
+            if (!lever())
+                return;
+            CampusScreen.OverlayLeaveHandler = null;   // an overlay goes with the scene
+            PlayerSession.CampusOverlayOpen = false;
+            Ctx.Host.GetTree().ChangeSceneToFile("res://Scenes/Overworld/StrategicScene.tscn");
+        }
+        Act(finale, "Finale: From the Start", () => FinaleGo(FinaleDebug.Restart),
+            "Answers every seat, forces the Conjunction and resets the finale. The gate offers Begin the Final Battle.");
+        Act(finale, "Finale: To the Walls", () => FinaleGo(() => FinaleDebug.JumpTo("walls")),
+            "Lands on The Walls panel with no front decided, on the Dominion path if no answer was given. "
+            + "The gate offers Return to the Final Battle.");
+        Act(finale, "Finale: Hall, Fronts Held", () => FinaleGo(() => FinaleDebug.DecideFronts("held")),
+            "Marks all three fronts held and lands on The East Doors: the Fracture with no reinforcements.");
+        Act(finale, "Finale: Hall, Fronts Lost", () => FinaleGo(() => FinaleDebug.DecideFronts("lost")),
+            "Marks all three fronts lost and lands on The East Doors: the Fracture with a group for each front.");
+        Act(finale, "Finale: To the Reckoning", () => FinaleGo(() => FinaleDebug.JumpTo("reckoning")),
+            "Lands on The Reckoning panel, on the Dominion path if no answer was given.");
+        Act(finale, "Finale: Hold All Six Shards", () => FinaleDebug.HoldAllShards(),
+            "Sets the six shard flags for this timeline only, so the Restoration answer is offered. "
+            + "The six pinnacles read as raised while they stand.");
+
         // ── STRATEGIC MAP & COURT ────────────────────────────────────────
         var strategic = Section("STRATEGIC MAP & COURT", "Levers take effect on the next strategic-map load; dumps print to the log.");
         Check(strategic, "Reveal Strategic Map", PlayerSession.DebugRevealStrategicMap,
