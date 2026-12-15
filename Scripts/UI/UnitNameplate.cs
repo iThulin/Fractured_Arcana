@@ -56,6 +56,8 @@ public sealed class NameplateData
     public IntentKind IntentKind = IntentKind.Unknown;
     public bool IntentRevealed;
     public bool IntentPursues;   // unit-locked: the attack follows its mark
+    public bool IntentFacing;    // direction-locked: an arrow on the ground shows which way
+    public bool IntentFrontArc;  // a brute's blow: the three tiles to its front
     public int IntentValue;
     public int IntentShoveTiles;
     public string IntentNote = "";   // C10: a Work intent's plain sentence
@@ -83,7 +85,7 @@ public sealed class NameplateData
           .Append('|').Append(Mana).Append(',').Append(MaxMana)
           .Append('|').Append(Ap).Append(',').Append(MaxAp).Append(',').Append(Edge).Append(',').Append(MaxEdge)
           .Append('|').Append(Wards).Append('/').Append(WardSections)
-          .Append('|').Append(HasIntent).Append(IntentKind).Append(IntentRevealed).Append(IntentPursues).Append(IntentValue).Append(',').Append(IntentShoveTiles).Append(IntentElement).Append(IntentNote)
+          .Append('|').Append(HasIntent).Append(IntentKind).Append(IntentRevealed).Append(IntentPursues).Append(IntentFacing).Append(IntentFrontArc).Append(IntentValue).Append(',').Append(IntentShoveTiles).Append(IntentElement).Append(IntentNote)
           .Append(Staggered).Append(Poise).Append('/').Append(MaxPoise).Append(',').Append(Openings).Append(',').Append(Postponed).Append(IntentMarkers)
           .Append(',').Append(IntentTiming).Append(',').Append(IntentReaction)
           .Append(',').Append(IntentNext).Append(IntentNextNote)

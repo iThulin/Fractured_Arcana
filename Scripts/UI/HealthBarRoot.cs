@@ -310,6 +310,8 @@ public partial class HealthBarRoot : Node3D
             d.IntentValue = intent.Value;
             d.IntentShoveTiles = intent.ShoveTiles;
             d.IntentPursues = intent.Commitment == IntentCommitment.Unit;
+            d.IntentFacing = intent.Commitment == IntentCommitment.Direction;
+            d.IntentFrontArc = intent.FrontArc;
             d.IntentNote = intent.WorkNote ?? "";
             d.IntentElement = intent.ImbueElement == TileElementType.None ? "" : intent.ImbueElement.ToString();
             d.Staggered = _unit.IsStaggered;

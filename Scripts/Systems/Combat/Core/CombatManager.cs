@@ -199,6 +199,7 @@ public partial class CombatManager : Node3D
         InstallLeafHooks();      // Arcanist leaf: on-demand recital
         InstallAnnotatorHooks(); // Arcanist: Purloin's seam
         EnsureAimLines();     // ranged-intent arcs: the node is built here, once
+        EnsureFacingArrows(); // direction-locked intents: the arrow node, built once
 
         // Wire up helper nodes
         deckManager = GetNodeOrNull<DeckManager>("../Player/DeckManager");
@@ -388,6 +389,7 @@ public partial class CombatManager : Node3D
         SyncMoveZoneDim();   // derived every frame, so no hover-event ordering can strand it
         RefreshAlmanacView(); // Almanac list + tile markers; repaints only when it changed
         RefreshAimLines();    // ranged intents: arc from the enemy to its locked tile
+        RefreshFacingArrows(); // direction-locked intents: which way, on the ground
 
         if (_pruneNeeded)
         {

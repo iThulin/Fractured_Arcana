@@ -149,6 +149,12 @@ public class EnemyIntent
     /// <summary>Tile (default): the blow lands on TargetTile. Unit: it follows TargetUnit, and
     /// TargetTile is kept on the mark's tile (CombatManager.Commitment.cs).</summary>
     public IntentCommitment Commitment = IntentCommitment.Tile;
+    /// <summary>For a direction-locked intent: the hex direction it faced when it planned
+    /// (CombatManager.Facing.cs). Null for every other intent.</summary>
+    public Vector2I? LockedDirection;
+    /// <summary>A brute's swing or body-check: the blow covers the three tiles to its front and
+    /// follows its own mark between them (CombatManager.Facing.cs).</summary>
+    public bool FrontArc;
     /// <summary>Tiles painted as threatened when revealed.</summary>
     public List<Vector2I> ThreatTiles = new();
     /// <summary>Damage / armor value shown when revealed. This is the plan-time telegraph,
@@ -591,6 +597,8 @@ public partial class CombatManager
         {
             if (grid.Distance(enemy.CurrentTile.Axial, intent.TargetTile.Value) > 1 && MayMove(enemy, out _))
                 await MoveTowardTile(enemy, intent.TargetTile.Value, quiet: true);
+            if (IsValidActor(enemy))
+                FrontArcTile(enemy, intent, intent.TargetTile.Value);   // the shove follows its mark across the front
             if (!IsValidActor(enemy) || grid.Distance(enemy.CurrentTile.Axial, intent.TargetTile.Value) > 1)
             {
                 combatUI?.AppendActionLog($"{enemy.Name} lunges at empty air.");
@@ -1999,6 +2007,7 @@ public partial class CombatManager
             return;
 
         tile = FollowMark(enemy, intent);   // the mark may have been moved while this unit walked
+        tile = FrontArcTile(enemy, intent, tile);   // a brute's blow covers the three tiles to its front
 
         if (grid.Distance(enemy.CurrentTile.Axial, tile) <= 1)
         {
@@ -2983,6 +2992,18 @@ public partial class CombatManager
         if (!_triggerDrainRunning
             && (PlayerHoldsCastableReaction() || PlayerSession.DebugStopOnTriggers))
         {
+            // A blow you may answer is shown in full: its tile is marked and its number read
+            // for as long as the window is open (enemy_combat_integration_v1, 2026-12-14).
+            var answered = attacker?.CurrentIntent;
+            if (answered != null && !answered.Revealed)
+            {
+                answered.Revealed = true;
+                if (!answered.ThreatTiles.Contains(tile))
+                    answered.ThreatTiles.Add(tile);
+                UpdateIntentDisplay(attacker);
+                RefreshThreatTiles();
+            }
+
             var victimNow = grid.GetTile(tile)?.Occupant;
             string name = label ?? (ranged ? "Shot" : "Strike");
             string intel = victimNow != null && IsInstanceValid(victimNow) && victimNow.Stats.IsAlive

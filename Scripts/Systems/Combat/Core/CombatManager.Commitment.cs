@@ -47,9 +47,13 @@ public partial class CombatManager
     /// rules in this file's header hold. Otherwise leaves it tile-locked.</summary>
     private EnemyIntent CommitPlan(Unit enemy, EnemyIntent intent)
     {
-        if (intent == null || !UnitLockedAttacks)
+        if (intent == null)
             return intent;
         if (ScriptedFight || TutorialStepsArmed || EncounterRouter.Instance?.ExamFitting != null)
+            return intent;
+        if (CommitFacing(enemy, intent))   // chargers, the brute, the gust (CombatManager.Facing.cs)
+            return intent;
+        if (!UnitLockedAttacks)
             return intent;
         if (intent.Kind != IntentKind.Attack && intent.Kind != IntentKind.RangedAttack)
             return intent;
