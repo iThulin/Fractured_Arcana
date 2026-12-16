@@ -592,6 +592,13 @@ public partial class Unit : Node3D
     /// far the blast spreads from its centre. Both 0 for every other unit.</summary>
     public int MinimumRange;
     public int AreaRadius;
+    /// <summary>Phase 2 (CombatManager.Protection.cs). On a ward: the braced defender beside it.
+    /// On a defender: whether its brace still has its one interception, and its ward's name.</summary>
+    /// <summary>Phase 3: activations a lancer must still spend before it may charge again.</summary>
+    public int ChargeRecoveryLeft;
+    public Unit InterceptedBy;
+    public bool InterceptReady;
+    public string GuardingName = "";
 
     /// <summary>castle_defense_v1: fielded but off the board until the waystone
     /// arrival round. No tile, hidden, unselectable; still owns its deck.</summary>
@@ -1294,6 +1301,29 @@ public partial class Unit : Node3D
                 return;
             }
             BodyguardedBy = null;      // guard died between recompute and this hit
+        }
+
+        // Phase 2: a braced defender beside this unit takes the first direct, single-target
+        // blow aimed at it (CombatManager.Protection.cs). Before the sim gate, like the
+        // bodyguard above, so the preview names the defender. The defender's hit is untyped,
+        // so it is never passed on again.
+        if (InterceptedBy != null
+            && (delivery == Delivery.Bolt || delivery == Delivery.Arc || delivery == Delivery.Melee))
+        {
+            var guard = InterceptedBy;
+            if (guard != this && GodotObject.IsInstanceValid(guard) && guard.Stats.IsAlive
+                && !guard.IsDeathQueued && guard.InterceptReady && guard.CanAct()
+                && guard.CurrentTile != null && CurrentTile != null
+                && HexGridManager.AxialDistance(guard.CurrentTile.Axial, CurrentTile.Axial) <= 1)
+            {
+                if (!CombatSim.Active)
+                {
+                    guard.InterceptReady = false;   // one blow per brace
+                    GD.Print($"{guard.Name} takes the blow meant for {Name}: {amount}.");
+                }
+                guard.ApplyDamage(amount, source);
+                return;
+            }
         }
 
         // Brittle ground (element reaction): +3 per hit, a Frozen unit shatters.

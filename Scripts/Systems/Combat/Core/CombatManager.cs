@@ -200,6 +200,7 @@ public partial class CombatManager : Node3D
         InstallAnnotatorHooks(); // Arcanist: Purloin's seam
         EnsureAimLines();     // ranged-intent arcs: the node is built here, once
         EnsureFacingArrows(); // direction-locked intents: the arrow node, built once
+        EnsureGuardTethers(); // a braced defender's line to its ward, built once
 
         // Wire up helper nodes
         deckManager = GetNodeOrNull<DeckManager>("../Player/DeckManager");
@@ -390,6 +391,7 @@ public partial class CombatManager : Node3D
         RefreshAlmanacView(); // Almanac list + tile markers; repaints only when it changed
         RefreshAimLines();    // ranged intents: arc from the enemy to its locked tile
         RefreshFacingArrows(); // direction-locked intents: which way, on the ground
+        RefreshGuardTethers(); // who a braced defender will take a blow for
 
         if (_pruneNeeded)
         {

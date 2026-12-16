@@ -310,6 +310,7 @@ public partial class HealthBarRoot : Node3D
             d.IntentValue = intent.Value;
             d.IntentShoveTiles = intent.ShoveTiles;
             d.IntentOrder = _unit.ActionOrder;
+            d.IntentGuards = _unit.GuardingName ?? "";
             bool blast = intent.Kind == IntentKind.Channel || intent.Kind == IntentKind.Release;
             d.IntentIndirect = blast && _unit.HasBehaviorTag("indirect");
             d.IntentArea = blast ? _unit.AreaRadius : 0;
@@ -317,6 +318,7 @@ public partial class HealthBarRoot : Node3D
             d.IntentFacing = intent.Commitment == IntentCommitment.Direction;
             d.IntentFrontArc = intent.FrontArc;
             d.IntentNote = intent.WorkNote ?? "";
+            d.IntentWorkTitle = intent.WorkTitle ?? "";
             d.IntentElement = intent.ImbueElement == TileElementType.None ? "" : intent.ImbueElement.ToString();
             d.Staggered = _unit.IsStaggered;
             d.Poise = _unit.Poise;

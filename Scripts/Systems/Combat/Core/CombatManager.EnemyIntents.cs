@@ -196,6 +196,16 @@ public class EnemyIntent
     /// <summary>For <see cref="IntentKind.Work"/>: one or two plain sentences saying
     /// what the unit will do to the board. Shown as the nameplate tooltip.</summary>
     public string WorkNote = "";
+
+    /// <summary>A Work intent's title on the nameplate. Empty uses "Works an object".</summary>
+    public string WorkTitle = "";
+
+    /// <summary>Phase 3 (CombatManager.Lance.cs): which beat of a lancer's cycle this is, and the
+    /// tile a charge committed from. A lancer moved off that tile loses its charge.</summary>
+    public LanceBeat Lance = LanceBeat.None;
+    /// <summary>Phase 4 (CombatManager.Brute.cs): a brute's Body Check or Groundbreaker.</summary>
+    public BruteAct Brute = BruteAct.None;
+    public Vector2I? LaneOrigin;
 }
 
 public partial class CombatManager
@@ -343,6 +353,7 @@ public partial class CombatManager
             { "imbue",                   PlanImbue },      // tile_interaction §7: telegraphed ground imbue
             { "shove",                   PlanShove },      // tile_interaction §7: telegraphed gust push
             { "warp_channeler",          PlanWarpChanneler }, // city siege: interruptible teleport assault
+            { "lane_charge",             PlanLancer },     // phase 3: the lancer's straight charge (CombatManager.Lance.cs)
             { "hunt_ward",               PlanHuntWard },   // O3: protect-objective pressure
             { "hold_post",               PlanHoldPost },   // C3: runtime-only, assigned per fight (CombatManager.Posts.cs)
             { "light_signal",            PlanLightSignal }, // C9: runtime-only, the Signal Fire's runner (CombatManager.SignalFire.cs)
@@ -884,7 +895,9 @@ public partial class CombatManager
         // Body-check (forced_movement_v1 §3): an adjacent brute shoves instead of
         // swinging when the shove lands somewhere that hurts more than the swing
         // would: into a cask or brazier, onto a hazard, or off a drop.
-        var shove = PlanBodyCheck(enemy, target, dmg);
+        // Phase 4: a Body Check or a Groundbreaker when it is worth more than the swing
+        // (CombatManager.Brute.cs). PlanBodyCheck below is no longer called from here.
+        var shove = PlanBruteDisplacement(enemy, target, dmg);
         if (shove != null)
             return shove;
 
@@ -960,6 +973,11 @@ public partial class CombatManager
 
     private EnemyIntent PlanDefender(Unit enemy)
     {
+        // Phase 2: a defender with a living ward bashes, interposes or braces.
+        var wardPlan = PlanWardDefender(enemy);
+        if (wardPlan != null)
+            return wardPlan;
+
         // Adjacent player at plan time → telegraph a locked strike on it.
         foreach (var neighbor in grid.GetNeighbors(enemy.CurrentTile.Axial))
         {
@@ -1607,6 +1625,7 @@ public partial class CombatManager
         // is a STABLE sort, so equal-speed units keep their spawn order. For a
         // fight with no reinforcements this produces the identical sequence to
         // before the change, which is what makes it safe to land mid-playtest.
+        ClearWardGuards();   // last round's braces come down (CombatManager.Protection.cs)
         var snapshot = EnemiesInActionOrder();   // readiness, highest first (CombatManager.ActionOrder.cs)
 
         foreach (var enemy in snapshot)
@@ -1884,6 +1903,20 @@ public partial class CombatManager
             enemy.CurrentIntent = intent;
         }
 
+        // Phase 3: a lancer's line-up and charge run their own routine (CombatManager.Lance.cs).
+        if (await TryExecuteLance(enemy, intent))
+        {
+            SpendClause(enemy, intent.Kind);
+            return;
+        }
+
+        // Phase 4: a brute's Body Check and Groundbreaker (CombatManager.Brute.cs).
+        if (await TryExecuteBrute(enemy, intent))
+        {
+            SpendClause(enemy, intent.Kind);
+            return;
+        }
+
         switch (intent.Kind)
         {
             case IntentKind.Attack:
@@ -2093,6 +2126,16 @@ public partial class CombatManager
                 return bound;
             _bulwarkWards[enemy] = null;   // bereaved: engage from now on
             return null;
+        }
+
+        // Phase 2: the ward is chosen by role (CombatManager.Protection.cs). The nearest-ally
+        // pick below is no longer reached.
+        {
+            var byRole = PickWardByRole(enemy);
+            _bulwarkWards[enemy] = byRole;   // may be null: nobody worth guarding, so it engages
+            if (byRole != null)
+                GD.Print($"[Bulwark] {enemy.Name} takes {byRole.Name} as its ward.");
+            return byRole;
         }
 
         Unit best = null;
@@ -2887,6 +2930,10 @@ public partial class CombatManager
 
         // C9: the gate keeper closes the barricade's gate when the party comes near.
         if (await TryExecuteManWinch(enemy))
+            return;
+
+        // Phase 2: a defender with a living ward interposes, then braces beside it.
+        if (await TryExecuteWardGuard(enemy, intent))
             return;
 
         // U2: immobile/planted-bulwark units brace in place, skipping the

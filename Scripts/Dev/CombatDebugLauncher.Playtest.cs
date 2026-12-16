@@ -113,6 +113,8 @@ public partial class CombatDebugLauncher
         hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         form.AddChild(hint);
         form.AddChild(new HSeparator());
+        AddDemonstrationTools(form);   // phase 5: the six enemy demonstrations (CombatDebugLauncher.Demonstrations.cs)
+        form.AddChild(new HSeparator());
     }
 
     private void Replay(string template, int seed)

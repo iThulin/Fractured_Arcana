@@ -35,6 +35,9 @@ public class UnitDefinition
     /// <summary>When the unit plans and acts in the enemy turn: highest first. Not authored
     /// (null): its BaseSpeed, the order before 2026-12-15 (CombatManager.ActionOrder.cs).</summary>
     public int? Readiness;
+    /// <summary>Tactical complexity cost (EncounterComplexity.cs). Not authored (null): derived
+    /// from what the unit does.</summary>
+    public int? Complexity;
     public int Armor = 0;
     public int AttackRange = 1;
     public int AttackDamage = 5;

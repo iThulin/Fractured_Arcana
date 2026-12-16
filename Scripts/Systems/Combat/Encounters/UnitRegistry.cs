@@ -185,6 +185,8 @@ public static class UnitRegistry
         var knownKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "melee_advance", "melee_target_highest_hp", "hold_until_near",
+            // 2026-12-16: the lancer's straight charge (CombatManager.Lance.cs).
+            "lane_charge",
             "ranged_kite", "ranged_charge", "melee_hunt_wounded",
             // tile_interaction §7: gust elite. Telegraphed, dodgeable, deals no direct
             // damage; its threat is force-moving the player onto hazards. Legal as a

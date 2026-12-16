@@ -4,5 +4,6 @@
   "maxHealth": 25, "baseSpeed": 1, "readiness": 6, "armor": 5,
   "attackRange": 1, "attackDamage": 4, "preferredDistance": 1,
   "behaviorKey": "hold_until_near",
+  "behaviorTags": ["bulwark"],
   "colorR": 0.2, "colorG": 0.5, "colorB": 0.9
 }

@@ -94,6 +94,8 @@ public partial class CombatManager
     {
         if (enemy?.CurrentTile == null || intent?.TargetTile == null)
             return false;
+        if (intent.Commitment == IntentCommitment.Direction && intent.LockedDirection.HasValue)
+            return true;   // its planner already committed it (a lancer's charge)
 
         bool brute = CycleKeyFor(enemy) == "melee_target_highest_hp";
         bool strike = intent.Kind == IntentKind.Attack && (brute || enemy.HasBehaviorTag("charge"));
@@ -107,7 +109,7 @@ public partial class CombatManager
 
         intent.Commitment = IntentCommitment.Direction;
         intent.LockedDirection = facing;
-        intent.FrontArc = brute && (strike || intent.ShoveTiles == 1);
+        intent.FrontArc = brute && (strike || intent.ShoveTiles == 1 || intent.Brute == BruteAct.BodyCheck);
         return true;
     }
 

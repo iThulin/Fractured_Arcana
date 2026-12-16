@@ -133,7 +133,7 @@ public partial class UnitNameplate
             _                       => "Intent",
         };
         if (_data.IntentKind == IntentKind.Work)
-            return "Works an object";
+            return _data.IntentWorkTitle.Length > 0 ? _data.IntentWorkTitle : "Works an object";
         return _data.IntentRevealed ? $"{kind} {_data.IntentValue}" : $"{kind} (details hidden)";
     }
 
@@ -146,7 +146,7 @@ public partial class UnitNameplate
 
         sb.Append(d.IntentKind switch
         {
-            IntentKind.Attack       => rv ? (d.IntentPursues ? $"Follows its mark and strikes for {v} damage. It goes as far as it can move. Out of its reach, the blow is lost." : d.IntentFrontArc ? $"Strikes the marked tile for {v} damage. If its mark steps aside but stays in the three tiles to its front, the blow follows." : $"Strikes the marked tile for {v} damage.") : (d.IntentFrontArc ? "Winding up a heavy blow. It covers the three tiles to its front. The arrow on the ground shows which way." : d.IntentFacing ? "Committed to a charge. The arrow on the ground shows which way." : "Preparing a melee strike."),
+            IntentKind.Attack       => rv ? (d.IntentNote.Length > 0 ? d.IntentNote : d.IntentPursues ? $"Follows its mark and strikes for {v} damage. It goes as far as it can move. Out of its reach, the blow is lost." : d.IntentFrontArc ? $"Strikes the marked tile for {v} damage. If its mark steps aside but stays in the three tiles to its front, the blow follows." : $"Strikes the marked tile for {v} damage.") : (d.IntentFrontArc ? "Winding up a heavy blow. It covers the three tiles to its front. The arrow on the ground shows which way." : d.IntentFacing ? "Committed to a charge. The arrow on the ground shows which way." : "Preparing a melee strike."),
             IntentKind.RangedAttack => rv ? (d.IntentPursues ? $"Shoots its mark for {v} damage, wherever the mark stands. Needs range and line of sight when it fires." : $"Shoots the marked tile for {v} damage. Needs line of sight when it fires.") : "Preparing a shot. Needs line of sight when it fires.",
             IntentKind.Channel      => rv ? $"Charging a blast of {v}. It lands on the marked tile next turn." : "Charging a blast. It lands next turn.",
             IntentKind.Release      => rv ? $"The channelled blast lands on the marked tile this turn for {v} damage." : "The channelled blast lands this turn.",
@@ -154,7 +154,7 @@ public partial class UnitNameplate
             IntentKind.Imbue        => string.IsNullOrEmpty(d.IntentElement)
                                         ? "Writes its element onto the marked tiles."
                                         : $"Writes {d.IntentElement} onto the marked tiles.",
-            IntentKind.Shove        => !rv ? "Preparing to force-move a target." + (d.IntentFacing ? " The arrow on the ground shows which way." : "") : $"Force-moves a target {(d.IntentShoveTiles > 0 ? d.IntentShoveTiles : 3)} tiles along the marked path.",
+            IntentKind.Shove        => !rv ? "Preparing to force-move a target." + (d.IntentFacing ? " The arrow on the ground shows which way." : "") : d.IntentNote.Length > 0 ? d.IntentNote : $"Force-moves a target {(d.IntentShoveTiles > 0 ? d.IntentShoveTiles : 3)} tiles along the marked path.",
             IntentKind.Work         => string.IsNullOrEmpty(d.IntentNote)
                                         ? "It is about to work or break something on the board. The marked tile shows what."
                                         : d.IntentNote,
@@ -179,6 +179,8 @@ public partial class UnitNameplate
             sb.Append($"\nWill form {ElementReactions.DisplayName(d.IntentReaction)} on the marked ground: {ElementReactions.Describe(d.IntentReaction)}");
         if (!string.IsNullOrEmpty(d.IntentNext))
             sb.Append($"\nNext turn it {d.IntentNextNote}. Where it strikes is decided when it plans.");
+        if (!string.IsNullOrEmpty(d.IntentGuards))
+            sb.Append($"\nIt guards {d.IntentGuards}. Braced beside it, it takes the first direct single-target attack aimed at {d.IntentGuards} each round. Area damage goes through. Push the two apart to break the guard.");
         if (d.IntentIndirect)
             sb.Append("\nLobbed: it needs no line of sight. A wall between you does not stop it.");
         if (d.IntentArea > 0)

@@ -2,7 +2,7 @@
   "id": "downs_lancer",
   "threatLabel": "Baron's Lancer",
   "role": "line",
-  "intelDescription": "Levy horse bound by charm-oath. It picks a target and lowers the lance a turn early.",
+  "intelDescription": "Levy horse bound by charm-oath. It charges up to five tiles in a straight line and strikes the first enemy in its path. A committed charge cannot change direction. A wall or an obstacle in its path staggers the rider. It cannot charge two turns running.",
   "maxHealth": 14,
   "baseSpeed": 3,
   "readiness": 8,
@@ -10,10 +10,8 @@
   "attackRange": 1,
   "attackDamage": 5,
   "preferredDistance": 1,
-  "behaviorKey": "melee_advance",
-  "behaviorTags": [
-    "charge"
-  ],
+  "behaviorKey": "lane_charge",
+  "behaviorTags": [],
   "colorR": 0.62,
   "colorG": 0.52,
   "colorB": 0.34

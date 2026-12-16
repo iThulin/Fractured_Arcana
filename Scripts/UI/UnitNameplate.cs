@@ -61,6 +61,7 @@ public sealed class NameplateData
     public int IntentValue;
     public int IntentShoveTiles;
     public string IntentNote = "";   // C10: a Work intent's plain sentence
+    public string IntentWorkTitle = "";   // a Work intent's own title, when it has one
     public string IntentElement = "";
     public bool Staggered;
     public int Poise, MaxPoise, Openings, Postponed;
@@ -74,6 +75,7 @@ public sealed class NameplateData
     public string IntentNext = "";
     public int IntentOrder;   // place in the enemy turn, 1 first; 0 hides it
     public bool IntentIndirect;   // a lobbed blast: no line of sight needed
+    public string IntentGuards = "";   // the ward a defender keeps, by name
     public int IntentArea;        // a blast's spread from its centre, in tiles
     public string IntentNextNote = "";
     public string CoverTag = "";
@@ -91,7 +93,7 @@ public sealed class NameplateData
           .Append('|').Append(HasIntent).Append(IntentKind).Append(IntentRevealed).Append(IntentPursues).Append(IntentFacing).Append(IntentFrontArc).Append(IntentValue).Append(',').Append(IntentShoveTiles).Append(IntentElement).Append(IntentNote)
           .Append(Staggered).Append(Poise).Append('/').Append(MaxPoise).Append(',').Append(Openings).Append(',').Append(Postponed).Append(IntentMarkers)
           .Append(',').Append(IntentTiming).Append(',').Append(IntentReaction)
-          .Append(',').Append(IntentNext).Append(IntentNextNote).Append(',').Append(IntentOrder).Append(IntentIndirect).Append(IntentArea)
+          .Append(',').Append(IntentNext).Append(IntentNextNote).Append(',').Append(IntentOrder).Append(IntentIndirect).Append(IntentArea).Append(IntentGuards).Append(IntentWorkTitle)
           .Append('|').Append(CoverTag).Append(CoverTagColor.ToHtml()).Append('|');
         foreach (var c in Conditions)
             sb.Append(c.Key).Append(':').Append(c.Count).Append(':').Append(c.Description).Append(';');

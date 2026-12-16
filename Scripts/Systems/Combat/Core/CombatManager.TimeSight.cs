@@ -56,6 +56,18 @@ public partial class CombatManager
             return;
         }
 
+        // Phase 3: a lancer's cycle (CombatManager.Lance.cs).
+        if (CycleKeyFor(enemy) == "lane_charge")
+        {
+            (intent.NextKind, intent.NextNote) = intent.Lance switch
+            {
+                LanceBeat.Charge => (IntentKind.Attack, "recovers and fights as a soldier"),
+                LanceBeat.LineUp => (IntentKind.Attack, "lowers its lance, if it has a clear line"),
+                _                => (IntentKind.Work, "lines up another charge"),
+            };
+            return;
+        }
+
         string key = NextCycleKeyFor(enemy);
         (intent.NextKind, intent.NextNote) = (key ?? "").ToLowerInvariant() switch
         {
