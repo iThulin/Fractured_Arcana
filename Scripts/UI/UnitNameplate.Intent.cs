@@ -148,8 +148,8 @@ public partial class UnitNameplate
         {
             IntentKind.Attack       => rv ? (d.IntentNote.Length > 0 ? d.IntentNote : d.IntentPursues ? $"Follows its mark and strikes for {v} damage. It goes as far as it can move. Out of its reach, the blow is lost." : d.IntentFrontArc ? $"Strikes the marked tile for {v} damage. If its mark steps aside but stays in the three tiles to its front, the blow follows." : $"Strikes the marked tile for {v} damage.") : (d.IntentFrontArc ? "Winding up a heavy blow. It covers the three tiles to its front. The arrow on the ground shows which way." : d.IntentFacing ? "Committed to a charge. The arrow on the ground shows which way." : "Preparing a melee strike."),
             IntentKind.RangedAttack => rv ? (d.IntentPursues ? $"Shoots its mark for {v} damage, wherever the mark stands. Needs range and line of sight when it fires." : $"Shoots the marked tile for {v} damage. Needs line of sight when it fires.") : "Preparing a shot. Needs line of sight when it fires.",
-            IntentKind.Channel      => rv ? $"Charging a blast of {v}. It lands on the marked tile next turn." : "Charging a blast. It lands next turn.",
-            IntentKind.Release      => rv ? $"The channelled blast lands on the marked tile this turn for {v} damage." : "The channelled blast lands this turn.",
+            IntentKind.Channel      => rv ? $"Charging a blast of {v}. It lands on the marked tile next turn." : "Charging a blast. It lands next turn. The arrow on the ground shows which way it is aimed.",
+            IntentKind.Release      => rv ? $"The channelled blast lands on the marked tile this turn for {v} damage." : "The channelled blast lands this turn. The arrow on the ground shows which way it is aimed.",
             IntentKind.Guard        => rv ? $"Moves to defend and gains {v} armor." : "Moves to defend and gains armor.",
             IntentKind.Imbue        => string.IsNullOrEmpty(d.IntentElement)
                                         ? "Writes its element onto the marked tiles."

@@ -1757,8 +1757,10 @@ public partial class CombatManager
             // Chronomancer Defer / Advance (CombatManager.IntentTime.cs): an attack
             // moved in time is not struck here; the enemy still moves.
             _actingEnemy = enemy;
+            BeginEnemyActionRecord(enemy);   // phase 0: one line per activation (CombatManager.EnemyActions.cs)
             if (!await RunTimedActivation(enemy))
                 await ExecuteIntent(enemy);
+            EndEnemyActionRecord(enemy);
 
             // Edge M4: a beat that never strikes (Guard, Shove, a channel start)
             // still ended its movement somewhere. Brace fires here for those; a

@@ -39,8 +39,7 @@
 // The element a caster leaves (imbueOnHit) is written on the centre
 // tile only, hit or miss, as before. The splash leaves none.
 //
-// Not covered yet: a blast moved in time (Defer, Advance) lands on its
-// centre tile alone, with no splash.
+// A blast moved in time (Defer, Advance) splashes too (SplashBlastNow).
 //
 // Layer:          System (combat AI and resolution)
 // Collaborators:  CombatManager.EnemyIntents.cs (PlanWizard,
@@ -186,17 +185,28 @@ public partial class CombatManager
     /// splash, whoever stands there. The caster's element is not written by the splash.</summary>
     private async Task SplashBlast(Unit enemy, Vector2I centre, int centreDamage)
     {
+        if (SplashBlastNow(enemy, centre, centreDamage))
+            await ToSignal(GetTree().CreateTimer(0.25f), "timeout");
+    }
+
+    /// <summary>The splash itself, with no wait, for a blast that lands outside an activation
+    /// (Defer, Advance). True when there was a footprint to fill. LastStrikeVictim is left on
+    /// the centre tile's victim, so the caster's rider still goes to whoever the blast was
+    /// aimed at.</summary>
+    private bool SplashBlastNow(Unit enemy, Vector2I centre, int centreDamage)
+    {
         if (!IsValidActor(enemy) || enemy.AreaRadius <= 0)
-            return;
+            return false;
         var footprint = BlastFootprint(enemy, centre);
         if (footprint.Count <= 1)
-            return;
+            return false;
 
         int splash = BlastSplash(centreDamage);
         string msg = $"{enemy.Name}'s blast fills {footprint.Count - 1} tile(s) around it for {splash}.";
         GD.Print(msg);
         combatUI?.AppendActionLog(msg);
 
+        var centreVictim = LastStrikeVictim;
         var element = enemy.ImbueOnHit;
         enemy.ImbueOnHit = TileElementType.None;   // the splash burns people, not ground
         try
@@ -217,11 +227,12 @@ public partial class CombatManager
         {
             if (IsInstanceValid(enemy))
                 enemy.ImbueOnHit = element;
+            LastStrikeVictim = centreVictim;
         }
 
         RefreshSelectedUnitUI();
         RefreshEnemyRoster();
         RefreshPlayerUnitBar();
-        await ToSignal(GetTree().CreateTimer(0.25f), "timeout");
+        return true;
     }
 }

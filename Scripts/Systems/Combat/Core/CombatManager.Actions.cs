@@ -27,7 +27,7 @@ using System.Collections.Generic;
 // ============================================================
 
 /// <summary>What a bar button does when armed.</summary>
-public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, PhaseStep, FreeDefer, MageSight }
+public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, PhaseStep, FreeDefer, MageSight, GreaterMageSight }
 
 /// <summary>One button on the action bar.</summary>
 public sealed class UnitActionDef
@@ -145,6 +145,9 @@ public partial class CombatManager
         var mageSight = MageSightAction(unit, myTurn);   // every caster's innate reveal (CombatManager.MageSight.cs)
         if (mageSight != null)
             list.Add(mageSight);
+        var greaterSight = GreaterMageSightAction(unit, myTurn);   // test fights only
+        if (greaterSight != null)
+            list.Add(greaterSight);
         if (unit.HasFixedHour)
         {
             bool used = unit.FixedHourDeferRound == roundNumber;
@@ -205,6 +208,7 @@ public partial class CombatManager
                 UnitAction.PhaseStep => "Phase Step",
                 UnitAction.FreeDefer => "Defer (The Fixed Hour)",
                 UnitAction.MageSight => "Mage Sight",
+                UnitAction.GreaterMageSight => "Greater Mage Sight",
                 _ => "",
             };
             combatUI?.SetHintText(_armedAction == UnitAction.PhaseStep
@@ -297,6 +301,16 @@ public partial class CombatManager
                 {
                     combatUI?.AppendActionLog($"Mage Sight: {why}.");
                     return true;   // armed click consumed; nothing was spent
+                }
+                break;
+            }
+            case UnitAction.GreaterMageSight:
+            {
+                string why = TryGreaterMageSight(selectedUnit, target);
+                if (why != null)
+                {
+                    combatUI?.AppendActionLog($"Greater Mage Sight: {why}.");
+                    return true;
                 }
                 break;
             }

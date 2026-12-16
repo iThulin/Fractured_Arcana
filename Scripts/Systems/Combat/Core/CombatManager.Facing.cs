@@ -4,6 +4,9 @@
 //
 // Direction-locked attacks and the arrow that shows them.
 //
+// A channelled blast also draws the arrow, toward its aim point: which
+// way, not which tile, and not how far.
+//
 // Direction-locked today:
 //   - a charger's strike (the charge tag);
 //   - the brute's swing and its body-check (melee_target_highest_hp);
@@ -219,7 +222,13 @@ public partial class CombatManager
             if (!FacingShown(enemy, out var facing))
                 continue;
             var intent = enemy.CurrentIntent;
-            Color color = intent.Kind == IntentKind.Shove ? UITheme.IntentShove : UITheme.IntentAttack;
+            Color color = intent.Kind switch
+            {
+                IntentKind.Shove   => UITheme.IntentShove,
+                IntentKind.Channel => UITheme.IntentChannel,
+                IntentKind.Release => UITheme.IntentRelease,
+                _                  => UITheme.IntentAttack,
+            };
             color.A = 0.92f;
             AddFacingArrow(enemy.CurrentTile.Axial, facing, color, 1f);
 
@@ -245,7 +254,18 @@ public partial class CombatManager
         if (!IsValidActor(enemy) || enemy.CurrentTile == null)
             return false;
         var intent = enemy.CurrentIntent;
-        if (intent == null || intent.Commitment != IntentCommitment.Direction || intent.TargetTile == null)
+        if (intent == null)
+            return false;
+        // A channelled blast is not direction-locked, but it shows which way it is aimed:
+        // the broad warning everyone gets for a blast they have not read.
+        Vector2I? aim = intent.TargetTile;
+        bool blast = (intent.Kind == IntentKind.Channel || intent.Kind == IntentKind.Release)
+                     && !IsRitualist(enemy) && !IsWarpChanneler(enemy);
+        if (blast)
+            aim = enemy.ChannelTile ?? intent.TargetTile;
+        else if (intent.Commitment != IntentCommitment.Direction)
+            return false;
+        if (aim == null)
             return false;
         if (enemy.AttackTiming == IntentTiming.Spent)
             return false;
@@ -254,7 +274,7 @@ public partial class CombatManager
         if (grid.GetTileView(enemy.CurrentTile.Axial) == null)
             return false;
 
-        facing = FacingToward(enemy.CurrentTile.Axial, intent.TargetTile.Value);
+        facing = FacingToward(enemy.CurrentTile.Axial, aim.Value);
         if (facing == Vector2I.Zero)
             facing = intent.LockedDirection ?? Vector2I.Zero;
         return facing != Vector2I.Zero;

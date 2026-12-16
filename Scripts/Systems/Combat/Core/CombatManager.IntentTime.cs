@@ -251,6 +251,7 @@ public partial class CombatManager
                     break;
                 combatUI?.AppendActionLog($"{enemy.Name}'s charged blast lands.");
                 ResolveStrike(enemy, locked.Value, intent.Value, ranged: true, redirected: null);
+                SplashBlastNow(enemy, locked.Value, intent.Value);   // artillery: the tiles around it (CombatManager.Indirect.cs)
                 ApplyCasterRider(enemy, LastStrikeVictim);
                 break;
             }

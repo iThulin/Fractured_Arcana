@@ -67,6 +67,53 @@ public partial class CombatManager
         };
     }
 
+    /// <summary>What the test version of Greater Mage Sight costs.</summary>
+    public const int GreaterMageSightManaCost = 2;
+
+    /// <summary>Greater Mage Sight for playtests: offered only in debug-launcher fights, so its
+    /// cost and who may have it stay open (the sight draft). It reads an enemy's current intent
+    /// and its next one.</summary>
+    private UnitActionDef GreaterMageSightAction(Unit unit, bool myTurn)
+    {
+        if (!PlayerSession.DebugCombat || unit == null || unit.Stats.MaxMana <= 0)
+            return null;
+        bool afford = unit.Stats.Mana >= GreaterMageSightManaCost;
+        return new UnitActionDef
+        {
+            Kind = UnitAction.GreaterMageSight,
+            Label = $"Greater Mage Sight ({GreaterMageSightManaCost} mana)",
+            Tooltip = "Test only. Click an enemy this unit can see. Its current intent is read in full, and so is "
+                      + "what it will do the turn after." + (afford ? "" : " Not enough mana."),
+            Enabled = myTurn && afford,
+            Armed = _armedAction == UnitAction.GreaterMageSight,
+        };
+    }
+
+    /// <summary>Null when it was cast. Otherwise the reason, and nothing is spent.</summary>
+    private string TryGreaterMageSight(Unit caster, Unit target)
+    {
+        if (caster?.CurrentTile == null || !caster.Stats.IsAlive)
+            return "nobody is there to cast it";
+        if (target == null || !IsInstanceValid(target) || target.IsMapObject || target.IsStructure
+            || target.TeamId == caster.TeamId || !enemyUnits.Contains(target))
+            return "that is not an enemy";
+        if (!IsValidActor(target) || target.CurrentTile == null || target.CurrentIntent == null)
+            return "it has no plan to read";
+        if (target.CurrentIntent.Revealed && target.CurrentIntent.NextRevealed)
+            return "its plans are already read";
+        if (!grid.HasLineOfSight(caster.CurrentTile.Axial, target.CurrentTile.Axial))
+            return "it is out of sight";
+        if (!caster.TrySpendMana(GreaterMageSightManaCost))
+            return "not enough mana";
+
+        string who = caster.DisplayName.Length > 0 ? caster.DisplayName : caster.Name;
+        string msg = $"{who} turns Greater Mage Sight on {target.Name} ({GreaterMageSightManaCost} mana).";
+        GD.Print($"[MageSight] {msg}");
+        combatUI?.AppendActionLog(msg);
+        RevealForEffect(target, lookahead: true, permanent: false);
+        return null;
+    }
+
     private bool AnyIntentUnread()
     {
         foreach (var enemy in enemyUnits)
