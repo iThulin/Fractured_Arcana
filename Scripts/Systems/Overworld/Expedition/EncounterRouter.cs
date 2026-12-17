@@ -194,6 +194,8 @@ public partial class EncounterRouter : Node
         SavedWeather = WeatherType.Clear; // W3: don't leak weather into the next fight
         SavedStrideAmbush = false;        // §3.4: clear the stride-ambush flag too
         GoldReward = Mathf.RoundToInt(CalculateGoldRewardForTier(_currentTier) * SavedGoldMult);
+        if (playerWon && LastOutcome != null)
+            GoldReward += LastOutcome.CargoGold;
         SavedGoldMult = 1f;   // H1: one fight's worth
         SplinterReward = SplinterDropTable.Combat(_currentTier);
         MaterialReward = CalculateMaterialRewardForTier(_currentTier);

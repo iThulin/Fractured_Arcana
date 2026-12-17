@@ -331,8 +331,11 @@ public partial class CombatManager
     {
         int onBoard = CountFieldObjects(CacheKind);
         int carried = _cacheCarriers.Count;
-        string line = $"Carry the Caches out by your exit (green outline): {_cachesOut} / {MissionNeeded} out. " +
-                      $"{carried} being carried, {onBoard} on the board.";
+        string line = EncounterDirector.ActiveId == "harbour_raid"
+            ? $"Withdraw at green with {MissionNeeded} Caches for +{CombatOutcome.HarbourBonus} campaign gold · " +
+              $"{_cachesOut} out, {carried} carried. Clearing alone pays no bonus."
+            : $"Carry the Caches out by your exit (green outline): {_cachesOut} / {MissionNeeded} out. " +
+              $"{carried} being carried, {onBoard} on the board.";
         if (_cachesOut + carried + onBoard + _droppedCaches.Count < MissionNeeded)
             line += " Too few are left: this cannot be met.";
         else if (carried == 0 && _cachesOut < MissionNeeded)

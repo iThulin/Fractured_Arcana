@@ -89,8 +89,10 @@ public class UnitDeckData
 	/// <summary>
 	/// Initialize from an existing card list (for saved decks, curated decks, etc.)
 	/// </summary>
-	public void Initialize(List<Card> cards)
+	public void Initialize(List<Card> cards, int shuffleSeed = 0)
 	{
+		if (shuffleSeed != 0)
+			_rng = new Random(shuffleSeed);
 		DrawPile = new List<Card>(cards);
 		Shuffle();
 		SurfaceInnates();

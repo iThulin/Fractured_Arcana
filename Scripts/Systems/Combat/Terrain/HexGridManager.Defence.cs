@@ -32,6 +32,9 @@ public partial class HexGridManager
             return EnemyLayoutAnchor;
         if (PlaceObjectiveKind == CombatObjectiveDef.KindCapture)
             return RecipeMidpoint;
+        // Hold the inner room in the abbey. The orrery sentry covers the outer arc.
+        if (PlaceObjectiveKind == CombatObjectiveDef.KindRitual && _placeMissionSites.Count == 3)
+            return _placeMissionSites[_activeFight.Id == "abbey_stores" ? 2 : 1];
         if (_placeMissionSites.Count > 0)
             return _placeMissionSites[(int)((uint)MapSeed % _placeMissionSites.Count)];
         return null;
@@ -119,6 +122,12 @@ public partial class HexGridManager
         var front = Around(KitAxialAt(PlaceToLocal(points[0])));
         var side = Around(KitAxialAt(PlaceToLocal(points[1])));
         var lookout = Around(KitAxialAt(PlaceToLocal(points[2])));
+        if (PlaceObjectiveKind == CombatObjectiveDef.KindRitual && _placeMissionSites.Count == 3)
+        {
+            // Cover the approach to the unguarded anchor instead of clustering at the sentry.
+            lookout = Around(_placeMissionSites[0]);
+            front = Around(_placeMissionSites[_activeFight.Id == "abbey_stores" ? 1 : 2]);
+        }
         var rear = Around(home);
         var watch = post.HasValue ? WalkField(post.Value, reserved) : null;
         var toFire = fire.HasValue ? WalkField(fire.Value, reserved) : null;

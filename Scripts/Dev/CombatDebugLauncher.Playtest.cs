@@ -8,9 +8,9 @@ public partial class CombatDebugLauncher
 {
     private static readonly (string template, int seed)[] Circuit =
     {
-        ("village_square", 9), ("mountain_pass", 2), ("siege_battery", 1),
-        ("oldgrowth_capture", 2), ("marsh_ferry", 1), ("abbey_relic", 1),
-        ("quarry_clear", 1), ("harbour_raid", 1), ("observatory_ritual", 1),
+        ("quarry_clear", 1), ("village_square", 9), ("mountain_pass", 2),
+        ("siege_battery", 1), ("oldgrowth_capture", 2), ("marsh_ferry", 1),
+        ("abbey_relic", 1), ("harbour_raid", 1), ("observatory_ritual", 1),
         ("observatory_crossing", 1), ("abbey_ritual", 1), ("village_push", 12),
     };
 
@@ -28,12 +28,14 @@ public partial class CombatDebugLauncher
     private static int _lastSeed;
     private static int _nextTest;
     private Label _playtestStatus;
+    private SpinBox _shuffleSpin;
+    internal static int WizardShuffle { get; private set; }
 
     internal static void RecordOpening(string template, int seed, string layout, string opening)
     {
         _lastTemplate = template;
         _lastSeed = seed;
-        _lastReport = $"{template}   ·   {layout}   ·   Seed {seed}\n{opening}";
+        _lastReport = $"{template}   ·   {layout}   ·   Seed {seed}   ·   Shuffle {WizardShuffle}\n{opening}";
         int index = Array.FindIndex(Circuit, item => item.template == template && item.seed == seed);
         if (index >= 0)
             _nextTest = (index + 1) % Circuit.Length;
@@ -51,6 +53,8 @@ public partial class CombatDebugLauncher
             CombatEndKind.PartyDown => "Party down",
             _ => "Withdrew",
         };
+        if (outcome.CargoGold > 0)
+            reason += $" · +{outcome.CargoGold} gold in campaign";
         _lastReport += $"\n{outcome.Result} · {reason} · Round {played} · {moves} {(moves == 1 ? "move" : "moves")}" +
             $"\n{outcome.EnemiesKilled}/{outcome.EnemiesFielded} enemies down · {outcome.PartyDowned} companions down" +
             $"\n{progress}";
@@ -67,7 +71,7 @@ public partial class CombatDebugLauncher
     {
         AddSectionLabel(form, "Battlefield Playtest Alpha");
         _playtestStatus = MakeLabel(_lastReport.Length > 0 ? _lastReport :
-            "Start a circuit with your selected party and enemies. Each stop uses a fixed map seed.", 0);
+            "Maps use fixed seeds. Keep the same deck and shuffle to repeat your hand. Siege adds a runner to the default roster.", 0);
         _playtestStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         form.AddChild(_playtestStatus);
 
@@ -97,6 +101,7 @@ public partial class CombatDebugLauncher
             }
         }
 
+        _shuffleSpin = AddSpin(form, "Wizard shuffle (0 rolls)", 0, int.MaxValue, 1, 11);
         var test = Circuit[_nextTest];
         string name = EncounterDirector.DebugTemplate(test.template)?.DisplayName ?? test.template;
         ActionButton(form, $"Play {_nextTest + 1}/{Circuit.Length} · {name}", () =>
@@ -121,10 +126,13 @@ public partial class CombatDebugLauncher
     {
         _savedForm = _launchSnapshot;
         RestoreForm();
-        LaunchTemplate(template, seed);
+        LaunchTemplate(template, seed, _lastCircuitLaunch);
     }
 
-    private void LaunchTemplate(string template, int seed)
+    private bool _circuitLaunch;
+    private static bool _lastCircuitLaunch;
+
+    private void LaunchTemplate(string template, int seed, bool circuit = true)
     {
         for (int i = 0; i < _templateOpt.ItemCount; i++)
         {
@@ -134,7 +142,15 @@ public partial class CombatDebugLauncher
             _mapSeedSpin.Value = seed;
             foreach (var box in new[] { _surviveChk, _protectChk, _slayChk, _reachChk, _destroyChk, _seizeChk })
                 box.ButtonPressed = false;
-            OnLaunch();
+            _circuitLaunch = circuit;
+            try
+            {
+                OnLaunch();
+            }
+            finally
+            {
+                _circuitLaunch = false;
+            }
             return;
         }
         LaunchError($"Template {template} is unavailable.");

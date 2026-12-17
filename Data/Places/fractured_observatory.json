@@ -137,7 +137,7 @@
       "defence": [[11, 19], [6, 9], [12, 15]],
       "areas": ["west_library", "east_library", "dais", "lower_ring", "return", "south_lens", "flight", "dial"],
       "suits": ["hold_zone", "ritual"],
-      "mission_sites": [[-1.73, 21], [7.79, 7.5], [12.12, 18]],
+      "ritual_sites": [[-0.87, 22.5], [8.66, 3], [17.32, 15]],
       "party": [-15, 16],
       "middle": [0, 21],
       "enemy": [13.8, 18]

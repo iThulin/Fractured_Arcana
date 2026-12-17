@@ -432,7 +432,7 @@
         "at": "enemy_anchor",
         "count": 2,
         "pool": "skirmish",
-        "announce": "More enemies enter the cemetery."
+        "announce": "Reinforcements approach the relic."
       },
       "requires": {
         "min_enemies": 3
@@ -577,7 +577,13 @@
       ],
       "obstruction": "none",
       "pressure": {
-        "kind": "none"
+        "kind": "arrival",
+        "id": "harbour_intercept",
+        "round": 4,
+        "at": "player_anchor",
+        "count": 1,
+        "pool": "skirmish",
+        "announce": "An enemy approaches your extraction point."
       },
       "requires": {
         "min_enemies": 3

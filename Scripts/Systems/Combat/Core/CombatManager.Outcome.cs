@@ -395,6 +395,17 @@ public partial class CombatManager
             _reachExitTiles = both;
             return _reachExitTiles;
         }
+        if (SeizeActive && EncounterDirector.ActiveId == "harbour_raid")
+        {
+            if (_reachExitTiles == null && DeployTiles() is { } deployment)
+            {
+                _reachExitTiles = new HashSet<Vector2I>(deployment);
+                foreach (var (coord, distance) in grid.WalkField(grid.PlayerLayoutAnchor))
+                    if (distance <= 3)
+                        _reachExitTiles.Add(coord);
+            }
+            return _reachExitTiles;
+        }
         return DeployTiles();
     }
 
@@ -539,7 +550,8 @@ public partial class CombatManager
     {
         if (_playtestView != Key.None)
             RefreshPlaytestView();
-        if (SlayActive || ReachActive || CaptureActive || grid?.PlaceWardSite != null
+        if (SlayActive || ReachActive || CaptureActive || _objective?.Kind == CombatObjectiveDef.KindHoldZone
+            || grid?.PlaceWardSite != null
             || EncounterDirector.Active?.Objective.Kind == CombatObjectiveDef.KindAnnihilate)
             RefreshObjectiveBanner();   // no-ops unless the line changed (leader health, who is on the marked ground)
         RefreshWithdrawControl();

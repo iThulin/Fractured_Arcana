@@ -203,6 +203,7 @@ public sealed class PlaceFight
     public Vector2? Breach;
     /// <summary>Where the caches or supply stores stand, in place metres.</summary>
     public readonly List<Vector2> MissionSites = new();
+    public readonly List<Vector2> RitualSites = new();
     public Vector2? WardSite;
     /// <summary>An advancing fight's stages, in order. Empty or one entry = an ordinary
     /// fight with the whole board open. All the fight's areas are on the board from
@@ -449,6 +450,7 @@ public static class PlaceRegistry
                         fight.Suits.Add((s.GetString() ?? "").Trim());
             ReadWallsAndProps(item, place.Id, fight.Walls, fight.Props);
             ReadPoints(item, "mission_sites", fight.MissionSites);
+            ReadPoints(item, "ritual_sites", fight.RitualSites);
             if (TryReadPoint(item, "ward_site", out Vector2 ward))
                 fight.WardSite = ward;
             ReadPoints(item, "defence", fight.Defence);

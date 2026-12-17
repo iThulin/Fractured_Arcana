@@ -9,7 +9,7 @@ Use existing terrain, shapes and theme colours. No art dependency.
 
 Choose **Battlefield Playtest** on the title screen of a debug build, or
 open the combat launcher from Settings with Debug Mode enabled. Press
-**Play 1/12**. You start at the village crossing on seed 9. Replay the same
+**Play 1/12**. You start at Quarry Rim on seed 1. Replay the same
 setup, select **New seed**, or try **Same ground** to change the mission.
 Repeat and comparison buttons restore the previous form. To change a party
 member or enemy, edit the form and press **Launch Combat**. A new seed can
@@ -55,8 +55,34 @@ The four overlays are available in launcher fights. They do not consume AP.
   ward rules on other maps. Both abbey and observatory variants have sites.
 * Reuse legal, connected ground and the original map seed for comparisons.
   Sibling templates share the same fight selection. Authored pressure may
-  differ between missions. Replaying a setup does not freeze card draws,
-  AI choices or dice.
+  differ between missions. Use the same debug deck and a nonzero Wizard shuffle for
+  repeatable wizard draws. AI choices, dice and other decks can still vary.
+
+## Circuit tuning, 17 December 2026
+
+Start with Quarry, Village Square, Mountain Pass and Siege Battery. The next
+stops are Oldgrowth, Ferry, Abbey Relic, Harbour, Observatory Ritual, Broken
+Spans, Abbey Ritual and Street by Street. The Siege shortcut adds a second
+soldier to the standard trio so someone can light the fire. Manual launch
+preserves your roster. With no save, the debug wizard uses the selected
+school's starter deck. Wizard shuffle defaults to 11. Try 13 and 33 as
+alternate hands, or 0 for normal random shuffling.
+
+* Movement trails still imbue every tile. Each cast earns armor only on
+  actual movement, up to the number of bonus tiles it grants. Tremor Step
+  can grant 6 armor at base, Frost Step 4 and Glare Ice 3. This applies
+  to those cards throughout the game.
+* The timed hold and protect templates honor incoming reinforcements
+  shown for the next round. Arrivals beyond the deadline are suppressed.
+  The second relic wave approaches from the party entrance. A breach on
+  ordinary hold maps requires just one enemy in the zone at round end.
+* A Harbour extraction win adds 15 campaign gold through the normal
+  reward path. Clearing still ends the encounter with its ordinary reward.
+  The exit includes tiles within three walking steps of the party anchor.
+  One interceptor approaches that entrance on round 4.
+* Ritual sites are independent of the stores. A sentry covers the inner
+  Abbey room or the Observatory outer arc. Shooters watch the other sites.
+  The six-round timer and two-anchor target are unchanged.
 
 ## Testing
 

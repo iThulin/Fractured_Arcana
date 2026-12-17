@@ -690,7 +690,9 @@ public partial class HexGridManager
         if (PlaceObjectiveKind is CombatObjectiveDef.KindDestroy or CombatObjectiveDef.KindSeize
             or CombatObjectiveDef.KindRitual)
         {
-            foreach (Vector2 site in _activeFight.MissionSites)
+            var sites = PlaceObjectiveKind == CombatObjectiveDef.KindRitual && _activeFight.RitualSites.Count > 0
+                ? _activeFight.RitualSites : _activeFight.MissionSites;
+            foreach (Vector2 site in sites)
             {
                 Vector2I c = KitAxialAt(PlaceToLocal(site));
                 if (Tiles.TryGetValue(c, out TileData tile) && tile.IsWalkable && !tile.IsBlocked

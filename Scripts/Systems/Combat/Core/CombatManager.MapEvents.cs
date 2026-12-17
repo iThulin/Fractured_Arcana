@@ -92,8 +92,12 @@ public partial class CombatManager : Node3D
             }
 
             if (FiresOn(ev, roundNumber))
-                ExecuteMapEvent(ev);
-            else if (ev.Telegraph > 0 && FiresOn(ev, roundNumber + ev.Telegraph))
+            {
+                if (!BeyondDefenceDeadline(ev, roundNumber))
+                    ExecuteMapEvent(ev);
+            }
+            else if (ev.Telegraph > 0 && !BeyondDefenceDeadline(ev, roundNumber + ev.Telegraph)
+                && FiresOn(ev, roundNumber + ev.Telegraph))
             {
                 AnnounceMapEvent(ev, roundNumber + ev.Telegraph);
                 MarkTelegraph(ev, roundNumber + ev.Telegraph);
@@ -283,6 +287,28 @@ public partial class CombatManager : Node3D
         "delay" => $"work the lever: {EventName(ev)} is held back {Math.Max(1, ev.LeverAmount)} round(s)",
         _ => $"pull the lever: {EventName(ev)} fires now",
     };
+
+    // Use the firing round for both preview and placement. The second abbey wave
+    // approaches the relic from the party entrance while the first comes from the cemetery.
+    private static string ArrivalOrigin(MapEventDef ev, int fireRound)
+        => ev.Id == "abbey_relic_wave" && FiringIndex(ev, fireRound) % 2 == 1
+            ? "player_anchor" : ev.GetStr("at", "midpoint");
+
+    private bool BeyondDefenceDeadline(MapEventDef ev, int fireRound)
+        => ev.Kind == "reinforcements_arrive" && _objective?.Rounds > 0 &&
+            _objective.Kind is CombatObjectiveDef.KindProtect or CombatObjectiveDef.KindHoldZone &&
+            fireRound > _objective.Rounds && !string.IsNullOrEmpty(EncounterDirector.ActiveId);
+
+    private MapEventDef NextArrival()
+    {
+        if (grid?.ActiveMapEvents == null)
+            return null;
+        foreach (MapEventDef ev in grid.ActiveMapEvents)
+            if (ev?.Kind == "reinforcements_arrive" && !ev.Spent && !ev.Suppressed &&
+                !BeyondDefenceDeadline(ev, roundNumber + 1) && FiresOn(ev, roundNumber + 1))
+                return ev;
+        return null;
+    }
 
     private Vector2I MapEventCenter(MapEventDef ev)
         => grid.ResolveRecipeCoord(ev.GetStr("at", "midpoint"));
@@ -487,7 +513,7 @@ public partial class CombatManager : Node3D
                 list.AddRange(StompTiles(ev));
                 break;
             case "reinforcements_arrive":
-                list.AddRange(ArrivalTilesNear(MapEventCenter(ev), CountUnits(ev)));
+                list.AddRange(ArrivalTilesNear(grid.ResolveRecipeCoord(ArrivalOrigin(ev, fireRound)), CountUnits(ev)));
                 break;
             case "weather_turns":
                 if (ev.GetStr("weather", "storm") == "storm")
@@ -741,7 +767,7 @@ public partial class CombatManager : Node3D
     private int ReinforceFrom(MapEventDef ev)
     {
         var ids = UnitIds(ev);
-        var tiles = ArrivalTilesNear(MapEventCenter(ev), ids.Count);
+        var tiles = ArrivalTilesNear(grid.ResolveRecipeCoord(ArrivalOrigin(ev, roundNumber)), ids.Count);
         int n = 0;
         for (int i = 0; i < ids.Count && i < tiles.Count; i++)
         {

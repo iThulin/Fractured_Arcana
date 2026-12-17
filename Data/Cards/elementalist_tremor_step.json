@@ -8,7 +8,7 @@
 		"name": "Tremor Step",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Move 2 tiles. Imbue tiles with Stone. Gain 3 armor per tile moved.",
+		"rules_text": "+2 move range this turn. Imbue tiles with Stone. Gain 3 armor for each of the first 2 tiles moved.",
 		"tags": [
 			"earth"
 		],
@@ -72,7 +72,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Move 2 tiles. Imbue tiles with Stone. Gain 4 armor per tile moved."
+					"value": "+2 move range this turn. Imbue tiles with Stone. Gain 4 armor for each of the first 2 tiles moved."
 				},
 				{
 					"half": "bottom",
@@ -122,7 +122,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Move 3. Imbue path with Stone (4 armor/tile). Deal 3 damage to adjacent enemies on arrival."
+					"value": "+3 move range this turn. Imbue path with Stone (4 armor for each of the first 3 tiles moved). Deal 3 damage to adjacent enemies on arrival."
 				}
 			]
 		},
@@ -211,7 +211,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Move 3. Imbue path with Stone. On arrival, push enemies within 2 outward (collisions deal 3 damage) and deal 3 damage."
+					"value": "+3 move range this turn. Imbue path with Stone. Gain 4 armor for each of the first 3 tiles moved. On arrival, push enemies within 2 outward (collisions deal 3 damage) and deal 3 damage."
 				}
 			]
 		},
@@ -306,7 +306,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Move 4. Imbue path with Stone (5 armor/tile). Enemies on Stone within 3 take 8 damage, others take 4."
+					"value": "+4 move range this turn. Imbue path with Stone (5 armor for each of the first 4 tiles moved). Enemies on Stone within 3 take 8 damage, others take 4."
 				}
 			]
 		},

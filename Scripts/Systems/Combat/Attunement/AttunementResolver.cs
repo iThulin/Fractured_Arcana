@@ -131,6 +131,7 @@ public static class AttunementResolver
 				}
 				if (nearest != null)
 				{
+					Vector2I impact = nearest.CurrentTile.Axial;   // lethal damage vacates the tile
 					nearest.ApplyDamage(8);
 					log.Add($"  Lightning strikes {nearest.Name} for 8 damage");
 					// Chain to 1 adjacent enemy
@@ -138,7 +139,7 @@ public static class AttunementResolver
 					{
 						if (unit == null || !unit.Stats.IsAlive || unit == nearest || unit.CurrentTile == null) continue;
 						if (unit.TeamId == castingUnit.TeamId) continue;
-						if (state.Grid.Distance(nearest.CurrentTile.Axial, unit.CurrentTile.Axial) <= 2)
+						if (state.Grid.Distance(impact, unit.CurrentTile.Axial) <= 2)
 						{
 							unit.ApplyDamage(4);
 							log.Add($"  Lightning chains to {unit.Name} for 4 damage");

@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // CombatDebugLauncher.cs  (dev tooling)
@@ -103,6 +104,7 @@ public partial class CombatDebugLauncher : CanvasLayer
         PlayerSession.DebugObstruction = null;
         PlayerSession.DebugTemplateId = null;
         PlayerSession.DebugMapSeed = 0;
+        WizardShuffle = 0;
         PlayerSession.DebugDisableHazardCap = false;
         PlayerSession.DebugMapObjects = null;
         PlayerSession.DebugMode = false;
@@ -642,10 +644,18 @@ public partial class CombatDebugLauncher : CanvasLayer
             DifficultyMult = diff,
         };
 
+        // Only the circuit shortcut tops up the standard trio. Keep manual rosters and the saved form intact.
+        bool addRunner = _circuitLaunch && _templateOpt.GetItemText(_templateOpt.Selected) == "siege_battery"
+            && _enemySpins.GetValueOrDefault("generic_soldier")?.Value == 1
+            && _enemySpins.GetValueOrDefault("generic_ranger")?.Value == 1
+            && _enemySpins.GetValueOrDefault("generic_wizard")?.Value == 1
+            && _enemySpins.Values.Sum(spin => spin.Value) == 3;
         int total = 0;
         foreach (var kvp in _enemySpins)
         {
             int n = (int)kvp.Value.Value;
+            if (addRunner && kvp.Key == "generic_soldier")
+                n++;
             for (int i = 0; i < n; i++)
             {
                 def.Enemies.Add(new EnemySlot(kvp.Key, diff));
@@ -789,6 +799,7 @@ public partial class CombatDebugLauncher : CanvasLayer
         string template = _templateOpt.GetItemText(_templateOpt.Selected);
         PlayerSession.DebugTemplateId = template == EncounterDirector.DebugNone ? null : template;
         PlayerSession.DebugMapSeed = (int)_mapSeedSpin.Value;
+        WizardShuffle = (int)_shuffleSpin.Value;
         PlayerSession.DebugMapEventElement = _mapEventElemOpt.GetItemText(_mapEventElemOpt.Selected);
         PlayerSession.DebugDisableHazardCap = _noHazardCapChk.ButtonPressed;
 
@@ -818,6 +829,7 @@ public partial class CombatDebugLauncher : CanvasLayer
             return;
         }
 
+        _lastCircuitLaunch = _circuitLaunch;
         _launchSnapshot = _savedForm;
         _lastReport = "";
         _lastTemplate = "";

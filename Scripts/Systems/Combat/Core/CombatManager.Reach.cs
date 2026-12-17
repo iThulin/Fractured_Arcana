@@ -332,7 +332,10 @@ public partial class CombatManager
         string heldLine = holder == null
             ? ""
             : $" {UnitLabel(holder)} is standing on it: nobody can leave until it is killed or moved off.";
-        return $"Leave by the far exit (gold outline): {through} / {needed} of your party out.{leaderLine}{heldLine} " +
-               "The fight is won when that many are out. Units still on the board then lose half their health.";
+        if (_placeStageCount > 0 && _placeStageNext <= _placeStageCount)
+            return $"Gate {_placeStageNext}/{_placeStageCount} · Press O to find the winch. Interact beside it or break the gate. " +
+                "Units left behind at the final exit lose half their HP.";
+        return $"Far exit (gold) · {through}/{needed} out.{leaderLine}{heldLine} " +
+               "Units left behind lose half their HP. Send companions first.";
     }
 }

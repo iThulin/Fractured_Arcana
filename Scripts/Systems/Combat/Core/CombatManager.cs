@@ -626,7 +626,9 @@ public partial class CombatManager : Node3D
                 // The wizard gets the persistent deck + companion cards on top.
                 // Keyed on the id (2026-09-29): with the wizard absent from a
                 // field dive, the first arcane companion must keep its own deck.
-                var cards = PlayerDeckService.HydrateActiveDeck(SaveManager.ActiveSave);
+                var cards = PlayerSession.DebugCombat && SaveManager.ActiveSave?.PlayerDeck == null
+                    ? StarterDeckLoader.BuildStarterCards(PlayerSession.SelectedSchool)
+                    : PlayerDeckService.HydrateActiveDeck(SaveManager.ActiveSave);
 
                 if (cards.Count == 0)
                 {
@@ -644,7 +646,7 @@ public partial class CombatManager : Node3D
                     cards.AddRange(companionCards);
                 AddStaffInnate(unit, cards);   // M7: the staff's bound card, Innate
 
-                unit.DeckData.Initialize(cards);
+                unit.DeckData.Initialize(cards, PlayerSession.DebugCombat ? CombatDebugLauncher.WizardShuffle : 0);
                 injectedCompanionCards = true;
                 if (PlayerDeckSave.UseDebugDeck)
                     MatchDeckAttunement(unit, cards);
@@ -1926,11 +1928,14 @@ public partial class CombatManager : Node3D
             return;
         }
 
-        var debugTile = grid.GetTile(tileView.Axial);
-
-        if (selectedUnit.TryMoveTo(grid, tileData))
+        Unit mover = selectedUnit;
+        if (mover.TryMoveTo(grid, tileData))
         {
-            GD.Print($"{selectedUnit.Name} moved to {tileData.Axial}");
+            // A free strike or entry hazard can kill the mover and clear selection
+            // during the walk. Never credit the next selected unit for that move.
+            if (selectedUnit != mover || !IsValidActor(mover) || mover.IsDeathQueued)
+                return;
+            GD.Print($"{mover.Name} moved to {mover.CurrentTile.Axial}");
             combatUI?.AppendActionLog($"{selectedUnit.Name} moves.");
             int edgeBeforeMove = selectedUnit.Edge;
             EdgeRules.OnAction(selectedUnit, EdgeActionKind.Move);   // Skirmish momentum
@@ -4322,7 +4327,12 @@ public partial class CombatManager : Node3D
         // authored wave has actually arrived. Inert on every encounter that
         // carries no waves, which is every encounter authored before O1.
         // S1: a fight that ends on its sentence (the Sundering) is never won by an empty board.
-        if (allEnemiesDead && !ObjectiveWavesPending && !SunderingEndsOnSentence && !CaptureActive && !RitualActive)
+        // A timed place defence must face the wave already shown on the board.
+        // Recurring arrivals on escape missions must never prevent a clear.
+        bool incomingDefenders = allEnemiesDead && _objective?.Rounds > 0
+            && _objective.Kind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindProtect
+            && !string.IsNullOrEmpty(EncounterDirector.ActiveId) && NextArrival() != null;
+        if (allEnemiesDead && !incomingDefenders && !ObjectiveWavesPending && !SunderingEndsOnSentence && !CaptureActive && !RitualActive)
             return DeclareVictory();
 
         if (allPlayersDead)

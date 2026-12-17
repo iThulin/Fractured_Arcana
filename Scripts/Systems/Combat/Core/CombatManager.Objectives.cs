@@ -783,7 +783,26 @@ public partial class CombatManager
                       + $"   ·   breaches {_breaches} / {_objective.BreachLimit}";
             }
             else if (_objective.Kind == CombatObjectiveDef.KindHoldZone)
-                line += $"   ·   breaches {_breaches} / {_objective.BreachLimit}";
+            {
+                EnsureObjectiveZone();
+                int inside = CountInObjectiveZone(enemyUnits);
+                line += $" · Breaches {_breaches}/{_objective.BreachLimit} · " + (inside == 0
+                    ? "Keep every enemy outside at round end."
+                    : $"{inside} inside. Clear the zone by round end or " +
+                      (_breaches >= _objective.BreachLimit ? "lose the fight." : "take a breach."));
+            }
+        }
+
+        if (NextArrival() is MapEventDef arrival)
+        {
+            string approach = ArrivalOrigin(arrival, roundNumber + 1) switch
+            {
+                "player_anchor" => "at your start",
+                "enemy_anchor" => "at the enemy start",
+                "midpoint" => "in the middle",
+                _ => "on the marked tiles",
+            };
+            line += $" · Reinforcements {approach} next round.";
         }
 
         if (ObjectiveWavesPending)

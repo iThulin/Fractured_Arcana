@@ -48,6 +48,19 @@ internal static class CombatMapVerifier
                 foreach (int seed in new[] { 1, 2, 9, 12, 23, 24 })
                     Check(host, scene, seed, recipe, false, capture);
             }
+            var raid = new CombatOutcome
+            {
+                TemplateId = "harbour_raid",
+                ObjectiveKind = CombatObjectiveDef.KindSeize,
+                Result = CombatResult.Victory,
+                EndKind = CombatEndKind.Objective,
+            };
+            Require(raid.CargoGold == CombatOutcome.HarbourBonus, "Missing extraction bonus");
+            raid.EndKind = CombatEndKind.Annihilated;
+            Require(raid.CargoGold == 0, "Clear paid the extraction bonus");
+            raid.EndKind = CombatEndKind.Objective;
+            raid.Result = CombatResult.Withdrawn;
+            Require(raid.CargoGold == 0, "Withdrawal paid the extraction bonus");
             GD.Print("[MapCheck] Passed all combat map checks.");
             return true;
         }
@@ -293,6 +306,13 @@ internal static class CombatMapVerifier
             Require(grid.GetNeighbors(ward).Count(open.Contains) >= 3, "Ward blocks a passage");
         }
         Require(grid.PlaceMissionSites.Count == sites, "Missing or overlapping mission objects");
+        if (grid.PlaceObjectiveKind == CombatObjectiveDef.KindRitual)
+        {
+            Require(grid.DefencePost(0) is Vector2I post && grid.PlaceMissionSites.Contains(post),
+                "Ritual has no guarded anchor");
+            Require(grid.PlaceMissionSites.All(a => grid.PlaceMissionSites.All(b =>
+                a == b || grid.Distance(a, b) > 6)), "Ritual anchors too close together");
+        }
         Require(grid.PlaceMissionSites.All(c => grid.GetNeighbors(c).Any(open.Contains)), "Object inaccessible");
         Require(open.Count + sites + (protect ? 1 : 0) == grid.Tiles.Values.Count(t => t.IsWalkable && !t.IsBlocked),
             "Unreachable ground after opening all gates");

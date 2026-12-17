@@ -48,6 +48,10 @@ public class CombatOutcome
     /// <summary>The objective kind the fight ended under ("annihilate" when none).</summary>
     public string ObjectiveKind = CombatObjectiveDef.KindAnnihilate;
 
+    public const int HarbourBonus = 15;
+    public int CargoGold => Result == CombatResult.Victory && EndKind == CombatEndKind.Objective
+        && TemplateId == "harbour_raid" && ObjectiveKind == CombatObjectiveDef.KindSeize ? HarbourBonus : 0;
+
     public int Rounds;
 
     /// <summary>Enemies that took the field: the opening roster plus every arrival.

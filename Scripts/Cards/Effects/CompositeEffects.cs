@@ -454,7 +454,7 @@ public sealed class RetargetEffect : EffectBase
     }
 }
 
-/// <summary>Grants the caster <see cref="MoveTiles"/> extra movement; subscribes a callback that imbues each tile the caster vacates with the chosen element. At end of turn, grants <c>armor_per_tile × tilesImbued</c> armor and unsubscribes.</summary>
+/// <summary>Grants the caster <see cref="MoveTiles"/> extra movement; subscribes a callback that imbues each tile the caster vacates with the chosen element. At end of turn, grants <c>armor_per_tile × min(steps taken, MoveTiles)</c> armor and unsubscribes.</summary>
 public sealed class ImbuePathEffect : EffectBase
 {
     public string Element;
@@ -484,7 +484,7 @@ public sealed class ImbuePathEffect : EffectBase
             _ => TileElementType.None
         };
 
-        int tilesImbued = 0;
+        int armoredSteps = 0;
 
         // Subscribe: imbue every tile the unit leaves
         Action<TileData> onLeave = null;
@@ -493,7 +493,8 @@ public sealed class ImbuePathEffect : EffectBase
             if (leftTile == null)
                 return;
             ElementReactions.Imbue(leftTile, elementType, 1.0f, casterUnit);
-            tilesImbued++;
+            if (armoredSteps < MoveTiles)
+                armoredSteps++;
             s.Log($"[ImbuePath] {leftTile.Axial} imbued with {Element}.");
         };
 
@@ -507,7 +508,6 @@ public sealed class ImbuePathEffect : EffectBase
         if (casterUnit.CurrentTile != null)
         {
             ElementReactions.Imbue(casterUnit.CurrentTile, elementType, 1.0f, casterUnit);
-            tilesImbued++;
         }
 
         // The callback stays active until turn ends.
@@ -518,12 +518,12 @@ public sealed class ImbuePathEffect : EffectBase
             casterUnit.OnTileLeft -= onLeave;
 
             // Grant armor based on tiles imbued
-            if (ArmorPerTile > 0 && tilesImbued > 0)
+            if (ArmorPerTile > 0 && armoredSteps > 0)
             {
-                int totalArmor = tilesImbued * ArmorPerTile;
+                int totalArmor = armoredSteps * ArmorPerTile;
                 casterUnit.Stats.Armor += totalArmor;
                 casterUnit.RefreshHealthBar();
-                s.Log($"[ImbuePath] {casterUnit.Name} gains {totalArmor} armor ({tilesImbued} tiles x {ArmorPerTile}).");
+                s.Log($"[ImbuePath] {casterUnit.Name} gains {totalArmor} armor ({armoredSteps} tiles x {ArmorPerTile}).");
             }
         });
     }
