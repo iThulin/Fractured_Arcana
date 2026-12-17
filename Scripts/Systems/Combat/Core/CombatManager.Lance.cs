@@ -126,6 +126,82 @@ public partial class CombatManager
         return tiles;
     }
 
+    /// <summary>Measurement only: why a rider on its tile has no charge at a player unit.
+    /// One of ally_in_lane, unit_in_lane, ground, too_far, too_close, not_in_line, for the
+    /// unit that came nearest to being chargeable, with its distance.</summary>
+    private string LaneWhyNot(Unit rider)
+    {
+        if (rider?.CurrentTile == null)
+            return "no_rider";
+        var origin = rider.CurrentTile.Axial;
+        string best = "no_target";
+        int bestRank = int.MaxValue;
+        int bestDist = int.MaxValue;
+        foreach (var player in playerUnits)
+        {
+            if (player == null || !IsInstanceValid(player) || !player.Stats.IsAlive
+                || player.CurrentTile == null || player.HasStatus("untargetable"))
+                continue;
+            var target = player.CurrentTile.Axial;
+            int dist = grid.Distance(origin, target);
+            string fault = LaneFault(origin, target, rider);
+            int rank = fault switch
+            {
+                "ally_in_lane" => 0,
+                "unit_in_lane" => 1,
+                "ground"       => 2,
+                "too_far"      => 3,
+                "too_close"    => 4,
+                _              => 5,
+            };
+            if (rank < bestRank || (rank == bestRank && dist < bestDist))
+            {
+                bestRank = rank;
+                bestDist = dist;
+                best = $"{fault} dist={dist}";
+            }
+        }
+        return best;
+    }
+
+    private string LaneFault(Vector2I origin, Vector2I target, Unit rider)
+    {
+        foreach (var d in FacingDirs)
+        {
+            int steps = 0;
+            for (int k = 1; k <= 24; k++)
+            {
+                if (origin + d * k == target)
+                {
+                    steps = k;
+                    break;
+                }
+            }
+            if (steps == 0)
+                continue;
+            if (steps < LanceMinimumRun)
+                return "too_close";
+            if (steps > LanceRange)
+                return "too_far";
+            var cur = origin;
+            for (int k = 1; k <= steps; k++)
+            {
+                var next = cur + d;
+                if (!LaneGroundOpen(cur, next))
+                    return "ground";
+                if (k < steps)
+                {
+                    var occupant = grid.GetTile(next).Occupant;
+                    if (occupant != null && occupant != rider)
+                        return occupant.TeamId == rider.TeamId ? "ally_in_lane" : "unit_in_lane";
+                }
+                cur = next;
+            }
+            return "clear";
+        }
+        return "not_in_line";
+    }
+
     // ── Planning ─────────────────────────────────────────────────────────────
 
     private EnemyIntent PlanLancer(Unit enemy)
@@ -133,7 +209,10 @@ public partial class CombatManager
         if (enemy?.CurrentTile == null)
             return null;
         if (enemy.ChargeRecoveryLeft > 0)
+        {
+            SetPlanNote(enemy, "recover");
             return PlanSoldier(enemy);   // recovering: an ordinary strike
+        }
 
         var here = enemy.CurrentTile.Axial;
         int damage = (enemy.AttackDamage > 0 ? enemy.AttackDamage : 5) + LanceChargeBonus;
@@ -158,6 +237,7 @@ public partial class CombatManager
 
         if (mark != null)
         {
+            SetPlanNote(enemy, $"charge run={bestRun}");
             return new EnemyIntent
             {
                 Kind = IntentKind.Attack,
@@ -177,6 +257,7 @@ public partial class CombatManager
         }
 
         // No run at anyone: line one up.
+        SetPlanNote(enemy, "lineup " + LaneWhyNot(enemy));
         var nearest = FindNearestPlayerUnit(enemy);
         if (nearest?.CurrentTile == null)
             return null;
@@ -219,7 +300,10 @@ public partial class CombatManager
     {
         var mark = IsValidActor(intent.TargetUnit) ? intent.TargetUnit : FindNearestPlayerUnit(enemy);
         if (mark?.CurrentTile == null || !MayMove(enemy, out _))
+        {
+            NoteEnemyAction(mark?.CurrentTile == null ? "lineup_no_mark" : "lineup_cannot_move");
             return;
+        }
 
         var here = enemy.CurrentTile.Axial;
         var markTile = mark.CurrentTile.Axial;
@@ -245,6 +329,7 @@ public partial class CombatManager
         {
             // Nowhere in reach has a line: close the distance and try again next turn.
             await MoveTowardTile(enemy, markTile, quiet: true);
+            NoteEnemyAction($"no_lane_in_reach reachable={candidates.Count} mark_dist={grid.Distance(here, markTile)}");
             if (IsValidActor(enemy))
                 combatUI?.AppendActionLog($"{enemy.Name} finds no line for a charge and rides closer.");
             return;
@@ -252,6 +337,12 @@ public partial class CombatManager
 
         if (best.Value != here)
             await MoveTowardTile(enemy, best.Value, quiet: true);
+        if (IsValidActor(enemy) && enemy.CurrentTile != null)
+        {
+            bool reached = enemy.CurrentTile.Axial == best.Value;
+            bool laneAfter = LaneRun(enemy.CurrentTile.Axial, markTile, enemy, out _) > 0;
+            NoteEnemyAction($"to_lane run={bestRun} walk={bestWalk} reached={reached} lane_after={laneAfter}");
+        }
         if (IsValidActor(enemy))
             combatUI?.AppendActionLog($"{enemy.Name} lines up a charge at {mark.Name}.");
     }
@@ -312,6 +403,7 @@ public partial class CombatManager
                     LanceLog($"{enemy.Name} pulls up behind {occupant.Name}.");
                     return;
                 }
+                NoteEnemyAction($"charge_contact steps={k - 1} target={occupant.Name}");
                 await StrikeTile(enemy, next, intent.Value, ranged: false, label: "Lance");
                 return;
             }
@@ -333,6 +425,7 @@ public partial class CombatManager
 
     private void LanceLog(string msg)
     {
+        NoteEnemyAction(msg);   // the same sentence, on the activation's line
         GD.Print(msg);
         combatUI?.AppendActionLog(msg);
     }

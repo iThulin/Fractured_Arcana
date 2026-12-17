@@ -67,6 +67,31 @@ public partial class CombatManager
 
     private static bool IsIndirect(Unit unit) => unit != null && unit.HasBehaviorTag("indirect");
 
+    /// <summary>True (default): artillery stays where it is when it begins a channel. False: it
+    /// repositions to its full range from its target first, as every caster did before
+    /// 2026-12-17. That walk could carry it out of range of the aim point it had already
+    /// locked, and the blast was then wasted. Kept as a switch so the two can be compared.</summary>
+    [Export] public bool ArtilleryHoldsAtChannelStart = true;
+
+    private bool HoldsAtChannelStart(Unit unit) => ArtilleryHoldsAtChannelStart && UsesBombardment(unit);
+
+    /// <summary>Measurement only: why this caster's blast cannot reach a tile from where it
+    /// stands. too_far, too_near or no_sight, with the distance. "in_reach" when it can.</summary>
+    private string BlastWhyNot(Unit enemy, Vector2I tile)
+    {
+        if (enemy?.CurrentTile == null)
+            return "no_caster";
+        var here = enemy.CurrentTile.Axial;
+        int dist = grid.Distance(here, tile);
+        if (dist > enemy.AttackRange)
+            return $"too_far dist={dist}";
+        if (dist < enemy.MinimumRange)
+            return $"too_near dist={dist}";
+        if (!IsIndirect(enemy) && !grid.HasLineOfSight(here, tile))
+            return $"no_sight dist={dist}";
+        return $"in_reach dist={dist}";
+    }
+
     /// <summary>Artillery: a caster with a lobbed blast, a range band or an area. It aims
     /// through PlanBombardment. Every other caster keeps PlanWizard's nearest target.</summary>
     private static bool UsesBombardment(Unit unit) =>
@@ -153,6 +178,7 @@ public partial class CombatManager
 
         if (best != null)
         {
+            SetPlanNote(enemy, $"bombard score={bestScore} dist={grid.Distance(here, best.CurrentTile.Axial)}");
             return new EnemyIntent
             {
                 Kind = IntentKind.Channel,
@@ -166,6 +192,10 @@ public partial class CombatManager
         }
 
         // Nothing in its band: a weak direct shot at whoever is nearest.
+        string sparkWhy = nearest?.CurrentTile == null ? "no_target" : BlastWhyNot(enemy, nearest.CurrentTile.Axial);
+        if (sparkWhy.StartsWith("in_reach"))
+            sparkWhy = "own_splash " + sparkWhy;   // in its band, but the blast would catch the caster
+        SetPlanNote(enemy, "spark " + sparkWhy);
         if (nearest?.CurrentTile == null)
             return null;
         int spark = Math.Max(1, (enemy.AttackDamage > 0 ? enemy.AttackDamage : 4) / 2);

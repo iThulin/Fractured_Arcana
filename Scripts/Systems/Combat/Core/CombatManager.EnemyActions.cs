@@ -24,6 +24,16 @@
 //   reason       for no_strike: target_moved (the player's doing) or
 //                unreached (it could not get there, or the blow was
 //                cancelled). Empty otherwise.
+//   plan_note    why the unit planned what it did, from its own planner:
+//                a lancer's reason for having no lane, artillery's reason
+//                for a fallback shot, a brute's worth for each action, a
+//                defender's ward and its distance. Empty for other units.
+//   exec_note    what happened as it acted: whether a line-up reached its
+//                tile and has a lane afterwards, where a charge ended, why
+//                a release failed, whether a defender braced.
+//
+// The first seventeen columns are unchanged, so older analysis still
+// reads them. A file whose header is older is renamed and a new one begun.
 //
 // The plan's key distinction is in "reason": an enemy that fails
 // because the player countered it is target_moved; one that fails
@@ -49,7 +59,7 @@ public partial class CombatManager
     private const string EnemyActionsDir = "user://telemetry";
     private const string EnemyActionsPath = "user://telemetry/enemy_actions.csv";
     private const string EnemyActionsHeader =
-        "fight,template,round,order,unit,def,kind,commitment,act,value,strikes,damage,armor,moved,displaced,outcome,reason";
+        "fight,template,round,order,unit,def,kind,commitment,act,value,strikes,damage,armor,moved,displaced,outcome,reason,plan_note,exec_note";
 
     private long _enemyActionFight;
     private bool _enemyActionOpen;
@@ -59,9 +69,32 @@ public partial class CombatManager
     private int _eaStrikes;
     private bool _eaMarkMoved;
     private readonly List<(Unit unit, int pool, Vector2I tile)> _eaParty = new();
+    private readonly Dictionary<Unit, string> _planNotes = new();
+    private readonly StringBuilder _eaExecNotes = new();
+    private string _eaPlanNote = "";
+    private static bool _enemyActionsHeaderChecked;
 
     private static int PartyPool(Unit unit) =>
         unit != null && IsInstanceValid(unit) && unit.Stats.IsAlive ? unit.Stats.Health + unit.Stats.Shield : 0;
+
+    /// <summary>From a planner: why this unit planned what it did. Kept until it plans again
+    /// and written on its next activation's line. Measurement only.</summary>
+    private void SetPlanNote(Unit enemy, string note)
+    {
+        if (enemy != null && RecordEnemyActions && !CombatSim.Active)
+            _planNotes[enemy] = note ?? "";
+    }
+
+    /// <summary>From an executor: something that happened in the activation being recorded.
+    /// Ignored outside one. Measurement only.</summary>
+    private void NoteEnemyAction(string note)
+    {
+        if (!_enemyActionOpen || string.IsNullOrEmpty(note))
+            return;
+        if (_eaExecNotes.Length > 0)
+            _eaExecNotes.Append(" | ");
+        _eaExecNotes.Append(note);
+    }
 
     /// <summary>From RunEnemyTurn, just before an enemy acts.</summary>
     private void BeginEnemyActionRecord(Unit enemy)
@@ -82,6 +115,8 @@ public partial class CombatManager
                            && playerUnits.Contains(mark) && mark.CurrentTile.Axial != _eaIntent.TargetTile.Value;
         }
 
+        _eaExecNotes.Clear();
+        _eaPlanNote = _planNotes.TryGetValue(enemy, out string planNote) ? planNote : "";
         _eaParty.Clear();
         foreach (var unit in playerUnits)
         {
@@ -164,7 +199,9 @@ public partial class CombatManager
           .Append(moved).Append(',')
           .Append(displaced).Append(',')
           .Append(outcome).Append(',')
-          .Append(reason);
+          .Append(reason).Append(',')
+          .Append(Csv(_eaPlanNote)).Append(',')
+          .Append(Csv(_eaExecNotes.ToString()));
         AppendEnemyActionLine(sb.ToString());
     }
 
@@ -175,6 +212,20 @@ public partial class CombatManager
     {
         DirAccess.MakeDirRecursiveAbsolute(EnemyActionsDir);
         bool exists = FileAccess.FileExists(EnemyActionsPath);
+        if (exists && !_enemyActionsHeaderChecked)
+        {
+            // A file from before the two note columns: set it aside, start a new one.
+            string first;
+            using (var probe = FileAccess.Open(EnemyActionsPath, FileAccess.ModeFlags.Read))
+                first = probe?.GetLine() ?? "";
+            if (first != EnemyActionsHeader)
+            {
+                DirAccess.RenameAbsolute(EnemyActionsPath,
+                    $"{EnemyActionsDir}/enemy_actions_before_{(long)Time.GetUnixTimeFromSystem()}.csv");
+                exists = false;
+            }
+        }
+        _enemyActionsHeaderChecked = true;
         using var file = FileAccess.Open(EnemyActionsPath,
             exists ? FileAccess.ModeFlags.ReadWrite : FileAccess.ModeFlags.Write);
         if (file == null)

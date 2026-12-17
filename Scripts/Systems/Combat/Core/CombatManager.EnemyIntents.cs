@@ -2724,7 +2724,8 @@ public partial class CombatManager
 
         // Reposition relative to the remembered target (old wizard behaviour).
         // U2: immobile/planted-bulwark units channel from where they stand.
-        if (IsValidActor(intent.TargetUnit) && MayMove(enemy, out string channelGate))
+        if (IsValidActor(intent.TargetUnit) && MayMove(enemy, out string channelGate)
+            && !HoldsAtChannelStart(enemy))   // artillery keeps the reach it aimed from (CombatManager.Indirect.cs)
         {
             int dist = grid.Distance(enemy.CurrentTile, intent.TargetUnit.CurrentTile);
             int preferred = enemy.AttackRange;
@@ -2738,6 +2739,7 @@ public partial class CombatManager
         if (!IsValidActor(enemy))
             return;
 
+        NoteEnemyAction("channel_start " + BlastWhyNot(enemy, intent.TargetTile.Value));
         enemy.ChannelTile = intent.TargetTile;
         enemy.ApplyStatus("wizard_charging", 2);
 
@@ -2773,6 +2775,7 @@ public partial class CombatManager
 
         if (!BlastCanReach(enemy, tile))   // range, the minimum range, and sight unless it is lobbed
         {
+            NoteEnemyAction("release_failed " + BlastWhyNot(enemy, tile));
             string missMsg = $"{enemy.Name} finds the blast point beyond reach. The charge is wasted.";
             GD.Print(missMsg);
             combatUI?.AppendActionLog(missMsg);

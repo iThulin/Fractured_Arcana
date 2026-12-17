@@ -120,6 +120,7 @@ public partial class CombatManager
         if (ward?.CurrentTile == null)
         {
             enemy.GuardingName = "";
+            SetPlanNote(enemy, "no_ward");
             return null;
         }
         enemy.GuardingName = ward.Name;
@@ -142,6 +143,7 @@ public partial class CombatManager
             var landing = grid.GetTile(coord + dir);
             if (landing != null && landing.CanEnter(threat))
                 threatTiles.Add(landing.Axial);
+            SetPlanNote(enemy, $"bash ward={ward.DefinitionId} ward_dist={grid.Distance(here, wardTile)}");
             return new EnemyIntent
             {
                 Kind = IntentKind.Shove,
@@ -154,6 +156,8 @@ public partial class CombatManager
                 ShoveCollision = ShieldBashDamage,
             };
         }
+
+        SetPlanNote(enemy, $"guard ward={ward.DefinitionId} ward_dist={grid.Distance(here, wardTile)}");
 
         // Interpose when it is away from its ward, brace when it is beside it. Both are a
         // Guard intent: ExecuteGuardIntent hands it to TryExecuteWardGuard.
@@ -182,6 +186,8 @@ public partial class CombatManager
         if (grid.Distance(enemy.CurrentTile.Axial, wardTile) > 1 && MayMove(enemy, out _))
         {
             var dest = InterposeTile(enemy, ward);
+            if (!dest.HasValue)
+                NoteEnemyAction("no_free_tile_beside_ward");
             if (dest.HasValue)
             {
                 await MoveTowardTile(enemy, dest.Value, quiet: true);
@@ -193,11 +199,17 @@ public partial class CombatManager
 
         if (!IsValidActor(ward) || ward.CurrentTile == null
             || grid.Distance(enemy.CurrentTile.Axial, ward.CurrentTile.Axial) > 1)
+        {
+            NoteEnemyAction(IsValidActor(ward) && ward.CurrentTile != null
+                ? $"not_beside_ward dist={grid.Distance(enemy.CurrentTile.Axial, ward.CurrentTile.Axial)}"
+                : "ward_gone");
             return true;   // not there yet: no brace this turn
+        }
 
         enemy.Stats.Armor += WardBraceArmor;
         enemy.BraceArmor += WardBraceArmor;   // comes down when its next turn starts
         enemy.InterceptReady = true;
+        NoteEnemyAction("braced");
         ward.InterceptedBy = enemy;
         enemy.RefreshHealthBar();
         string msg = $"{enemy.Name} braces beside {ward.Name} (+{WardBraceArmor} armor). "

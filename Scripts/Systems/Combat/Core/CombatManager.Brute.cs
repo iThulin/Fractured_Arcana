@@ -95,6 +95,8 @@ public partial class CombatManager
 
         EnemyIntent best = null;
         int bestWorth = swingDamage;   // the swing keeps a tie
+        int sweepSeen = -1;   // measurement: the best Groundbreaker on offer, -1 when none
+        int checkSeen = -1;   // measurement: the Body Check's worth, -1 when the target is not beside it
 
         // Groundbreaker: two or more player units in one frontal arc.
         int sweepDamage = GroundbreakerDamage(enemy);
@@ -116,6 +118,8 @@ public partial class CombatManager
                 centreMark ??= victim;
                 worth += sweepDamage + PushWorth(enemy, victim, here, GroundbreakerTiles, out _);
             }
+            if (count >= 2 && worth > sweepSeen)
+                sweepSeen = worth;
             if (count < 2 || worth <= bestWorth)
                 continue;
 
@@ -143,6 +147,7 @@ public partial class CombatManager
         {
             int checkDamage = BodyCheckDamage(enemy);
             int worth = checkDamage + PushWorth(enemy, target, here, BodyCheckTiles, out var path);
+            checkSeen = worth;
             if (worth > bestWorth)
             {
                 bestWorth = worth;
@@ -165,6 +170,10 @@ public partial class CombatManager
             }
         }
 
+        SetPlanNote(enemy, $"swing={swingDamage} check={(checkSeen < 0 ? "na" : checkSeen.ToString())} "
+            + $"sweep={(sweepSeen < 0 ? "na" : sweepSeen.ToString())} "
+            + $"target_dist={(target?.CurrentTile != null ? grid.Distance(here, target.CurrentTile.Axial) : -1)} "
+            + $"chose={(best == null ? "swing" : best.Brute.ToString())}");
         if (best != null)
             GD.Print($"[Brute] {enemy.Name} plans {(best.Brute == BruteAct.Groundbreaker ? "a Groundbreaker" : "a Body Check")} "
                      + $"(worth {bestWorth} against a swing of {swingDamage}).");
