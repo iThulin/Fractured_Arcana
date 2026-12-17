@@ -35,7 +35,7 @@
 // again.
 //
 // The player sees it: a line on the ground from a braced defender to
-// its ward, in the guard colour, with no reveal needed, and the
+// its ward, in blue (UITheme.ThreatProtect), with no reveal needed, and the
 // defender's intent tooltip names the ward.
 //
 // Layer:          System (combat AI and resolution) and its board mark
@@ -345,7 +345,7 @@ public partial class CombatManager
         }
 
         _guardTethers.Visible = true;
-        Color color = UITheme.IntentGuard;
+        Color color = UITheme.ThreatProtect;   // the plan's table: protection is a blue connecting line
         color.A = 0.9f;
         _guardMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);
         foreach (var (from, to) in pairs)

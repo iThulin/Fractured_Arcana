@@ -64,6 +64,7 @@ public partial class CombatManager : Node3D
         public int AttackDamage;          // ← rolled damage (difficulty-scaled)
         public Color BodyColor;
         public string NamePrefix;
+        public int? Readiness;            // this encounter's own readiness for the unit, or null
     }
     private List<PendingEnemySpawn> pendingEnemySpawns = new();
 
@@ -5607,6 +5608,7 @@ public partial class CombatManager : Node3D
                 AttackDamage = dmg,
                 BodyColor = unitDef.BodyColor,
                 NamePrefix = unitDef.ThreatLabel,
+                Readiness = slot.Readiness,
             });
         }
 
@@ -5783,7 +5785,7 @@ public partial class CombatManager : Node3D
                 : p.NamePrefix;
             unit.DisplayName = unit.Name;
             unit.DefinitionId = p.Def.Id;
-            unit.Readiness = p.Def.Readiness;
+            unit.Readiness = p.Readiness ?? p.Def.Readiness;   // the encounter's value wins
             unit.MinimumRange = p.Def.MinimumRange;
             unit.AreaRadius = p.Def.AreaRadius;
             unit.BehaviorKey = p.Def.BehaviorKey;

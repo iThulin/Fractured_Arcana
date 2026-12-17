@@ -29,6 +29,11 @@ public class EnemySlotData
 {
     [JsonPropertyName("archetype")]
     public string Archetype { get; set; } = "Soldier";
+
+    /// <summary>Optional. This enemy's readiness in this composition, in place of its unit's
+    /// own (CombatManager.ActionOrder.cs).</summary>
+    [JsonPropertyName("readiness")]
+    public int? Readiness { get; set; }
 }
 
 /// <summary>
@@ -291,7 +296,7 @@ public static class EncounterPoolLoader
         foreach (var slot in comp.Enemies)
         {
             if (UnitRegistry.TryResolveId(slot.Archetype, out var unitId))
-                def.Enemies.Add(new EnemySlot(unitId, difficultyMult));
+                def.Enemies.Add(new EnemySlot(unitId, difficultyMult) { Readiness = slot.Readiness });
             else
                 GD.PrintErr($"EncounterPoolLoader: Unknown unit '{slot.Archetype}' in pool composition '{comp.Name}'");
         }

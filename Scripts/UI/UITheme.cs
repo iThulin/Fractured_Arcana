@@ -463,6 +463,12 @@ public static class UITheme
     public static readonly Color IntentGuard   = PlateArmor;                          // armor plate
     public static readonly Color IntentImbue   = new Color(0.30f, 0.85f, 0.80f, 1f); // droplet
     public static readonly Color IntentShove   = new Color(0.98f, 0.84f, 0.38f, 1f); // push arrow
+    // Board marks for enemy threats, by kind (enemy_combat_integration_v1, the plan's table,
+    // ruled 2026-12-14). Each kind also has its own shape, so colour is never the only cue.
+    public static readonly Color ThreatCharge    = new Color(1.00f, 0.72f, 0.18f, 1f); // amber: a charge's lane arrow
+    public static readonly Color ThreatArtillery = new Color(1.00f, 0.52f, 0.12f, 1f); // orange: a lobbed blast's aim
+    public static readonly Color ThreatDisplace  = new Color(0.98f, 0.90f, 0.28f, 1f); // yellow: shove chevrons
+    public static readonly Color ThreatProtect   = new Color(0.36f, 0.66f, 1.00f, 1f); // blue: a defender's tether
     public static readonly Color IntentWork    = new Color(0.62f, 0.86f, 0.42f, 1f); // hammer: acts on the board, not on a unit
 
     // ════════════════════════════════════════════════════════════

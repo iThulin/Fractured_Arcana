@@ -200,7 +200,8 @@ public partial class CombatManager
             var intent = enemy.CurrentIntent;
             sig.Append(enemy.GetInstanceId()).Append(':').Append(enemy.CurrentTile.Axial).Append('>')
                .Append(facing).Append((int)intent.Kind)
-               .Append(intent.Revealed && intent.FrontArc ? 'A' : 'a').Append(';');
+               .Append(intent.Revealed && intent.FrontArc ? 'A' : 'a')
+               .Append((int)intent.Lance).Append((int)intent.Brute).Append(';');
         }
 
         string s = sig.ToString();
@@ -222,15 +223,23 @@ public partial class CombatManager
             if (!FacingShown(enemy, out var facing))
                 continue;
             var intent = enemy.CurrentIntent;
-            Color color = intent.Kind switch
-            {
-                IntentKind.Shove   => UITheme.IntentShove,
-                IntentKind.Channel => UITheme.IntentChannel,
-                IntentKind.Release => UITheme.IntentRelease,
-                _                  => UITheme.IntentAttack,
-            };
+            // Shape and colour by kind of threat (the plan's table): a displacement is yellow
+            // chevrons, a charge an amber arrow, artillery's aim an orange arrow, any other
+            // blast its channel colour, a committed strike red.
+            bool displaces = intent.Kind == IntentKind.Shove || intent.Brute == BruteAct.Groundbreaker;
+            bool charges = intent.Lance == LanceBeat.Charge
+                           || (intent.Kind == IntentKind.Attack && enemy.HasBehaviorTag("charge"));
+            bool blasts = intent.Kind == IntentKind.Channel || intent.Kind == IntentKind.Release;
+            Color color = displaces ? UITheme.ThreatDisplace
+                : charges ? UITheme.ThreatCharge
+                : blasts ? (UsesBombardment(enemy) ? UITheme.ThreatArtillery
+                            : intent.Kind == IntentKind.Channel ? UITheme.IntentChannel : UITheme.IntentRelease)
+                : UITheme.IntentAttack;
             color.A = 0.92f;
-            AddFacingArrow(enemy.CurrentTile.Axial, facing, color, 1f);
+            if (displaces)
+                AddFacingChevrons(enemy.CurrentTile.Axial, facing, color, 1f);
+            else
+                AddFacingArrow(enemy.CurrentTile.Axial, facing, color, 1f);
 
             // Read in full, a brute's blow shows all three tiles of its front.
             if (intent.Revealed && intent.FrontArc)
@@ -306,6 +315,37 @@ public partial class CombatManager
         FacingTri(a - shaft, a + shaft, b + shaft, color);
         FacingTri(a - shaft, b + shaft, b - shaft, color);
         FacingTri(b - head, b + head, c, color);
+    }
+
+    /// <summary>Two flat chevrons on the ground, one behind the other, pointing from the enemy's
+    /// tile toward the next tile in <paramref name="dir"/>: the mark for a shove.</summary>
+    private void AddFacingChevrons(Vector2I at, Vector2I dir, Color color, float scale)
+    {
+        var view = grid.GetTileView(at);
+        if (view == null)
+            return;
+        Vector3 step = grid.AxialToWorld(at + dir) - grid.AxialToWorld(at);
+        if (step.Length() < 0.01f)
+            return;
+        Vector3 origin = view.GlobalPosition + new Vector3(0f, FacingLift, 0f);
+        Vector3 side = new Vector3(-step.Z, 0f, step.X);
+        Vector3 wing = side * (FacingHeadHalf * scale);
+        float depth = 0.18f * scale;    // how far back the wings sweep
+        float thick = 0.09f * scale;    // the chevron's thickness along the way
+        for (int n = 0; n < 2; n++)
+        {
+            float tip = FacingStart + (0.30f + 0.30f * n) * scale;
+            Vector3 front = origin + step * tip;
+            Vector3 inner = origin + step * (tip - thick);
+            Vector3 backL = origin + step * (tip - depth) - wing;
+            Vector3 backR = origin + step * (tip - depth) + wing;
+            Vector3 backLi = origin + step * (tip - depth - thick) - wing;
+            Vector3 backRi = origin + step * (tip - depth - thick) + wing;
+            FacingTri(front, backL, backLi, color);
+            FacingTri(front, backLi, inner, color);
+            FacingTri(front, inner, backRi, color);
+            FacingTri(front, backRi, backR, color);
+        }
     }
 
     private void FacingTri(Vector3 p0, Vector3 p1, Vector3 p2, Color color)

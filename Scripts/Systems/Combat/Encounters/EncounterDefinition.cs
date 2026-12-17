@@ -41,10 +41,16 @@ public struct EnemySlot
     /// </summary>
     public float DifficultyMult;
 
+    /// <summary>When this enemy plans and acts in this encounter: highest first. Null (default)
+    /// uses the unit's own readiness. Set from "readiness" on a region pool's enemy entry.
+    /// Read for an encounter's opening roster; waves and reinforcements use the unit's own.</summary>
+    public int? Readiness;
+
     public EnemySlot(string unitId, float difficultyMult = 1.0f)
     {
         UnitId = unitId;
         DifficultyMult = difficultyMult;
+        Readiness = null;
     }
 }
 
