@@ -3820,8 +3820,8 @@ public partial class CombatManager : Node3D
             // than running for the far corner of the arena.
             var dest = BestMoveDestination(enemy,
                            c => 100 * Math.Min(grid.Distance(c, goal), minDist)
-                                + RangedCoverPenalty(enemy, c, goal))
-                       ?? grid.GetFirstStepAwayFrom(enemy, goal);
+                                + RangedCoverPenalty(enemy, c, goal) + WardLeash(enemy, c))
+                       ?? (WardHolds(enemy) ? null : grid.GetFirstStepAwayFrom(enemy, goal));
             if (dest == null)
                 break;                                  // backed into a corner
             if (!enemy.TryMoveTo(grid, dest))
@@ -4451,6 +4451,7 @@ public partial class CombatManager : Node3D
         HighlightDeploymentTiles(true);
         GD.Print("Deployment phase started. Select a friendly unit and place it. Press Enter to confirm.");
 
+        DeploySpecialists();   // CombatManager.Positioning.cs: Defenders beside wards, Lancers to the back
         PlanAllEnemyIntents();
 
         currentPhase = CombatPhase.Deployment;

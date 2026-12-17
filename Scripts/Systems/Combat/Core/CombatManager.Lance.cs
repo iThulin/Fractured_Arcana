@@ -310,6 +310,7 @@ public partial class CombatManager
         Vector2I? best = null;
         int bestRun = 0;
         int bestWalk = int.MaxValue;
+        int bestCrowd = int.MaxValue;
         var candidates = new List<Vector2I>(grid.GetReachableTiles(enemy)) { here };
         foreach (var coord in candidates)
         {
@@ -317,19 +318,26 @@ public partial class CombatManager
             if (run == 0)
                 continue;
             int walk = grid.Distance(here, coord);
-            if (run > bestRun || (run == bestRun && walk < bestWalk))
+            // Positioning (2026-12-17): fewest player units close by first, then the longest run.
+            int crowd = SpecialistPositioning ? PlayersWithin(coord, LineUpCrowdRadius) : 0;
+            if (crowd < bestCrowd
+                || (crowd == bestCrowd && (run > bestRun || (run == bestRun && walk < bestWalk))))
             {
                 best = coord;
                 bestRun = run;
                 bestWalk = walk;
+                bestCrowd = crowd;
             }
         }
 
         if (best == null)
         {
-            // Nowhere in reach has a line: close the distance and try again next turn.
-            await MoveTowardTile(enemy, markTile, quiet: true);
-            NoteEnemyAction($"no_lane_in_reach reachable={candidates.Count} mark_dist={grid.Distance(here, markTile)}");
+            // Nowhere in reach has a line: ride toward the nearest tile that has one
+            // (CombatManager.Positioning.cs), or straight at the mark when there is none.
+            var staging = SpecialistPositioning ? LanceStagingTile(enemy, markTile, candidates) : null;
+            bool staged = staging.HasValue && staging.Value != here;
+            await MoveTowardTile(enemy, staged ? staging.Value : markTile, quiet: true);
+            NoteEnemyAction($"no_lane_in_reach reachable={candidates.Count} mark_dist={grid.Distance(here, markTile)} staged={staged}");
             if (IsValidActor(enemy))
                 combatUI?.AppendActionLog($"{enemy.Name} finds no line for a charge and rides closer.");
             return;

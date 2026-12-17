@@ -2598,7 +2598,7 @@ public partial class CombatManager
             if (enemy.CurrentActionPoints < 1)
                 break;
             var goal = mark.CurrentTile.Axial;
-            var dest = BestMoveDestination(enemy, c => 100 * Math.Min(grid.Distance(c, goal), band));
+            var dest = BestMoveDestination(enemy, c => 100 * Math.Min(grid.Distance(c, goal), band) + WardLeash(enemy, c));
             if (dest == null || !enemy.TryMoveTo(grid, dest))
                 break;
             moves++;
