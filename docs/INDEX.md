@@ -44,6 +44,7 @@ root, named by date. They record what was built and what was left unverified.
 - `forced_movement_v1.md`: Forced Movement v1
 - `map_pressure_v1.md`: Map Pressure v1
 - `field_places_v1.md`: Six field locations (2026-12-14)
+- `fight_simulator_v1.md`: Fight simulator v1 (headless balance runs, 2026-12-18)
 - `pass_and_siege_places_v1.md`: Mountain Pass and Siege Battery (2026-12-14)
 - `place_defence_v1.md`: Enemy placement on place maps (2026-12-15)
 - `place_first_maps_v1.md`: Place-first maps (spec v1.1, 2026-12-09)
