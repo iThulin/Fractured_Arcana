@@ -14,6 +14,17 @@
   "behaviorTags": [
     "bulwark"
   ],
+  "abilities": [
+    {
+      "key": "chitin",
+      "trigger": "aura",
+      "name": "Chitin",
+      "intelDescription": "Reduces each hit by 2 damage. Use fewer, stronger hits.",
+      "params": {
+        "amount": "2"
+      }
+    }
+  ],
   "colorR": 0.5,
   "colorG": 0.5,
   "colorB": 0.6

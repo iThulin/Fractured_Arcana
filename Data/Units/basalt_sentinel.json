@@ -2,7 +2,7 @@
   "id": "basalt_sentinel",
   "threatLabel": "Basalt Sentinel",
   "role": "line",
-  "intelDescription": "Old-war construct. It does not chase - it makes you pay to pass.",
+  "intelDescription": "An old war construct. Its outer shell breaks into sharp fragments when struck.",
   "maxHealth": 26,
   "baseSpeed": 1,
   "readiness": 6,
@@ -13,6 +13,17 @@
   "behaviorKey": "hold_until_near",
   "behaviorTags": [
     "bulwark"
+  ],
+  "abilities": [
+    {
+      "key": "retaliate",
+      "trigger": "onStruck",
+      "name": "Retaliate",
+      "intelDescription": "If it survives a hit that costs it HP, it deals 2 damage to the attacker within 1 tile. Attack from farther away.",
+      "params": {
+        "amount": "2"
+      }
+    }
   ],
   "colorR": 0.32,
   "colorG": 0.3,

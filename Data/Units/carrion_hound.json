@@ -15,6 +15,17 @@
     "pack",
     "reckless"
   ],
+  "abilities": [
+    {
+      "key": "requiem",
+      "trigger": "onAllyDeath",
+      "name": "Requiem",
+      "intelDescription": "Gains 1 attack damage for the rest of the fight each time an ally dies. Defeat the hound first.",
+      "params": {
+        "amount": "1"
+      }
+    }
+  ],
   "colorR": 0.6,
   "colorG": 0.5,
   "colorB": 0.35
