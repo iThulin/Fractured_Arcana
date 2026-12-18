@@ -359,7 +359,13 @@ public partial class CombatManager : Node3D
         // C1: the Withdraw button and the slay leader's health line are pushed on a slow tick.
         Callable.From(StartOutcomeTicker).CallDeferred();
 
-        if (PlayerSession.DebugCombat)
+        if (FightSimRunner.Active)
+        {
+            // Headless fight simulator: the runner listens for CombatCompleted itself
+            // and loads the next fight. Nothing here may leave the battlefield.
+            GD.Print("CombatManager: simulated fight; the fight simulator handles the end.");
+        }
+        else if (PlayerSession.DebugCombat)
         {
             CombatCompleted += (bool won) => CombatDebugLauncher.ReturnToCampus(this);
             GD.Print("CombatManager: debug fight; CombatCompleted returns to campus.");
