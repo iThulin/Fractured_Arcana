@@ -3,7 +3,7 @@
   "threatLabel": "Proctor",
   "role": "line",
   "factionId": "wenna",
-  "intelDescription": "It stands at the front of the hall and does not move. You come to it, or you don't.",
+  "intelDescription": "Guards an ally or moves to block the approach to your objective. Near the objective it can shove you 1 tile.",
   "maxHealth": 26,
   "baseSpeed": 1,
   "readiness": 6,

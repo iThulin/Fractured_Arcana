@@ -2,7 +2,7 @@
   "id": "beast_direboar",
   "threatLabel": "Dire Boar",
   "role": "line",
-  "intelDescription": "Commits to a lane and does not stop. Reposition, or be run down where you stand.",
+  "intelDescription": "Runs 2 or 3 steps, hits for 5 and pushes the victim 1 tile. Sidestep the run.",
   "maxHealth": 14,
   "baseSpeed": 3,
   "readiness": 8,

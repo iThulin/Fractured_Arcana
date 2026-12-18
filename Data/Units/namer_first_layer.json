@@ -3,7 +3,7 @@
   "threatLabel": "First Layer",
   "role": "line",
   "factionId": "namer",
-  "intelDescription": "The outermost working, and the only one you can see. There are six more.",
+  "intelDescription": "Once wounded, it can give an adjacent Seventh Layer 2 shield once per fight. Push them apart before the transfer.",
   "maxHealth": 20,
   "baseSpeed": 2,
   "readiness": 7,

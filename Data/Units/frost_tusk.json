@@ -2,7 +2,7 @@
   "id": "frost_tusk",
   "threatLabel": "Frost Tusk",
   "role": "line",
-  "intelDescription": "Stilled mid-stampede for a century; still remembers the direction it was going.",
+  "intelDescription": "Runs 2 or 3 steps and strikes ahead for 5. Leaves ice for one turn, even on a miss.",
   "maxHealth": 14,
   "baseSpeed": 3,
   "readiness": 8,

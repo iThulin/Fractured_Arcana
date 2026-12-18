@@ -2,7 +2,7 @@
   "id": "caster_veil_witch",
   "threatLabel": "Veil-Witch",
   "role": "line",
-  "intelDescription": "Lays a bleeding geas on whatever its blast finds. Damage keeps coming until the witch dies.",
+  "intelDescription": "Its charged shot applies 2 bleed. Only one victim is bound to this Witch at a time.",
   "maxHealth": 12,
   "baseSpeed": 1,
   "readiness": 1,

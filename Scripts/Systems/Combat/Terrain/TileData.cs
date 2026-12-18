@@ -113,6 +113,9 @@ public class TileData
 
     // ── Layout and pathfinding ──────────────────────────────────────────────
 
+    // Expiration only clears the original element, even after a same-element spell.
+    internal int FieldRevision;
+
     /// <summary>Current movement cost in points. Modified by <see cref="ApplyTerrainModifier"/>.</summary>
     public int MoveCost = 1;
 

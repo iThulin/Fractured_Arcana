@@ -22,8 +22,8 @@ using System.Threading.Tasks;
 //                 checks: the blow was already thrown, only its
 //                 moment moved. Melee lands at its base value (no
 //                 charge or pack bonus, which need the swing itself).
-//                 Timeable intents: melee and ranged attacks, imbue
-//                 spells, and the generic channel release. Ritual and
+//                 Timeable intents include direct field attacks, regular
+//                 attacks, imbues and generic channel releases. Ritual and
 //                 warp releases run bespoke scripts and refuse.
 // Layer:          Combat
 // Collaborators:  IntentTimeEffects.cs (DeferIntentEffect,
@@ -145,6 +145,7 @@ public partial class CombatManager
         {
             case IntentKind.Attack:
             case IntentKind.RangedAttack:
+            case IntentKind.Work when intent.HasFieldStrike:
                 return intent.TargetTile == null ? "its attack has no locked tile" : null;
             case IntentKind.Imbue:
                 return intent.ImbueElement == TileElementType.None || intent.ThreatTiles == null || intent.ThreatTiles.Count == 0
@@ -216,7 +217,7 @@ public partial class CombatManager
     {
         if (intent == null)
             return "its locked tile";
-        if (intent.Kind == IntentKind.Imbue)
+        if (intent.Kind == IntentKind.Imbue || intent.FieldMove == FieldAction.SplitFire)
             return $"its {intent.ThreatTiles.Count} marked tile(s)";
         var t = (intent.Kind == IntentKind.Release ? enemy.ChannelTile : null) ?? intent.TargetTile;
         return t.HasValue ? $"({t.Value.X}, {t.Value.Y})" : "its locked tile";
@@ -224,6 +225,37 @@ public partial class CombatManager
 
     /// <summary>Lands a timed attack on its locked ground with no range, sight or AP
     /// check. Synchronous: the strike's trigger fallout is queued, and the caller pumps it.</summary>
+    // Like ordinary timed hits, use the marked ground without a second
+    // range or AP test. Only the approach and trail stay on the enemy turn.
+    private void ResolveTimedFieldStrike(Unit enemy, EnemyIntent plan)
+    {
+        if (plan.TargetTile is not Vector2I at)
+            return;
+        bool ranged = plan.FieldMove is FieldAction.AisleShot or FieldAction.CloseShot
+            or FieldAction.Stonefall or FieldAction.SplitFire or FieldAction.Reprise;
+        ResolveStrike(enemy, at, plan.Value, ranged, null, timedPlan: plan);
+        if (!IsValidActor(enemy))
+            return;
+        switch (plan.FieldMove)
+        {
+            case FieldAction.Stonefall:
+                RoughGround(at);
+                break;
+            case FieldAction.SplitFire when plan.ThreatTiles.Count == 2:
+                ResolveStrike(enemy, plan.ThreatTiles[1], plan.Value, true, null, timedPlan: plan);
+                break;
+            case FieldAction.Hook:
+            case FieldAction.Withdraw:
+                FinishFieldRetreat(enemy, plan, at);
+                break;
+            case FieldAction.Shoulder:
+                Unit victim = LastStrikeVictim;
+                if (IsValidActor(victim) && victim.CurrentTile.Axial == at && !ClauseStruck(enemy))
+                    ResolveShovePath(victim, at - plan.FieldStep, 1, true, new MoveContext(grid));
+                break;
+        }
+    }
+
     private void ResolveTimedAttack(Unit enemy, EnemyIntent intent)
     {
         if (enemy == null || intent == null)
@@ -231,14 +263,23 @@ public partial class CombatManager
 
         switch (intent.Kind)
         {
+            case IntentKind.Work when intent.HasFieldStrike:
+                ResolveTimedFieldStrike(enemy, intent);
+                break;
+
             case IntentKind.Attack:
+                if (enemy.FieldProfile == "mirage_hunter" && intent.TargetTile.HasValue)
+                    enemy.OpenVeilPhases = 1;
                 if (intent.TargetTile.HasValue)
                     ResolveStrike(enemy, intent.TargetTile.Value, intent.BaseValue, ranged: false, redirected: null);
                 break;
 
             case IntentKind.RangedAttack:
                 if (intent.TargetTile.HasValue)
+                {
                     ResolveStrike(enemy, intent.TargetTile.Value, intent.Value, ranged: true, redirected: null);
+                    FinishFieldShot(enemy, intent.TargetTile.Value, intent.WakeStacks);
+                }
                 break;
 
             case IntentKind.Release:
@@ -258,14 +299,7 @@ public partial class CombatManager
 
             case IntentKind.Imbue:
             {
-                int count = 0;
-                foreach (var coord in intent.ThreatTiles)
-                {
-                    if (!IsImbuableTile(coord))
-                        continue;
-                    TileEntryReactions.ImbueTile(grid.GetTile(coord), intent.ImbueElement, 1f, enemy);
-                    count++;
-                }
+                int count = WriteIntentGround(enemy, intent);
                 combatUI?.AppendActionLog($"{enemy.Name}'s spell lands: {count} tile(s) imbued with {intent.ImbueElement}.");
                 break;
             }
@@ -289,7 +323,7 @@ public partial class CombatManager
         if (enemy.AttackTiming == IntentTiming.Deferred && intent != null)
         {
             _deferredAttacks.Add((enemy, intent));
-            string held = $"{enemy.Name} moves, its attack held until the end of the round.";
+            string held = $"{enemy.Name}'s attack will land at the end of the round.";
             GD.Print($"[Defer] {held}");
             combatUI?.AppendActionLog(held);
         }
@@ -307,12 +341,14 @@ public partial class CombatManager
         // Deferred round look like nothing happened. Channels, imbues and shoves keep
         // their old behaviour: they have no movement step to replay.
         if (intent != null && IsValidActor(enemy)
-            && (intent.Kind == IntentKind.Attack || intent.Kind == IntentKind.RangedAttack))
+            && (intent.HasFieldStrike || intent.Kind == IntentKind.Attack || intent.Kind == IntentKind.RangedAttack))
         {
             _holdStrikeFor = enemy;
             try
             {
-                if (intent.Kind == IntentKind.Attack)
+                if (intent.HasFieldStrike)
+                    await ExecuteField(enemy, intent);
+                else if (intent.Kind == IntentKind.Attack)
                     await ExecuteMeleeIntent(enemy, intent);
                 else
                     await ExecuteRangedIntent(enemy, intent);

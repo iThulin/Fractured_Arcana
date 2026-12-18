@@ -55,12 +55,16 @@ public partial class CombatManager
 
     private void InstallReactions()
     {
+        Unit.OnUnitEnteredTile += CheckTripwire;
+        Unit.OnUnitEnteredTile += UpdateFieldMarks;
         Unit.WalkStepReaction = OnEnemyWalkStep;
         HexGridManager.ExtraStepCost = ReactionRoutingCost;
     }
 
     private void UninstallReactions()
     {
+        Unit.OnUnitEnteredTile -= CheckTripwire;
+        Unit.OnUnitEnteredTile -= UpdateFieldMarks;
         if (Unit.WalkStepReaction == OnEnemyWalkStep)
             Unit.WalkStepReaction = null;
         if (HexGridManager.ExtraStepCost == ReactionRoutingCost)
@@ -342,9 +346,11 @@ public partial class CombatManager
 
     /// <summary>HexGridManager.ExtraStepCost: zone tiles cost more for units that
     /// route around them (scouts, stalkers, ranged). charge and pack ignore zones;
-    /// so does everyone on the player's side, so player pathing never changes.</summary>
+    /// so does everyone on the player's side. Only a marked Footnote can tax a player.</summary>
     private int ReactionRoutingCost(Unit mover, TileData tile)
     {
+        if (mover?.TeamId == 0 && tile != null && _footnotes.ContainsValue(tile.Axial))
+            return 1;
         if (_armedZoneTiles.Count == 0 || mover == null || tile == null)
             return 0;
         if (mover.IsPlayerControlled || !_armedZoneTiles.Contains(tile.Axial))

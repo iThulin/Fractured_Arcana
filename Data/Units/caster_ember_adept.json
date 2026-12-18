@@ -2,7 +2,7 @@
   "id": "caster_ember_adept",
   "threatLabel": "Ember Adept",
   "role": "line",
-  "intelDescription": "Elementalist artillery. It lobs a two-turn blast over walls. The blast fills the tiles around its mark and leaves the centre burning. It cannot aim at anything within 2 tiles of itself.",
+  "intelDescription": "Lobs a burst over walls at range 2 to 6. Its blast reaches neighboring tiles, including allies.",
   "maxHealth": 12,
   "baseSpeed": 1,
   "readiness": 1,

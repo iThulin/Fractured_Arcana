@@ -2,7 +2,7 @@
   "id": "caster_mind_render",
   "threatLabel": "Mind-Render",
   "role": "line",
-  "intelDescription": "A mind-spike that stuns on landing. Low damage, but the struck unit loses its turn.",
+  "intelDescription": "Its charged shot stuns for one turn. A recent stun or only one remaining hero changes this to a slow.",
   "maxHealth": 12,
   "baseSpeed": 1,
   "readiness": 1,

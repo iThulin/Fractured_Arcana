@@ -3,7 +3,7 @@
   "threatLabel": "The Grand Turret",
   "role": "elite",
   "factionId": "engineer",
-  "intelDescription": "Fully operational, bolted to the ground, and outranging everything you brought.",
+  "intelDescription": "Alternates a 7 damage shot with up to 2 shots for 3 damage each. When you destroy it, up to 2 Bench Turrets appear on the tiles marked +.",
   "maxHealth": 46,
   "baseSpeed": 0,
   "readiness": 4,

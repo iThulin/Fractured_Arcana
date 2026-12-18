@@ -62,6 +62,8 @@ public sealed class NameplateData
     public int IntentShoveTiles;
     public string IntentNote = "";   // C10: a Work intent's plain sentence
     public string IntentWorkTitle = "";   // a Work intent's own title, when it has one
+    internal string FieldTag = "";
+    internal string FieldDetail = "";
     public string IntentElement = "";
     public bool Staggered;
     public int Poise, MaxPoise, Openings, Postponed;
@@ -94,6 +96,7 @@ public sealed class NameplateData
           .Append(Staggered).Append(Poise).Append('/').Append(MaxPoise).Append(',').Append(Openings).Append(',').Append(Postponed).Append(IntentMarkers)
           .Append(',').Append(IntentTiming).Append(',').Append(IntentReaction)
           .Append(',').Append(IntentNext).Append(IntentNextNote).Append(',').Append(IntentOrder).Append(IntentIndirect).Append(IntentArea).Append(IntentGuards).Append(IntentWorkTitle)
+          .Append('|').Append(FieldTag).Append('|').Append(FieldDetail)
           .Append('|').Append(CoverTag).Append(CoverTagColor.ToHtml()).Append('|');
         foreach (var c in Conditions)
             sb.Append(c.Key).Append(':').Append(c.Count).Append(':').Append(c.Description).Append(';');

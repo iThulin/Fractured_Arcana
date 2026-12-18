@@ -225,6 +225,7 @@ public static class ElementReactions
         if (tile == null)
             return;
 
+        tile.FieldRevision++;
         tile.ElementType = element;
         tile.ElementStrength = element == TileElementType.None ? 0f : strength;
         if (element == TileElementType.Fire)

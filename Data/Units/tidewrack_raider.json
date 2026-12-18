@@ -2,7 +2,7 @@
   "id": "tidewrack_raider",
   "threatLabel": "Tidewrack Raider",
   "role": "line",
-  "intelDescription": "Comes in with the surge and flanks off the wreckline.",
+  "intelDescription": "Every second action it can repair a wounded ally within 2 tiles for 2 armor instead of attacking.",
   "maxHealth": 12,
   "baseSpeed": 3,
   "readiness": 9,

@@ -2,7 +2,7 @@
   "id": "mirage_hunter",
   "threatLabel": "Mirage Hunter",
   "role": "line",
-  "intelDescription": "The heat-shimmer that waits until you're weak, then isn't a mirage.",
+  "intelDescription": "Stops one hit from beyond 1 tile. The veil then opens through your next turn. An attempted strike also opens it.",
   "maxHealth": 16,
   "baseSpeed": 3,
   "readiness": 3,
@@ -16,5 +16,14 @@
   "colorB": 0.4,
   "behaviorTags": [
     "pinner"
+  ],
+  "abilities": [
+    {
+      "key": "veil",
+      "trigger": "aura",
+      "name": "Flickering Veil",
+      "intelDescription": "Stops one hit from beyond 1 tile. The veil then opens through your next turn. An attempted strike also opens it.",
+      "params": {}
+    }
   ]
 }

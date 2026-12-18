@@ -147,6 +147,13 @@ public partial class CombatManager
         {
             int checkDamage = BodyCheckDamage(enemy);
             int worth = checkDamage + PushWorth(enemy, target, here, BodyCheckTiles, out var path);
+            if (enemy.FieldProfile == "conductor_final_service" && path.Count > 0)
+            {
+                Unit keeper = NearestFormationAlly(enemy, "conductor_wake_keeper");
+                if (keeper != null && grid.Distance(path[^1], keeper.CurrentTile.Axial) >
+                    grid.Distance(target.CurrentTile, keeper.CurrentTile))
+                    worth += swingDamage;
+            }
             checkSeen = worth;
             if (worth > bestWorth)
             {
@@ -355,6 +362,8 @@ public partial class CombatManager
 
         var path = ResolveShovePath(victim, enemy.CurrentTile.Axial, intent.ShoveTiles, apply: true,
                                     ctx: new MoveContext(grid), collision: intent.ShoveCollision);
+        if (path.Count > 0 && enemy.FieldProfile == "wenna_curriculum" &&
+            enemy.AbilityUseCounts.TryAdd("lesson", 1)) enemy.HoldNext = true;
         string msg = $"{enemy.Name} body-checks {victim.Name} {path.Count} tile(s) back.";
         GD.Print(msg);
         combatUI?.AppendActionLog(msg);
@@ -415,8 +424,10 @@ public partial class CombatManager
             if (victim == null || !IsInstanceValid(victim) || !victim.Stats.IsAlive || victim.CurrentTile == null
                 || victim.TeamId == enemy.TeamId)
                 continue;
-            ResolveShovePath(victim, enemy.CurrentTile.Axial, GroundbreakerTiles, apply: true,
+            List<Vector2I> displaced = ResolveShovePath(victim, enemy.CurrentTile.Axial, GroundbreakerTiles, apply: true,
                              ctx: new MoveContext(grid), collision: BodyCheckCollision(enemy));
+            if (displaced.Count > 0 && enemy.FieldProfile == "wenna_curriculum" &&
+                enemy.AbilityUseCounts.TryAdd("lesson", 1)) enemy.HoldNext = true;
         }
         await ToSignal(GetTree().CreateTimer(0.35f), "timeout");
     }

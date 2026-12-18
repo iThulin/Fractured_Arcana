@@ -57,19 +57,24 @@ public partial class CombatManager
             {
                 Kind = IntentKind.Release,
                 TargetTile = locked,
+                WorkNote = enemy.FieldProfile == "veil_warper"
+                    ? "Teleports to the marked tile this turn. Occupy it to stop the teleport." : "",
                 ThreatTiles = { locked },
                 Value = 0,
                 BaseValue = 0,
             };
         }
 
+        if (enemy.FieldProfile == "veil_warper" && enemy.AbilityUseCounts.ContainsKey("arrived"))
+            return PlanSoldier(enemy);
+
         var target = FindNearestPlayerUnit(enemy);
         if (target?.CurrentTile == null || enemy.CurrentTile == null)
             return PlanSoldier(enemy);
 
         // Close enough to fight like anyone else. The veil is for walls.
-        if (grid.Distance(enemy.CurrentTile.Axial, target.CurrentTile.Axial)
-            <= WarpMinUsefulDistance)
+        if (!(enemy.FieldProfile == "veil_warper" && IsCastleDefense) &&
+            grid.Distance(enemy.CurrentTile.Axial, target.CurrentTile.Axial) <= WarpMinUsefulDistance)
             return PlanSoldier(enemy);
 
         var dest = PickWarpDestination(enemy, target);
@@ -81,6 +86,8 @@ public partial class CombatManager
             Kind = IntentKind.Channel,
             TargetUnit = target,
             TargetTile = dest,
+            WorkNote = enemy.FieldProfile == "veil_warper"
+                ? "Teleports to the marked tile next turn. Deal HP damage while it charges or occupy the tile to stop it." : "",
             ThreatTiles = { dest.Value },
             Value = 0,
             BaseValue = 0,
@@ -104,7 +111,15 @@ public partial class CombatManager
             if (td == null || !td.IsWalkable || td.IsBlocked || td.IsOccupied)
                 continue;
             int dTarget = grid.Distance(kvp.Key, around);
-            if (dTarget < 1 || dTarget > 2)
+            if (enemy.FieldProfile == "veil_warper" && (td.IsHazardous || td.Reaction == ElementReaction.Magma ||
+                AbsoluteTerritoryZone.BlocksTeleport(State, enemy, kvp.Key)))
+                continue;
+            if (enemy.FieldProfile == "veil_warper" && IsCastleDefense)
+            {
+                if (grid.Distance(kvp.Key, grid.ActiveSiege.Heart.Value) > CastleDefenseCompiler.DeckRadius)
+                    continue;
+            }
+            else if (dTarget < 1 || dTarget > 2)
                 continue;
             if (grid.Distance(kvp.Key, from) > WarpRange)
                 continue;
@@ -153,6 +168,11 @@ public partial class CombatManager
         TileData dest = grid.GetTile(locked.Value);
         if (dest == null || dest.IsBlocked || !dest.IsWalkable || dest.IsOccupied)
         {
+            if (enemy.FieldProfile == "veil_warper")
+            {
+                combatUI?.AppendActionLog($"{enemy.Name} cannot teleport. The marked tile is blocked.");
+                return;
+            }
             dest = null;
             foreach (var n in grid.GetNeighbors(locked.Value))
             {
@@ -162,6 +182,12 @@ public partial class CombatManager
             }
         }
 
+        if (enemy.FieldProfile == "veil_warper" && dest != null &&
+            (dest.IsHazardous || dest.Reaction == ElementReaction.Magma))
+        {
+            combatUI?.AppendActionLog($"{enemy.Name} cannot teleport. The marked tile is hazardous.");
+            return;
+        }
         if (dest != null && AbsoluteTerritoryZone.BlocksTeleport(State, enemy, dest.Axial))
         {
             string held = $"{enemy.Name}: Absolute Territory holds the veil shut. The rift collapses.";
@@ -178,6 +204,8 @@ public partial class CombatManager
             return;
         }
 
+        if (enemy.FieldProfile == "veil_warper")
+            enemy.AbilityUseCounts["arrived"] = 1;
         enemy.PlaceOnTile(dest);   // MovementKind.Teleport: a rift is not walking
         string msg = $"{enemy.Name} steps through the veil!";
         GD.Print($"[Warp] {enemy.Name} emerges at {dest.Axial}.");

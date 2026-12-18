@@ -93,6 +93,9 @@ public partial class CombatManager
                 || ally.IsStructure || ally.IsMapObject || ally.HasBehaviorTag("bulwark"))
                 continue;
             int rank = WardRank(ally);
+            if (defender.FieldProfile == "engineer_shop_frame" &&
+                ally.FieldProfile is "engineer_grand_turret" or "engineer_bench_turret")
+                rank = -12;
             if (rank == 0)
                 continue;
             if (_bulwarkWards.ContainsValue(ally))
@@ -131,6 +134,8 @@ public partial class CombatManager
         // Shield Bash: someone stands beside the ward, within the defender's reach.
         foreach (var coord in grid.GetNeighbors(wardTile))
         {
+            if (enemy.FieldProfile == "wenna_proctor" && enemy.FieldCooldown > 0)
+                break;
             var threat = grid.GetTile(coord)?.Occupant;
             if (threat == null || !IsInstanceValid(threat) || !threat.Stats.IsAlive
                 || !playerUnits.Contains(threat) || threat.IsStructure || threat.HasStatus("untargetable"))
@@ -208,12 +213,14 @@ public partial class CombatManager
 
         enemy.Stats.Armor += WardBraceArmor;
         enemy.BraceArmor += WardBraceArmor;   // comes down when its next turn starts
-        enemy.InterceptReady = true;
+        enemy.InterceptReady = enemy.FieldProfile != "engineer_shop_frame";
         NoteEnemyAction("braced");
-        ward.InterceptedBy = enemy;
+        if (enemy.InterceptReady)
+            ward.InterceptedBy = enemy;
         enemy.RefreshHealthBar();
-        string msg = $"{enemy.Name} braces beside {ward.Name} (+{WardBraceArmor} armor). "
-                     + $"It will take the first direct attack aimed at {ward.Name}.";
+        string msg = $"{enemy.Name} braces beside {ward.Name} (+{WardBraceArmor} armor).";
+        if (enemy.InterceptReady)
+            msg += $" It will take the first direct attack aimed at {ward.Name}.";
         GD.Print(msg);
         combatUI?.AppendActionLog(msg);
         await ToSignal(GetTree().CreateTimer(0.25f), "timeout");

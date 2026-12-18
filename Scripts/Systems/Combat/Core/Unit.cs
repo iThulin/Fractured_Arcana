@@ -185,6 +185,22 @@ public partial class Unit : Node3D
     /// Sources with no board position (DoTs, terrain) are NOT blocked; veil answers
     /// shooting, not existing.</summary>
     public bool HasVeil = false;
+    // Field actions are combat-local. Counting completed activations keeps a
+    // repeated plan, stun or postponement from changing a unit's recovery.
+    internal string FieldProfile = "";
+    internal float FieldDamageScale = 1f;
+    internal int FieldDamage(int amount) => Mathf.RoundToInt(amount * FieldDamageScale);
+    internal int FieldActions, FieldCooldown;
+    internal int OpenVeilPhases, RecoverySpent, StunProtection;
+    internal bool OpenPlate, ResistStep, HoldNext, RetreatAfterScout, BraceSuppressed;
+    internal int DenShield;
+    internal Unit OathVictim, ForgeTarget;
+    internal int ForgeArmor, RepairArmor, BleedRevision, OathRevision;
+    internal Vector2I? Aisle, LastShot, VacatedTurret;
+    internal string ArrivalNote = "";
+
+    /// <summary>Per-hit reduction for both live damage and card previews.</summary>
+    public int ActiveChitin => OpenPlate ? 0 : ChitinAmount;
     /// <summary>HP lost since the current round began. Reset in StartPlayerTurn.
     /// Read by regrowth.</summary>
     public int DamageTakenThisRound = 0;
@@ -1242,7 +1258,7 @@ public partial class Unit : Node3D
     /// <summary>Instance convenience over MitigateCore against LIVE stats, wards included.</summary>
     public (int shieldLoss, int armorLoss, int hpLoss, bool immortalSave) ComputeMitigation(int amount)
         => MitigateCore(amount, Stats.Shield, Stats.Armor, Stats.Health,
-            HasStatus("shrouded"), HasStatus("immortal") || HeldBySentence, ChitinAmount, WardFloor);
+            HasStatus("shrouded"), HasStatus("immortal") || HeldBySentence, ActiveChitin, WardFloor);
 
     /// <summary>U3c: <paramref name="source"/> is the unit that dealt this damage,
     /// when one is known. Optional, so all pre-U3c callers are unaffected; the enemy
@@ -1267,10 +1283,15 @@ public partial class Unit : Node3D
         // U3c veil: negate damage from anything not standing next to us. Checked
         // BEFORE mitigation and before links, so a veiled unit reads as untouchable
         // rather than as heavily armoured.
-        if (HasVeil && source != null && GodotObject.IsInstanceValid(source)
+        if (HasVeil && OpenVeilPhases == 0 && source != null && GodotObject.IsInstanceValid(source)
             && source.CurrentTile != null && CurrentTile != null
-            && HexGridManager.AxialDistance(source.CurrentTile.Axial, CurrentTile.Axial) > 1)
+            && HexGridManager.AxialDistance(source.CurrentTile.Axial, CurrentTile.Axial) > 1
+            && (FieldProfile != "mirage_hunter" || !CombatSim.Active || CombatSim.FirstVeilHit(this)))
         {
+            if (CombatSim.Active)
+                return;
+            if (FieldProfile == "mirage_hunter")
+                OpenVeilPhases = 2;
             GD.Print($"{Name} is Veiled: {amount} damage from {source.Name} at range is turned aside.");
             return;
         }
@@ -1314,7 +1335,8 @@ public partial class Unit : Node3D
             if (guard != this && GodotObject.IsInstanceValid(guard) && guard.Stats.IsAlive
                 && !guard.IsDeathQueued && guard.InterceptReady && guard.CanAct()
                 && guard.CurrentTile != null && CurrentTile != null
-                && HexGridManager.AxialDistance(guard.CurrentTile.Axial, CurrentTile.Axial) <= 1)
+                && HexGridManager.AxialDistance(guard.CurrentTile.Axial, CurrentTile.Axial) <= 1
+                && (!CombatSim.Active || CombatSim.FirstInterception(guard)))
             {
                 if (!CombatSim.Active)
                 {
@@ -1418,7 +1440,7 @@ public partial class Unit : Node3D
             GD.Print($"{Name} is Shrouded: {amount} damage capped to 5.");
 
         var (shieldLoss, armorLoss, hpLoss, immortalSave) = ComputeMitigation(amount);
-        if (ChitinAmount > 0 && TeamId != 0 && !CombatSim.Active)
+        if (ActiveChitin > 0 && TeamId != 0 && !CombatSim.Active)
             RegisterManager.Fire("enemy.chitin");   // C4: the blow arrived, less of it than was sent
 
         if (immortalSave)
@@ -1431,12 +1453,28 @@ public partial class Unit : Node3D
         if (WardsStanding > 0)
         {
             int unwarded = MitigateCore(amount, Stats.Shield, Stats.Armor, Stats.Health,
-                HasStatus("shrouded"), HasStatus("immortal"), ChitinAmount).hpLoss;
+                HasStatus("shrouded"), HasStatus("immortal"), ActiveChitin).hpLoss;
             if (unwarded > hpLoss)
                 GD.Print($"{Name}'s wards hold: {unwarded - hpLoss} damage stopped ({WardsStanding} of {WardSections} standing).");
         }
 
         Stats.Shield -= shieldLoss;
+        if (DenShield > 0)
+            DenShield = Math.Max(0, DenShield - shieldLoss);
+        // Only unspent armor can expire with a brace or cap the next repair.
+        int remainingLoss = armorLoss;
+        void SpendArmor(ref int pool)
+        {
+            int spent = Math.Min(pool, remainingLoss);
+            pool -= spent;
+            remainingLoss -= spent;
+        }
+        if (FieldProfile.Length > 0 && armorLoss > 0)
+        {
+            SpendArmor(ref BraceArmor);
+            SpendArmor(ref RepairArmor);
+            SpendArmor(ref ForgeArmor);
+        }
         Stats.Armor -= armorLoss;
         Stats.Health = Math.Max(0, Stats.Health - hpLoss);
         if (Stats.Health <= 0 && AnchorLethalSave && AnchorCoord != null && !IsDeathQueued)
@@ -1572,6 +1610,7 @@ public partial class Unit : Node3D
         if (status == "weakened" && global::Names.ImmuneToWeakened(this))
             return;
 
+        if (status == "bleed") BleedRevision++;
         // If already has this status, take the longer duration
         if (Stats.StatusEffects.ContainsKey(status))
             Stats.StatusEffects[status] = Math.Max(Stats.StatusEffects[status], duration);

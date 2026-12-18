@@ -318,7 +318,13 @@ public partial class HealthBarRoot : Node3D
             d.IntentFacing = intent.Commitment == IntentCommitment.Direction;
             d.IntentFrontArc = intent.FrontArc;
             d.IntentNote = intent.WorkNote ?? "";
-            d.IntentWorkTitle = intent.WorkTitle ?? "";
+            d.IntentWorkTitle = intent.FieldLabel ?? intent.WorkTitle ?? "";
+            ReadFieldAction(d, intent);
+            if (_unit.ArrivalNote.Length > 0)
+            {
+                d.FieldTag = d.FieldTag.Length == 0 ? "Reinforcements" : d.FieldTag;
+                d.FieldDetail = (d.FieldDetail + " " + _unit.ArrivalNote).Trim();
+            }
             d.IntentElement = intent.ImbueElement == TileElementType.None ? "" : intent.ImbueElement.ToString();
             d.Staggered = _unit.IsStaggered;
             d.Poise = _unit.Poise;
@@ -341,6 +347,75 @@ public partial class HealthBarRoot : Node3D
         {
             d.CoverTag = _coverLabel.Text ?? "";
             d.CoverTagColor = _coverLabel.Modulate with { A = 1f };
+        }
+    }
+
+    // Re-read defenses on each plate refresh. A hit can open the Veil or
+    // prevent healing without changing the enemy's locked intent.
+    private void ReadFieldAction(NameplateData d, EnemyIntent intent)
+    {
+        d.FieldTag = intent.FieldLabel ?? "";
+        if (intent.FieldMove == FieldAction.Relieve)
+            d.IntentGuards = "";
+        if (_unit.FieldProfile == "engineer_shop_frame")
+        {
+            if (d.IntentGuards.Length > 0)
+                d.FieldDetail = $"It defends {d.IntentGuards}. You can still damage the turret directly.";
+            d.IntentGuards = "";
+        }
+        else if (_unit.BraceSuppressed)
+        {
+            d.IntentGuards = "";
+            d.FieldTag = "No brace";
+            d.FieldDetail = "It cannot brace on its next action.";
+        }
+        else if (_unit.FieldProfile == "conductor_wake_keeper" &&
+            _unit.AbilityUseCounts.TryGetValue("requiem", out int bank) && bank > 0)
+        {
+            int current = _unit.AttackTiming == IntentTiming.Spent ? 0 : System.Math.Min(bank, intent.WakeStacks);
+            d.FieldTag = $"Bonus +{2 * bank}";
+            d.FieldDetail = current > 0 ? $"This shot includes {2 * current} bonus damage, even if it misses." : "";
+            if (current < bank)
+                d.FieldDetail += $" Its next planned shot gains {2 * (bank - current)} damage.";
+        }
+        else if (_unit.FieldProfile == "mirage_hunter")
+        {
+            bool closed = _unit.OpenVeilPhases == 0;
+            d.FieldTag = closed ? "Veil" : "Veil open";
+            d.FieldDetail = closed
+                ? "Blocks the next hit from more than 1 tile away. An adjacent hit bypasses the Veil."
+                : "You can hit it from any distance until the Veil closes.";
+        }
+        else if (_unit.OpenPlate)
+        {
+            d.FieldTag = "Plates open";
+            d.FieldDetail = "Your hits deal full damage this turn.";
+        }
+        else if (_unit.FieldProfile == "mire_lurker")
+        {
+            int lost = _unit.DamageTakenThisRound;
+            int left = 6 - _unit.RecoverySpent;
+            d.FieldTag = left == 0 || lost >= 5 ? "No healing" : $"Reserve {left} HP";
+            d.FieldDetail = left == 0 ? "It has used all 6 HP of healing."
+                : lost >= 5 ? $"You stopped its healing this round. It has {left} HP of healing left."
+                : $"It can restore up to {System.Math.Min(3, left)} HP this turn. It has {left} HP of healing left. " +
+                    $"Deal {5 - lost} more HP damage this round to stop it.";
+        }
+        else if (_unit.FieldProfile == "caster_forge_warden")
+        {
+            Unit ally = _unit.ChannelTile.HasValue ? _unit.ForgeTarget : intent.SupportTarget;
+            if (ally != null && IsInstanceValid(ally) && ally.Stats.IsAlive && ally.ForgeArmor < 3)
+            {
+                d.FieldTag = $"Armor +{3 - ally.ForgeArmor}";
+                d.FieldDetail = $"When the bolt lands, {ally.Name} gains {3 - ally.ForgeArmor} armor, even if you dodge.";
+            }
+        }
+        else if (intent.FieldMove == null && _unit.FieldCooldown > 0)
+        {
+            d.FieldTag = $"Recovery {_unit.FieldCooldown}";
+            d.FieldDetail = _unit.FieldCooldown == 1
+                ? "It needs 1 more action before it can use its special again."
+                : $"It needs {_unit.FieldCooldown} more actions before it can use its special again.";
         }
     }
 

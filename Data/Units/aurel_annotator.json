@@ -3,7 +3,7 @@
   "threatLabel": "Annotator",
   "role": "line",
   "factionId": "aurel",
-  "intelDescription": "It does not interfere. It stays at range and writes down what you failed to do.",
+  "intelDescription": "Marks the tile it shoots. The first time you walk onto that tile this turn costs 1 extra movement. Forced movement leaves the mark in place.",
   "maxHealth": 18,
   "baseSpeed": 2,
   "readiness": 4,

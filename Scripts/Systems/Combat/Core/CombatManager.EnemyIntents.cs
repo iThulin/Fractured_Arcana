@@ -141,6 +141,28 @@ public enum IntentKind
 /// <summary>One enemy's locked plan for the coming enemy phase.</summary>
 public class EnemyIntent
 {
+    // An ally is locked by identity. A field attack locks its ground and direction.
+    internal Unit SupportTarget;
+    internal int WakeStacks;
+    internal FieldAction? FieldMove;
+    internal bool HasFieldStrike => FieldMove is FieldAction.StalledStrike or FieldAction.AisleShot or FieldAction.Intercept
+        or FieldAction.CloseShot or FieldAction.Stonefall or FieldAction.SplitFire or FieldAction.Reprise
+        or FieldAction.Hook or FieldAction.Withdraw or FieldAction.IceRun or FieldAction.FireRun or FieldAction.Shoulder;
+    internal string FieldLabel => FieldMove switch
+    {
+        FieldAction.StalledStrike => "Stalled strike",
+        FieldAction.LiveBeam => "Live beam",
+        FieldAction.BlindSpot => "Blind spot",
+        FieldAction.AisleShot => "Aisle shot",
+        FieldAction.CloseShot => "Close shot",
+        FieldAction.ArmBeam => "Arm beam",
+        FieldAction.SplitFire => "Split fire",
+        FieldAction.IceRun => "Ice run",
+        FieldAction.FireRun => "Fire run",
+        _ => FieldMove?.ToString()
+    };
+    internal bool KeepFieldPlan;
+    internal Vector2I FieldOrigin, FieldStep;
     public IntentKind Kind = IntentKind.Unknown;
     /// <summary>Unit reference for orientation only (ranged kiting, chase fallback). Attacks resolve against TargetTile, never this.</summary>
     public Unit TargetUnit;
@@ -239,6 +261,27 @@ public partial class CombatManager
     /// <summary>Bonus damage on the wizard's released channel blast.</summary>
     private const int ChannelReleaseBonus = 3;
 
+    // The field casters' authored attacks already include the charged hit.
+    // Other scripts retain the existing bonus, including the exam casters.
+    private static bool IsFieldCaster(Unit enemy) =>
+        enemy.FieldProfile is "astrologer_foregone" or "caster_arclance_savant"
+            or "caster_ember_adept" or "caster_forge_warden" or "caster_grave_caller"
+            or "caster_hourglass_magus" or "caster_mind_render" or "caster_thornspeaker"
+            or "caster_veil_witch";
+
+    private static int ChannelDamage(Unit enemy)
+    {
+        int damage = enemy.AttackDamage > 0 ? enemy.AttackDamage : 4;
+        return IsFieldCaster(enemy) ? damage : damage + ChannelReleaseBonus;
+    }
+
+    private static bool AlwaysShowPlan(Unit enemy) =>
+        enemy.CurrentIntent.Kind == IntentKind.Work ||
+        (enemy.FieldProfile is "astrologer_foregone" or "caster_mind_render" or "veil_warper" &&
+         enemy.CurrentIntent.Kind is IntentKind.Channel or IntentKind.Release) ||
+        (enemy.FieldProfile is "caster_pyre_tender" or "caster_rimecaller" &&
+         enemy.CurrentIntent.Kind == IntentKind.Imbue);
+
     /// <summary>Armor a Guard intent grants its owner.</summary>
     private const int GuardArmorValue = 2;
 
@@ -285,6 +328,9 @@ public partial class CombatManager
         // The Third Eye (Scrying Chambers doctrine, design §15): on expedition,
         // every enemy's intent is read in full, as the Namer's true name does.
         bool thirdEye = PlayerSession.IsOnExpedition && LoreHalls.ThirdEyeActive(SaveManager.ActiveSave);
+        _fieldLandings.Clear();
+        _benchTargets.Clear();
+        _markedGround.Clear();
         BeginTargetSpread();   // 0F: who is already being attacked (CombatManager.TargetSpread.cs)
         foreach (var enemy in EnemiesInActionOrder())   // they plan in the order they will act
         {
@@ -293,13 +339,27 @@ public partial class CombatManager
             if (thirdEye || State.FixedHourActive)
                 enemy.IntentPermanentlyRevealed = true;
 
-            enemy.AttackTiming = IntentTiming.Normal;   // a new plan is a new attack (Defer/Advance)
-            enemy.CurrentIntent = PlanIntent(enemy);
+            if (enemy.CurrentIntent?.KeepFieldPlan != true)
+            {
+                enemy.AttackTiming = IntentTiming.Normal;
+                enemy.CurrentIntent = PlanIntent(enemy);
+            }
+            EnemyIntent action = enemy.CurrentIntent;
+            if (action?.FieldMove is FieldAction.Shoulder or FieldAction.FireRun or FieldAction.IceRun)
+                _fieldLandings.Add(action.TargetTile.Value - action.FieldStep);
+            if (action?.FieldMove is FieldAction.Hook or FieldAction.Withdraw or FieldAction.Intercept)
+                _fieldLandings.Add(action.FieldStep);
+            if (action?.FieldMove is FieldAction.Screen or FieldAction.Regroup or FieldAction.Orbit or FieldAction.Occupy)
+                _fieldLandings.Add(action.TargetTile.Value);
+            if (enemy.FieldProfile == "engineer_bench_turret" && action?.TargetUnit != null)
+                _benchTargets.Add(action.TargetUnit);
+            if (action?.Kind == IntentKind.Imbue && enemy.FieldProfile is "caster_pyre_tender" or "caster_rimecaller")
+                _markedGround.UnionWith(action.ThreatTiles);
             ApplyTargetSpread(enemy);   // 0F: it may leave a crowded target to the others
 
             if (enemy.CurrentIntent != null)
                 enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed
-                    || enemy.CurrentIntent.Kind == IntentKind.Work;   // C10: board actions are always shown in full
+                    || AlwaysShowPlan(enemy);
             ForecastNextBeat(enemy);   // lookahead (chronomancer §2d), hidden until revealed
 
             UpdateIntentDisplay(enemy);
@@ -382,6 +442,16 @@ public partial class CombatManager
             planner = PlanSoldier;
         }
 
+        if (enemy.FieldProfile.Length > 0 && key == enemy.BehaviorKey && enemy.CurrentTile != null &&
+            key is "melee_advance" or "ranged_kite" or "hold_until_near" or "melee_target_highest_hp")
+        {
+            EnemyIntent field = PlanField(enemy);
+            if (field != null)
+            {
+                SetPlanNote(enemy, field.FieldLabel);
+                return field;
+            }
+        }
         return ApplyPlanTags(enemy, planner(enemy));
     }
 
@@ -502,9 +572,10 @@ public partial class CombatManager
         // capped small (4 total) so a repeatable cast denies a chokepoint without
         // carpeting the map. This is the fix for the 7-tiles-per-cast pile-up seen in
         // playtest. This cap is the primary balance knob for hazard-layer enemies.
-        const int maxTiles = 4;
+        bool patch = enemy.FieldProfile is "caster_pyre_tender" or "caster_rimecaller";
+        int maxTiles = patch ? (enemy.FieldProfile == "caster_pyre_tender" ? 1 : 2) : 4;
         var area = new List<Vector2I>();
-        if (IsImbuableTile(center))
+        if (!patch && IsImbuableTile(center))
             area.Add(center);
         var neighbours = grid.GetNeighbors(center);
         neighbours.Sort((a, b) => grid.Distance(enemyPos, a).CompareTo(grid.Distance(enemyPos, b)));
@@ -512,8 +583,12 @@ public partial class CombatManager
         {
             if (area.Count >= maxTiles)
                 break;
-            if (IsImbuableTile(n))
-                area.Add(n);
+            if (!IsImbuableTile(n)) continue;
+            if (patch && (grid.GetTile(n).IsOccupied || grid.Distance(enemyPos, n) > enemy.AttackRange ||
+                !grid.HasLineOfSight(enemyPos, n) || enemy.LastShot == n ||
+                (area.Count > 0 && grid.Distance(area[0], n) != 1) || !PreservesZoneRoute(area, n)))
+                continue;
+            area.Add(n);
         }
         if (area.Count == 0)
             return PlanRanger(enemy);           // nowhere writable near the mark
@@ -522,7 +597,7 @@ public partial class CombatManager
         {
             Kind = IntentKind.Imbue,
             TargetUnit = target,
-            TargetTile = center,
+            TargetTile = patch ? area[0] : center,
             ThreatTiles = area,
             ImbueElement = element,
             Value = 0,
@@ -559,6 +634,16 @@ public partial class CombatManager
             return PlanSoldier(enemy);
 
         var shoverPos = enemy.CurrentTile.Axial;
+        if (enemy.FieldProfile == "gale_caller" && !target.IsTaunting &&
+            !HasTargetOverride(enemy) && GateTargets(enemy) == null)
+        {
+            target = playerUnits.Where(FieldTarget)
+                .Where(p => grid.Distance(p.CurrentTile, enemy.CurrentTile) <= enemy.AttackRange)
+                .OrderByDescending(p => PushWorth(enemy, p, shoverPos, ShoveDistance, out _))
+                .FirstOrDefault() ?? target;
+            if (enemy.FieldActions % 2 == 1 && !enemyUnits.Any(a => a != enemy &&
+                IsValidActor(a) && a.AttackDamage > 0)) return PlanRanger(enemy);
+        }
         int reach = Math.Max(1, enemy.AttackRange);
         if (grid.Distance(shoverPos, target.CurrentTile.Axial) > reach)
             return PlanSoldier(enemy);          // out of gust range, so close in first
@@ -662,11 +747,11 @@ public partial class CombatManager
 
     private EnemyIntent PlanSoldier(Unit enemy)
     {
-        var target = FindNearestPlayerUnit(enemy);
+        Unit target = FindNearestPlayerUnit(enemy);
         if (target?.CurrentTile == null)
             return null;
 
-        var tile = target.CurrentTile.Axial;
+        Vector2I tile = target.CurrentTile.Axial;
         int dmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 5;
         return new EnemyIntent
         {
@@ -695,7 +780,7 @@ public partial class CombatManager
         if (target == null && _wardUnit != null && IsInstanceValid(_wardUnit)
             && _wardUnit.Stats.IsAlive && _wardUnit.CurrentTile != null
             && !_wardUnit.HasStatus("untargetable"))
-            target = _wardUnit;
+            target = enemy.FieldProfile == "fracture_keeper" ? WardApproachTarget(enemy) : _wardUnit;
 
         if (target?.CurrentTile == null)
             return PlanSoldier(enemy);   // no ward, no override → ordinary advance
@@ -737,8 +822,19 @@ public partial class CombatManager
                     continue;
                 if (gate != null && !gate.Contains(player))
                     continue;
-                if (player.Stats.Health < worstHp)
-                { worstHp = player.Stats.Health; target = player; }
+                int score = player.Stats.Health;
+                if (enemy.FieldProfile == "wenna_invigilator")
+                    score = 10000 * score / Math.Max(1, player.Stats.MaxHealth);
+                if (enemy.FieldProfile == "frost_stalker" && score < player.Stats.MaxHealth &&
+                    (player.CurrentTile.IsSlick || grid.GetNeighbors(player.CurrentTile.Axial)
+                        .Any(at => grid.GetTile(at).IsSlick)))
+                    score -= 10000;
+                if (score < worstHp || (score == worstHp && enemy.FieldProfile == "wenna_invigilator"
+                    && target != null && DistanceToObjective(player.CurrentTile.Axial) < DistanceToObjective(target.CurrentTile.Axial)))
+                {
+                    worstHp = score;
+                    target = player;
+                }
             }
         }
 
@@ -827,15 +923,16 @@ public partial class CombatManager
                 CountAdjacentPackAllies(enemy, enemy.CurrentTile.Axial) > 0)
                 estimate += 1;
 
-            if (enemy.HasBehaviorTag("charge") && intent.TargetTile.HasValue)
+            if (enemy.FieldCooldown == 0 && enemy.HasBehaviorTag("charge") && intent.TargetTile.HasValue)
             {
                 // (2026-07-27) Predict against the REAL envelope: AP-after-reserve x
                 // EffectiveMoveRange, charge bonus included, not the raw AP count.
                 // The old check compared tiles against action points, which only
                 // happened to line up while a move action was worth one hex.
                 int dist = grid.Distance(enemy.CurrentTile.Axial, intent.TargetTile.Value);
-                if (dist > 1 && dist - 1 <= PredictedMoveTiles(enemy))
-                    estimate += 1;
+                bool boar = enemy.FieldProfile == "wildlife_boar";
+                if (dist > (boar ? 2 : 1) && dist - 1 <= PredictedMoveTiles(enemy))
+                    estimate += boar ? 3 : 1;
             }
 
             intent.Value = estimate;
@@ -974,6 +1071,8 @@ public partial class CombatManager
     private EnemyIntent PlanDefender(Unit enemy)
     {
         // Phase 2: a defender with a living ward bashes, interposes or braces.
+        if (enemy.BraceSuppressed)
+            return PlanSoldier(enemy);
         var wardPlan = PlanWardDefender(enemy);
         if (wardPlan != null)
             return wardPlan;
@@ -1084,6 +1183,12 @@ public partial class CombatManager
             // else: keep the original pick and let execution walk/report
         }
 
+        if (enemy.FieldProfile == "generic_ranger" && !target.IsTaunting &&
+            !HasTargetOverride(enemy) && GateTargets(enemy) == null)
+            target = playerUnits.Where(FieldTarget).Where(Viable)
+                .OrderByDescending(p => enemyUnits.Any(a => a != enemy && IsValidActor(a) &&
+                    a.AttackRange == 1 && grid.Distance(a.CurrentTile, p.CurrentTile) <= 2))
+                .ThenBy(p => grid.Distance(p.CurrentTile, enemy.CurrentTile)).FirstOrDefault() ?? target;
         var tile = target.CurrentTile.Axial;
         int dmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 4;
 
@@ -1104,6 +1209,8 @@ public partial class CombatManager
             TargetUnit = target,
             TargetTile = tile,
             ThreatTiles = { tile },
+            WakeStacks = enemy.FieldProfile == "conductor_wake_keeper" &&
+                enemy.AbilityUseCounts.TryGetValue("requiem", out int bank) ? bank : 0,
             Value = dmg,
             BaseValue = dmg
         };
@@ -1116,7 +1223,7 @@ public partial class CombatManager
         if (enemy.HasStatus("wizard_charging") && enemy.ChannelTile.HasValue)
         {
             var locked = enemy.ChannelTile.Value;
-            int rdmg = (enemy.AttackDamage > 0 ? enemy.AttackDamage : 4) + ChannelReleaseBonus;
+            int rdmg = ChannelDamage(enemy);
 
             // (2026-07-28, U3e) Ritardando, "their spells cost +1 this round", finally
             // does something. Enemies pay no mana, so the tax is charged in the only
@@ -1158,14 +1265,23 @@ public partial class CombatManager
         if (target?.CurrentTile == null)
             return null;
 
+        if (enemy.FieldProfile == "astrologer_foregone")
+            return PlanPrediction(enemy, target);
+        target = SpecialistAim(enemy, target);
         if (UsesBombardment(enemy))   // artillery picks its own aim point (CombatManager.Indirect.cs)
             return PlanBombardment(enemy, target);
 
-        var tile = target.CurrentTile.Axial;
-        int dmg = (enemy.AttackDamage > 0 ? enemy.AttackDamage : 4) + ChannelReleaseBonus;
+        Vector2I tile = target.CurrentTile.Axial;
+        if (IsFieldCaster(enemy) && !BlastCanReach(enemy, tile))
+            return PlanCasterMove(enemy, tile);
+        if (enemy.FieldProfile == "caster_hourglass_magus" && target.HasStatus("slowed") &&
+            !playerUnits.Any(p => FieldTarget(p) && !p.HasStatus("slowed")))
+            return PlanCasterMove(enemy, tile, wait: true);
+        int dmg = ChannelDamage(enemy);
         return new EnemyIntent
         {
             Kind = IntentKind.Channel,
+            SupportTarget = enemy.FieldProfile == "caster_forge_warden" ? ForgeRecipient(enemy) : null,
             TargetUnit = target,
             TargetTile = tile,
             ThreatTiles = { tile },
@@ -1273,8 +1389,8 @@ public partial class CombatManager
         }
 
         // Behaviour tags: what the routine does that the glyph does not say.
-        if (enemy.HasBehaviorTag("charge"))
-            parts.Add("CHG+1");
+        if (enemy.HasBehaviorTag("charge") && enemy.FieldCooldown == 0 && enemy.CurrentIntent?.FieldMove == null)
+            parts.Add(enemy.FieldProfile == "wildlife_boar" ? "CHG+3" : "CHG+1");
         if (enemy.HasBehaviorTag("pack"))
             parts.Add(enemy.CurrentTile != null
                       && CountAdjacentPackAllies(enemy, enemy.CurrentTile.Axial) > 0
@@ -1294,9 +1410,9 @@ public partial class CombatManager
 
         // U3c defensive shapes: the reason a player's damage is not landing, stated
         // rather than left to be inferred from a health bar that will not move.
-        if (enemy.ChitinAmount > 0)
-            parts.Add($"CHITIN-{enemy.ChitinAmount}");
-        if (enemy.HasVeil)
+        if (enemy.ActiveChitin > 0)
+            parts.Add($"CHITIN-{enemy.ActiveChitin}");
+        if (enemy.HasVeil && enemy.FieldProfile != "mirage_hunter")
             parts.Add("VEIL");
         if (enemy.HasModeShifted)
             parts.Add("SHIFTED");
@@ -1317,7 +1433,7 @@ public partial class CombatManager
                 parts.Add($"REPAIR@{RoundsUntilCadence(ab)}");
             else if (string.Equals(ab.Key, "retaliate", StringComparison.OrdinalIgnoreCase))
                 parts.Add($"THORNS{ab.GetIntParam("amount", 3)}");
-            else if (string.Equals(ab.Key, "regrowth", StringComparison.OrdinalIgnoreCase))
+            else if (enemy.FieldProfile != "mire_lurker" && string.Equals(ab.Key, "regrowth", StringComparison.OrdinalIgnoreCase))
                 parts.Add($"REGROW>{ab.GetIntParam("threshold", 20)}/rnd");
             else if (string.Equals(ab.Key, "mode_shift", StringComparison.OrdinalIgnoreCase) && !enemy.HasModeShifted)
                 parts.Add($"SHIFT@{Mathf.Max(0, ab.GetIntParam("threshold", 25) - enemy.DamageTakenThisCombat)}");
@@ -1452,9 +1568,7 @@ public partial class CombatManager
         if (enemy.Openings > 0)
             suffix += $" O{enemy.Openings}";   // Opportunist's Openings (M5)
 
-        Color color = intent.Revealed
-            ? new Color(1.0f, 0.55f, 0.45f)      // revealed: hot
-            : new Color(0.85f, 0.85f, 0.85f);    // kind-only: neutral
+        Color color = intent.Revealed ? UITheme.IntentAttack : UITheme.TextSecondary;
 
         string markers = ShowDebugIntentMarkers ? BuildIntentMarkers(enemy) : "";
         string body = string.IsNullOrEmpty(markers)
@@ -1509,6 +1623,10 @@ public partial class CombatManager
         // Merge first (OR on revealed) so an unrevealed intent sharing a tile
         // with a revealed one can never downgrade the hot tint to dim.
         var tiles = new Dictionary<Vector2I, bool>();
+        _arrivalTiles.Clear();
+        foreach (Unit actor in enemyUnits)
+            if (IsValidActor(actor))
+                PreviewArrivals(actor);
         foreach (var enemy in enemyUnits)
         {
             if (!IsValidActor(enemy) || enemy.CurrentIntent == null)
@@ -1536,6 +1654,17 @@ public partial class CombatManager
             }
         }
 
+        foreach (Vector2I coord in _arrivalTiles.Concat(_footnotes.Values).Distinct())
+        {
+            HexTile view = grid.GetTileView(coord);
+            if (view == null)
+                continue;
+            string text = (_arrivalTiles.Contains(coord) ? "+" : "") +
+                (_footnotes.ContainsValue(coord) ? " Move +1" : "");
+            bool threatened = tiles.TryGetValue(coord, out bool revealed);
+            SpawnThreatMarker(view, coord, revealed, threatened ? "◆ " + text : text.Trim(), !threatened);
+        }
+
         // BoardForecast: the board just changed, so both forecasts may have too.
         RefreshIntentReactions();
         QueueGrowthPreview();
@@ -1545,23 +1674,26 @@ public partial class CombatManager
     /// the proven glyph-label pattern (billboard, NoDepthTest, CallDeferred
     /// add_child per README §8). It sits above terrain, grass, and every tile-tint
     /// overlay, so it stays readable inside the player's move zone.</summary>
-    private void SpawnThreatMarker(HexTile view, Vector2I coord, bool revealed)
+    private void SpawnThreatMarker(HexTile view, Vector2I coord, bool revealed,
+        string text = "◆", bool hint = false)
     {
+        Color color = hint ? UITheme.Gold : revealed ? UITheme.TileThreatReticle : UITheme.TileThreatReticleDim;
         if (_threatMarkers.TryGetValue(coord, out var pooled) && pooled != null && IsInstanceValid(pooled))
         {
-            pooled.Modulate = revealed ? UITheme.TileThreatReticle : UITheme.TileThreatReticleDim;
+            pooled.Modulate = color;
+            pooled.Text = text;
             pooled.Visible = true;
             return;
         }
         var marker = new Label3D
         {
             Name = "ThreatReticle",
-            Text = "◆",   // proven-render glyph set (see IntentGlyph note)
+            Text = text,
             FontSize = 44,
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
             Position = new Vector3(0f, 0.85f, 0f),
-            Modulate = revealed ? UITheme.TileThreatReticle : UITheme.TileThreatReticleDim,
+            Modulate = color,
         };
         _threatMarkers[coord] = marker;
         view.CallDeferred("add_child", marker);
@@ -1584,6 +1716,22 @@ public partial class CombatManager
     /// silently skipped.</summary>
     private static void CloseOutIntentBeat(Unit enemy)
     {
+        if (enemy.CurrentIntent != null && enemy.FieldProfile.Length > 0)
+        {
+            enemy.FieldActions++;
+            enemy.BraceSuppressed = false;
+            if (enemy.FieldProfile == "joren_earths_argument")
+                enemy.ResistStep = enemy.CurrentIntent.Kind == IntentKind.Guard ||
+                    (enemy.CurrentIntent.FieldMove == FieldAction.Screen && enemy.BraceArmor > 0);
+            if (enemy.FieldCooldown > 0)
+                enemy.FieldCooldown--;
+            if (enemy.FieldProfile == "wenna_proctor" && enemy.CurrentIntent.Kind == IntentKind.Shove)
+                enemy.FieldCooldown = 1;
+            if (enemy.FieldProfile == "clockwork_bulwark" &&
+                (enemy.CurrentIntent.Kind == IntentKind.Shove ||
+                 (string.IsNullOrEmpty(enemy.GuardingName) && enemy.FieldActions % 2 == 0)))
+                enemy.OpenPlate = true;
+        }
         if (enemy.IntentCycle.Count > 0 && enemy.CurrentIntent?.Kind != IntentKind.Channel)
             enemy.IntentCycleIndex++;
 
@@ -1593,6 +1741,7 @@ public partial class CombatManager
 
     private async Task RunEnemyTurn()
     {
+        ExpireField();
         // U3: settle any triggers queued since the last drain (deaths from the
         // player's turn resolve their stack before enemies act, e.g. terrain
         // ticks killing a Wake-Keeper's ally at the turn boundary).
@@ -1636,6 +1785,12 @@ public partial class CombatManager
             // Edge (spec v1 §5): one activation, one id. Defensive and Guardian
             // claim against it at most once, however many blows this unit lands
             // (an overdraw double-activation is still the one activation).
+            // A Deathburst during the player turn has had no planning pass.
+            // Give its arrivals one visible plan before their first action.
+            if (enemy.IsMidFightSummon && enemy.CurrentIntent == null && enemy.FieldActions == 0 &&
+                enemy.FieldProfile is "engineer_bench_turret" or "hess_watching_pack"
+                    or "conductor_honored_dead" or "astrologer_sealkeeper" or "wenna_proctor")
+                continue;
             _edgeActivationId++;
 
             CombatCamera?.FocusOn(enemy);
@@ -1669,6 +1824,8 @@ public partial class CombatManager
             if (enemy.PostponedTurns > 0)
             {
                 enemy.PostponedTurns--;
+                if (enemy.CurrentIntent != null && (enemy.CurrentIntent.FieldMove != null || enemy.FieldProfile == "astrologer_foregone"))
+                    enemy.CurrentIntent.KeepFieldPlan = true;
                 GD.Print($"{enemy.Name} is delayed. Its strike hangs " +
                          $"({enemy.PostponedTurns} more turn(s)).");
                 combatUI?.AppendActionLog($"{enemy.Name} is delayed!");
@@ -1699,6 +1856,8 @@ public partial class CombatManager
             }
 
             // ── Redirect (Chronomancer): retarget the locked tile ────────────
+            if (enemy.CurrentIntent?.FieldMove != null)
+                enemy.RedirectedChargeTile = null;
             if (enemy.RedirectedChargeTile.HasValue && enemy.CurrentIntent?.TargetTile != null)
             {
                 var newTile = enemy.RedirectedChargeTile.Value;
@@ -1731,7 +1890,7 @@ public partial class CombatManager
                 enemy.CurrentIntent = PlanIntent(enemy);   // so the Guard exemption reads a real intent
                 if (enemy.CurrentIntent != null)
                     enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed
-                    || enemy.CurrentIntent.Kind == IntentKind.Work;   // C10: board actions are always shown in full   // Third Eye / Namer
+                        || AlwaysShowPlan(enemy);
             }
             if (enemy.IsStaggered && enemy.CurrentIntent?.Kind != IntentKind.Guard)
             {
@@ -1902,9 +2061,19 @@ public partial class CombatManager
             // U3a: publish the improvised plan so the cycle advance below reads the
             // kind that ACTUALLY executed (a mid-round spawn can improvise a Channel,
             // which must not be counted as a completed beat).
+            // Never improvise an unannounced field action on the spawn turn.
+            if (intent.FieldMove != null) return;
             enemy.CurrentIntent = intent;
         }
 
+        if (enemy.FieldProfile == "hess_watching_pack" && intent.FieldMove != FieldAction.Observe)
+            enemy.AbilityUseCounts["awake"] = 1;
+        if (intent.FieldMove != null)
+        {
+            await ExecuteField(enemy, intent);
+            SpendClause(enemy, intent.Kind);
+            return;
+        }
         // Phase 3: a lancer's line-up and charge run their own routine (CombatManager.Lance.cs).
         if (await TryExecuteLance(enemy, intent))
         {
@@ -1993,24 +2162,38 @@ public partial class CombatManager
             return;
         }
 
-        var element = intent.ImbueElement;
+        TileElementType element = intent.ImbueElement;
         if (element == TileElementType.None || intent.ThreatTiles == null)
             return;
 
-        int count = 0;
-        foreach (var coord in intent.ThreatTiles)
-        {
-            if (!IsImbuableTile(coord))
-                continue;
-            TileEntryReactions.ImbueTile(grid.GetTile(coord), element, 1f, enemy);
-            count++;
-        }
-
+        int count = WriteIntentGround(enemy, intent);
         string msg = $"{enemy.Name} channels. {count} tile(s) imbued with {element}.";
         GD.Print(msg);
         combatUI?.AppendActionLog(msg);
         if (count > 0)
             await ToSignal(GetTree().CreateTimer(0.35f), "timeout");
+    }
+
+    // Timed and ordinary casts must agree on terrain ownership and expiry.
+    private int WriteIntentGround(Unit enemy, EnemyIntent intent)
+    {
+        int count = 0;
+        foreach (Vector2I coord in intent.ThreatTiles)
+        {
+            if (!IsImbuableTile(coord))
+                continue;
+            if (enemy.FieldProfile is "caster_pyre_tender" or "caster_rimecaller")
+            {
+                if (!IsValidActor(enemy) || !BlastCanReach(enemy, coord) || grid.GetTile(coord).Occupant?.IsMapObject == true)
+                    continue;
+                FieldElement(enemy, coord, intent.ImbueElement);
+                enemy.LastShot = coord;
+            }
+            else
+                TileEntryReactions.ImbueTile(grid.GetTile(coord), intent.ImbueElement, 1f, enemy);
+            count++;
+        }
+        return count;
     }
 
     // ── Melee: chase the LOCKED TILE, strike whatever stands on it ──────────
@@ -2033,13 +2216,19 @@ public partial class CombatManager
                     combatUI?.AppendActionLog(plantReason);
                 }
             }
-            else if (enemy.HasBehaviorTag("charge"))
+            else if (enemy.FieldProfile == "fracture_keeper" && intent.TargetUnit != null &&
+                grid.GetPathTo(enemy, grid.GetTile(tile)) != null)
+            {
+                WalkFieldRoute(enemy, tile, stopShort: true);
+            }
+            else if (enemy.FieldCooldown == 0 && enemy.HasBehaviorTag("charge"))
             {
                 // charge: sprint the full AP budget toward the mark instead of the
                 // legacy single step; the +1 lands only if it MOVED and ARRIVED.
+                Vector2I start = enemy.CurrentTile.Axial;
                 bool moved = await SprintTowardTile(enemy, tile);
-                chargedIn = moved && IsValidActor(enemy) &&
-                            grid.Distance(enemy.CurrentTile.Axial, tile) <= 1;
+                chargedIn = moved && IsValidActor(enemy) && grid.Distance(enemy.CurrentTile.Axial, tile) <= 1
+                    && (enemy.FieldProfile != "wildlife_boar" || grid.Distance(start, enemy.CurrentTile.Axial) >= 2);
             }
             else
             {
@@ -2087,12 +2276,17 @@ public partial class CombatManager
             }
             if (chargedIn)
             {
-                dmg += 1;
-                string chargeMsg = $"{enemy.Name} charges in (+1)!";
+                int bonus = enemy.FieldProfile == "wildlife_boar" ? 3 : 1;
+                dmg += bonus;
+                string chargeMsg = $"{enemy.Name} gains {bonus} charge damage.";
                 GD.Print(chargeMsg);
                 combatUI?.AppendActionLog(chargeMsg);
             }
+            LastStrikeVictim = null;
             await StrikeTile(enemy, tile, dmg, ranged: false);
+            if (enemy.FieldProfile == "engineer_half_finished" && chargedIn && LastStrikeVictim == null &&
+                enemy.AbilityUseCounts.TryAdd("stall", 1))
+                enemy.HoldNext = true;
         }
         else if (!MayMove(enemy, out _))
         {
@@ -2111,15 +2305,7 @@ public partial class CombatManager
     /// been slain (bereaved, since the binding is deliberately NOT re-assigned).</summary>
     private readonly Dictionary<Unit, Unit> _bulwarkWards = new();
 
-    /// <summary>Bulwark ward designation (2026-07-29 playtest ruling): each
-    /// bulwark binds to ONE specific ally: the nearest non-bulwark ally at
-    /// first plan (fallback: nearest ally of any kind). While the ward lives,
-    /// the defender closes on it and plants beside it; once the ward is slain
-    /// the binding stays broken and the defender commits to melee for the rest
-    /// of the fight (PlanDefender's advance-and-strike path). Replaces the old
-    /// "plant beside ANY wounded adjacent ally" rule, under which a defender
-    /// could turtle the whole fight without ever engaging. Returns null when
-    /// no ward is (or can be) bound, i.e. the defender should engage.</summary>
+    /// <summary>Bind once by role. A guard whose ward dies fights on its own.</summary>
     private Unit GetBulwarkWard(Unit enemy)
     {
         if (_bulwarkWards.TryGetValue(enemy, out var bound))
@@ -2130,39 +2316,11 @@ public partial class CombatManager
             return null;
         }
 
-        // Phase 2: the ward is chosen by role (CombatManager.Protection.cs). The nearest-ally
-        // pick below is no longer reached.
-        {
-            var byRole = PickWardByRole(enemy);
-            _bulwarkWards[enemy] = byRole;   // may be null: nobody worth guarding, so it engages
-            if (byRole != null)
-                GD.Print($"[Bulwark] {enemy.Name} takes {byRole.Name} as its ward.");
-            return byRole;
-        }
-
-        Unit best = null;
-        int bestD = int.MaxValue;
-        bool bestNonBulwark = false;
-        if (enemy.CurrentTile != null)
-        {
-            foreach (var u in enemyUnits)
-            {
-                if (u == null || u == enemy || !IsInstanceValid(u) ||
-                    !u.Stats.IsAlive || u.CurrentTile == null || u.TeamId != enemy.TeamId)
-                    continue;
-                bool nonBulwark = !u.HasBehaviorTag("bulwark");
-                int d = grid.Distance(enemy.CurrentTile, u.CurrentTile);
-                // Prefer a non-bulwark ward outright (guard the archer, not the
-                // other wall); distance breaks ties within a class.
-                if (best == null || (nonBulwark && !bestNonBulwark) ||
-                    (nonBulwark == bestNonBulwark && d < bestD))
-                { best = u; bestD = d; bestNonBulwark = nonBulwark; }
-            }
-        }
-        _bulwarkWards[enemy] = best;   // may be null: solo defender → engage
-        if (best != null)
-            GD.Print($"[Bulwark] {enemy.Name} takes {best.Name} as its ward.");
-        return best;
+        Unit ward = PickWardByRole(enemy);
+        _bulwarkWards[enemy] = ward;
+        if (ward != null)
+            GD.Print($"[Bulwark] {enemy.Name} takes {ward.Name} as its ward.");
+        return ward;
     }
 
     /// <summary>Movement gate for immobile/bulwark. False = the unit stays put
@@ -2577,7 +2735,32 @@ public partial class CombatManager
             }
         }
 
+        int shotsBefore = _strikesResolved;
         await StrikeTile(enemy, tile, intent.Value, ranged: true);
+        if (_strikesResolved > shotsBefore)
+            FinishFieldShot(enemy, tile, intent.WakeStacks);
+    }
+
+    private void FinishFieldShot(Unit enemy, Vector2I tile, int wakeStacks)
+    {
+        if (!IsValidActor(enemy))
+            return;
+        if (enemy.FieldProfile == "aurel_second_verse")
+            enemy.LastShot = tile;
+        if (enemy.FieldProfile == "aurel_annotator")
+        {
+            _footnotes[enemy] = tile;
+            combatUI?.AppendActionLog("Footnote costs 1 extra movement the first time you walk onto the marked tile this turn.");
+        }
+        if (wakeStacks > 0 && enemy.AbilityUseCounts.TryGetValue("requiem", out int bank))
+        {
+            int spent = Math.Min(wakeStacks, bank);
+            enemy.AttackDamage -= 2 * spent;
+            if (bank == spent)
+                enemy.AbilityUseCounts.Remove("requiem");
+            else
+                enemy.AbilityUseCounts["requiem"] = bank - spent;
+        }
     }
 
     /// <summary>After the shot: back off with what movement is left. Scores a tile
@@ -2725,6 +2908,7 @@ public partial class CombatManager
         // Reposition relative to the remembered target (old wizard behaviour).
         // U2: immobile/planted-bulwark units channel from where they stand.
         if (IsValidActor(intent.TargetUnit) && MayMove(enemy, out string channelGate)
+            && !IsFieldCaster(enemy)
             && !HoldsAtChannelStart(enemy))   // artillery keeps the reach it aimed from (CombatManager.Indirect.cs)
         {
             int dist = grid.Distance(enemy.CurrentTile, intent.TargetUnit.CurrentTile);
@@ -2740,7 +2924,17 @@ public partial class CombatManager
             return;
 
         NoteEnemyAction("channel_start " + BlastWhyNot(enemy, intent.TargetTile.Value));
+        if (enemy.FieldProfile == "caster_forge_warden")
+            enemy.ForgeTarget = intent.SupportTarget;
         enemy.ChannelTile = intent.TargetTile;
+        if (enemy.FieldProfile == "astrologer_foregone" && intent.ThreatTiles.Count == 2)
+        {
+            Vector2I safe = intent.ThreatTiles[1];
+            intent.ThreatTiles.RemoveAt(1);
+            intent.WorkNote = "The remaining mark shows where the bolt will land.";
+            combatUI?.AppendActionLog($"The Foregone Conclusion removes the mark at ({safe.X}, {safe.Y}). Only the remaining tile will be hit.");
+            RefreshThreatTiles();
+        }
         enemy.ApplyStatus("wizard_charging", 2);
 
         // U3e: the Ritardando tax is charged AT CHANNEL START and fixed for this cast,
@@ -2791,8 +2985,10 @@ public partial class CombatManager
         int blast = AnnotateEnemySpell(enemy, tile, intent.Value);
         int strikesBefore = _strikesResolved;
         await StrikeTile(enemy, tile, blast, ranged: true, label: "Charged Blast");
-        if (_strikesResolved > strikesBefore)   // it landed (not cancelled): the tiles around it
+        if (_strikesResolved > strikesBefore)
             await SplashBlast(enemy, tile, blast);
+        else if (IsFieldCaster(enemy))
+            return;   // an interrupted specialist bolt cannot grant armor or apply a rider
 
         // Slow rider follows whoever was actually hit (dodge = nobody; redirect = new victim).
         var victim = LastStrikeVictim;
@@ -2820,12 +3016,18 @@ public partial class CombatManager
         // Tinker: repair the most-wounded ally instead of debuffing the victim.
         if (spell == "forge")
         {
-            var ally = MostWoundedAlly(caster);
-            if (ally != null)
+            bool locked = caster.FieldProfile == "caster_forge_warden";
+            Unit ally = locked ? caster.ForgeTarget : MostWoundedAlly(caster);
+            if (IsValidActor(ally))
             {
-                ally.Stats.Armor += 3;
+                int grant = locked ? Math.Max(0, 3 - ally.ForgeArmor) : 3;
+                if (grant == 0)
+                    return;
+                ally.Stats.Armor += grant;
+                if (locked)
+                    ally.ForgeArmor += grant;
                 ally.RefreshHealthBar();
-                combatUI?.AppendActionLog($"{caster.Name} shields {ally.Name} (+3 armor).");
+                combatUI?.AppendActionLog($"{caster.Name} shields {ally.Name} (+{grant} armor).");
             }
             return;
         }
@@ -2844,19 +3046,42 @@ public partial class CombatManager
                 combatUI?.AppendActionLog($"{victim.Name} is dragged through time (slowed)!");
                 break;
             case "grave":                          // Necromancer: creeping poison
+                if (caster.FieldProfile == "caster_grave_caller" && victim.HasStatus("poisoned")) break;
                 victim.ApplyStatus("poisoned", 1);
                 combatUI?.AppendActionLog($"{victim.Name} is poisoned. The tab grows!");
                 break;
             case "thorn":                          // Druid: root in place
+                if (caster.FieldProfile == "caster_thornspeaker" && victim.HasStatus("rooted"))
+                    break;
                 victim.ApplyStatus("rooted", 1);
-                combatUI?.AppendActionLog($"{victim.Name} is bound by roots (rooted)!");
+                combatUI?.AppendActionLog($"{victim.Name} is Rooted for 1 turn.");
                 break;
             case "mind":                           // Adept: stun (lose the action)
+                if (caster.FieldProfile == "caster_mind_render")
+                {
+                    int heroes = 0;
+                    foreach (Unit hero in playerUnits)
+                        if (IsValidActor(hero) && IsPartyUnit(hero))
+                            heroes++;
+                    if (heroes <= 1 || victim.StunProtection > 0)
+                    {
+                        victim.ApplyStatus("slowed", 1);
+                        combatUI?.AppendActionLog($"{victim.Name} is slowed instead of stunned.");
+                        break;
+                    }
+                    victim.StunProtection = 2;
+                }
                 victim.ApplyStatus("stunned", 1);
                 combatUI?.AppendActionLog($"{victim.Name} reels, mind struck (stunned)!");
                 break;
             case "geas":                           // Enchanter: bleeding geas
+                if (caster.FieldProfile == "caster_veil_witch")
+                {
+                    ReleaseOath(caster);
+                    if (!victim.HasStatus("bleed")) caster.OathVictim = victim;
+                }
                 victim.ApplyStatus("bleed", 2);
+                if (caster.OathVictim == victim) caster.OathRevision = victim.BleedRevision;
                 combatUI?.AppendActionLog($"{victim.Name} is bound by a bleeding geas!");
                 break;
             case "arclance":                       // Arcanist: pure damage, no rider
@@ -2868,8 +3093,15 @@ public partial class CombatManager
         }
     }
 
-    /// <summary>Living enemy unit (or the caster itself) with the largest
-    /// missing-HP fraction. This is the target for the Tinker caster's ward.</summary>
+    // Prefer a wounded defender. The recipient is fixed when the channel is planned.
+    private Unit ForgeRecipient(Unit caster) => enemyUnits
+        .Where(a => IsValidActor(a) && a.TeamId == caster.TeamId && !a.IsMapObject && !a.IsStructure
+            && a.Stats.Health < a.Stats.MaxHealth && a.ForgeArmor < 3)
+        .OrderByDescending(a => a.HasBehaviorTag("bulwark"))
+        .ThenBy(a => a == caster)
+        .ThenBy(a => (float)a.Stats.Health / Math.Max(1, a.Stats.MaxHealth))
+        .FirstOrDefault();
+
     private Unit MostWoundedAlly(Unit caster)
     {
         Unit best = null;
@@ -2924,6 +3156,12 @@ public partial class CombatManager
     {
         if (!IsValidActor(enemy))
             return;
+
+        if (enemy.BraceSuppressed)
+        {
+            combatUI?.AppendActionLog($"{enemy.Name} cannot brace after gaining Requiem.");
+            return;
+        }
 
         // C3: a post-holder stands, or walks back to its post, and gains no armour.
         if (await TryExecuteHoldPost(enemy))
@@ -3049,6 +3287,8 @@ public partial class CombatManager
             return;
         }
 
+        if (attacker?.FieldProfile == "mirage_hunter")
+            attacker.OpenVeilPhases = 1;
         // R3 follow-on (2026-07-10): when anyone can actually respond, the strike
         // enters the stack as a respondable object: dodge by vacating the tile,
         // shield up, or redirect it. Otherwise resolve directly (pacing unchanged).
@@ -3112,7 +3352,7 @@ public partial class CombatManager
     /// instead of the generic empty-ground line. Records <see cref="LastStrikeVictim"/>
     /// for riders (channel slow).</summary>
     internal void ResolveStrike(Unit attacker, Vector2I tile, int damage, bool ranged,
-                                Unit redirected, Unit originalVictim = null)
+                                Unit redirected, Unit originalVictim = null, EnemyIntent timedPlan = null)
     {
         _strikesResolved++;   // read by the blast's splash (CombatManager.Indirect.cs)
         LastStrikeVictim = null;
@@ -3207,6 +3447,7 @@ public partial class CombatManager
         // damaging a unit: imbue the struck victim's tile if there was one, else the
         // aimed tile (the empty ground the shot hit).
         if (attacker != null && IsInstanceValid(attacker)
+            && (timedPlan ?? attacker.CurrentIntent)?.FieldMove is not (FieldAction.FireRun or FieldAction.IceRun)
             && attacker.ImbueOnHit != TileElementType.None && !clauseStruck)
         {
             var groundTile = LastStrikeVictim?.CurrentTile ?? grid.GetTile(tile);

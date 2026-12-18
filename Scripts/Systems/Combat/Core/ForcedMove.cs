@@ -89,6 +89,11 @@ public static class ForcedMove
             return r;
         }
 
+        if (victim.ResistStep)
+        {
+            if (!CombatSim.Active) victim.ResistStep = false;
+            if (--tiles <= 0) return r;
+        }
         ctx ??= new MoveContext(grid);
 
         for (int i = 0; i < tiles; i++)
@@ -203,6 +208,7 @@ public static class ForcedMove
             return path;
         if ((victim.IsMapObject && !victim.Pushable) || IsAnchored(victim))
             return path;
+        if (victim.ResistStep) tiles--;
         var cur = victim.CurrentTile;
         for (int i = 0; i < tiles; i++)
         {

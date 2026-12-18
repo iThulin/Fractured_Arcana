@@ -75,7 +75,7 @@ public partial class CombatManager
             return;
         if (intent.Kind != IntentKind.Attack && intent.Kind != IntentKind.RangedAttack
             && intent.Kind != IntentKind.Channel && intent.Kind != IntentKind.Release
-            && intent.Kind != IntentKind.Shove)
+            && intent.Kind != IntentKind.Shove && !(intent.FieldMove != null && intent.Value > 0))
             return;
 
         _spreadAttackers[mark] = (_spreadAttackers.TryGetValue(mark, out int n) ? n : 0) + 1;

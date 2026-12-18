@@ -2,7 +2,7 @@
   "id": "carrion_hound",
   "threatLabel": "Carrion Hound",
   "role": "line",
-  "intelDescription": "Follows the dead and the dying. Never travels alone.",
+  "intelDescription": "Gains 1 attack per fallen ally, up to 3. Summoned units and structures do not count.",
   "maxHealth": 15,
   "baseSpeed": 3,
   "readiness": 8,
@@ -17,5 +17,16 @@
   ],
   "colorR": 0.6,
   "colorG": 0.5,
-  "colorB": 0.35
+  "colorB": 0.35,
+  "abilities": [
+    {
+      "key": "requiem",
+      "trigger": "onAllyDeath",
+      "name": "Requiem",
+      "intelDescription": "Gains 1 attack per fallen ally, up to 3. Summoned units and structures do not count.",
+      "params": {
+        "amount": "1"
+      }
+    }
+  ]
 }

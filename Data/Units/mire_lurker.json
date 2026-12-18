@@ -2,7 +2,7 @@
   "id": "mire_lurker",
   "threatLabel": "Mire Lurker",
   "role": "line",
-  "intelDescription": "Ignores the healthy and goes for the bleeding. Finish your wounded or it will.",
+  "intelDescription": "Heals up to 3 HP at turn end from a reserve of 6. Deal at least 5 damage this round to stop it.",
   "maxHealth": 16,
   "baseSpeed": 3,
   "readiness": 3,
@@ -16,5 +16,16 @@
   "colorB": 0.3,
   "behaviorTags": [
     "pinner"
+  ],
+  "abilities": [
+    {
+      "key": "regrowth",
+      "trigger": "onTurnEnd",
+      "name": "Marsh Recovery",
+      "intelDescription": "Heals up to 3 HP at turn end from a reserve of 6. Deal at least 5 damage this round to stop it.",
+      "params": {
+        "threshold": "5"
+      }
+    }
   ]
 }

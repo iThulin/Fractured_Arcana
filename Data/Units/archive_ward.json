@@ -2,7 +2,7 @@
   "id": "archive_ward",
   "threatLabel": "Archive Ward",
   "role": "line",
-  "intelDescription": "A locked-in sentinel that only ever holds one arc. Get out of its aisle.",
+  "intelDescription": "Fires along one aisle. Turning to another aisle costs its action.",
   "maxHealth": 16,
   "baseSpeed": 0,
   "readiness": 4,

@@ -3,7 +3,7 @@
   "threatLabel": "Half-Finished Thing",
   "role": "line",
   "factionId": "engineer",
-  "intelDescription": "Not finished. Going to try anyway. He will write down what happens.",
+  "intelDescription": "Dodge its first charge to stop it moving on its next turn. It can still hit you from an adjacent tile.",
   "maxHealth": 18,
   "baseSpeed": 3,
   "readiness": 8,

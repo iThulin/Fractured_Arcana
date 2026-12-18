@@ -2,7 +2,7 @@
   "id": "manor_shieldsworn",
   "threatLabel": "Shieldsworn",
   "role": "line",
-  "intelDescription": "Oath-bound heavy foot. Holds the line and hardens when you close.",
+  "intelDescription": "Swaps with an adjacent mobile ward in danger instead of bracing. Needs two actions to recover.",
   "maxHealth": 26,
   "baseSpeed": 1,
   "readiness": 6,

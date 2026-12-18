@@ -2,7 +2,7 @@
   "id": "basalt_sentinel",
   "threatLabel": "Basalt Sentinel",
   "role": "line",
-  "intelDescription": "Old-war construct. It does not chase - it makes you pay to pass.",
+  "intelDescription": "If an adjacent attacker wounds it and it survives, it returns 2 damage.",
   "maxHealth": 26,
   "baseSpeed": 1,
   "readiness": 6,
@@ -17,5 +17,16 @@
   "colorR": 0.32,
   "colorG": 0.3,
   "colorB": 0.36,
-  "imbueOnHit": "earth"
+  "imbueOnHit": "earth",
+  "abilities": [
+    {
+      "key": "retaliate",
+      "trigger": "onStruck",
+      "name": "Retaliate",
+      "intelDescription": "If an adjacent attacker wounds it and it survives, it returns 2 damage.",
+      "params": {
+        "amount": "2"
+      }
+    }
+  ]
 }
