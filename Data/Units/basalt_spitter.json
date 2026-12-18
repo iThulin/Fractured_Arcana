@@ -1,8 +1,8 @@
 {
   "id": "basalt_spitter",
-  "threatLabel": "Ember Spitter",
+  "threatLabel": "Basalt Spitter",
   "role": "line",
-  "intelDescription": "Rooted vent-gun. Stationary, patient, and it has the range.",
+  "intelDescription": "Lobs a stone for 4 damage at range 2 to 4 over cover. Rubble costs 1 extra movement for one turn. Reloads after firing.",
   "maxHealth": 16,
   "baseSpeed": 0,
   "readiness": 4,

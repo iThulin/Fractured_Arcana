@@ -2,7 +2,7 @@
   "id": "bolt_sentry",
   "threatLabel": "Bolt Sentry",
   "role": "line",
-  "intelDescription": "Fixed workshop emplacement. Cannot move - but its lane is death. Break line of sight.",
+  "intelDescription": "Arms a straight beam. The first opponent who walks into it takes 5 damage. Reloads after arming.",
   "maxHealth": 16,
   "baseSpeed": 0,
   "readiness": 4,

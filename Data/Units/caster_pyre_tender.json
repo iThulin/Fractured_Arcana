@@ -3,7 +3,7 @@
   "threatLabel": "Pyre Tender",
   "role": "line",
   "factionId": "",
-  "intelDescription": "It does not close and it does not blast. It tends the ground, laying fire where you stand and waiting for you to be forced back onto it.",
+  "intelDescription": "Alternates shots with fire on 1 empty tile near you. The marked fire lasts through your next turn.",
   "maxHealth": 14,
   "baseSpeed": 2,
   "readiness": 2,

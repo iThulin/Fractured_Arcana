@@ -40,6 +40,13 @@ public static class CombatSim
     // this so the real state is untouched but the sim sees the consumption.
     private static readonly HashSet<(Unit, string)> _removedStatuses = new();
 
+    // One charge per defender in a single preview. End discards all charges.
+    private static readonly HashSet<Unit> _openedVeils = new();
+    private static readonly HashSet<Unit> _usedInterceptions = new();
+
+    internal static bool FirstVeilHit(Unit victim) => _openedVeils.Add(victim);
+    internal static bool FirstInterception(Unit guard) => _usedInterceptions.Add(guard);
+
     private static GameState _state;
     private static int _savedLastDamageDealt;
 
@@ -50,6 +57,8 @@ public static class CombatSim
         Active = true;
         _hits.Clear();
         _removedStatuses.Clear();
+        _openedVeils.Clear();
+        _usedInterceptions.Clear();
         ElementReactions.ResetSim();   // reaction predictions for this preview run
         _state = s;
         _savedLastDamageDealt = s?.LastDamageDealt ?? 0;
@@ -62,6 +71,8 @@ public static class CombatSim
         Active = false;
         _hits.Clear();
         _removedStatuses.Clear();
+        _openedVeils.Clear();
+        _usedInterceptions.Clear();
         _state = null;
     }
 

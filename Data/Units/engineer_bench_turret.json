@@ -3,7 +3,7 @@
   "threatLabel": "Bench Turret",
   "role": "line",
   "factionId": "engineer",
-  "intelDescription": "A turret is a question with a satisfying answer. It cannot follow you and does not need to.",
+  "intelDescription": "Fires for 6 damage within 4 tiles. Break its line of sight to avoid a shot. Two turrets aim at separate targets when possible.",
   "maxHealth": 22,
   "baseSpeed": 0,
   "readiness": 4,

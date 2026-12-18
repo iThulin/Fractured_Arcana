@@ -62,6 +62,7 @@ public partial class CombatManager : Node3D
         public int Armor;
         public int AttackRange;           // ← needed by ranged AI
         public int AttackDamage;          // ← rolled damage (difficulty-scaled)
+        public float DamageScale;
         public Color BodyColor;
         public string NamePrefix;
         public int? Readiness;            // this encounter's own readiness for the unit, or null
@@ -5080,6 +5081,9 @@ public partial class CombatManager : Node3D
             return;
         }
 
+#if DEBUG
+        if (PlayerSession.DebugCombat) LoadFieldFixture();
+#endif
         if (pendingEnemySpawns.Count == 0)
         {
             GD.PrintErr("No enemy spawns queued.");
@@ -5607,6 +5611,7 @@ public partial class CombatManager : Node3D
                 Armor = unitDef.Armor,
                 AttackRange = unitDef.AttackRange,
                 AttackDamage = dmg,
+                DamageScale = dmgMult,
                 BodyColor = unitDef.BodyColor,
                 NamePrefix = unitDef.ThreatLabel,
                 Readiness = slot.Readiness,
@@ -5794,12 +5799,13 @@ public partial class CombatManager : Node3D
             unit.ImbueOnHit = MapRecipe.ParseElement(p.Def.ImbueOnHit);
             unit.IntentCycle = new List<string>(p.Def.IntentCycle);
             unit.CycleLoops = p.Def.CycleLoops;
-            unit.Abilities = p.Def.Abilities;   // defs are stateless: share, don't copy
+            SetEnemyAbilities(unit, p.Def, initial: true);
             unit.Role = p.Def.Role;
             unit.MaxPoise = unit.Poise = p.Def.ResolvedPoise;   // spec §2a (R5)
             unit.FactionId = p.Def.FactionId;
             unit.AttackRange = p.AttackRange;
             unit.AttackDamage = p.AttackDamage;
+            unit.FieldDamageScale = p.DamageScale > 0f ? p.DamageScale : 1f;
             // Tier-2 AP economy (2026-07-27): AP = movement budget (BaseSpeed move
             // actions) PLUS the cost of one attack, so a unit that advances at full
             // speed can still afford to strike. Sizing it as BaseSpeed alone would
@@ -5811,10 +5817,8 @@ public partial class CombatManager : Node3D
             unit.RefreshNameLabel();
             unit.RecacheSelfAuras();        // U3c: chitin/veil are read inline, not queued
             FireEnemySpawnTriggers(unit);   // U3b: after the def is fully applied
-
-
-
             enemyUnits.Add(unit);
+            TrackPracticeGuard(unit, enemyUnits);
         }
 
         if (enemyUnits.Count > 0)
@@ -6223,7 +6227,7 @@ public partial class CombatManager : Node3D
             // as it taxes a companion. A player-side unit that walks and is not
             // charged reads as a bug, not as a rule.
             //
-            // NOTE (2026-07-28, U3e sweep): this legacy summon path wires NEITHER
+            // NOTE (2026-07-28, U3e sweep): outside hostile field wildlife, this summon path wires NEITHER
             // OnDied NOR OnStruck, unlike all three of the other spawn sites. So
             // spirits, Tinker constructs and bonded wildlife spawned here do not run
             // HandleUnitDeath and never fire onStruck, which means Riposte and the
@@ -6261,6 +6265,15 @@ public partial class CombatManager : Node3D
             if (isWildlife)
             {
                 unit.ApplyStatus("wildlife", 999);
+                if (!isPlayerControlled && !SunderingArmed && ConvergenceFightState() == null)
+                {
+                    unit.FieldProfile = "wildlife_" + kindKey;
+                    unit.BehaviorKey = "melee_advance";
+                    unit.IsMidFightSummon = true;
+                    unit.OnDied += HandleUnitDeath;
+                    unit.OnStruck += HandleUnitStruck;
+                    unit.OnAttacked += HandleUnitAttacked;
+                }
 
                 // Wildlife fights like a martial companion: select it, click an
                 // enemy in range to attack (PT7: summoned Boar had no attack
@@ -6383,13 +6396,13 @@ public partial class CombatManager : Node3D
         unit.ImbueOnHit = MapRecipe.ParseElement(def.ImbueOnHit);
         unit.IntentCycle = new List<string>(def.IntentCycle);
         unit.CycleLoops = def.CycleLoops;
-        unit.Abilities = def.Abilities;
+        SetEnemyAbilities(unit, def, initial: false);
         unit.Role = def.Role;
         unit.MaxPoise = unit.Poise = def.ResolvedPoise;   // spec §2a (R5)
         unit.FactionId = def.FactionId;
-        unit.CasterSpell = def.CasterSpell;
         unit.AttackRange = def.AttackRange;
         unit.AttackDamage = Mathf.RoundToInt(def.AttackDamage * mult);
+        unit.FieldDamageScale = mult;
         unit.SetBodyColor(def.BodyColor);
         unit.RefreshNameLabel();
         unit.RecacheSelfAuras();        // U3c
@@ -6398,7 +6411,10 @@ public partial class CombatManager : Node3D
         if (teamId == 0)
             playerUnits.Add(unit);
         else
+        {
             enemyUnits.Add(unit);
+            TrackPracticeGuard(unit, enemyUnits);
+        }
         State.UnitsInPlay.Add(unit);
 
         GD.Print($"[Summon] Registry unit {def.Id} rises at {tile.Axial} " +
@@ -7619,7 +7635,9 @@ public partial class CombatManager : Node3D
         List<(Unit victim, int amount)> ledger = null;
         bool safe = true;
         var savedCaster = State.ActiveCasterUnit;
+        Unit savedSource = Unit.AmbientDamageSource;
         CombatSim.Begin(State);
+        Unit.AmbientDamageSource = selectedUnit;   // match RulesManager for hits without an explicit source
         State.ActiveCasterUnit = selectedUnit;   // caster-side bonuses read the RIGHT unit
         try
         {
@@ -7651,6 +7669,7 @@ public partial class CombatManager : Node3D
         finally
         {
             State.ActiveCasterUnit = savedCaster;
+            Unit.AmbientDamageSource = savedSource;
             CombatSim.End();
         }
 
@@ -7686,7 +7705,7 @@ public partial class CombatManager : Node3D
             int hpLoss = 0;
             foreach (int hit in perVictim[v])
             {
-                var (sL, aL, hL, _) = Unit.MitigateCore(hit, shield, armor, hp, shrouded, immortal, v.ChitinAmount, v.WardFloor);
+                var (sL, aL, hL, _) = Unit.MitigateCore(hit, shield, armor, hp, shrouded, immortal, v.ActiveChitin, v.WardFloor);
                 shield -= sL; armor -= aL; hp -= hL; hpLoss += hL;
             }
             if (hpLoss > 0)

@@ -2,7 +2,7 @@
   "id": "veil_warper",
   "threatLabel": "Veil Warper",
   "role": "line",
-  "intelDescription": "It does not knock. Kill it while it channels or meet it in your courtyard. The wall means nothing to the veil.",
+  "intelDescription": "Marks its destination before it warps. Interrupt it or occupy the marked tile to stop the warp.",
   "maxHealth": 12,
   "baseSpeed": 2,
   "readiness": 2,

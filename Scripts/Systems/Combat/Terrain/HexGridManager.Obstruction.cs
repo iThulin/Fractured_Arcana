@@ -147,7 +147,7 @@ public partial class HexGridManager
     /// be an occupied tile or the blocked tile a mover is heading for.</summary>
     public Dictionary<Vector2I, int> WalkField(Vector2I from) => WalkField(from, null);
 
-    private Dictionary<Vector2I, int> WalkField(Vector2I from, HashSet<Vector2I> reserved)
+    internal Dictionary<Vector2I, int> WalkField(Vector2I from, HashSet<Vector2I> reserved)
     {
         var field = new Dictionary<Vector2I, int>();
         if (!Tiles.ContainsKey(from))

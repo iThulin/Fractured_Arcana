@@ -3,7 +3,7 @@
   "threatLabel": "Rimecaller",
   "role": "line",
   "factionId": "",
-  "intelDescription": "Glazes the ground to ice a round ahead. Step onto it and you slide, usually into worse.",
+  "intelDescription": "Alternates shots with ice on up to 2 empty tiles near you. The marked ice lasts through your next turn.",
   "maxHealth": 14,
   "baseSpeed": 2,
   "readiness": 2,

@@ -38,6 +38,7 @@ root, named by date. They record what was built and what was left unverified.
 - `combat_objectives_spec_v1.md`: Fractured Arcana: Combat Objectives Substrate Spec (O-track, v1)
 - `combat_overhaul_v1.md`: Combat overhaul v1: engagements, missions and ground (proposed 2026-11-22)
 - `combat_render_performance_notes_v1.md`: Combat render performance notes v1
+- `enemy_field_actions_v1.md` covers regional enemy actions and story variants.
 - `combat_ui_v2_1.docx`
 - `cover_and_zoc_v1.md`: Cover, Delivery, and Zone of Control v1
 - `forced_movement_v1.md`: Forced Movement v1

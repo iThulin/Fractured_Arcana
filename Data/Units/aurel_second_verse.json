@@ -3,7 +3,7 @@
   "threatLabel": "The Second Verse",
   "role": "elite",
   "factionId": "aurel",
-  "intelDescription": "It will not close and it will not stop retreating. Every death on its side is a line the author forgot was there.",
+  "intelDescription": "Repeats its previous shot for 3 damage. Move off the marked tile to dodge it.",
   "maxHealth": 34,
   "baseSpeed": 2,
   "readiness": 4,
@@ -17,7 +17,7 @@
       "key": "requiem",
       "trigger": "onAllyDeath",
       "name": "The Second Verse",
-      "intelDescription": "Each of its own that falls adds a verse: +2 damage, stacking, for the rest of the fight.",
+      "intelDescription": "Each fallen ally adds 2 damage to its normal shot for the rest of the fight, up to 4.",
       "params": {
         "amount": "2"
       }

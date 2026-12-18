@@ -198,10 +198,20 @@ public partial class CombatManager
             });
         }
 
+        ReleaseOath(dead);
+        ReleaseRoots(dead);
+        if (dead.FieldProfile is "engineer_grand_turret" or "engineer_bench_turret")
+            foreach (Unit frame in enemyUnits)
+                if (IsValidActor(frame) && frame.FieldProfile == "engineer_shop_frame" &&
+                    _bulwarkWards.TryGetValue(frame, out Unit turret) && turret == dead)
+                    frame.VacatedTurret = dead.CurrentTile.Axial;
         // Allies' onAllyDeath (Requiem). The carrier must still be alive.
         foreach (var ally in enemyUnits)
         {
             if (ally == null || ally == dead || !IsInstanceValid(ally) || !ally.Stats.IsAlive)
+                continue;
+            if ((dead.IsMidFightSummon || dead.IsStructure || dead.IsMapObject) &&
+                ally.FieldProfile is "carrion_hound" or "conductor_wake_keeper" or "namer_seventh_layer")
                 continue;
             if (ally.TeamId != dead.TeamId)
                 continue;
@@ -292,6 +302,8 @@ public partial class CombatManager
     private void HandleUnitStruck(Unit struck, int hpLoss, Unit source)
     {
         QueueAbilityTriggers(struck, "onStruck", source);
+        if (struck.FieldProfile == "conductor_final_service" && struck.Stats.Health * 2 < struck.Stats.MaxHealth)
+            RefreshThreatTiles();
         // Phase B (2026-08-13): items answer wounds too, so the wearer's
         // onStruck abilities queue through the same seam. Because the
         // dispatcher routes by KEY, existing keys gain defensive readings
@@ -514,9 +526,6 @@ public partial class CombatManager
         if (enemyUnits == null || State == null)
             return;                       // called from HandleUnitDeath, which can fire
                                           // during teardown before/after combat state exists
-        foreach (var u in enemyUnits)
-            if (u != null && IsInstanceValid(u))
-                u.BodyguardedBy = null;
 
         // U3e tithe_aura: a GLOBAL (unpositioned) aura, unlike bodyguard's radius.
         // Recomputed from scratch every pass, because killing the warden must drop the tax
@@ -579,7 +588,26 @@ public partial class CombatManager
 
         deckUiManager?.RefreshAffordability();   // the hand must re-read as un/affordable NOW
 
-        foreach (var guard in enemyUnits)
+        RefreshBodyguards(enemyUnits);
+    }
+
+    // Korro's aura covers every hit while adjacent. Recheck before the
+    // destination's glyph or ground effect can deal damage on a push.
+    internal static void TrackPracticeGuard(Unit unit, List<Unit> roster)
+    {
+        if (unit.FieldProfile is not ("korro_practice_dummy" or "korro_dummy_rack"))
+            return;
+        unit.OnTileLeft += _ => RefreshBodyguards(roster);
+        RefreshBodyguards(roster);
+    }
+
+    private static void RefreshBodyguards(List<Unit> roster)
+    {
+        foreach (Unit unit in roster)
+            if (unit != null && IsInstanceValid(unit))
+                unit.BodyguardedBy = null;
+
+        foreach (Unit guard in roster)
         {
             if (guard == null || !IsInstanceValid(guard) || !guard.Stats.IsAlive
                 || guard.CurrentTile == null || guard.Abilities == null)
@@ -591,7 +619,7 @@ public partial class CombatManager
                 if (!string.Equals(ab.Key, "bodyguard", StringComparison.OrdinalIgnoreCase))
                     continue;
                 int radius = Math.Max(1, ab.GetIntParam("radius", 1));
-                foreach (var ward in enemyUnits)
+                foreach (Unit ward in roster)
                 {
                     if (ward == null || ward == guard || !IsInstanceValid(ward)
                         || !ward.Stats.IsAlive || ward.CurrentTile == null)
@@ -1244,9 +1272,25 @@ public sealed class RequiemEffect : IEffect
             s.Log("[Requiem] carrier gone, so no effect.");
             return;
         }
-        _carrier.AttackDamage += _amount;
         int stacks = _carrier.AbilityUseCounts.TryGetValue("requiem", out var n) ? n + 1 : 1;
+        int cap = _carrier.FieldProfile switch
+        {
+            "carrion_hound" or "conductor_wake_keeper" => 3,
+            "aurel_second_verse" or "namer_seventh_layer" => 2,
+            _ => int.MaxValue
+        };
+        if (stacks > cap || CombatSim.Active)
+            return;
+        _carrier.AttackDamage += _amount;
         _carrier.AbilityUseCounts["requiem"] = stacks;
+        if (_carrier.FieldProfile == "namer_seventh_layer")
+        {
+            _carrier.BraceSuppressed = true;
+            _carrier.InterceptReady = false;
+            _carrier.Stats.Armor = Math.Max(0, _carrier.Stats.Armor - _carrier.BraceArmor);
+            _carrier.BraceArmor = 0;
+            _carrier.RefreshHealthBar();
+        }
         // V3 (§9): fixed grammar via FormatLogLine, i.e. [Source] Ability: effect (state).
         string msg = UIContent.FormatLogLine(_carrier.Name, "Requiem",
             $"+{_amount} damage", $"{stacks} stack{(stacks == 1 ? "" : "s")}, now {_carrier.AttackDamage}");
@@ -1458,10 +1502,12 @@ public sealed class RegrowthEffect : IEffect
     {
         if (_carrier == null || !GodotObject.IsInstanceValid(_carrier) || !_carrier.Stats.IsAlive)
             return;
+        if (CombatSim.Active || (_carrier.FieldProfile == "mire_lurker" && _carrier.RecoverySpent >= 6))
+            return;
         if (_carrier.DamageTakenThisRound >= _threshold)
         {
             string held = UIContent.FormatLogLine(_carrier.Name, "Regrowth",
-                "cut too deep to close", $"{_carrier.DamageTakenThisRound}/{_threshold} this round");
+                "healing prevented", $"{_carrier.DamageTakenThisRound}/{_threshold} this round");
             GD.Print(held);
             _cm?.AppendCombatLog(held);
             if (!CombatSim.Active)
@@ -1471,10 +1517,17 @@ public sealed class RegrowthEffect : IEffect
         int missing = _carrier.Stats.MaxHealth - _carrier.Stats.Health;
         if (missing <= 0)
             return;
-        _carrier.Stats.Health = _carrier.Stats.MaxHealth;
+        if (_carrier.FieldProfile == "mire_lurker")
+        {
+            missing = Math.Min(missing, Math.Min(3, 6 - _carrier.RecoverySpent));
+            if (missing <= 0) return;
+            _carrier.RecoverySpent += missing;
+        }
+        _carrier.Stats.Health += missing;
         _carrier.RefreshHealthBar();
         string msg = UIContent.FormatLogLine(_carrier.Name, "Regrowth",
-            $"knits shut (+{missing} HP)", $"needed {_threshold} in one round");
+            $"restored {missing} HP", _carrier.FieldProfile == "mire_lurker"
+                ? $"{6 - _carrier.RecoverySpent} HP left to restore" : $"healing stops at {_threshold} damage in 1 round");
         GD.Print(msg);
         _cm?.AppendCombatLog(msg);
         if (!CombatSim.Active)
@@ -1693,6 +1746,17 @@ public sealed class DeathburstEffect : IEffect
     private readonly string _unitId;
     private readonly CombatManager _cm;
 
+    // Iterate in the same order for the preview and for the actual summon.
+    internal static IEnumerable<TileData> OpenTiles(HexGridManager grid, Vector2I origin)
+    {
+        foreach (Vector2I neighbor in grid.GetNeighbors(origin))
+        {
+            TileData tile = grid.GetTile(neighbor);
+            if (tile != null && tile.IsWalkable && !tile.IsBlocked && !tile.IsOccupied)
+                yield return tile;
+        }
+    }
+
     public DeathburstEffect(Vector2I tile, int team, string sourceName,
                             int count, string unitId, CombatManager cm)
     { _tile = tile; _team = team; _sourceName = sourceName; _count = count; _unitId = unitId; _cm = cm; }
@@ -1710,22 +1774,19 @@ public sealed class DeathburstEffect : IEffect
         }
 
         int spawned = 0;
-        foreach (var neighbor in s.Grid.GetNeighbors(_tile))
+        foreach (TileData tile in OpenTiles(s.Grid, _tile))
         {
             if (spawned >= _count)
                 break;
-            var td = s.Grid.GetTile(neighbor);
-            if (td == null || !td.IsWalkable || td.IsBlocked || td.IsOccupied)
-                continue;
-            var unit = s.OnSummonRequested(_unitId, td, _team);
+            Unit unit = s.OnSummonRequested(_unitId, tile, _team);
             if (unit != null)
                 spawned++;
         }
 
         // V3 (§9): fixed grammar via FormatLogLine.
         string msg = spawned > 0
-            ? UIContent.FormatLogLine(_sourceName, "Deathburst", $"{spawned} Honored Dead rise")
-            : UIContent.FormatLogLine(_sourceName, "Deathburst", "no room at the table, so nothing rises");
+            ? UIContent.FormatLogLine(_sourceName, "Deathburst", $"{UnitRegistry.Get(_unitId).ThreatLabel} summoned ({spawned})")
+            : UIContent.FormatLogLine(_sourceName, "Deathburst", "No adjacent tile is free. No units appear.");
         GD.Print(msg);
         _cm?.AppendCombatLog(msg);
     }

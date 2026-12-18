@@ -3,7 +3,7 @@
   "threatLabel": "Keeper of the Seal",
   "role": "line",
   "factionId": "astrologer",
-  "intelDescription": "It already knows where you will be standing. It is waiting there.",
+  "intelDescription": "Gains 2 armor when it reaches the marked approach. Near the objective it can shove you 1 tile. Push it away to get past.",
   "maxHealth": 26,
   "baseSpeed": 1,
   "readiness": 6,

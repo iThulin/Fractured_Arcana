@@ -11,13 +11,13 @@
   "behaviorKey": "ranged_kite",
   "role": "line",
   "factionId": "conductor",
-  "intelDescription": "Keeps the tab. Every ally that falls makes its next shot heavier.",
+  "intelDescription": "Each fallen ally adds 2 damage to the next shot, up to 6. A marked shot keeps its announced damage. Dodge to waste that bonus.",
   "abilities": [
     {
       "key": "requiem",
       "trigger": "onAllyDeath",
       "name": "Requiem",
-      "intelDescription": "Every death is added to the tab: +2 damage, stacking, whenever an ally dies.",
+      "intelDescription": "Gains 2 damage per fallen ally for its next shot, up to 6. Summons and structures do not count.",
       "params": {
         "amount": "2"
       }

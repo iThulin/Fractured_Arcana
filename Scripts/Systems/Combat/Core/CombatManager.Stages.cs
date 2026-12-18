@@ -230,7 +230,7 @@ public partial class CombatManager
                     enemy.CurrentIntent = PlanIntent(enemy);
                     if (enemy.CurrentIntent != null)
                         enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed
-                            || enemy.CurrentIntent.Kind == IntentKind.Work;
+                            || AlwaysShowPlan(enemy);
                     ForecastNextBeat(enemy);
                     UpdateIntentDisplay(enemy);
                 }

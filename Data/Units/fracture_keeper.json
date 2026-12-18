@@ -2,7 +2,7 @@
   "id": "fracture_keeper",
   "threatLabel": "Keeper of the Unmaking",
   "role": "line",
-  "intelDescription": "It does not see you. It sees the thing you are protecting, and it walks toward it through anything.",
+  "intelDescription": "Pursues the unit you must protect. Block every route to make it attack a defender in its way.",
   "maxHealth": 18,
   "baseSpeed": 3,
   "readiness": 7,

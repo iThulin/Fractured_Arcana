@@ -34,7 +34,7 @@ public partial class UnitNameplate
     // ── Measure ──────────────────────────────────────────────────────
 
     private string IntentValueText()
-        => _data.IntentKind == IntentKind.Work ? ""   // C10: a Work intent has no number
+        => _data.IntentKind == IntentKind.Work && _data.IntentValue == 0 ? ""
             : _data.IntentRevealed ? _data.IntentValue.ToString() : "?";
 
     private float MeasureIntent()
@@ -87,6 +87,8 @@ public partial class UnitNameplate
     {
         var tags = new List<IntentTag>();
         var d = _data;
+        if (d.FieldTag.Length > 0)
+            tags.Add(new IntentTag(d.FieldTag, IntentKindColor(), clock: false));
         if (d.IntentOrder > 0)   // its place in the enemy turn
             tags.Add(new IntentTag(OrdinalText(d.IntentOrder).ToUpperInvariant(), UITheme.TextSecondary, clock: false));
         if (d.IntentTiming == IntentTiming.Deferred)
@@ -115,6 +117,7 @@ public partial class UnitNameplate
         IntentKind.Guard        => UITheme.IntentGuard,
         IntentKind.Imbue        => UITheme.IntentImbue,
         IntentKind.Shove        => UITheme.IntentShove,
+        IntentKind.Work when _data.IntentValue > 0 => UITheme.IntentAttack,
         IntentKind.Work         => UITheme.IntentWork,
         _                       => UITheme.TextSecondary,
     };
@@ -148,6 +151,7 @@ public partial class UnitNameplate
         {
             IntentKind.Attack       => rv ? (d.IntentNote.Length > 0 ? d.IntentNote : d.IntentPursues ? $"Follows its mark and strikes for {v} damage. It goes as far as it can move. Out of its reach, the blow is lost." : d.IntentFrontArc ? $"Strikes the marked tile for {v} damage. If its mark steps aside but stays in the three tiles to its front, the blow follows." : $"Strikes the marked tile for {v} damage.") : (d.IntentFrontArc ? "Winding up a heavy blow. It covers the three tiles to its front. The arrow on the ground shows which way." : d.IntentFacing ? "Committed to a charge. The arrow on the ground shows which way." : "Preparing a melee strike."),
             IntentKind.RangedAttack => rv ? (d.IntentPursues ? $"Shoots its mark for {v} damage, wherever the mark stands. Needs range and line of sight when it fires." : $"Shoots the marked tile for {v} damage. Needs line of sight when it fires.") : "Preparing a shot. Needs line of sight when it fires.",
+            IntentKind.Channel or IntentKind.Release when d.IntentNote.Length > 0 => d.IntentNote,
             IntentKind.Channel      => rv ? $"Charging a blast of {v}. It lands on the marked tile next turn." : "Charging a blast. It lands next turn. The arrow on the ground shows which way it is aimed.",
             IntentKind.Release      => rv ? $"The channelled blast lands on the marked tile this turn for {v} damage." : "The channelled blast lands this turn. The arrow on the ground shows which way it is aimed.",
             IntentKind.Guard        => rv ? $"Moves to defend and gains {v} armor." : "Moves to defend and gains armor.",
@@ -160,6 +164,8 @@ public partial class UnitNameplate
                                         : d.IntentNote,
             _                       => "Its plan is unknown.",
         });
+        if (d.FieldDetail.Length > 0)
+            sb.Append(' ').Append(d.FieldDetail);
         if (!rv && d.IntentKind != IntentKind.Work)
             sb.Append(" Reveal it to see the number and where it is aimed.");
 
@@ -172,7 +178,7 @@ public partial class UnitNameplate
         if (d.Postponed > 0)
             sb.Append(d.Postponed == 1 ? "\nIts turn is postponed by 1." : $"\nIts turn is postponed by {d.Postponed}.");
         if (d.IntentTiming == IntentTiming.Deferred)
-            sb.Append("\nDeferred: it still moves this turn, but the blow lands at the end of the round on the marked tile, on whoever stands there then.");
+            sb.Append("\nThe attack is deferred. Movement stays on its turn. The attack hits whoever occupies the marked ground at the end of the round.");
         else if (d.IntentTiming == IntentTiming.Spent)
             sb.Append("\nSpent: this attack already landed. It moves this turn but does not strike.");
         if (d.IntentReaction != ElementReaction.None)

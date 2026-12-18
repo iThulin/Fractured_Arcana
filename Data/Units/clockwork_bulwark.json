@@ -2,7 +2,7 @@
   "id": "clockwork_bulwark",
   "threatLabel": "Clockwork Bulwark",
   "role": "line",
-  "intelDescription": "Charter ironwork. Roots, raises its wall, and dares the board to come to it.",
+  "intelDescription": "Reduces each hit by 2. Its plates open after a bash or every second action without a ward.",
   "maxHealth": 26,
   "baseSpeed": 1,
   "readiness": 6,
@@ -14,18 +14,18 @@
   "behaviorTags": [
     "bulwark"
   ],
+  "colorR": 0.5,
+  "colorG": 0.5,
+  "colorB": 0.6,
   "abilities": [
     {
       "key": "chitin",
       "trigger": "aura",
       "name": "Chitin",
-      "intelDescription": "Reduces each hit by 2 damage. Use fewer, stronger hits.",
+      "intelDescription": "Reduces each hit by 2. Its plates open after a bash or every second action without a ward.",
       "params": {
         "amount": "2"
       }
     }
-  ],
-  "colorR": 0.5,
-  "colorG": 0.5,
-  "colorB": 0.6
+  ]
 }

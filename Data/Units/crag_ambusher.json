@@ -2,7 +2,7 @@
   "id": "crag_ambusher",
   "threatLabel": "Crag Ambusher",
   "role": "line",
-  "intelDescription": "Ranger country's other kind. Circles wide to hit you from the blind side.",
+  "intelDescription": "Near a hazard it can strike for 3, step back and pull you 1 tile. Block its retreat.",
   "maxHealth": 12,
   "baseSpeed": 3,
   "readiness": 9,

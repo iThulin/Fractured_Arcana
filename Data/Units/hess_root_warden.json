@@ -3,7 +3,7 @@
   "threatLabel": "Root Warden",
   "role": "line",
   "factionId": "hess",
-  "intelDescription": "The land decided this ground stays. Nothing rooted in it intends to move.",
+  "intelDescription": "Gains 2 armor when it marks a tile. Entering that tile costs 1 extra movement until the next enemy turn. Move the Warden to clear it.",
   "maxHealth": 26,
   "baseSpeed": 1,
   "readiness": 6,

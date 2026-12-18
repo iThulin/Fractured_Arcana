@@ -3,7 +3,7 @@
   "threatLabel": "Shop Frame",
   "role": "line",
   "factionId": "engineer",
-  "intelDescription": "A chassis he never got around to arming properly. It is still very much in the way.",
+  "intelDescription": "Gains 3 armor when it braces beside a turret. You can still hit the turret directly. Block the fallen turret's tile to keep the Frame out.",
   "maxHealth": 34,
   "baseSpeed": 1,
   "readiness": 6,

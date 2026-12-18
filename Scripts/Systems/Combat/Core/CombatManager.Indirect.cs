@@ -131,7 +131,7 @@ public partial class CombatManager
     /// channel over the whole footprint. With none, a weak direct shot at the nearest unit.</summary>
     private EnemyIntent PlanBombardment(Unit enemy, Unit nearest)
     {
-        int centreDamage = (enemy.AttackDamage > 0 ? enemy.AttackDamage : 4) + ChannelReleaseBonus;
+        int centreDamage = ChannelDamage(enemy);
         var here = enemy.CurrentTile.Axial;
 
         Unit best = null;

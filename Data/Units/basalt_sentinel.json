@@ -2,7 +2,7 @@
   "id": "basalt_sentinel",
   "threatLabel": "Basalt Sentinel",
   "role": "line",
-  "intelDescription": "An old war construct. Its outer shell breaks into sharp fragments when struck.",
+  "intelDescription": "If an adjacent attacker wounds it and it survives, it returns 2 damage.",
   "maxHealth": 26,
   "baseSpeed": 1,
   "readiness": 6,
@@ -14,19 +14,19 @@
   "behaviorTags": [
     "bulwark"
   ],
+  "colorR": 0.32,
+  "colorG": 0.3,
+  "colorB": 0.36,
+  "imbueOnHit": "earth",
   "abilities": [
     {
       "key": "retaliate",
       "trigger": "onStruck",
       "name": "Retaliate",
-      "intelDescription": "If it survives a hit that costs it HP, it deals 2 damage to the attacker within 1 tile. Attack from farther away.",
+      "intelDescription": "If an adjacent attacker wounds it and it survives, it returns 2 damage.",
       "params": {
         "amount": "2"
       }
     }
-  ],
-  "colorR": 0.32,
-  "colorG": 0.3,
-  "colorB": 0.36,
-  "imbueOnHit": "earth"
+  ]
 }

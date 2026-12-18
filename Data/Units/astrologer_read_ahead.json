@@ -3,7 +3,7 @@
   "threatLabel": "Read-Ahead",
   "role": "line",
   "factionId": "astrologer",
-  "intelDescription": "It moves to where you have not gone yet. Closing the distance costs it nothing.",
+  "intelDescription": "On your route to the objective, it moves to the first marked tile and strikes the second for 5 damage. Change routes to dodge.",
   "maxHealth": 18,
   "baseSpeed": 3,
   "readiness": 8,

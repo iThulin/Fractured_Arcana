@@ -2,7 +2,7 @@
   "id": "cinder_charger",
   "threatLabel": "Cinder Charger",
   "role": "line",
-  "intelDescription": "A thing of slag and momentum. Its charge line glows before it moves.",
+  "intelDescription": "Runs 2 or 3 steps and strikes ahead for 5. Leaves fire behind for one turn, even on a miss.",
   "maxHealth": 14,
   "baseSpeed": 3,
   "readiness": 8,

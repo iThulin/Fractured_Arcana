@@ -2,7 +2,7 @@
   "id": "caster_forge_warden",
   "threatLabel": "Forge-Warden",
   "role": "line",
-  "intelDescription": "Fires, then wards its most-wounded ally with +armor. Kill it or the line never breaks.",
+  "intelDescription": "Marks a wounded ally when it starts charging. The ally gains up to 3 armor when it fires, even if you dodge.",
   "maxHealth": 12,
   "baseSpeed": 1,
   "readiness": 1,

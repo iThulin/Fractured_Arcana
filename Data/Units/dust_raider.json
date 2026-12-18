@@ -2,7 +2,7 @@
   "id": "dust_raider",
   "threatLabel": "Dust Raider",
   "role": "line",
-  "intelDescription": "Waits until you commit, then takes the open side.",
+  "intelDescription": "Hits an isolated target for 4 and retreats 1 tile. Stand beside an ally to prevent its escape.",
   "maxHealth": 12,
   "baseSpeed": 3,
   "readiness": 9,

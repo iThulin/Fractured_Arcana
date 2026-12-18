@@ -3,7 +3,7 @@
   "threatLabel": "The Seventh Layer",
   "role": "elite",
   "factionId": "namer",
-  "intelDescription": "It does not stop you. It waits, and it makes whatever you do next worse.",
+  "intelDescription": "Each of the first 2 allied deaths adds 2 damage to its attacks and cancels its brace. It cannot brace on its next turn.",
   "maxHealth": 48,
   "baseSpeed": 1,
   "readiness": 6,
@@ -20,7 +20,7 @@
       "key": "requiem",
       "trigger": "onAllyDeath",
       "name": "Another Layer",
-      "intelDescription": "Each of its own that falls binds the working tighter: +2 damage, stacking.",
+      "intelDescription": "Gains 2 damage per fallen ally, up to 4. Summons and structures do not count.",
       "params": {
         "amount": "2"
       }

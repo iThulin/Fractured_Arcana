@@ -3,7 +3,7 @@
   "threatLabel": "The Foregone Conclusion",
   "role": "elite",
   "factionId": "astrologer",
-  "intelDescription": "Two turns to read the passage aloud. What it read then happens, and the struck are slowed by the reading.",
+  "intelDescription": "Marks up to 2 tiles. When it charges, it keeps 1 mark. Move off that tile to avoid 8 damage and 2 turns of Slow.",
   "maxHealth": 34,
   "baseSpeed": 1,
   "readiness": 1,

@@ -32,6 +32,13 @@ public partial class GameBootstrap : Node
         // Exit code 1 on any card error, so a script can gate on it.
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
+#if DEBUG
+            if (arg == "--verify-enemy-field")
+            {
+                Callable.From(() => GetTree().Quit(EnemyFieldVerifier.Run() ? 0 : 1)).CallDeferred();
+                return;
+            }
+#endif
             if (arg == "--verify-maps")
             {
                 Callable.From(() => GetTree().Quit(CombatMapVerifier.Run(this) ? 0 : 1)).CallDeferred();
