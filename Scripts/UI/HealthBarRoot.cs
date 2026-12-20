@@ -322,7 +322,7 @@ public partial class HealthBarRoot : Node3D
             ReadFieldAction(d, intent);
             if (_unit.ArrivalNote.Length > 0)
             {
-                d.FieldTag = d.FieldTag.Length == 0 ? "Reinforcements" : d.FieldTag;
+                d.ArrivalCount = intent.ArrivalCount;
                 d.FieldDetail = (d.FieldDetail + " " + _unit.ArrivalNote).Trim();
             }
             d.IntentElement = intent.ImbueElement == TileElementType.None ? "" : intent.ImbueElement.ToString();
@@ -355,6 +355,18 @@ public partial class HealthBarRoot : Node3D
     private void ReadFieldAction(NameplateData d, EnemyIntent intent)
     {
         d.FieldTag = intent.FieldLabel ?? "";
+        if (_unit.FieldProfile == "astrologer_foregone")
+        {
+            if (intent.Kind == IntentKind.Channel)
+                d.FieldTag = intent.ThreatTiles.Count > 1 ? "Predicting" : "Charging";
+            else if (intent.Kind == IntentKind.Release)
+            {
+                d.FieldTag = _unit.AttackTiming == IntentTiming.Normal ? "Fires this turn" : "Release";
+                d.IntentNote = _unit.AttackTiming == IntentTiming.Spent
+                    ? "The bolt has already resolved."
+                    : $"Move off the marked tile this turn to avoid {intent.Value} damage and 2 turns of Slow.";
+            }
+        }
         if (intent.FieldMove == FieldAction.Relieve)
             d.IntentGuards = "";
         if (_unit.FieldProfile == "engineer_shop_frame")
@@ -373,7 +385,7 @@ public partial class HealthBarRoot : Node3D
             _unit.AbilityUseCounts.TryGetValue("requiem", out int bank) && bank > 0)
         {
             int current = _unit.AttackTiming == IntentTiming.Spent ? 0 : System.Math.Min(bank, intent.WakeStacks);
-            d.FieldTag = $"Bonus +{2 * bank}";
+            d.FieldTag = current == bank ? $"Includes +{2 * current}" : $"Next +{2 * (bank - current)}";
             d.FieldDetail = current > 0 ? $"This shot includes {2 * current} bonus damage, even if it misses." : "";
             if (current < bank)
                 d.FieldDetail += $" Its next planned shot gains {2 * (bank - current)} damage.";

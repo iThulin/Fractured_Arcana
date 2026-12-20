@@ -3031,8 +3031,14 @@ public partial class CombatManager : Node3D
             return; // Don't call StartEnemyTurn; constructs hold until the round actually ends
         }
 
-        await RunConstructPhase();   // ← only on the path that hands off to the enemy
-        await RunTroopPhase();       // provinces PV7: the lines do what they showed
+        // A final hit can already have completed the fight. Keep the terminal
+        // phase so StartEnemyTurn cannot overwrite it and emit a second result.
+        await RunConstructPhase();
+        if (currentPhase != CombatPhase.PlayerTurn)
+            return;
+        await RunTroopPhase();
+        if (currentPhase != CombatPhase.PlayerTurn)
+            return;
         await RunSunderingVolleys(); // S1: the faculty and the class cast (CombatManager.Sundering.cs)
 
         StartEnemyTurn();

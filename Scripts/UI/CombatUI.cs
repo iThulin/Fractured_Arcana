@@ -1826,6 +1826,9 @@ public partial class CombatUI : CanvasLayer
 		};
 		_playerUnitBar.AddThemeConstantOverride("separation", 6);
 		AddChild(_playerUnitBar);
+        NameplateLayer plates = NameplateLayer.For(this);
+        if (plates != null)
+            plates.PartyStrip = _playerUnitBar;
 	}
 
 	/// <summary>The unit's portrait texture, or null for the crest. Looked up once per key.</summary>

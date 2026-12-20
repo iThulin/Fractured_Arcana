@@ -62,6 +62,7 @@ public sealed class NameplateData
     public int IntentShoveTiles;
     public string IntentNote = "";   // C10: a Work intent's plain sentence
     public string IntentWorkTitle = "";   // a Work intent's own title, when it has one
+    internal int ArrivalCount = -1;
     internal string FieldTag = "";
     internal string FieldDetail = "";
     public string IntentElement = "";
@@ -96,7 +97,7 @@ public sealed class NameplateData
           .Append(Staggered).Append(Poise).Append('/').Append(MaxPoise).Append(',').Append(Openings).Append(',').Append(Postponed).Append(IntentMarkers)
           .Append(',').Append(IntentTiming).Append(',').Append(IntentReaction)
           .Append(',').Append(IntentNext).Append(IntentNextNote).Append(',').Append(IntentOrder).Append(IntentIndirect).Append(IntentArea).Append(IntentGuards).Append(IntentWorkTitle)
-          .Append('|').Append(FieldTag).Append('|').Append(FieldDetail)
+          .Append('|').Append(ArrivalCount).Append('|').Append(FieldTag).Append('|').Append(FieldDetail)
           .Append('|').Append(CoverTag).Append(CoverTagColor.ToHtml()).Append('|');
         foreach (var c in Conditions)
             sb.Append(c.Key).Append(':').Append(c.Count).Append(':').Append(c.Description).Append(';');
@@ -127,8 +128,8 @@ public partial class UnitNameplate : Control
     private const int TagFontSize     = 11;
     private const int ManaHeight      = 4;
     private const int PipRowHeight    = 10;
-    private const int TooltipWidth    = 230;
-    private const int TooltipFont     = 13;
+    private const int TooltipWidth    = 294;
+    private const int TooltipFont     = 15;
     private const float TooltipDwell  = 0.18f;
     /// <summary>CanvasItem z ceiling (RenderingServer.CANVAS_ITEM_Z_MAX).</summary>
     private const int TooltipZ        = 4096;
@@ -163,6 +164,8 @@ public partial class UnitNameplate : Control
 
     public override void _Ready()
     {
+        // Poll hover after projection (100) and the shared plate layout (101).
+        ProcessPriority = 102;
         MouseFilter = MouseFilterEnum.Ignore;
         FocusMode = FocusModeEnum.None;
         _font = GetThemeDefaultFont() ?? ThemeDB.FallbackFont;
@@ -211,8 +214,10 @@ public partial class UnitNameplate : Control
         float y = anchor.Y - Size.Y;
         x = Mathf.Clamp(x, screen.Position.X + margin, Mathf.Max(screen.Position.X + margin, screen.End.X - Size.X - margin));
         y = Mathf.Clamp(y, screen.Position.Y + margin, Mathf.Max(screen.Position.Y + margin, screen.End.Y - Size.Y - margin));
-        Position = new Vector2(Mathf.Round(x), Mathf.Round(y));
+        Projected = new Rect2(Mathf.Round(x), Mathf.Round(y), Size.X, Size.Y);
     }
+
+    internal Rect2 Projected { get; private set; }
 
     // ── Frame ────────────────────────────────────────────────────────
 
@@ -733,15 +738,23 @@ public partial class UnitNameplate : Control
         float x = hit.rect.GetCenter().X - TooltipWidth * 0.5f;
         float y = -h - 6;
         x = Mathf.Clamp(x, -global.X + 4, vp.X - global.X - TooltipWidth - 4);
-        if (global.Y + y < 4)
-            y = Size.Y + 6;   // no room above: drop below the plate
+        float top = NameplateLayer.TopMargin;
+        if (GetParent() is NameplateLayer layer && IsInstanceValid(layer.PartyStrip) && layer.PartyStrip.IsVisibleInTree())
+        {
+            Rect2 strip = layer.PartyStrip.GetGlobalRect();
+            if (global.X + x < strip.End.X && global.X + x + TooltipWidth > strip.Position.X)
+                top = Mathf.Max(top, strip.End.Y + 4);
+        }
+        if (global.Y + y < top)
+            y = Size.Y + 6;
+        y = Mathf.Clamp(y, top - global.Y, Mathf.Max(top, vp.Y - h - 4) - global.Y);
         var box = new Rect2(Mathf.Round(x), Mathf.Round(y), TooltipWidth, Mathf.Ceil(h));
 
         var sb = new StyleBoxFlat { BgColor = UITheme.BgDeep with { A = 0.96f }, BorderColor = hit.accent, AntiAliasing = true };
         sb.SetBorderWidthAll(1);
         sb.BorderWidthLeft = 3;
         sb.SetCornerRadiusAll(4);
-        sb.ShadowColor = new Color(0, 0, 0, 0.5f);
+        sb.ShadowColor = UITheme.BgDeep with { A = 0.5f };
         sb.ShadowSize = 4;
         DrawStyleBox(sb, box);
 
@@ -790,11 +803,72 @@ public partial class UnitNameplate : Control
 /// <summary>One screen-space CanvasLayer per viewport holding every nameplate.
 /// Layer 0 keeps plates above the 3D world and under the combat HUD
 /// (CombatUI and DeckUI sit on layer 1, overlays higher).</summary>
-public static class NameplateLayer
+public partial class NameplateLayer : CanvasLayer
 {
-    private static readonly Dictionary<ulong, CanvasLayer> Layers = new();
+    private static readonly Dictionary<ulong, NameplateLayer> Layers = new();
+    private readonly List<UnitNameplate> _visible = new();
+    private readonly List<Rect2> _occupied = new();
+    internal Control PartyStrip { get; set; }
 
-    public static CanvasLayer For(Node owner)
+    internal static float TopMargin =>
+        (HudManager.Instance?.BarShownForCurrentScene() == true ? HudManager.BarHeight : 0) + 6f;
+
+    // Place the front row first. A plate behind it can rise above it,
+    // or drop below the strip if the camera has pinned it to the top.
+    public override void _Process(double delta)
+    {
+        _visible.Clear();
+        for (int i = 0; i < GetChildCount(); i++)
+            if (GetChild(i) is UnitNameplate plate && plate.Visible && !plate.IsQueuedForDeletion())
+                _visible.Add(plate);
+        if (_visible.Count == 0)
+            return;
+
+        _visible.Sort((a, b) =>
+        {
+            int order = b.Projected.End.Y.CompareTo(a.Projected.End.Y);
+            return order != 0 ? order : a.GetIndex().CompareTo(b.GetIndex());
+        });
+        _occupied.Clear();
+        if (IsInstanceValid(PartyStrip) && PartyStrip.IsVisibleInTree())
+            _occupied.Add(PartyStrip.GetGlobalRect().Grow(4));
+        float top = TopMargin;
+        float bottom = GetViewport().GetVisibleRect().End.Y - 6f;
+        foreach (UnitNameplate plate in _visible)
+        {
+            Rect2 rect = plate.Projected;
+            float y = Mathf.Max(top, rect.Position.Y);
+            float up = y;
+            float down = y;
+            // Only consider rectangles in this column. Each move clears
+            // at least one obstruction in that direction.
+            for (int pass = 0; pass < _occupied.Count; pass++)
+            {
+                float previousUp = up;
+                float previousDown = down;
+                foreach (Rect2 other in _occupied)
+                {
+                    if (rect.Position.X >= other.End.X || rect.End.X <= other.Position.X)
+                        continue;
+                    if (up < other.End.Y && up + rect.Size.Y > other.Position.Y)
+                        up = other.Position.Y - rect.Size.Y;
+                    if (down < other.End.Y && down + rect.Size.Y > other.Position.Y)
+                        down = other.End.Y;
+                }
+                if (up == previousUp && down == previousDown)
+                    break;
+            }
+            if (up >= top)
+                y = up;
+            else if (down + rect.Size.Y <= bottom)
+                y = down;
+            rect.Position = new Vector2(rect.Position.X, Mathf.Round(y));
+            plate.Position = rect.Position;
+            _occupied.Add(rect.Grow(3));
+        }
+    }
+
+    public static NameplateLayer For(Node owner)
     {
         var vp = owner?.GetViewport();
         if (vp == null)
@@ -804,7 +878,7 @@ public static class NameplateLayer
             && GodotObject.IsInstanceValid(existing) && !existing.IsQueuedForDeletion())
             return existing;
 
-        var layer = new CanvasLayer { Name = "UnitNameplates", Layer = 0 };
+        var layer = new NameplateLayer { Name = "UnitNameplates", Layer = 0, ProcessPriority = 101 };
         // Deferred: the viewport may be mid-setup when the first unit readies.
         vp.CallDeferred(Node.MethodName.AddChild, layer);
         Layers[id] = layer;
