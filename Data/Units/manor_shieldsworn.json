@@ -14,6 +14,17 @@
   "behaviorTags": [
     "bulwark"
   ],
+  "abilities": [
+    {
+      "key": "bodyguard",
+      "trigger": "aura",
+      "name": "Bodyguard",
+      "intelDescription": "Takes damage for adjacent allies that lack Bodyguard. Separate them or defeat the guard first.",
+      "params": {
+        "radius": "1"
+      }
+    }
+  ],
   "colorR": 0.35,
   "colorG": 0.4,
   "colorB": 0.7
