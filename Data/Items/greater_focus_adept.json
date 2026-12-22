@@ -1,0 +1,17 @@
+{
+  "id": "greater_focus_adept",
+  "name": "The Examiner's Rod",
+  "description": "The fundamentals, struck harder. Adept spells deal +2 damage.",
+  "rarity": "Rare",
+  "slot": "Weapon",
+  "unitClass": "Wizard",
+  "activeKind": "staff",
+  "boundCardId": "adept_rote_glyph",
+  "stats": {
+    "spellDamage": 1
+  },
+  "passive": "SchoolSpellDamage",
+  "passiveValue": 2,
+  "goldValue": 170,
+  "passiveParam": "Adept"
+}

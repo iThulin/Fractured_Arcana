@@ -591,7 +591,7 @@ public partial class ForcesScreen : Control
             foreach (var it in armory.GetUnequipped())
             {
                 var def = ItemDatabase.Get(it.DefinitionId);
-                if (def == null || def.IsBeltItem || !ClassFits(c, it.UnitClass))
+                if (def == null || def.IsBeltItem || !EquipRules.Fits(c.UnitClass, def))
                 {
                     continue;   // belt items (potions, scrolls, spellglass) list below
                 }
@@ -615,7 +615,7 @@ public partial class ForcesScreen : Control
             foreach (var it in armory.GetUnequipped())
             {
                 var def = ItemDatabase.Get(it.DefinitionId);
-                if (def == null || !def.IsBeltItem || !ClassFits(c, it.UnitClass))
+                if (def == null || !def.IsBeltItem || !EquipRules.Fits(c.UnitClass, def))
                     continue;
                 beltFits.Add(it);
             }

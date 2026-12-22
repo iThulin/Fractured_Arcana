@@ -1,0 +1,13 @@
+{
+  "id": "thrift_necromancer",
+  "name": "Mourner's Coin",
+  "description": "The dead ask little of those who remember them. Necromancer cards cost 1 less mana.",
+  "rarity": "Rare",
+  "slot": "Trinket",
+  "unitClass": "Wizard",
+  "stats": {},
+  "passive": "SchoolSpellCostReduction",
+  "passiveValue": 1,
+  "goldValue": 160,
+  "passiveParam": "Necromancer"
+}
