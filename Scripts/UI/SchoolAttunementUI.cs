@@ -6,9 +6,8 @@ using System.Collections.Generic;
 // SchoolAttunementUI.cs
 //
 // Purpose:        Top-left HUD panel showing the selected unit's
-//                 elemental attunement charges (per-element bars
-//                 with tier labels). Currently Elementalist-only;
-//                 other schools show a placeholder stub.
+//                 school resource and its current tier. Only the
+//                 selected unit owns a live subscription.
 // Layer:          UI
 // Collaborators:  Unit.cs (Attunement member),
 //                 ElementalAttunement.cs (charge data source),
@@ -133,9 +132,14 @@ public partial class SchoolAttunementUI : PanelContainer
 	// PUBLIC API
 	// ════════════════════════════════════════════════════════════════
 
+    public override void _ExitTree()
+    {
+        UnbindAttunement();
+    }
+
 	public void ShowForUnit(Unit unit)
 	{
-		if (_currentUnit != unit)
+		if (_currentUnit != unit || unit?.School != _currentSchool || unit?.Attunement == null)
 			UnbindAttunement();
 
 		_currentUnit = unit;
@@ -209,6 +213,9 @@ public partial class SchoolAttunementUI : PanelContainer
 	{
 		Visible = false;
 		_isEmbedded = true;
+        // Wiring can happen after the first selection. Release the old bars
+        // before ShowForUnit binds the same caster to the embedded panel.
+        UnbindAttunement();
 		_container = externalContainer;
 		_currentSchool = CardSchool.Adept; // force full rebuild on next ShowForUnit
 
@@ -251,38 +258,26 @@ public partial class SchoolAttunementUI : PanelContainer
 			case CardSchool.Necromancer:
 				_titleLabel.Text = "Grief";
 				BuildNecromancerUI();
-				if (_currentUnit?.Attunement is GriefAttunement griefAtt)
-					BindNecromancer(griefAtt);
 				break;
 			case CardSchool.Arcanist:
 				_titleLabel.Text = "The Grimoire";
 				BuildArcanistUI();
-				if (_currentUnit?.Attunement is ArcaneAttunement arcAtt)
-					BindArcanist(arcAtt);
 				break;
 			case CardSchool.Enchanter:
 				_titleLabel.Text = "The Weave";
 				BuildEnchanterUI();
-				if (_currentUnit?.Attunement is WeaveAttunement weaveAtt)
-					BindEnchanter(weaveAtt);
 				break;
 			case CardSchool.Tinker:
 				_titleLabel.Text = "Contraption Assembly";
 				BuildTinkerUI();
-				if (_currentUnit?.Attunement is TinkerAttunement tinkerAtt)
-					BindTinker(tinkerAtt);
 				break;
 			case CardSchool.Chronomancer:
 				_titleLabel.Text = "Time Bank";
 				BuildChronomancerUI();
-				if (_currentUnit?.Attunement is FateAttunement fateAtt)  // ← _currentUnit, not unit
-					BindChronomancer(fateAtt);
 				break;
 			case CardSchool.Druid:
 				_titleLabel.Text = "The Wilding";
 				BuildWildingUI();
-				if (_currentUnit?.Attunement is WildingAttunement wildingAtt)
-					BindWilding(wildingAtt);
 				break;
 			default:
 				if (_container != null)
@@ -415,7 +410,7 @@ public partial class SchoolAttunementUI : PanelContainer
 		bar.Bar.AddThemeStyleboxOverride("fill", flashStyle);
 		bar.TierLabel.Text = "BURST!";
 
-		var tween = CreateTween();
+		var tween = bar.Bar.CreateTween();
 		tween.TweenInterval(0.5f);
 		tween.TweenCallback(Callable.From(() =>
 		{
@@ -553,7 +548,7 @@ public partial class SchoolAttunementUI : PanelContainer
 		_foresightBar.AddThemeStyleboxOverride("fill", flashStyle);
 		_foresightTierLabel.Text = "FREE \u26a1";
 
-		var tween = CreateTween();
+		var tween = _foresightBar.CreateTween();
 		tween.TweenInterval(0.5f);
 		tween.TweenCallback(Callable.From(() =>
 		{
@@ -647,7 +642,7 @@ public partial class SchoolAttunementUI : PanelContainer
 		_griefBar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Colors.White });
 		_griefTierLabel.Text = "FLOOD!";
 
-		var tween = CreateTween();
+		var tween = _griefBar.CreateTween();
 		tween.TweenInterval(0.5f);
 		tween.TweenCallback(Callable.From(() =>
 		{
@@ -772,7 +767,7 @@ public partial class SchoolAttunementUI : PanelContainer
 			return;
 
 		// Pulse the bar three times so the player can't miss it
-		var tween = CreateTween();
+		var tween = _chargeBar.CreateTween();
 		tween.SetLoops(3);
 		tween.TweenCallback(Callable.From(() =>
 			_chargeBar.AddThemeStyleboxOverride("fill",
@@ -812,7 +807,7 @@ public partial class SchoolAttunementUI : PanelContainer
 	{
 		_overchargePulseTween?.Kill();
 		_overchargePulseTween = null;
-		if (_chargeBar != null)
+		if (IsInstanceValid(_chargeBar))
 			_chargeBar.AddThemeStyleboxOverride("fill",
 				new StyleBoxFlat { BgColor = SchoolColors.GetBorderColor(CardSchool.Arcanist) });
 	}
@@ -930,7 +925,7 @@ public partial class SchoolAttunementUI : PanelContainer
 		_weaveBar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Colors.White });
 		_weaveTierLabel.Text = "SEVENTH!";
 
-		var tween = CreateTween();
+		var tween = _weaveBar.CreateTween();
 		tween.TweenInterval(0.5f);
 		tween.TweenCallback(Callable.From(() =>
 		{
@@ -1030,7 +1025,7 @@ public partial class SchoolAttunementUI : PanelContainer
 		if (_wildingEffectLabel != null)
 			_wildingEffectLabel.Text = WildingTierEffects[4];
 
-		var tween = CreateTween();
+		var tween = _wildingBar.CreateTween();
 		tween.TweenInterval(0.5f);
 		tween.TweenCallback(Callable.From(() =>
 		{
@@ -1123,7 +1118,7 @@ public partial class SchoolAttunementUI : PanelContainer
 
 		// Flash white, then settle back to amber (mirrors OnElementBurst)
 		_tinkerBar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Colors.White });
-		var tween = CreateTween();
+		var tween = _tinkerBar.CreateTween();
 		tween.TweenInterval(0.5f);
 		tween.TweenCallback(Callable.From(() =>
 		{

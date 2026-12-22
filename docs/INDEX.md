@@ -19,6 +19,7 @@ root, named by date. They record what was built and what was left unverified.
 
 - `advancing_fights_v1.md`: Advancing fights (spec v1.1, 2026-12-10)
 - `battlefield_playtest_alpha_v1.md` covers the test circuit, comparison pairs and deadlines.
+- `headless_combat_v1.md` covers automated combat, expedition and campaign playtests, including gear, recruitment, campus investment and quests.
 - `castle_defense_v1.md`: Castle Defense v1 (mobile fortress F6)
 - `combat_c10_work_intent_v1.md`: Combat C10: the Work intent (spec v1, 2026-11-28)
 - `combat_c11_destroy_seize_v1.md`: Combat C11: destroy and seize missions (spec v1, 2026-11-28)

@@ -94,29 +94,45 @@ public partial class CombatManager
                 continue;
             if (!intent.Revealed && enemy.AttackTiming != IntentTiming.Deferred && !AimShownByDefault)
                 continue;
-            // An unerring shot is aimed at its mark, not at a tile, so its arc follows the mark.
-            var target = (intent.Unerring || intent.Commitment == IntentCommitment.Unit)
-                    && IsValidActor(intent.TargetUnit) && intent.TargetUnit.CurrentTile != null
-                ? intent.TargetUnit.CurrentTile.Axial
-                : intent.TargetTile.Value;
-            if (grid.Distance(enemy.CurrentTile.Axial, target) <= 1)
-                continue;   // melee reads already: the threat sits beside its enemy
-            var view = grid.GetTileView(target);
-            if (view == null)
-                continue;
-
             var fromView = grid.GetTileView(enemy.CurrentTile.Axial);
             if (fromView == null)
                 continue;
             Vector3 from = fromView.GlobalPosition + new Vector3(0f, AimStartLift, 0f);
-            Vector3 to = view.GlobalPosition + new Vector3(0f, AimEndLift, 0f);
             Color c = enemy.AttackTiming == IntentTiming.Deferred
                 ? ElementColors.Get("temporal")
                 : intent.Revealed ? UITheme.TileThreatReticle : UITheme.TileThreatReticleDim;
             c.A = intent.Revealed ? 0.85f : 0.45f;
-            aims.Add((from, to, c));
-            sig.Append(enemy.GetInstanceId()).Append(':').Append(enemy.CurrentTile.Axial).Append('>')
-               .Append(target).Append(intent.Revealed ? 'R' : 'h').Append((int)enemy.AttackTiming).Append(';');
+            // Keep both paths visible even when one mark is adjacent.
+            // A prediction keeps that short arc after the other mark clears.
+            bool showAdjacent = intent.FieldMove == FieldAction.SplitFire ||
+                (enemy.FieldProfile == "astrologer_foregone" && intent.Kind is IntentKind.Channel or IntentKind.Release);
+            void AimAt(Vector2I target)
+            {
+                if (!showAdjacent && grid.Distance(enemy.CurrentTile.Axial, target) <= 1)
+                    return;
+                HexTile view = grid.GetTileView(target);
+                if (view == null)
+                    return;
+                Vector3 to = view.GlobalPosition + new Vector3(0f, AimEndLift, 0f);
+                aims.Add((from, to, c));
+                sig.Append(enemy.GetInstanceId()).Append(':').Append(enemy.CurrentTile.Axial).Append('>')
+                   .Append(target).Append(intent.Revealed ? 'R' : 'h').Append((int)enemy.AttackTiming).Append(';');
+            }
+
+            // Split fire hits both marks. A prediction must also show both
+            // equally until the enemy discards one at the start of its charge.
+            if (intent.FieldMove == FieldAction.SplitFire || intent.HasTwoPredictions(enemy))
+            {
+                foreach (Vector2I tile in intent.ThreatTiles)
+                    AimAt(tile);
+            }
+            else
+            {
+                AimAt((intent.Unerring || intent.Commitment == IntentCommitment.Unit)
+                        && IsValidActor(intent.TargetUnit) && intent.TargetUnit.CurrentTile != null
+                    ? intent.TargetUnit.CurrentTile.Axial
+                    : intent.TargetTile.Value);
+            }
         }
 
         // The Sundering: the traitor's spell, drawn at the lectern all fight. Its ends never move,

@@ -263,7 +263,7 @@ public partial class CombatManager
         if (!IsValidActor(enemy) || enemy.CurrentTile == null)
             return false;
         var intent = enemy.CurrentIntent;
-        if (intent == null)
+        if (intent == null || intent.HasTwoPredictions(enemy))
             return false;
         // A channelled blast is not direction-locked, but it shows which way it is aimed:
         // the broad warning everyone gets for a blast they have not read.

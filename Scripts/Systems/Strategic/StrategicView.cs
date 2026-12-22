@@ -223,6 +223,10 @@ public partial class StrategicView : Node2D
 
     public override void _Ready()
     {
+#if DEBUG
+        if (HeadlessCombat.OnCampaign)
+            return;   // The test host calls Deploy and runs the calendar without atlas rendering.
+#endif
         // Expedition v2: the run is over. ExpeditionRunKind is a handoff static
         // that survives the scene change, and CompanionRoster.RunRosterIds reads
         // it to decide whose names answer "who is on the expedition". Leaving it

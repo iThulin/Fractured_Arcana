@@ -88,18 +88,22 @@ public partial class CombatManager
         if (ids == null)
             return;
         pendingEnemySpawns.Clear();
+        // The launcher uses its difficulty as the multiplier for every slot.
+        float scale = (EncounterContextCarrier.Current?.DifficultyMult ?? 1f) * ScenarioEnemyMult();
         foreach (string id in ids)
         {
             UnitDefinition d = UnitRegistry.Get(id);
+            int hp = Mathf.RoundToInt(d.MaxHealth * Mathf.Sqrt(scale));
             pendingEnemySpawns.Add(new PendingEnemySpawn
             {
                 Def = d,
-                MaxHealth = d.MaxHealth,
-                Health = d.MaxHealth,
+                MaxHealth = hp,
+                Health = hp,
                 BaseSpeed = d.BaseSpeed,
                 Armor = d.Armor,
                 AttackRange = d.AttackRange,
-                AttackDamage = d.AttackDamage,
+                AttackDamage = Mathf.RoundToInt(d.AttackDamage * scale),
+                DamageScale = scale,
                 BodyColor = d.BodyColor,
                 NamePrefix = d.ThreatLabel
             });
@@ -179,6 +183,8 @@ public partial class CombatManager
     private void PreviewArrivals(Unit enemy)
     {
         enemy.ArrivalNote = "";
+        if (enemy.CurrentIntent != null)
+            enemy.CurrentIntent.ArrivalCount = -1;
         if (enemy.FieldProfile is not ("engineer_grand_turret" or "conductor_final_service"
             or "wenna_curriculum" or "hess_old_growth" or "astrologer_foregone"))
             return;
@@ -196,6 +202,8 @@ public partial class CombatManager
             open++;
         }
         string label = UnitRegistry.Get(id).ThreatLabel;
+        if (enemy.CurrentIntent != null)
+            enemy.CurrentIntent.ArrivalCount = open;
         enemy.ArrivalNote = open == 0
             ? $"No open tile for {label}. Keep the adjacent tiles occupied to prevent reinforcements."
             : $"If you defeat this enemy now, {label} reinforcements appear on the tiles marked + ({open} total).";
@@ -501,7 +509,7 @@ public partial class CombatManager
                 if (_liveWires.TryGetValue(u, out EnemyIntent wire))
                 {
                     rest.FieldMove = FieldAction.LiveBeam;
-                    rest.WorkNote = $"The first unit you walk into the beam this turn takes {wire.Value} damage. Forced movement is safe.";
+                    rest.WorkNote = $"The first time you walk onto a marked tile this turn, you take {wire.Value} damage. Forced movement is safe.";
                     rest.Value = wire.Value;
                     rest.TargetTile = wire.TargetTile;
                     rest.FieldStep = wire.FieldStep;
@@ -611,7 +619,7 @@ public partial class CombatManager
             List<Vector2I> cells = Beam(u, dir);
             if (cells.Count == 0)
                 return Mark(FieldAction.Watch, "No clear line of sight.", from);
-            EnemyIntent wire = Mark(FieldAction.ArmBeam, $"Arms after this turn. The first unit you walk into the beam next turn takes {impact} damage.", cells[^1], null, impact);
+            EnemyIntent wire = Mark(FieldAction.ArmBeam, $"You can cross safely now. Next turn the first unit you walk into the beam takes {impact} damage.", cells[^1], null, impact);
             wire.FieldStep = dir;
             wire.ThreatTiles = cells;
             return wire;

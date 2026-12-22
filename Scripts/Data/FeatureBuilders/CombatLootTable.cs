@@ -49,6 +49,10 @@ public static class CombatLootTable
 
         var rng = new RandomNumberGenerator();
         rng.Randomize();
+#if DEBUG
+        if (HeadlessCombat.OnCampaign)
+            rng.Seed = HeadlessCombat.RewardSeed;
+#endif
 
         bool guaranteed = encounterTier == EncounterTier.Siege
                           || encounterTier == EncounterTier.Boss;

@@ -144,6 +144,9 @@ public class EnemyIntent
     // An ally is locked by identity. A field attack locks its ground and direction.
     internal Unit SupportTarget;
     internal int WakeStacks;
+    internal int ArrivalCount = -1;
+    internal bool HasTwoPredictions(Unit owner) => owner.FieldProfile == "astrologer_foregone" &&
+        Kind == IntentKind.Channel && ThreatTiles.Count == 2;
     internal FieldAction? FieldMove;
     internal bool HasFieldStrike => FieldMove is FieldAction.StalledStrike or FieldAction.AisleShot or FieldAction.Intercept
         or FieldAction.CloseShot or FieldAction.Stonefall or FieldAction.SplitFire or FieldAction.Reprise
@@ -1623,6 +1626,10 @@ public partial class CombatManager
         // Merge first (OR on revealed) so an unrevealed intent sharing a tile
         // with a revealed one can never downgrade the hot tint to dim.
         var tiles = new Dictionary<Vector2I, bool>();
+        var live = new HashSet<Vector2I>();
+        var candidates = new HashSet<Vector2I>();
+        var impacts = new HashSet<Vector2I>();
+        var routes = new HashSet<Vector2I>();
         _arrivalTiles.Clear();
         foreach (Unit actor in enemyUnits)
             if (IsValidActor(actor))
@@ -1639,30 +1646,50 @@ public partial class CombatManager
             if (!aimShown)
                 continue;
 
-            foreach (var coord in enemy.CurrentIntent.ThreatTiles)
-                tiles[coord] = tiles.TryGetValue(coord, out bool r) ? (r || revealed) : revealed;
-        }
-
-        foreach (var kvp in tiles)
-        {
-            var view = grid?.GetTileView(kvp.Key);
-            if (view != null)
+            EnemyIntent plan = enemy.CurrentIntent;
+            bool predicting = plan.HasTwoPredictions(enemy);
+            foreach (Vector2I coord in plan.ThreatTiles)
             {
-                view.SetThreatHighlight(true, kvp.Value);
-                SpawnThreatMarker(view, kvp.Key, kvp.Value);
-                _paintedThreatTiles.Add(kvp.Key);
+                tiles[coord] = tiles.TryGetValue(coord, out bool r) ? (r || revealed) : revealed;
+                if (plan.FieldMove == FieldAction.LiveBeam)
+                    live.Add(coord);
+                else if (predicting)
+                    candidates.Add(coord);
+                else if (plan.FieldMove is FieldAction.FireRun or FieldAction.IceRun or FieldAction.Shoulder &&
+                    coord != plan.TargetTile)
+                    routes.Add(coord);
+                else if (plan.FieldMove != FieldAction.ArmBeam)
+                    impacts.Add(coord);
             }
         }
 
-        foreach (Vector2I coord in _arrivalTiles.Concat(_footnotes.Values).Distinct())
+        // One pooled label per tile. Entering a live beam is an immediate
+        // risk even when another attack or a reinforcement shares its tile.
+        foreach (Vector2I coord in tiles.Keys.Concat(_arrivalTiles).Concat(_footnotes.Values).Distinct())
         {
-            HexTile view = grid.GetTileView(coord);
+            HexTile view = grid?.GetTileView(coord);
             if (view == null)
                 continue;
-            string text = (_arrivalTiles.Contains(coord) ? "+" : "") +
-                (_footnotes.ContainsValue(coord) ? " Move +1" : "");
             bool threatened = tiles.TryGetValue(coord, out bool revealed);
-            SpawnThreatMarker(view, coord, revealed, threatened ? "◆ " + text : text.Trim(), !threatened);
+            string text = "";
+            if (threatened)
+            {
+                view.SetThreatHighlight(true, revealed);
+                _paintedThreatTiles.Add(coord);
+                if (impacts.Contains(coord))
+                    text = "◆";
+                if (candidates.Contains(coord))
+                    text += "?";
+                if (live.Contains(coord))
+                    text += "!";
+                if (text.Length == 0)
+                    text = routes.Contains(coord) ? "•" : "○";
+            }
+            if (_arrivalTiles.Contains(coord))
+                text += "+";
+            if (_footnotes.ContainsValue(coord))
+                text += " Cost +1";
+            SpawnThreatMarker(view, coord, revealed, text.Trim(), !threatened);
         }
 
         // BoardForecast: the board just changed, so both forecasts may have too.
@@ -1675,28 +1702,27 @@ public partial class CombatManager
     /// add_child per README §8). It sits above terrain, grass, and every tile-tint
     /// overlay, so it stays readable inside the player's move zone.</summary>
     private void SpawnThreatMarker(HexTile view, Vector2I coord, bool revealed,
-        string text = "◆", bool hint = false)
+        string text, bool hint)
     {
-        Color color = hint ? UITheme.Gold : revealed ? UITheme.TileThreatReticle : UITheme.TileThreatReticleDim;
-        if (_threatMarkers.TryGetValue(coord, out var pooled) && pooled != null && IsInstanceValid(pooled))
+        if (!_threatMarkers.TryGetValue(coord, out Label3D marker) || !IsInstanceValid(marker))
         {
-            pooled.Modulate = color;
-            pooled.Text = text;
-            pooled.Visible = true;
-            return;
+            marker = new Label3D
+            {
+                Name = "ThreatReticle",
+                FontSize = 48,
+                OutlineSize = 13,
+                OutlineModulate = UITheme.BgDeep,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                NoDepthTest = true,
+                Position = new Vector3(0f, 0.85f, 0f)
+            };
+            _threatMarkers[coord] = marker;
+            view.CallDeferred(Node.MethodName.AddChild, marker);
         }
-        var marker = new Label3D
-        {
-            Name = "ThreatReticle",
-            Text = text,
-            FontSize = 44,
-            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-            NoDepthTest = true,
-            Position = new Vector3(0f, 0.85f, 0f),
-            Modulate = color,
-        };
-        _threatMarkers[coord] = marker;
-        view.CallDeferred("add_child", marker);
+        marker.Text = text;
+        marker.PixelSize = text.Length > 4 ? 0.009f : 0.016f;
+        marker.Modulate = hint ? UITheme.Gold : revealed ? UITheme.TileThreatReticle : UITheme.TileThreatReticleDim;
+        marker.Visible = true;
     }
 
     // ════════════════════════════════════════════════════════════════════════

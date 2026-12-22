@@ -152,7 +152,19 @@ internal static class EnemyFieldVerifier
             Require(rack.Stats.Health == rack.Stats.MaxHealth - 1, "Separated rack hit");
             rack.PlaceOnTile(new TileData { Axial = new Vector2I(21, 0) }, MovementKind.Forced);
             Require(rack.BodyguardedBy == dummy, "Guard restored on rack movement");
-            GD.Print("[EnemyField] Defense, timing and scaling checks passed.");
+            Unit foregone = Place("astrologer_foregone", 24);
+            var prediction = new EnemyIntent
+            {
+                Kind = IntentKind.Channel,
+                ThreatTiles = { new Vector2I(23, 0), new Vector2I(22, 0) }
+            };
+            Require(prediction.HasTwoPredictions(foregone) && !prediction.HasTwoPredictions(charger),
+                "Only the Foregone Conclusion hides the final aim");
+            prediction.ThreatTiles.RemoveAt(1);
+            Require(!prediction.HasTwoPredictions(foregone), "Single prediction keeps its aim");
+            Require(IntentMarkerText.Translate("ONDEATH:SPAWN2", showSpawn: false).Count == 0 &&
+                IntentMarkerText.Translate("ONDEATH:SPAWN2").Count == 1, "Only one spawn description");
+            GD.Print("[EnemyField] Defense, timing, scaling and intent checks passed.");
             return true;
         }
         catch (Exception error)

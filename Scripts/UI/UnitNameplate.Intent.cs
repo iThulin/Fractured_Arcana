@@ -60,7 +60,7 @@ public partial class UnitNameplate
 
     // ── State tags (Defer / Advance, predicted reaction) ─────────────
 
-    private const int TagFont = 11;
+    private const int TagFont = 13;
     private const float TagIcon = 12f;
 
     private readonly struct IntentTag
@@ -88,7 +88,9 @@ public partial class UnitNameplate
         var tags = new List<IntentTag>();
         var d = _data;
         if (d.FieldTag.Length > 0)
-            tags.Add(new IntentTag(d.FieldTag, IntentKindColor(), clock: false));
+            tags.Add(new IntentTag(d.FieldTag, IntentKindColor().Lightened(0.25f), clock: false));
+        if (d.ArrivalCount > 0)
+            tags.Add(new IntentTag($"Spawns {d.ArrivalCount}", UITheme.Gold, clock: false));
         if (d.IntentOrder > 0)   // its place in the enemy turn
             tags.Add(new IntentTag(OrdinalText(d.IntentOrder).ToUpperInvariant(), UITheme.TextSecondary, clock: false));
         if (d.IntentTiming == IntentTiming.Deferred)
@@ -172,7 +174,7 @@ public partial class UnitNameplate
         if (d.Staggered)
             sb.Append("\nStaggered: this action will be cancelled.");
         if (d.MaxPoise > 0)
-            sb.Append($"\nPoise {d.Poise}/{d.MaxPoise}: staggers it can shrug off.");
+            sb.Append($"\nPoise {d.Poise}/{d.MaxPoise}. Each point prevents 1 stagger.");
         if (d.Openings > 0)
             sb.Append($"\nOpenings {d.Openings} placed on it.");
         if (d.Postponed > 0)
@@ -180,7 +182,7 @@ public partial class UnitNameplate
         if (d.IntentTiming == IntentTiming.Deferred)
             sb.Append("\nThe attack is deferred. Movement stays on its turn. The attack hits whoever occupies the marked ground at the end of the round.");
         else if (d.IntentTiming == IntentTiming.Spent)
-            sb.Append("\nSpent: this attack already landed. It moves this turn but does not strike.");
+            sb.Append("\nThis attack has already resolved. It cannot hit you again this turn.");
         if (d.IntentReaction != ElementReaction.None)
             sb.Append($"\nWill form {ElementReactions.DisplayName(d.IntentReaction)} on the marked ground: {ElementReactions.Describe(d.IntentReaction)}");
         if (!string.IsNullOrEmpty(d.IntentNext))
@@ -195,7 +197,7 @@ public partial class UnitNameplate
         if (d.IntentOrder > 0)
             sb.Append($"\nActs {OrdinalText(d.IntentOrder)} in the enemy turn.");
 
-        var lines = IntentMarkerText.Translate(d.IntentMarkers);
+        var lines = IntentMarkerText.Translate(d.IntentMarkers, showSpawn: d.ArrivalCount < 0);
         if (lines.Count > 0)
         {
             sb.Append('\n');
@@ -225,7 +227,7 @@ public partial class UnitNameplate
         var sb = new StyleBoxFlat { BgColor = UITheme.BgDeep with { A = spent ? 0.70f : 0.94f }, BorderColor = border, AntiAliasing = true };
         sb.SetBorderWidthAll(d.IntentRevealed || deferred ? 2 : 1);
         sb.SetCornerRadiusAll(6);
-        sb.ShadowColor = new Color(0, 0, 0, 0.45f);
+        sb.ShadowColor = UITheme.BgDeep with { A = 0.45f };
         sb.ShadowSize = 3;
         DrawStyleBox(sb, r);
 
@@ -239,7 +241,7 @@ public partial class UnitNameplate
         float desc = _bold.GetDescent(IntentValueFont);
         var pos = new Vector2(x, cy + (asc - desc) * 0.5f);
         Color vc = spent ? UITheme.TextDim : d.IntentRevealed ? Colors.White : UITheme.TextDim;
-        DrawStringOutline(_bold, pos, value, HorizontalAlignment.Left, -1, IntentValueFont, 3, new Color(0, 0, 0, 0.9f));
+        DrawStringOutline(_bold, pos, value, HorizontalAlignment.Left, -1, IntentValueFont, 3, UITheme.BgDeep);
         DrawString(_bold, pos, value, HorizontalAlignment.Left, -1, IntentValueFont, vc);
         float valueW = _bold.GetStringSize(value, HorizontalAlignment.Left, -1, IntentValueFont).X;
         if (spent)
@@ -293,7 +295,7 @@ public partial class UnitNameplate
             }
             float ta = _bold.GetAscent(TagFont), td = _bold.GetDescent(TagFont);
             var tp = new Vector2(x, cy + (ta - td) * 0.5f);
-            DrawStringOutline(_bold, tp, tag.Text, HorizontalAlignment.Left, -1, TagFont, 3, new Color(0, 0, 0, 0.9f));
+            DrawStringOutline(_bold, tp, tag.Text, HorizontalAlignment.Left, -1, TagFont, 3, UITheme.BgDeep);
             DrawString(_bold, tp, tag.Text, HorizontalAlignment.Left, -1, TagFont, tag.Color);
             x += _bold.GetStringSize(tag.Text, HorizontalAlignment.Left, -1, TagFont).X;
         }
@@ -516,13 +518,15 @@ public static class IntentMarkerText
         (new Regex(@"^REQ\+(\d+)(\(x(\d+)\))?$"), m => $"Requiem: +{m.Groups[1].Value} damage per ally death" + (m.Groups[3].Success ? $" ({m.Groups[3].Value} stacks)." : ".")),
     };
 
-    public static List<string> Translate(string markers)
+    public static List<string> Translate(string markers, bool showSpawn = true)
     {
         var lines = new List<string>();
         if (string.IsNullOrWhiteSpace(markers))
             return lines;
         foreach (var raw in markers.Split(new[] { ' ', '\n' }, System.StringSplitOptions.RemoveEmptyEntries))
         {
+            if (!showSpawn && raw.StartsWith("ONDEATH:SPAWN", System.StringComparison.Ordinal))
+                continue;
             string text = null;
             foreach (var (re, fn) in Rules)
             {

@@ -163,6 +163,10 @@ public partial class CardRewardScreen : Control
                      ? s : CardSchool.Elementalist;
 
         var rng = new Random();
+#if DEBUG
+        if (HeadlessCombat.OnCampaign)
+            rng = new Random(HeadlessCombat.FieldShuffle);
+#endif
 
         var schoolPool = CardDatabase.WeightedDraftPool(school, save);
 

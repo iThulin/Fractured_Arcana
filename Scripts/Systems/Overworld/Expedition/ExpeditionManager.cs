@@ -1411,6 +1411,10 @@ public partial class ExpeditionManager : Node2D
 
     private void OpenWindow3D()
     {
+#if DEBUG
+        if (HeadlessCombat.OnCampaign)
+            return;
+#endif
         if (_grid == null || _party == null || _window == null || _world == null
             || GetHudCanvas() == null)
             return;
@@ -5163,6 +5167,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 bool blightGround = CorruptionTierAt(resultHex) >= 2;
                 var blightRng = new RandomNumberGenerator();
                 blightRng.Randomize();
+#if DEBUG
+                if (HeadlessCombat.OnCampaign)
+                    blightRng.Seed = HeadlessCombat.RewardSeed ^ 0xB11917UL;
+#endif
 
                 foreach (var lootDef in CombatLootTable.Roll(
                     TerritoryTierAt(resultHex), router.CurrentTier))
@@ -8616,6 +8624,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (local.HasValue && _window != null &&
             _window.TryLocalToWorld(local.Value, out int wc, out int wr))
             coord = $"{wc},{wr}";
+#if DEBUG
+        if (HeadlessCombat.OnCampaign)
+            HeadlessCombat.RecordFieldEvent(type, detail, coord, goldDelta, splinterDelta, stepsDelta, CurrentHP, StepsRemaining);
+#endif
         RunEventLog.Event(type, detail, goldDelta, splinterDelta, hpDelta, stepsDelta,
                           GoldEarned, SplinterEarned, CurrentHP, StepsRemaining, coord);
     }

@@ -258,7 +258,7 @@ public static class CardVerifier
             run.Errors.Add($"{where}: missing numeric 'mana'");
 
         string speed = GetString(half, "speed");
-        if (speed != null && !Enum.TryParse<PlaySpeed>(speed, true, out _))
+        if (speed != null && !JsonCardLoader.TryParseSpeed(speed, out _))
             run.Errors.Add($"{where}: unknown speed '{speed}'");
 
         // Element pips (JSON `tags`) must be in the ElementColors vocabulary.
@@ -368,7 +368,9 @@ public static class CardVerifier
             return;
         }
 
-        CheckElementProperty(n, path, run);
+        // Only gain_attunement accepts these selectors in place of an element.
+        if (type != "gain_attunement" || GetString(n, "element")?.ToLowerInvariant() is not ("all" or "highest"))
+            CheckElementProperty(n, path, run);
         CollectInventory(n, type, path, run);
 
         // Composite recursion

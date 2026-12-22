@@ -374,6 +374,10 @@ public partial class CombatManager : Node3D
         {
             // C1: start with no record, so a forfeit from the pause menu cannot inherit an old one.
             EncounterRouter.Instance.LastOutcome = null;
+#if DEBUG
+            if (HeadlessCombat.OnCampaign)
+                CombatCompleted += HeadlessCombat.FieldFightEnded;
+#endif
             CombatCompleted += (bool won) => EncounterRouter.Instance.OnCombatFinished(won);
             GD.Print("GameRunner: Wired CombatCompleted to EncounterRouter.");
         }
@@ -654,7 +658,12 @@ public partial class CombatManager : Node3D
                     cards.AddRange(companionCards);
                 AddStaffInnate(unit, cards);   // M7: the staff's bound card, Innate
 
-                unit.DeckData.Initialize(cards, PlayerSession.DebugCombat ? CombatDebugLauncher.WizardShuffle : 0);
+                int wizardShuffle = PlayerSession.DebugCombat ? CombatDebugLauncher.WizardShuffle : 0;
+#if DEBUG
+                if (HeadlessCombat.OnCampaign)
+                    wizardShuffle = HeadlessCombat.FieldShuffle;
+#endif
+                unit.DeckData.Initialize(cards, wizardShuffle);
                 injectedCompanionCards = true;
                 if (PlayerDeckSave.UseDebugDeck)
                     MatchDeckAttunement(unit, cards);
@@ -676,7 +685,16 @@ public partial class CombatManager : Node3D
                 var signature = SignatureService.BuildCards(SaveManager.ActiveSave, unit.CompanionId);
                 starter.AddRange(signature);
                 AddStaffInnate(unit, starter);   // M7: arcane companions with staves too
-                unit.DeckData.Initialize(starter);
+                int companionShuffle = 0;
+#if DEBUG
+                if (HeadlessCombat.Active)
+                {
+                    companionShuffle = HeadlessCombat.FieldShuffle ^ 0x5A5A5A5A;
+                    if (companionShuffle == 0)
+                        companionShuffle = int.MaxValue;
+                }
+#endif
+                unit.DeckData.Initialize(starter, companionShuffle);
                 GD.Print($"Deck built for {unit.Name}: {unit.DeckData.TotalCards} cards " +
                          $"({unit.School}, {signature.Count} signature) [companion starter deck]");
             }
@@ -777,6 +795,10 @@ public partial class CombatManager : Node3D
             RefreshPlayerUnitBar();
             RefreshDeckCounts();
             GD.Print("[SkipDeploy] handoff UI sync complete: unit selected, roster loaded.");
+#if DEBUG
+            if (HeadlessCombat.Active)
+                Callable.From(RunHeadlessFight).CallDeferred();
+#endif
         }
         catch (Exception e)
         {
@@ -3037,8 +3059,14 @@ public partial class CombatManager : Node3D
             return; // Don't call StartEnemyTurn; constructs hold until the round actually ends
         }
 
-        await RunConstructPhase();   // ← only on the path that hands off to the enemy
-        await RunTroopPhase();       // provinces PV7: the lines do what they showed
+        // A final hit can already have completed the fight. Keep the terminal
+        // phase so StartEnemyTurn cannot overwrite it and emit a second result.
+        await RunConstructPhase();
+        if (currentPhase != CombatPhase.PlayerTurn)
+            return;
+        await RunTroopPhase();
+        if (currentPhase != CombatPhase.PlayerTurn)
+            return;
         await RunSunderingVolleys(); // S1: the faculty and the class cast (CombatManager.Sundering.cs)
 
         StartEnemyTurn();
@@ -5243,7 +5271,15 @@ public partial class CombatManager : Node3D
 
         if (EnableDeploymentPhase)
         {
-            if (PlayerSession.DebugMode && PlayerSession.SkipDeployment)
+            bool autoDeploy = PlayerSession.DebugMode && PlayerSession.SkipDeployment;
+#if DEBUG
+            if (HeadlessCombat.OnCampaign)
+            {
+                PlaceTestParty();
+                autoDeploy = true;
+            }
+#endif
+            if (autoDeploy)
             {
                 AutoPlaceUnits();
                 // Fix (2026-07-09): do NOT start the turn here. This runs
@@ -5387,6 +5423,13 @@ public partial class CombatManager : Node3D
                 grid.MapSeed = PlayerSession.DebugMapSeed;
             else if (EncounterRouter.Instance != null && EncounterRouter.Instance.HasSavedSeed)
                 grid.MapSeed = EncounterRouter.Instance.SavedRunSeed;
+#if DEBUG
+            if (HeadlessCombat.OnCampaign && grid.MapSeed == 0)
+            {
+                int seed = grid.PlaceSiteSeed ^ HeadlessCombat.Case.Seed;
+                grid.MapSeed = seed == 0 ? 1 : seed;
+            }
+#endif
 
             GD.Print($"[CombatMap] terrain='{terrain}' → recipe='{grid.MapRecipeId}', " +
                      $"density={grid.DensityPreset}, seed={grid.MapSeed}");

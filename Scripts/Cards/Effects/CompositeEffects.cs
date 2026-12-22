@@ -516,6 +516,9 @@ public sealed class ImbuePathEffect : EffectBase
         s.OnTurnEndCleanups.Add(() =>
         {
             casterUnit.OnTileLeft -= onLeave;
+            // The caster can die on a glyph or during the intervening enemy turn.
+            if (!GodotObject.IsInstanceValid(casterUnit) || !casterUnit.Stats.IsAlive)
+                return;
 
             // Grant armor based on tiles imbued
             if (ArmorPerTile > 0 && armoredSteps > 0)

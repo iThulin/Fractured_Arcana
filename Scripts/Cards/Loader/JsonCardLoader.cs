@@ -1101,20 +1101,16 @@ public static class JsonCardLoader
     // ── ParseSpeed ──────────────────────────────────────────────────
     private static PlaySpeed ParseSpeed(JsonElement node)
     {
-        if (node.TryGetProperty("speed", out var s))
-        {
-            switch ((s.GetString() ?? "").Trim().ToLowerInvariant())
-            {
-                case "studied":
-                case "sorcery":     // legacy vocabulary (pre two-speed ruling)
-                    return PlaySpeed.Studied;
-                case "reflex":
-                case "instant":     // legacy
-                case "reaction":    // legacy
-                    return PlaySpeed.Reflex;
-            }
-        }
-        return PlaySpeed.Studied;
+        return node.TryGetProperty("speed", out var value) && TryParseSpeed(value.GetString(), out PlaySpeed speed)
+            ? speed : PlaySpeed.Studied;
+    }
+
+    internal static bool TryParseSpeed(string value, out PlaySpeed speed)
+    {
+        // Keep the verifier and loader on the same legacy vocabulary.
+        string key = value?.Trim().ToLowerInvariant();
+        speed = key is "reflex" or "instant" or "reaction" ? PlaySpeed.Reflex : PlaySpeed.Studied;
+        return speed == PlaySpeed.Reflex || key is "studied" or "sorcery";
     }
 
     /// <summary>Public entry point for CardUpgradeApplier to recompile patched JSON.</summary>

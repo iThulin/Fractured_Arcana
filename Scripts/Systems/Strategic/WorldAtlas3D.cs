@@ -701,7 +701,7 @@ public partial class WorldAtlas3D : Node3D
     /// <summary>The axial deltas (from the city centre) of a settlement's tiles, the district set
     /// <see cref="GenerateCityLayout"/> renders and <see cref="CityExploreService"/> assigns content
     /// to. Kept in sync with GenerateCityLayout's per-tile math.</summary>
-    private List<Vector2I> DistrictDeltas(WorldSettlement city)
+    internal static List<Vector2I> DistrictDeltas(WorldSettlement city)
     {
         var list = new List<Vector2I>();
         if (city == null) return list;

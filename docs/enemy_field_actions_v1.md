@@ -159,6 +159,51 @@ Proving Coil healing separate from regional defenses. At base strength
 the plate reduces every hit by 3. The coil heals 19 HP but stays wounded
 after losing 20 HP in one round.
 
+## Readability and balance checks, 20 December 2026
+
+* Keep revealed threats distinct on bright ground. Show a question mark
+  over each candidate before the prediction commits. Show a single
+  impact mark and its timing after commitment. Use a live warning on
+  tiles where walking triggers the beam. Arming does not trigger it.
+  Keep arrival and movement cost information when a tile has both a
+  warning and a secondary mark. Give direct hits priority over route marks.
+* Show the attack and damage on the plate. Keep death spawns separate
+  from damage. Their tooltip identifies the arriving unit and count.
+  Arrange nearby plates after the camera projects them and before hover
+  testing. Avoid the party strip and the top bar.
+* Multiply the launcher's difficulty by the active scenario multiplier
+  for Debug field rosters. Use the same square root for HP and linear
+  multiplier for damage as the ordinary opening roster. Keep armor
+  fixed. Preserve campaign selection, difficulty settings, mission and
+  finale rules.
+* If a construct or troop ends the fight, keep that result. Do not
+  restart the enemy turn or deliver a second outcome. This leaves each
+  mission's existing victory and defeat conditions intact.
+
+## Follow-up playtests, 20 December 2026
+
+* Extend the isolated Battlefield Playtest driver. Keep every save, input
+  and balance experiment in a disposable project copy. Play through the
+  normal action handlers. Prefer a clear firing lane with room to retreat,
+  avoid free strikes and announced damage, arm affordable reactions and
+  use legal weapon maneuvers. Give each caster its own hand. Report
+  inactive companions, incomplete fights and duplicate outcomes.
+* Compare all companions on normal deployments with two wizard schools.
+  Test changes to Miro separately on matched openings. Keep the existing
+  kit if a benefit only appears on forced starts or prolongs cleanup.
+  For Hess compare changes to the timing of incoming enemies independently
+  from death spawns. Preserve the named enemy's identity and the capture
+  deadline. No campaign roster or finale changes.
+* On ordinary hold maps, warn before the enemy turn when a visible enemy
+  can reach the zone. Distinguish possible entry from actual occupancy.
+  Identify the last safe breach and incoming reinforcement location and
+  timing. Use the existing banner and map overlays. Keep all objective
+  evaluation and finale behavior intact.
+* Check consecutive battles and the expedition return path with disposable
+  parties. Track resources, wounds and the result of each fight. Verify
+  card speed and element diagnostics against the runtime and retain
+  rejection of unsupported values.
+
 ## Verification
 
 Build with `bash tools/build-check.sh`. Run Godot Mono from the project
