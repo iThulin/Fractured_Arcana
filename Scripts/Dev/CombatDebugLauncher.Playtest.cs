@@ -43,6 +43,10 @@ public partial class CombatDebugLauncher
 
     internal static void RecordResult(CombatOutcome outcome, int played, int moves, string progress)
     {
+#if DEBUG
+        if (HeadlessCombat.Active)
+            HeadlessCombat.Result = outcome;
+#endif
         if (_lastReport.Length == 0)
             return;
         string reason = outcome.EndKind switch

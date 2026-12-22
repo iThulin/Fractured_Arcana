@@ -310,6 +310,10 @@ public partial class NarrativeEncounterPanel : Control
                 Disabled = disabled,
             };
             btn.AddThemeFontSizeOverride("font_size", UITheme.NarrativeChoiceFontSize);
+#if DEBUG
+            if (HeadlessCombat.OnCampaign)
+                btn.SetMeta("playtest_choice", encounter.Choices.IndexOf(choice));
+#endif
             var capturedChoice = choice;
             btn.Pressed += () => OnChoicePressed(capturedChoice);
             _choiceContainer.AddChild(btn);

@@ -57,6 +57,16 @@ All eight schools (Adept, Elementalist, Arcanist, Enchanter, Chronomancer, Druid
 - Save data location on Windows: `%APPDATA%\Godot\app_userdata\FracturedArcana\saves\`
 - Save data location on Mac: `~/Library/Application Support/Godot/app_userdata/FracturedArcana/saves/`
 
+### Automated combat playtests
+
+After a Debug build, run `python3 tools/combat_playtest/run.py smoke`.
+For travel, loot, recovery and repeat deployments, run
+`python3 tools/combat_playtest/run.py campaign`. Use
+`python3 tools/combat_playtest/run.py guild --jobs 3` to add equipment
+selection, recruitment, campus investment and quest decisions. See
+[Headless playtests](tools/combat_playtest/README.md) for batch runs,
+custom sequences, results and replay.
+
 ### JSON Schema Validation in VS Code
 
 Drop the `Schemas/` folder and `.vscode/settings.json` from the repo into VS Code and all card JSON files will get live red-squiggle validation and autocomplete automatically. No plugin required.

@@ -731,6 +731,26 @@ public partial class CombatManager
         combatUI.SetObjectiveText(text);
     }
 
+    // Use the movement preview budget. A path is possible even when an
+    // enemy's intent will take it elsewhere. Stop at the first open route.
+    private bool EnemyCanEnterHoldZone()
+    {
+        if (currentPhase != CombatPhase.PlayerTurn || grid == null || _objectiveZone == null)
+            return false;
+        foreach (Unit enemy in enemyUnits)
+        {
+            if (!IsValidActor(enemy) || enemy.IsStructure || enemy.IsAwaitingArrival ||
+                enemy.HasBehaviorTag("immobile") || enemy.HasStatus("rooted"))
+                continue;
+            int budget = enemy.MaxActionPoints * enemy.EffectiveMoveRange;
+            if (budget <= 0 || !_objectiveZone.Any(a => grid.Distance(a, enemy.CurrentTile.Axial) <= budget))
+                continue;
+            if (grid.GetReachableTilesWithBudget(enemy, budget).Keys.Any(_objectiveZone.Contains))
+                return true;
+        }
+        return false;
+    }
+
     private string ObjectiveBannerText()
     {
         if (TutorialStepsArmed)
@@ -786,10 +806,12 @@ public partial class CombatManager
             {
                 EnsureObjectiveZone();
                 int inside = CountInObjectiveZone(enemyUnits);
-                line += $" · Breaches {_breaches}/{_objective.BreachLimit} · " + (inside == 0
-                    ? "Keep every enemy outside at round end."
-                    : $"{inside} inside. Clear the zone by round end or " +
-                      (_breaches >= _objective.BreachLimit ? "lose the fight." : "take a breach."));
+                line += $" · Breaches {_breaches}/{_objective.BreachLimit} · ";
+                line += inside > 0 ? $"{inside} inside. Clear the zone by round end."
+                    : EnemyCanEnterHoldZone() ? "An enemy can reach the zone. Block its path."
+                    : "Keep enemies out at round end.";
+                if (_breaches >= _objective.BreachLimit)
+                    line += " One more breach ends the fight in defeat.";
             }
         }
 

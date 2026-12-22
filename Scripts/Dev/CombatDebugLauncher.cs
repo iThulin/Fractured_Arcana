@@ -97,6 +97,13 @@ public partial class CombatDebugLauncher : CanvasLayer
     /// and by the pause menu's Forfeit when PlayerSession.DebugCombat is set.</summary>
     public static void ReturnToCampus(Node ctx)
     {
+#if DEBUG
+        if (HeadlessCombat.Active)
+        {
+            HeadlessCombat.Completions++;
+            return;
+        }
+#endif
         PlayerSession.DebugCombat = false;
         PlayerSession.DebugAllowWithdraw = false;
         PlayerSession.DebugMapEventKind = null;

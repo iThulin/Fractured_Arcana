@@ -15,6 +15,7 @@
 # Compile-check output (tools/build-check.cmd)
 build.log
 hang_watchdog*.log
+/playtest-results/
 
 # Python bytecode from tools/glyph_cipher (the glyph cipher reference impl)
 __pycache__/

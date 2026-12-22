@@ -1,0 +1,193 @@
+{
+  "smoke": [
+    {"roster": "workshop", "school": "Chronomancer", "companion": "elara_stormcaller"},
+    {"map": "village_square", "seed": 9, "approach": "screen"},
+    {"map": "oldgrowth_capture", "seed": 2, "approach": "press"}
+  ],
+  "circuit": [
+    {},
+    {"map": "village_square", "seed": 9},
+    {"map": "mountain_pass", "seed": 2},
+    {"map": "siege_battery"},
+    {"map": "oldgrowth_capture", "seed": 2},
+    {"map": "marsh_ferry"},
+    {"map": "abbey_relic"},
+    {"map": "harbour_raid"},
+    {"map": "observatory_ritual"},
+    {"map": "observatory_crossing"},
+    {"map": "abbey_ritual"},
+    {"map": "village_push", "seed": 12}
+  ],
+  "companions": [
+    {
+      "companion": "*",
+      "school": ["Chronomancer", "Elementalist"],
+      "roster": ["workshop", "pack"],
+      "difficulty": 1.2,
+      "approach": "clear",
+      "shuffle": 23
+    }
+  ],
+  "miro": [
+    {
+      "companion": "miro_fletch",
+      "school": ["Chronomancer", "Tinker"],
+      "roster": ["workshop", "rescue", "pack", "engineer", "wenna", "hess", "namer", "conductor"],
+      "difficulty": 1.4,
+      "approach": ["clear", "close"],
+      "shuffle": 23
+    }
+  ],
+  "village": [
+    {
+      "map": "village_square",
+      "seed": 9,
+      "roster": ["regular", "wenna"],
+      "approach": ["hold", "screen"],
+      "shuffle": [11, 23, 37]
+    }
+  ],
+  "hess": [
+    {
+      "map": "oldgrowth_capture",
+      "seed": 2,
+      "school": ["Elementalist", "Chronomancer"],
+      "roster": ["regular", "hess"],
+      "approach": ["hold", "press"],
+      "shuffle": [11, 23, 37]
+    }
+  ],
+  "attrition": [
+    {
+      "school": ["Chronomancer", "Elementalist"],
+      "companion": ["brannoc_helm", "miro_fletch"],
+      "shuffle": [11, 23, 37],
+      "follow": [
+        {"map": "village_square", "seed": 9, "approach": "screen"},
+        {"map": "oldgrowth_capture", "seed": 2, "approach": "press"}
+      ]
+    }
+  ],
+  "expedition": [
+    {
+      "seed": [1, 9, 11],
+      "expedition": {"travel": "battle", "maxSteps": 20, "fights": 1, "sites": 1}
+    }
+  ],
+  "forage": [
+    {
+      "seed": [1, 11],
+      "expedition": {"travel": "loot", "fights": 0, "sites": 2, "recovery": "wounded"}
+    }
+  ],
+  "campaign": [
+    {
+      "seed": [9, 11],
+      "companion": ["brannoc_helm", "miro_fletch"],
+      "expedition": {"trips": 3, "travel": "loot", "draft": "slot", "waitDays": 7}
+    }
+  ],
+  "recovery": [
+    {
+      "seed": 9,
+      "expedition": {
+        "trips": 2,
+        "travel": "battle",
+        "recovery": ["wounded", "never"],
+        "waitForRecovery": [true, false],
+        "draft": "skip"
+      }
+    }
+  ],
+  "guild": [
+    {
+      "seed": [1, 5, 9, 11],
+      "expedition": {
+        "trips": 3,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "progress"
+      }
+    }
+  ],
+  "equipment": [
+    {
+      "seed": 9,
+      "expedition": {
+        "trips": 2,
+        "travel": "battle",
+        "sites": 0,
+        "equipment": ["off", "fill", "best"]
+      }
+    }
+  ],
+  "recruitment": [
+    {
+      "seed": [3, 9],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 10,
+        "sites": 0,
+        "travel": "battle",
+        "recruitment": ["cheapest", "diverse"],
+        "partyPolicy": ["relief", "newest"],
+        "waitForRecovery": false,
+        "maxRecruits": 1
+      }
+    }
+  ],
+  "relief": [
+    {
+      "seed": 9,
+      "difficulty": 3,
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 10,
+        "sites": 0,
+        "travel": "battle",
+        "recovery": "never",
+        "waitForRecovery": false,
+        "recruitment": "cheapest",
+        "maxRecruits": 1,
+        "partyPolicy": ["fixed", "relief"]
+      }
+    }
+  ],
+  "campus": [
+    {
+      "seed": 1,
+      "expedition": {
+        "trips": 2,
+        "fights": 0,
+        "maxSteps": 8,
+        "campus": ["training", "research"],
+        "reserveGold": [25, 180]
+      }
+    }
+  ],
+  "quests": [
+    {
+      "seed": [1, 9],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 10,
+        "fights": 0,
+        "quests": ["progress", "reward"]
+      }
+    }
+  ],
+  "regional": [
+    {
+      "roster": ["workshop", "rescue", "crossings", "caravan", "ford", "stacks", "evacuation", "quarry", "veil", "pack", "duel"],
+      "difficulty": [0.85, 1.4],
+      "approach": "clear"
+    }
+  ]
+}

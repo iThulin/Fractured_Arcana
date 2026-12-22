@@ -245,7 +245,7 @@ public partial class OverworldFactionManager : Node2D
         {
             // Each patrol gets its own seeded RNG derived from the campaign seed
             // and its index so two patrols in the same region land at different spots.
-            int patrolSeed = campaign.CampaignSeed ^ (i * 13337) ^ regionId.GetHashCode();
+            int patrolSeed = campaign.CampaignSeed ^ (i * 13337) ^ PatrolRegionSeed(regionId);
             var rng = new RandomNumberGenerator();
             rng.Seed = (ulong)patrolSeed;
 
@@ -277,6 +277,16 @@ public partial class OverworldFactionManager : Node2D
 
         GD.Print($"[FactionManager] Spawned {_patrols.Count} patrol(s) for " +
                  $"'{_archmage.DisplayName}' in '{regionId}'.");
+    }
+
+    private static int PatrolRegionSeed(string regionId)
+    {
+#if DEBUG
+        // The runtime string hash changes between independent test workers.
+        if (HeadlessCombat.OnCampaign)
+            return unchecked((int)GlyphCipher.Fnv1a32(regionId));
+#endif
+        return regionId.GetHashCode();
     }
 
     private void SpawnPatrol(int index, Vector2I startCoord, int seed)
@@ -602,7 +612,7 @@ public void DisengagePatrolsAt(Vector2I coord, int cooldownSteps)
 
         // Sort for determinism, then pick by a region-seeded RNG.
         candidates.Sort((a, b) => a.X != b.X ? a.X - b.X : a.Y - b.Y);
-        var rng = new RandomNumberGenerator { Seed = (ulong)(regionId.GetHashCode() ^ 0x5EED) };
+        var rng = new RandomNumberGenerator { Seed = (ulong)(PatrolRegionSeed(regionId) ^ 0x5EED) };
         // P5a: one wilds patrol, plus ExtraPatrols on a field run, kept four tiles apart
         // where the ground allows.
         var starts = new List<Vector2I>();

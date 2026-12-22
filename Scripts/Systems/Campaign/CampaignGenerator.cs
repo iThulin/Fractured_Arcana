@@ -197,6 +197,10 @@ public static class CampaignGenerator
                     return "";
                 var rng = new RandomNumberGenerator();
                 rng.Randomize();
+#if DEBUG
+                if (HeadlessCombat.OnCampaign)
+                    rng.Seed = (uint)HeadlessCombat.Case.Seed;
+#endif
                 pin = candidates[(int)(rng.Randi() % (uint)candidates.Count)];
             }
             ledger.CoConspiratorId = pin;

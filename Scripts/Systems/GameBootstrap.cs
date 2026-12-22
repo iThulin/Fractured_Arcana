@@ -33,6 +33,11 @@ public partial class GameBootstrap : Node
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
 #if DEBUG
+            if (arg == "--play-combat")
+            {
+                Callable.From(() => CombatDebugLauncher.StartHeadless(this)).CallDeferred();
+                return;
+            }
             if (arg == "--verify-enemy-field")
             {
                 Callable.From(() => GetTree().Quit(EnemyFieldVerifier.Run() ? 0 : 1)).CallDeferred();

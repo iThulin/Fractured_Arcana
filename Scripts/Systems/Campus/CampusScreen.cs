@@ -146,6 +146,14 @@ public partial class CampusScreen : Control
 
     public override void _Ready()
     {
+#if DEBUG
+        if (HeadlessCombat.OnCampaign)
+        {
+            _campusNarrativePanel = new NarrativeEncounterPanel { Visible = false };
+            AddChild(_campusNarrativePanel);
+            return;
+        }
+#endif
         // C4: the campus never runs in the prologue's mode, and a prologue fight abandoned
         // part way leaves no scripted settings behind for an ordinary one.
         PrologueDirector.ClearScriptedSession();
@@ -796,6 +804,10 @@ public partial class CampusScreen : Control
         PlayerSession.ClearRunState();
         BuildingEffectApplier.CalculateRunBonuses(SaveManager.ActiveSave);
         BuildingEffectApplier.ApplyCampusEffects(SaveManager.ActiveSave);
+#if DEBUG
+        if (HeadlessCombat.OnCampaign)
+            return;
+#endif
 
         // Refresh(), not RefreshSlots(): until 2026-08-04 this called RefreshSlots
         // directly, which left Refresh() with ZERO call sites, so the guild identity
