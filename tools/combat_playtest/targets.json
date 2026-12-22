@@ -1,0 +1,8 @@
+{
+  "minSample": 20,
+  "extraction": [75, 90],
+  "emergency": [0, 20],
+  "injury": [10, 25],
+  "death": [0, 5],
+  "upgradeTrip": [3, 5]
+}
