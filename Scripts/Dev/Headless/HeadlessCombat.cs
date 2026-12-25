@@ -133,6 +133,9 @@ public partial class CombatDebugLauncher
         if (test.Attrition)
             _allyChecks.Single(entry => entry.comp.Id == test.Companion).comp.ExpeditionHP = test.CompanionStart;
         LaunchTemplate(test.Map, test.Seed);
+        // NewGame seeded this isolated guild with the requested starter deck.
+        // The debug editor infers a different school from an Adept's ally cards.
+        PlayerDeckSave.UseDebugDeck = false;
         if (_instance != null)
             throw new InvalidDataException($"Launcher rejected this setup. {_status.Text}");
     }

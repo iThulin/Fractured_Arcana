@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Balance Lab | Fractured Arcana</title>
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <svg viewBox="0 0 52 56" width="46" height="50" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.35">
+          <path d="M26 2 49 15v26L26 54 3 41V15Z" opacity=".54"/>
+          <circle cx="26" cy="28" r="16"/>
+          <path d="M26 4 31 22 47 28 31 33 26 52 21 33 5 28 21 22Z" fill="#151e28"/>
+          <path d="M26 11v34M10 28h32M9 12l12 10M43 12 31 22M9 44l12-11m22 11L31 33"/>
+        </g><path fill="currentColor" d="m26 20 5 8-5 8-5-8Z"/>
+      </svg>
+      <div><span>Fractured Arcana</span><b>Balance Lab</b></div>
+    </div>
+    <nav aria-label="Report sections"></nav>
+    <footer id="build"></footer>
+  </aside>
+  <main>
+    <header>
+      <div><div class="eyebrow" id="stamp"></div><h1></h1></div>
+      <div class="buttons">
+        <button id="reset">Reset filters</button>
+        <button id="export" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export CSV</button>
+      </div>
+    </header>
+    <div class="filters" id="filters"></div>
+    <div id="content"></div>
+    <p id="note"></p>
+  </main>
+  <dialog id="detail" aria-labelledby="caseTitle">
+    <button class="close" aria-label="Close" onclick="this.parentNode.close()">×</button>
+    <div id="inside"></div>
+  </dialog>
+  <input type="file" accept=".json" id="file" hidden>
+  <script type="application/json" id="data">/* DATA */</script>
+  <script>/* SCRIPT */</script>
+</body>
+</html>

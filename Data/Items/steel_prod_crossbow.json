@@ -1,0 +1,16 @@
+{
+  "id": "steel_prod_crossbow",
+  "name": "Steel-Prod Crossbow",
+  "description": "A steel bow where the guild's is ash. +2 attack damage, +1 attack range.",
+  "rarity": "Uncommon",
+  "slot": "Weapon",
+  "unitClass": "Martial",
+  "weaponClass": "Crossbow",
+  "stats": {
+    "attackDamage": 2,
+    "attackRange": 1
+  },
+  "passive": "None",
+  "passiveValue": 0,
+  "goldValue": 95
+}

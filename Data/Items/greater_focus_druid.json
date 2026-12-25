@@ -1,0 +1,17 @@
+{
+  "id": "greater_focus_druid",
+  "name": "Heartwood of the First Grove",
+  "description": "Old wood remembers how to break stone. Druid spells deal +2 damage.",
+  "rarity": "Rare",
+  "slot": "Weapon",
+  "unitClass": "Wizard",
+  "activeKind": "staff",
+  "boundCardId": "druid_mire",
+  "stats": {
+    "spellDamage": 1
+  },
+  "passive": "SchoolSpellDamage",
+  "passiveValue": 2,
+  "goldValue": 170,
+  "passiveParam": "Druid"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "wand_of_embers",
+  "name": "Wand of Embers",
+  "description": "Three charges of Ember Bolt per expedition; refilled at campus. 1 AP to fire. A martial pays 1 Edge on top.",
+  "rarity": "Uncommon",
+  "slot": "Trinket",
+  "unitClass": "Any",
+  "activeKind": "wand",
+  "boundCardId": "elementalist_ember_bolt",
+  "maxCharges": 3,
+  "passive": "None",
+  "passiveValue": 0,
+  "goldValue": 150
+}

@@ -1,0 +1,14 @@
+{
+  "id": "keepsake_locket",
+  "name": "Keepsake Locket",
+  "description": "Someone is waiting. +3 max HP.",
+  "rarity": "Common",
+  "slot": "Trinket",
+  "unitClass": "Any",
+  "stats": {
+    "maxHP": 3
+  },
+  "passive": "None",
+  "passiveValue": 0,
+  "goldValue": 35
+}

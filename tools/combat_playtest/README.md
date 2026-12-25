@@ -27,6 +27,95 @@ temporary profile. The game checks the actual Godot save directory before
 creating the test guild. It refuses to proceed if that directory falls
 outside the temporary profile. The player is available in Debug builds only.
 
+## Balance dashboard
+
+From the project root, unpack the [saved reference](baseline-v1.json.gz)
+into a new folder. Only Python is needed for this step.
+
+```sh
+python3 tools/combat_playtest/balance.py reference playtest-results/reference-view
+```
+
+Open `playtest-results/reference-view/dashboard.html` directly in your
+browser. The page works offline. The archive holds the expanded inputs,
+outcomes, compact battle and trip records and build identities from
+22 December 2026, before the later item changes. It omits full action
+logs and player saves. Each suite gets a manifest for individual replays.
+
+| Suite | Cases | Scope in the saved reference |
+| --- | ---: | --- |
+| pairs | 336 | Eight schools, 21 starting companions, two rosters on one map and shuffle at 1.2× |
+| regional | 44 | Eleven rosters at two strengths with two shuffles |
+| circuit | 24 | Twelve map objectives with two shuffles |
+| attrition | 12 | Consecutive fights with losses carried forward |
+| guild | 24 | Three trips, six world seeds, two schools, two shuffles |
+| equipment | 24 | Two trips across eight worlds, with equipment off, fill or best |
+| strategy | 28 | Two trips across four worlds, with six changes tested one at a time |
+| growth | 4 | Seven trips across four worlds to check building tiers and resources |
+
+### Check a balance change
+
+Rebuild after C# edits. Replay the affected suite first. Repeat `--suite`
+to combine suites. Omit it to run all 496 inputs. Choose a fresh output
+folder each time. Both commands create `dashboard.html` and `snapshot.json`
+in the output folder. Open the dashboard to see **Compare**.
+
+```sh
+python3 tools/combat_playtest/balance.py run playtest-results/gear-next --replay tools/combat_playtest/baseline-v1.json.gz --suite equipment --jobs 3
+python3 tools/combat_playtest/balance.py run playtest-results/after --replay tools/combat_playtest/baseline-v1.json.gz --jobs 3
+```
+
+* **Compare** pairs identical inputs in the same suite. Duplicate inputs
+  pair in order. Changes are new values minus old values. A percentage
+  point change (pp) compares rates. Read the underlying counts because
+  changing decisions can change route length and battle count.
+* **Decisions** holds all other inputs fixed while comparing one policy in
+  the same build. Check the matched sample before drawing conclusions.
+* **Overview** shows excluded cases. Inspect them in **Case log** for replay
+  commands. **Combat** has a school and companion matrix. Select a cell to
+  see the fights. **Expeditions** splits ordinary, emergency and failed
+  extractions. **Progression** separates new construction from upgrades.
+* **Export CSV** saves the filtered cases. **Export changes** saves matched
+  differences. Use **Load snapshot** on Compare to select a previous
+  `snapshot.json` without sending it anywhere.
+
+A recorded stop counts even if the guild did not finish its plan. A limit,
+timeout, error or missing report excludes that entire case from rates and
+paired changes. A run with incomplete cases returns exit code 1 after
+writing its reports. Inspect exclusions before interpreting a win rate.
+An emergency return counts as an extraction. Rates describe this player
+and its starting loadouts. Several shuffles on one seed still share a world.
+
+[Working targets](targets.json) are editable hypotheses for campaigns.
+The initial bands are 75% to 90% extracted, up to 20% emergency returns,
+10% to 25% injuries and up to 5% deaths per returned trip. Aim to observe
+the first upgrade on trips 3 to 5. The median uses only guilds that upgraded.
+Check how many did so and how many reached each trip. Fewer than 20
+observations are flagged as sparse. These bands have no effect on gameplay.
+
+### Run a plan or rebuild a report
+
+```sh
+python3 tools/combat_playtest/run.py --plan tools/combat_playtest/baseline.json --list
+python3 tools/combat_playtest/balance.py run playtest-results/new-plan --jobs 3
+python3 tools/combat_playtest/balance.py run playtest-results/new-plan --resume --jobs 3
+python3 tools/combat_playtest/balance.py report playtest-results/new-plan --before tools/combat_playtest/baseline-v1.json.gz
+```
+
+A fresh run expands [baseline.json](baseline.json) against current game data.
+Use `--plan PATH` for a custom plan. Replay uses saved inputs even when
+the plan or roster grows. Use `--resume` on an interrupted collection
+with the same build, engine and data. It retries incomplete cases and
+skips recorded ones. The original comparison is retained in `before.json`.
+
+Use `report` on a collection or single suite to rebuild without launching
+Godot. Supply `--targets PATH` to try different bands. Use `--before` with
+an earlier run folder, snapshot or archive. To save a new reference, add
+`--freeze playtest-results/my-reference.json.gz` after all cases have
+reports. Existing archives are protected from overwrite. Keep the local
+run folder for links to full reports. See the
+[dashboard spec](../../docs/balance_dashboard_v1.md) for scoring rules.
+
 ## Choose a suite
 
 ```sh

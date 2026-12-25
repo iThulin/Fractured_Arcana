@@ -63,8 +63,11 @@ manifests with the regular runner. In `guild-20261221-growth`, one guild
 lost its timeline and one completed five trips. Neither could buy a tier
 two upgrade. In `guild-20261221-upgrade` the 210 gold reserve prevented
 the initial investment. The party reached the 40 round limit during a
-village push with zero moves. The runner excluded that case from balance
-totals and retained the fight trace. Check the movement policy for that
+village push. The campaign's moves counter read zero, but the fight
+trace recorded 31 move actions through round 8 and none thereafter.
+The counter increments only in debug combat. Use the action history
+when investigating field movement. The runner excluded that case from
+balance totals and retained the fight trace. Check the movement policy for that
 objective separately. No changes were made to combat or movement rules.
 With 125 gold reserved, `guild-20261221-save-up` completed four trips.
 Extending it to ten in `guild-20261221-long` built all four training

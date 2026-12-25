@@ -1,0 +1,13 @@
+{
+  "id": "thrift_tinker",
+  "name": "Spare-Parts Bandolier",
+  "description": "Half the work is already on the belt. Tinker cards cost 1 less mana.",
+  "rarity": "Rare",
+  "slot": "Trinket",
+  "unitClass": "Wizard",
+  "stats": {},
+  "passive": "SchoolSpellCostReduction",
+  "passiveValue": 1,
+  "goldValue": 160,
+  "passiveParam": "Tinker"
+}

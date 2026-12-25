@@ -1,15 +1,16 @@
 {
   "id": "soldiers_blade",
   "name": "Soldier's Blade",
-  "description": "Issued, carried, trusted. +1 attack damage.",
+  "description": "Issued, carried, trusted. +1 attack damage, +1 armor.",
   "rarity": "Common",
   "slot": "Weapon",
   "unitClass": "Martial",
   "weaponClass": "SwordShield",
   "stats": {
-    "attackDamage": 1
+    "attackDamage": 1,
+    "armor": 1
   },
   "passive": "None",
   "passiveValue": 0,
-  "goldValue": 45
+  "goldValue": 60
 }

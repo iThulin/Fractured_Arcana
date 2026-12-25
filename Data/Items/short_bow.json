@@ -1,0 +1,15 @@
+{
+  "id": "short_bow",
+  "name": "Short Bow",
+  "description": "A hunter's first bow, and many a hunter's last. +1 attack damage.",
+  "rarity": "Common",
+  "slot": "Weapon",
+  "unitClass": "Martial",
+  "weaponClass": "Bow",
+  "stats": {
+    "attackDamage": 1
+  },
+  "passive": "None",
+  "passiveValue": 0,
+  "goldValue": 45
+}

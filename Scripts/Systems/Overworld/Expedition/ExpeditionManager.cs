@@ -2943,6 +2943,8 @@ public partial class ExpeditionManager : Node2D
         StrideStep();   // first step now; subsequent steps self-schedule
     }
 
+    private bool LowHealthStopsStride => MaxHull > 0 && Hull <= Mathf.CeilToInt(MaxHull * 0.25f);
+
     /// <summary>One beat of the march: wait for the pawn to finish its last hop,
     /// run the halt checks, choose the next tile (known-ground routing, else a blind
     /// step toward the bearing), commit it, and schedule the following.</summary>
@@ -3023,7 +3025,7 @@ public partial class ExpeditionManager : Node2D
         }
 
         // Safety halt: don't grind the Hull down to nothing on a long order.
-        if (MaxHull > 0 && Hull <= Mathf.CeilToInt(MaxHull * 0.25f))
+        if (LowHealthStopsStride)
         {
             EndStride("The party is down to a quarter of its health. It stops here.",
                       "Party halted", HaltTone.Trouble);

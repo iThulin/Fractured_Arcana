@@ -1,0 +1,17 @@
+{
+  "id": "siege_arbalest",
+  "name": "Siege Arbalest",
+  "description": "Built to be carried to a wall and left there. +2 attack damage, +2 attack range, -1 speed.",
+  "rarity": "Rare",
+  "slot": "Weapon",
+  "unitClass": "Martial",
+  "weaponClass": "Crossbow",
+  "stats": {
+    "attackDamage": 2,
+    "attackRange": 2,
+    "baseSpeed": -1
+  },
+  "passive": "None",
+  "passiveValue": 0,
+  "goldValue": 170
+}

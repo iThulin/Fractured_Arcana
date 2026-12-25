@@ -1,12 +1,12 @@
 {
   "id": "iron_sword",
   "name": "Iron Sword",
-  "description": "A reliable blade. +3 attack damage.",
+  "description": "A reliable blade. +1 attack damage.",
   "rarity": "Common",
   "slot": "Weapon",
   "unitClass": "Martial",
   "weaponClass": "SwordShield",
-  "stats": { "attackDamage": 3 },
+  "stats": { "attackDamage": 1 },
   "passive": "None",
   "passiveValue": 0,
   "goldValue": 40

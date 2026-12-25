@@ -751,7 +751,11 @@ public partial class CombatManager
         if (mover == null || !IsInstanceValid(mover) || !mover.Stats.IsAlive
             || !mover.IsPlayerControlled || mover.CurrentTile == null)
             return;
+#if DEBUG
+        if (PlayerSession.DebugCombat || HeadlessCombat.OnCampaign)
+#else
         if (PlayerSession.DebugCombat)
+#endif
             _playtestMoves++;
         ApplyStationBonusFor(mover, log: true);   // castle_defense_v2: stations are live on entry
 

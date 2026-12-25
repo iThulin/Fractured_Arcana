@@ -1,0 +1,390 @@
+{
+  "pairs": [
+    {
+      "companion": "*",
+      "school": "*",
+      "roster": [
+        "workshop",
+        "pack"
+      ],
+      "difficulty": 1.2,
+      "approach": "clear",
+      "shuffle": 23
+    }
+  ],
+  "regional": [
+    {
+      "roster": [
+        "workshop",
+        "rescue",
+        "crossings",
+        "caravan",
+        "ford",
+        "stacks",
+        "evacuation",
+        "quarry",
+        "veil",
+        "pack",
+        "duel"
+      ],
+      "difficulty": [
+        0.85,
+        1.4
+      ],
+      "approach": "clear",
+      "shuffle": [
+        11,
+        23
+      ]
+    }
+  ],
+  "circuit": [
+    {
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "village_square",
+      "seed": 9,
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "mountain_pass",
+      "seed": 2,
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "siege_battery",
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "oldgrowth_capture",
+      "seed": 2,
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "marsh_ferry",
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "abbey_relic",
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "harbour_raid",
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "observatory_ritual",
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "observatory_crossing",
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "abbey_ritual",
+      "shuffle": [
+        11,
+        23
+      ]
+    },
+    {
+      "map": "village_push",
+      "seed": 12,
+      "shuffle": [
+        11,
+        23
+      ]
+    }
+  ],
+  "attrition": [
+    {
+      "school": [
+        "Chronomancer",
+        "Elementalist"
+      ],
+      "companion": [
+        "brannoc_helm",
+        "miro_fletch"
+      ],
+      "shuffle": [
+        11,
+        23,
+        37
+      ],
+      "follow": [
+        {
+          "map": "village_square",
+          "seed": 9,
+          "approach": "screen"
+        },
+        {
+          "map": "oldgrowth_capture",
+          "seed": 2,
+          "approach": "press"
+        }
+      ]
+    }
+  ],
+  "guild": [
+    {
+      "seed": [
+        1,
+        3,
+        5,
+        9,
+        11,
+        16
+      ],
+      "school": [
+        "Elementalist",
+        "Chronomancer"
+      ],
+      "shuffle": [
+        11,
+        23
+      ],
+      "expedition": {
+        "trips": 3,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "progress"
+      }
+    }
+  ],
+  "equipment": [
+    {
+      "seed": [
+        1,
+        3,
+        5,
+        6,
+        9,
+        11,
+        15,
+        18
+      ],
+      "expedition": {
+        "trips": 2,
+        "travel": "battle",
+        "sites": 0,
+        "equipment": [
+          "off",
+          "fill",
+          "best"
+        ]
+      }
+    }
+  ],
+  "strategy": [
+    {
+      "seed": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "progress"
+      }
+    },
+    {
+      "seed": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "reward"
+      }
+    },
+    {
+      "seed": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "research",
+        "reserveGold": 25,
+        "quests": "progress"
+      }
+    },
+    {
+      "seed": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "relief",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "progress"
+      }
+    },
+    {
+      "seed": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "cheapest",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "progress"
+      }
+    },
+    {
+      "seed": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "progress",
+        "recovery": "never"
+      }
+    },
+    {
+      "seed": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "expedition": {
+        "trips": 2,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "progress",
+        "waitForRecovery": false
+      }
+    }
+  ],
+  "growth": [
+    {
+      "seed": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "expedition": {
+        "trips": 7,
+        "maxSteps": 13,
+        "travel": "loot",
+        "draft": "slot",
+        "equipment": "best",
+        "recruitment": "diverse",
+        "maxRecruits": 2,
+        "partyPolicy": "newest",
+        "campus": "training",
+        "reserveGold": 25,
+        "quests": "progress"
+      }
+    }
+  ]
+}

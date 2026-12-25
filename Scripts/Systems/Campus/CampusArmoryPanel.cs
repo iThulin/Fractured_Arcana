@@ -35,6 +35,7 @@ public sealed class CampusArmoryPanel : CampusPanel
 {
     private VBoxContainer _container;
     private string _selectedUnitId = null;   // which unit we're equipping
+    private string _gearLock = null;          // why that unit's gear is locked, or null
     private string _slotFilter = "All";      // "All", "Weapon", "Armor", "Trinket"
 
     protected override void OnBuild(ScrollContainer scroll)
@@ -72,9 +73,22 @@ public sealed class CampusArmoryPanel : CampusPanel
         BuildUnitSelector(save);
 
         // ── Currently equipped ───────────────────────────────────────────
+        // 2026-12-24: gear is locked while its wearer is away (EquipRules.LockReason).
+        _gearLock = _selectedUnitId != null ? EquipRules.LockReason(save.Cycle, _selectedUnitId) : null;
         if (_selectedUnitId != null)
         {
             AddSectionHeader(_container, "Equipped");
+            if (_gearLock != null)
+            {
+                var lockNote = new Label
+                {
+                    Text = _gearLock,
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                };
+                lockNote.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+                lockNote.AddThemeColorOverride("font_color", UITheme.Warning);
+                _container.AddChild(lockNote);
+            }
             BuildEquippedPanel(save);
         }
 
@@ -220,7 +234,7 @@ public sealed class CampusArmoryPanel : CampusPanel
         nameLbl.AddThemeColorOverride("font_color", UITheme.RarityColor(item.Rarity));
         vbox.AddChild(nameLbl);
 
-        var unequipBtn = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 24) };
+        var unequipBtn = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 24), Disabled = _gearLock != null };
         unequipBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
         string iid = item.InstanceId;
         unequipBtn.Pressed += () =>
@@ -291,6 +305,7 @@ public sealed class CampusArmoryPanel : CampusPanel
             {
                 Text = "Unequip",
                 CustomMinimumSize = new Vector2(0, 24),
+                Disabled = _gearLock != null,
             };
             unequipBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
             EquipmentSlot capturedSlot = slot;
@@ -453,14 +468,21 @@ public sealed class CampusArmoryPanel : CampusPanel
         // Right: equip button
         if (_selectedUnitId != null && def != null)
         {
+            // 2026-12-21: the Armory tab refuses what the selected unit's class
+            // cannot field (EquipRules, the same rule the Forces screen reads).
+            string selectedClass = _selectedUnitId == "wizard"
+                ? EquipRules.WizardClass
+                : save.Companions.Find(comp => comp.Id == _selectedUnitId)?.UnitClass ?? "None";
+            bool fitsUnit = EquipRules.Fits(selectedClass, def);
+
             // Edge M6 (R9): belt items get a Belt button instead of a slot equip.
             if (def.IsBeltItem)
             {
                 bool room = save.Armory.GetBelt(_selectedUnitId).Count < UnitLoadout.BeltSlots;
                 var beltBtn = new Button
                 {
-                    Text = room ? "Belt →" : "Belt full",
-                    Disabled = !room,
+                    Text = _gearLock != null ? "Away" : !fitsUnit ? "Can't use" : room ? "Belt →" : "Belt full",
+                    Disabled = !room || !fitsUnit || _gearLock != null,
                     CustomMinimumSize = new Vector2(90, 32),
                 };
                 beltBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
@@ -482,11 +504,14 @@ public sealed class CampusArmoryPanel : CampusPanel
                 var loadout = save.Armory.GetLoadout(_selectedUnitId);
                 string currentInstanceId = loadout.GetSlot(itemSlot);
 
-                string btnText = currentInstanceId != null ? "Swap →" : "Equip →";
+                string btnText = _gearLock != null ? "Away"
+                    : !fitsUnit ? "Can't use"
+                    : currentInstanceId != null ? "Swap →" : "Equip →";
 
                 var equipBtn = new Button
                 {
                     Text = btnText,
+                    Disabled = !fitsUnit || _gearLock != null,
                     CustomMinimumSize = new Vector2(90, 32),
                 };
                 equipBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);

@@ -1,0 +1,15 @@
+{
+  "id": "ash_spear",
+  "name": "Ash Spear",
+  "description": "Cheap, straight, and longer than the other man's sword. +1 attack damage.",
+  "rarity": "Common",
+  "slot": "Weapon",
+  "unitClass": "Martial",
+  "weaponClass": "Polearm",
+  "stats": {
+    "attackDamage": 1
+  },
+  "passive": "None",
+  "passiveValue": 0,
+  "goldValue": 45
+}

@@ -1,15 +1,16 @@
 {
   "id": "hunters_longbow",
   "name": "Hunter's Longbow",
-  "description": "A quiet extra stride of reach. +1 attack range.",
-  "rarity": "Uncommon",
+  "description": "A heavier draw for a harder hit. +1 attack range, +1 attack damage.",
+  "rarity": "Rare",
   "slot": "Weapon",
   "unitClass": "Martial",
   "weaponClass": "Bow",
   "stats": {
-    "attackRange": 1
+    "attackRange": 1,
+    "attackDamage": 1
   },
   "passive": "None",
   "passiveValue": 0,
-  "goldValue": 100
+  "goldValue": 150
 }

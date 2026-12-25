@@ -1,0 +1,15 @@
+{
+  "id": "styptic_salve",
+  "name": "Styptic Salve",
+  "description": "Pressed to the wound, it closes what should not be open. Removes Bleed and Poison.",
+  "rarity": "Common",
+  "slot": "Consumable",
+  "unitClass": "Any",
+  "stats": {},
+  "passive": "None",
+  "passiveValue": 0,
+  "consumeEffect": "cure_bleed",
+  "consumeValue": 0,
+  "consumeKind": "potion",
+  "goldValue": 35
+}
