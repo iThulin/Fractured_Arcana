@@ -25,6 +25,11 @@ using System.Collections.Generic;
 // the XML documentation file: GenerateDocumentationFile in the .csproj.
 // If your already-commented exports show tooltips, this is already on.)
 //
+// DRAWING: each chunk's tufts are shuffled and stored with their rank, so any
+// prefix of the buffer is an even thinning of the chunk. GrassLodController picks
+// the prefix and a mesh tier (GrassMeshLod) by distance, and the shader shrinks
+// tufts away by the same curve. See docs/grass_rendering_v2.md.
+//
 // INTEGRATION: one line at the tail of GenerateMap(), after
 //   SpawnObstacleVisuals();
 //       SpawnPainterlyGrass();
@@ -85,23 +90,14 @@ public partial class HexGridManager : Node3D
     /** Clump-noise value below which ground is left fully bare (hard pockets). 0 = no hard bare spots. */
     [Export(PropertyHint.Range, "0,1,0.02")] public float GrassBareThreshold = 0.3f;
 
-    /** Tile span of a grass chunk: N×N axial tiles share one MultiMesh per variant. Chunking (vs one map-wide MultiMesh) gives the engine real frustum-culling granularity and gives the LOD controller something to thin per distance. Smaller = tighter culling + finer LOD but more draw calls. */
+    /** Tile span of a grass chunk: N×N axial tiles share one MultiMesh per variant. Smaller = tighter culling and finer distance steps, but more draw calls. */
     [Export(PropertyHint.Range, "1,8,1")] public int GrassChunkTiles = 3;
 
-    /** Distance-density LOD: far chunks draw a uniform random subsample of their blades (via VisibleInstanceCount), saving the vertex work the dither fade alone cannot (discarded fragments still cost their vertices). */
-    [Export] public bool GrassLodEnabled = true;
+    /** Camera distance up to which tufts use the mesh as modelled (75 degree lens units, like the material's distances). */
+    [Export(PropertyHint.Range, "0,80,1")] public float GrassNearMeshDistance = 10f;
 
-    /// <summary>Draw grass chunks that are wholly inside the full-visibility range with a version of the shader that cannot discard pixels. Same look, far cheaper on tile-based GPUs (Apple Silicon). Needs GrassLodEnabled.</summary>
-    [Export] public bool GrassSolidNearChunks = true;
-
-    /** Camera distance up to which a chunk draws 100% of its blades. Keep at or below the grass material's fade_start so LOD thinning hides inside the dither fade. */
-    [Export(PropertyHint.Range, "4,80,1")] public float GrassLodFullDistance = 24f;
-
-    /** Camera distance at which a chunk draws ZERO blades. MUST be >= the grass material's fade_end: the dither fade has fully dissolved blades by then, so culling them is visually free. */
-    [Export(PropertyHint.Range, "8,120,1")] public float GrassLodEndDistance = 55f;
-
-    /** Blade-fraction floor a chunk tapers to as it approaches GrassLodEndDistance (before the zero cut). */
-    [Export(PropertyHint.Range, "0.05,1.0,0.05")] public float GrassLodMinFraction = 0.35f;
+    /** Camera distance up to which each leaf is two triangles. Beyond it, one. The density curve itself is on the grass material (Density group). */
+    [Export(PropertyHint.Range, "0,120,1")] public float GrassMidMeshDistance = 22f;
 
     private const string PainterlyGrassGroup = "painterly_grass";
     private Material _painterlyGrassMaterialCache;
@@ -439,130 +435,35 @@ public partial class HexGridManager : Node3D
 
         Node parent = PropParent ?? this;
 
-        // Per-instance mesh height is ALWAYS written (cheap, 16 bytes/instance)
-        // so stiffness_from_instance_height works regardless of variant count or
-        // a null/empty palette slot. Gating this on variantCount once silently
-        // disabled instance-height mode whenever a slot was empty -> never again.
-        const bool writeHeights = true;
-
-        // Optional distance-density LOD controller. Rebuilt with the field on
-        // every spawn (it lives in the same group, so ClearPainterlyGrass frees
-        // it); each chunk MultiMesh registers below and the controller thins
-        // far chunks by lowering VisibleInstanceCount on a slow tick.
-        GrassLodController lod = null;
-        if (GrassLodEnabled)
+        var lod = new GrassLodController
         {
-            lod = new GrassLodController
-            {
-                Name = "GrassLodController",
-                FullDistance = GrassLodFullDistance,
-                EndDistance = GrassLodEndDistance,
-                MinFraction = GrassLodMinFraction
-            };
-            lod.AddToGroup(PainterlyGrassGroup);
-            parent.AddChild(lod);
+            Name = "GrassLodController",
+            NearMeshDistance = GrassNearMeshDistance,
+            MidMeshDistance = GrassMidMeshDistance,
+            Material = mat as ShaderMaterial
+        };
+        lod.AddToGroup(PainterlyGrassGroup);
+        parent.AddChild(lod);
 
-            // Near chunks draw with a copy of the grass shader that cannot discard
-            // (GrassLodController swaps it in). Off = every chunk uses the one material.
-            if (GrassSolidNearChunks && mat is ShaderMaterial fading)
-                lod.ConfigureSolidPass(fading);
-        }
+        var tiers = new Mesh[variantCount][];
+        for (int v = 0; v < variantCount; v++)
+            tiers[v] = GrassMeshLod.Build(meshes[v]);
 
         // One MultiMeshInstance3D per non-empty (chunk, variant) pair. All share
         // the single grass material so wind + mass tint stay in phase everywhere.
-        foreach (var kv in chunkBuckets)
+        foreach (var (chunkKey, lists) in chunkBuckets)
         {
-            Vector2I chunkKey = kv.Key;
-            var lists = kv.Value;
-
             for (int v = 0; v < variantCount; v++)
             {
-                var list = lists[v];
-                if (list.Count == 0)
+                if (lists[v].Count == 0)
                     continue;
 
-                // Deterministic per-chunk shuffle of the instance buffer, so any
-                // PREFIX of it is a spatially uniform subsample of the chunk.
-                // That is what lets the LOD controller thin a chunk just by
-                // lowering VisibleInstanceCount. Positions are untouched. Only
-                // safe because the grass shader is OPAQUE (v7.2): draw order
-                // within the buffer no longer affects the image.
-                var shuffleRng = new RandomNumberGenerator
-                {
-                    Seed = (ulong)unchecked(MapSeed
-                        ^ (chunkKey.X * 73856093)
-                        ^ (chunkKey.Y * 19349663)
-                        ^ (v * 83492791))
-                };
-                for (int i = list.Count - 1; i > 0; i--)
-                {
-                    int j = shuffleRng.RandiRange(0, i);
-                    (list[i], list[j]) = (list[j], list[i]);
-                }
+                ShuffleTufts(lists[v], unchecked(MapSeed
+                    ^ (chunkKey.X * 73856093)
+                    ^ (chunkKey.Y * 19349663)
+                    ^ (v * 83492791)));
 
-                bool tinted = tints[v] != Colors.White;
-
-                // Object-space height of THIS variant's mesh. Written per-instance
-                // (custom-data .r) so the shader can normalise the height gradient
-                // PER MESH, so a tall and a short mesh each get a correct 0->1 ramp.
-                // Also drives the AABB padding below so tall meshes get a tall box.
-                float meshHeight = meshes[v].GetAabb().Size.Y;
-                if (meshHeight <= 0.0001f)
-                    meshHeight = 1.0f;
-
-                // On the Compatibility renderer, enabling custom data but NOT colors
-                // leaves the shader's COLOR builtin reading an uninitialised instance
-                // slot (black) -> ALBEDO = col * COLOR collapses to 0 and every blade
-                // renders black regardless of base_color. So whenever custom data is
-                // on we MUST also enable AND explicitly fill the colour slot
-                // (white = inert tint hook). Pair them, always.
-                bool useColors = tinted || writeHeights;
-                Color instanceColor = tinted ? tints[v] : Colors.White;
-
-                var mm = new MultiMesh
-                {
-                    TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                    Mesh = meshes[v],
-                    UseColors = useColors,          // both flags must precede InstanceCount
-                    UseCustomData = writeHeights
-                };
-                mm.InstanceCount = list.Count;
-
-                var customHeight = new Color(meshHeight, 0f, 0f, 0f);
-                for (int i = 0; i < list.Count; i++)
-                {
-                    mm.SetInstanceTransform(i, list[i]);
-                    if (useColors)
-                        mm.SetInstanceColor(i, instanceColor);
-                    if (writeHeights)
-                        mm.SetInstanceCustomData(i, customHeight);
-                }
-
-                // --- Explicit visibility AABB (per chunk) ---
-                // Godot's auto-computed MultiMesh AABB is unreliable for world-space
-                // scattered grass (whole field culls as one unit on a small camera
-                // turn), so bounds are built from the actual instance origins. The
-                // grow margin covers blade height × jitter plus wind sway, kept
-                // TIGHT here (unlike the old map-wide box) so chunk frustum culling
-                // and LOD distances stay accurate.
-                Vector3 mn = list[0].Origin;
-                Vector3 mx = mn;
-                for (int i = 0; i < list.Count; i++)
-                {
-                    Vector3 o = list[i].Origin;
-                    mn.X = Mathf.Min(mn.X, o.X);
-                    mn.Y = Mathf.Min(mn.Y, o.Y);
-                    mn.Z = Mathf.Min(mn.Z, o.Z);
-                    mx.X = Mathf.Max(mx.X, o.X);
-                    mx.Y = Mathf.Max(mx.Y, o.Y);
-                    mx.Z = Mathf.Max(mx.Z, o.Z);
-                }
-                // Use the real mesh height (not GrassBladeHeight, which only sizes
-                // the procedural blade) so imported tall meshes get a correct box.
-                float worldBladeHeight = meshHeight * GrassScale * sMax[v];
-                float grow = Mathf.Max(2.0f, worldBladeHeight * (1f + GrassHeightJitter) + 0.8f);
-                mm.CustomAabb = new Aabb(mn, mx - mn).Grow(grow);
-
+                MultiMesh mm = BuildTuftMultiMesh(lists[v], tiers[v][0], meshes[v].GetAabb(), tints[v]);
                 var mmi = new MultiMeshInstance3D
                 {
                     Name = $"PainterlyGrass_c{chunkKey.X}_{chunkKey.Y}_v{v}",
@@ -575,9 +476,79 @@ public partial class HexGridManager : Node3D
                 parent.AddChild(mmi);
                 mmi.GlobalTransform = Transform3D.Identity; // instance transforms are world-space
 
-                lod?.Register(mmi, mm.CustomAabb);
+                lod.Register(mmi, tiers[v], mm.CustomAabb);
             }
         }
+    }
+
+    private static void ShuffleTufts(List<Transform3D> tufts, int seed)
+    {
+        var rng = new RandomNumberGenerator { Seed = (ulong)seed };
+        for (int i = tufts.Count - 1; i > 0; i--)
+        {
+            int j = rng.RandiRange(0, i);
+            (tufts[i], tufts[j]) = (tufts[j], tufts[i]);
+        }
+    }
+
+    /// <summary>One chunk's tufts as a MultiMesh, written in a single buffer upload.
+    /// Custom data is (mesh height, rank in the chunk 0..1, 0, 0).</summary>
+    private static MultiMesh BuildTuftMultiMesh(List<Transform3D> tufts, Mesh mesh, Aabb meshBounds, Color tint)
+    {
+        // The Compatibility renderer reads COLOR as black when custom data is on and
+        // colours are off, so it always gets the colour slot.
+        bool useColors = tint != Colors.White || RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
+        float meshHeight = meshBounds.Size.Y > 0.0001f ? meshBounds.Size.Y : 1f;
+
+        int stride = useColors ? 20 : 16;
+        var buffer = new float[tufts.Count * stride];
+        Vector3 low = tufts[0].Origin, high = low;
+        float widest = 0f, tallest = 0f;
+
+        for (int i = 0; i < tufts.Count; i++)
+        {
+            Transform3D t = tufts[i];
+            int o = i * stride;
+            for (int row = 0; row < 3; row++)
+            {
+                Vector3 r = row == 0 ? t.Basis.Row0 : row == 1 ? t.Basis.Row1 : t.Basis.Row2;
+                buffer[o++] = r.X;
+                buffer[o++] = r.Y;
+                buffer[o++] = r.Z;
+                buffer[o++] = t.Origin[row];
+            }
+            if (useColors)
+            {
+                buffer[o++] = tint.R;
+                buffer[o++] = tint.G;
+                buffer[o++] = tint.B;
+                buffer[o++] = tint.A;
+            }
+            buffer[o++] = meshHeight;
+            buffer[o] = (i + 0.5f) / tufts.Count;
+
+            low = low.Min(t.Origin);
+            high = high.Max(t.Origin);
+            widest = Mathf.Max(widest, t.Basis.Column0.Length());
+            tallest = Mathf.Max(tallest, t.Basis.Column1.Length());
+        }
+
+        // Bounds from the tuft roots, grown by the largest tuft: the shader widens a
+        // thinned tuft by up to 1.5, and wind leans a blade by up to about its height.
+        float spread = Mathf.Max(meshBounds.Position.Abs().X, meshBounds.End.Abs().X);
+        spread = Mathf.Max(spread, Mathf.Max(meshBounds.Position.Abs().Z, meshBounds.End.Abs().Z));
+        float grow = spread * widest * 1.5f + meshHeight * tallest;
+
+        return new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            Mesh = mesh,
+            UseColors = useColors,          // both flags must precede InstanceCount
+            UseCustomData = true,
+            InstanceCount = tufts.Count,
+            Buffer = buffer,
+            CustomAabb = new Aabb(low, high - low).Grow(grow)
+        };
     }
 
     /** 

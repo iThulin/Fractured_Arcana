@@ -36,6 +36,8 @@ Status: investigation of 2026-11-24, in progress. Measured by the owner on a Mac
 - **Lean sampling** in `terrain_splat.gdshader` (`lean_sampling`, group "performance", default on): skips layers with no weight, side projections on flat ground, and the rock, cliff, grass and water treatments where absent. Mipmapped array lookups use `textureGrad` with gradients taken outside every branch. Untick it on `Assets/Materials/terrain_splat.tres` to compare.
 - **Solid near grass** (`GrassSolidNearChunks`, read at map build): chunks wholly inside the full-visibility range draw with a copy of the grass shader that has `discard` compiled out (`GRASS_SOLID`). `GrassLodController` swaps materials, copies every parameter across each frame, and logs `[GrassLod] N of M`. Effect not yet measured.
 
+The solid near grass was replaced on 2026-12-25 by the grass redesign (`grass_rendering_v2.md`): no grass pixel is discarded at any distance now, so there is no second shader.
+
 ## 4. Open
 
 - Owner reports "some artifacting" on the desert after lean sampling. Not yet identified: confirm by unticking `lean_sampling`.

@@ -1,7 +1,6 @@
 [gd_resource type="ShaderMaterial" format=4 uid="uid://bb6cgw8ypa6eb"]
 
 [ext_resource type="Shader" uid="uid://e3m26c7664p0" path="res://Assets/Shaders/painterly_grass.gdshader" id="1_17omr"]
-[ext_resource type="Texture2D" uid="uid://cbf1kub3gh1ld" path="res://Assets/Terrain/PainterlyGrass/grass_normal_1.png" id="2_17omr"]
 [ext_resource type="Texture2D" uid="uid://bcp76ync0flw5" path="res://Assets/Materials/PainterlyMaterials/Painterly_wind_noise.tres" id="3_etxi6"]
 
 [resource]
@@ -32,16 +31,6 @@ shader_parameter/wind_shimmer_tip_bias = 0.6350000301625
 shader_parameter/wind_shimmer_two_sided = true
 shader_parameter/ao_strength = 0.05400000256499999
 shader_parameter/ao_height = 0.126000005985
-shader_parameter/use_albedo_tex = false
-shader_parameter/albedo_tex_strength = 0.5
-shader_parameter/albedo_tex_object_space = false
-shader_parameter/albedo_obj_scale = 2.0
-shader_parameter/use_normal_map = true
-shader_parameter/normal_tex = ExtResource("2_17omr")
-shader_parameter/normal_strength = 1.0
-shader_parameter/stiffness_from_model_height = false
-shader_parameter/model_height = 1.00000004587006
-shader_parameter/stiffness_from_instance_height = true
 shader_parameter/wind_noise = ExtResource("3_etxi6")
 shader_parameter/wind_dir = Vector2(1, 0.35)
 shader_parameter/wind_bend = 1.0
@@ -83,7 +72,9 @@ shader_parameter/glyph_ripple_speed = 4.0
 shader_parameter/glyph_ripple_freq = 7.0
 shader_parameter/glyph_press_calm = 0.7
 shader_parameter/use_distance_fade = true
-shader_parameter/use_dither_fade = true
+shader_parameter/thin_start = 14.0
+shader_parameter/thin_fraction = 0.9
+shader_parameter/thin_widen = 0.8
 shader_parameter/fade_start = 28.0
 shader_parameter/fade_end = 55.0
 shader_parameter/use_near_fade = true

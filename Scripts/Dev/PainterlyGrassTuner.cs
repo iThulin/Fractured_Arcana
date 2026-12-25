@@ -51,8 +51,10 @@ public partial class PainterlyGrassTuner : PanelContainer
         ("mass_strength2",         "Mass Strength 2",    0f,    1f,    0.40f),
         ("mass_scale",             "Mass Scale",         0.005f,0.4f,  0.06f),
         ("mass_wind_follow",       "Mass Wind Follow",   0f,    1f,    0.00f),
-        ("normal_strength",        "Normal Strength",    0f,    2f,    1.00f),
-        // --- v5: distance fade ---
+        // --- density over distance ---
+        ("thin_start",             "Thin Start",         1f,    80f,   9.0f),
+        ("thin_fraction",          "Thin Fraction",      0.05f, 1f,    0.50f),
+        ("thin_widen",             "Thin Widen",         0f,    1f,    0.80f),
         ("fade_start",             "Fade Start",         1f,    80f,   18.0f),
         ("fade_end",               "Fade End",           1f,    120f,  40.0f),
         // --- v5: atmospheric depth tint ---
@@ -82,10 +84,7 @@ public partial class PainterlyGrassTuner : PanelContainer
     {
         ("use_mass_tint",       "Mass Clumping",     false),
         ("use_mass_tint2",      "Mass Clumping 2",   false),
-        ("use_normal_map",      "Normal Map",        false),
-        ("use_albedo_tex",      "Albedo Texture",    false),
         ("use_distance_fade",   "Distance Fade",     true),
-        ("use_dither_fade",     "Dither Fade (compat)", false),
         ("use_depth_tint",      "Atmospheric Depth", true),
         ("use_translucency",    "Tip Backlight",     true),
     };

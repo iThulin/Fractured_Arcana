@@ -35,6 +35,8 @@ The combined `gust` (plus a constant `wind_amplitude` lean) bends the vertex alo
 
 **Why world space is non-negotiable:** sampling the gust by world position means a grass blade and the flower next to it read the *same* gust value, so they bend together. Sample in object/UV space instead and every prop sways independently — the coherence (the whole point) is lost.
 
+**Push in world space too:** every scattered prop is spun to a random yaw, so adding the bend to `VERTEX.xz` in object space sends each one a different way. Use `world_vertex_coords` (grass) or turn the push into the prop's own axes (flowers).
+
 **Phase matching:** any new prop that should sway "with the grass" must use the **same `wind_noise` texture and the same `wave_*` / `detail_*` / `wind_dir` values**. `wind_bend` (amplitude of bend) can differ per prop — stiffer props bend less — but the *wave timing values must match* or props drift out of phase, which reads as wrong.
 
 ### 2.2 Custom two-sided toon `light()`
@@ -49,7 +51,7 @@ Painterly props are thin, two-sided geometry rendered with `cull_disabled`. A na
 
 ### 2.3 Render mode + stiffness
 
-- `render_mode cull_disabled, specular_disabled;` — two-sided, no PBR highlight. Grass adds `alpha_to_coverage` for MSAA-resolved distance fade.
+- `render_mode cull_disabled, specular_disabled;`: two-sided, no PBR highlight. Grass never discards or writes alpha.
 - **Stiffness** (`0` at base, `1` at tip) drives both the sway weight and tip color effects. Default source is `UV.y` (author meshes base-at-bottom, tip-at-top with vertical UVs); optional `stiffness_from_model_height` derives it from local Y for meshes without clean UVs.
 
 ---
@@ -275,7 +277,7 @@ void light()
 
 (Snapshot — a pasted live file always wins.)
 
-- `painterly_grass.gdshader` — grass blades: multi-stop height gradient, mass-tint clumping (wind-following), two-layer wind, distance fade (`alpha_to_coverage` / dither fallback), atmospheric depth tint, tip translucency/backlight, AO root-darkening, optional albedo/normal maps.
+- `painterly_grass.gdshader`: grass tufts. Height gradient, mass tints, shared wind, distance thinning by shrinking tufts, haze, tip backlight, imbuement, glyph press and tide. See `grass_rendering_v2.md`.
 - `painterly_flower.gdshader` — flower props: shared wind + toon, **petal color from `INSTANCE_CUSTOM` palette**, `use_flat_color` flat path for stem/center surfaces, tip brighten, per-instance jitter, saturation. (Stripped of the earlier mask/height-stem/radial-center paths once the surface-material approach replaced them.)
 - `HexGridManager.PainterlyGrass.cs` — grass scatter: clump noise, terrain-follow (`SampleGrassSurfaceY`), per-tile blade counts, density presets.
 - `HexGridManager.Flowers.cs` — flower scatter: weighted mesh-variant pool, shared clump noise, palette → custom data, `UseMeshSurfaceMaterials` toggle for per-surface materials.

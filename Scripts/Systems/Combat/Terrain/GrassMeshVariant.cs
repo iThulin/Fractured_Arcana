@@ -14,17 +14,17 @@ using Godot;
 // "New GrassMeshVariant" entry in the inspector array.
 //
 // Mesh requirements for the painterly_grass shader:
-//   - UV.y must run 0 (base) -> 1 (tip) for the height gradient.
-//   - Generate tangents on the mesh if you enable use_normal_map.
-//   - If you mix variants of DIFFERENT heights, keep the shader on the
-//     default UV.y stiffness mode (stiffness_from_model_height OFF):
-//     model_height is a single uniform and can't track per-variant height.
+//   - Model a tuft as separate simple leaves, root at y = 0. GrassMeshLod builds
+//     the cheaper distance versions from them. One sheet per leaf is enough: the
+//     shader draws both faces.
+//   - The shader reads positions and normals only. UVs and tangents are ignored,
+//     and the height gradient comes from each mesh's own height.
 // ============================================================
 
 [GlobalClass]
 public partial class GrassMeshVariant : Resource
 {
-    /** The blade mesh for this variant. UV.y should run 0 (base) -> 1 (tip); add tangents if you use the normal map. */
+    /** The blade mesh for this variant. Separate simple leaves with their roots at y = 0; UVs and tangents are not used. */
     [Export] public Mesh Mesh;
 
     /** Relative spawn weight. A variant with Weight 2 appears twice as often as one with Weight 1. Zero/negative = never picked, UNLESS every eligible weight is <= 0, in which case eligible variants spawn uniformly. With clumping on, this sets the variant's purity INSIDE its pockets (higher = fewer other variants mixed in). */

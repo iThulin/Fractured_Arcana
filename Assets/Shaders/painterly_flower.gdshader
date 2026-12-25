@@ -182,6 +182,7 @@ void vertex()
 	// TIDE (map event tide_rises): see painterly_grass.gdshader. Flowers rooted
 	// below the flood surface lean away from the tide and are consumed.
 	float root_y = MODEL_MATRIX[3].y;
+	vec2 push = vec2(0.0);      // world direction, in object units
 	float drowned = 1.0 - smoothstep(flood_surface_y - 0.20, flood_surface_y + 0.02, root_y);
 	if (drowned > 0.0)
 	{
@@ -191,13 +192,15 @@ void vertex()
 		float gone = drowned * clamp((flood_t - phase * 0.6 - stagger) / 0.25, 0.0, 1.0);
 		vec2 away = flood_reach > 0.0 ? normalize(from_origin + vec2(0.001, 0.0)) : ndir;
 		sway *= 1.0 - gone;
-		VERTEX.x += away.x * gone * stiffness * 0.5;
-		VERTEX.z += away.y * gone * stiffness * 0.5;
+		push = away * gone * stiffness * 0.5;
 		VERTEX.y *= 1.0 - gone;
 	}
 
-	VERTEX.x += ndir.x * sway;
-	VERTEX.z += ndir.y * sway;
+	// Each flower is spun to a random yaw. Turn the push into its own axes, or every
+	// flower leans a different way instead of with the grass beside it.
+	push += ndir * sway;
+	mat3 facing = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz));
+	VERTEX += vec3(push.x, 0.0, push.y) * facing;
 	VERTEX.y -= abs(sway) * 0.15 * stiffness;
 }
 
