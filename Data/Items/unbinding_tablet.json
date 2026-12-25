@@ -1,0 +1,15 @@
+{
+  "id": "unbinding_tablet",
+  "name": "Tablet of Unbinding",
+  "description": "A rite for cut snares and slow feet. Removes Rooted and Slowed.",
+  "rarity": "Uncommon",
+  "slot": "Consumable",
+  "unitClass": "Any",
+  "stats": {},
+  "passive": "None",
+  "passiveValue": 0,
+  "consumeEffect": "cure_bind",
+  "consumeValue": 0,
+  "consumeKind": "scroll",
+  "goldValue": 70
+}

@@ -97,7 +97,9 @@ function targets(rows, settings) {
                 value:median(first),unit:" trips"});
     return goals.map(g => {
         const [low, high] = settings[g.key];
-        const signal = g.value == null ? "No estimate" : g.value < low ? "Below" : g.value > high ? "Above" : "In range";
+        const late = g.key === "upgradeTrip" && eligible.some(c => c.trips.length >= high);
+        const signal = g.value == null ? (late ? "No upgrade by target" : "No estimate")
+            : g.value < low ? "Below" : g.value > high ? "Above" : "In range";
         return {...g, low, high, signal, small:(g.key === "upgradeTrip" ? g.n : g.d) < settings.minSample};
     });
 }
@@ -152,7 +154,9 @@ function start() {
     const defaults = () => ({school:"", companion:"", suite:"", result:"", roster:"", metric:"win",
                             axis:"equipment", term:"", field:fields[0] || "", page:0, subset:null});
     let state = defaults();
-    let selected = [], view = "overview", exportRows = [], groups = [];
+    const pairedBefore = new Map();
+    const lastFoes = c => unique((c.fights.at(-1)?.foes || []).map(x=>x.name.replace(/_\d+$/, ""))).join(", ");
+    let selected = [], view = reference ? "compare" : "overview", exportRows = [], groups = [];
     const option = (value,label,sel) => `<option value="${esc(value)}" ${sel===value?"selected":""}>${label}</option>`;
     function chooser(key,caption,items,label=esc,blank="") {
         return `<label>${caption}<select data-key="${key}">${blank ? option("",blank,state[key]) : ""}
@@ -167,7 +171,7 @@ function start() {
             targets(rows,settings).map(g => {
                 const upgrade = g.key === "upgradeTrip";
                 const max = upgrade ? Math.max(7,g.value,g.high) : 100;
-                const color = g.signal==="In range" ? "green" : g.value == null ? "muted":"gold";
+                const color = g.signal==="In range" ? "green" : g.signal==="No estimate" ? "muted":"gold";
                 const text = g.value == null ? "n/a" : fmt(g.value)+g.unit;
                 return `<div class="goal"><div class="between"><span>${g.label}</span><strong class="${color}">${text}</strong></div>
                     <div class="scale"><i style="left:${100*g.low/max}%;width:${100*(g.high-g.low)/max}%"></i>
@@ -192,21 +196,22 @@ function start() {
                 <div class="track">${chunks.filter(([n])=>n).map(([n,color]) => `<i style="flex:${n};background:var(--${color})"></i>`).join("")}</div>
                 <b>${pct(s.finish)}</b>`,"barrow");
         }).join("");
-        const main = block("Outcomes by suite","Rates use scored cases. Select a row to inspect the underlying runs.",
+        const main = block("Outcomes by suite","Bars include every case. Rates use scored cases. Select a row to inspect the runs.",
             `<div class="legend"><span>${dot("green")}Won or finished</span><span>${dot("red")}Lost or stopped</span><span>${dot("gold")}Incomplete</span></div>${outcomes || empty()}`);
-        const issues = [...group(bad,c=>[c.suite,c.outcome,c.fights.at(-1)?.recipe || c.input.map,c.reason].join("|")).values()]
+        const issues = [...group(bad,c=>[c.suite,c.outcome,c.fights.at(-1)?.recipe || c.input.map,c.reason,lastFoes(c)].join("|")).values()]
             .sort((a,b)=>b.length-a.length).map(list => {
                 const c=list[0], b=c.fights.at(-1);
-                return [see(list,title(c.suite)),pill(c),esc(pretty(b?.recipe || c.input.map)),esc(c.reason.slice(0,65)),
+                return [see(list,title(c.suite)),pill(c),esc(pretty(b?.recipe || c.input.map)),esc(lastFoes(c) || "n/a"),esc(c.reason.slice(0,65)),
                         list.length,button("Inspect","case:"+all.indexOf(c))];
             });
         return cards(["Scored cases",`${ok.length}<span> / ${rows.length}</span>`,`${bad.length} incomplete`],
-                     ["Fixed battle wins",pct(fixed.win),`${fixed.wins} wins in ${fixed.fights} fights`,"green"],
+                     combat.length ? ["Fixed battle wins",pct(fixed.win),`${fixed.wins} wins in ${fixed.fights} fights`,"green"] :
+                         ["Field battle wins",pct(gStats.win),`${gStats.wins} wins in ${gStats.fights} fights`,"green"],
                      ["Guilds finished",`${gStats.done}<span> / ${gStats.ok}</span>`,fieldName?title(fieldName):"No field plan","blue"],
                      ["Guild returns",gStats.returns,`${gStats.targetsMet} met field targets`,"gold"])+
             split(main,fields.length?goals(g,title(fieldName)):duration(combat))+
-            block("Review queue","Inspect limits and errors before tuning encounters. These cases are excluded from outcome rates.",
-                issues.length ? table(["Suite","Status","Map","Reason","Cases","Trace"],issues) : empty("No incomplete cases in this selection."),
+            block("Review queue","Limits and errors are excluded from rates. Select the suite name for all affected cases or inspect the first one.",
+                issues.length ? table(["Suite","Status","Map","Foes at last round start","Reason","Cases","Trace"],issues) : empty("No incomplete cases in this selection."),
                 bad.length ? see(bad,`View all ${bad.length} →`) : tag("Clear","green"));
     }
     function duration(rows) {
@@ -257,12 +262,13 @@ function start() {
             chooser("metric","",["win","rounds","down"],k=>({win:"Win rate",rounds:"Median rounds",down:"Ally down rate"})[k]));
     }
     function combat(rows) {
+        if (!fixture.length) return empty("This run contains only campaigns. See Expeditions for field battles.");
         if (!rows.length) return empty();
         const s=stats(rows);
         const route=rows[0].kind==="route";
         const fixed=rows.filter(c=>c.kind==="combat");
-        const groupsBy = state.suite==="regional" ? c=>c.input.roster+" · "+c.input.difficulty+"×":
-            c=>c.input.map;
+        const byEnemy = unique(rows.map(c=>c.input.roster)).length>1 || state.suite==="regional" || state.suite==="pairs";
+        const groupsBy = byEnemy ? c=>c.input.roster+" · "+c.input.difficulty+"×" : c=>c.input.map;
         const stages = route ? block("Attrition by stage","Only parties that reached each stage are included. Knockouts can stop an otherwise victorious route.",
             table(["Stage","Map","Reached","Wins","Win rate","Wizard down","Ally down"], rows[0].input.follow.map((_,i)=>i+2).concat(1).sort((a,b)=>a-b).map(i=>{
                 const attempts=rows.filter(c=>valid(c) && c.fights.length>=i);
@@ -279,11 +285,12 @@ function start() {
                      ["Incomplete",s.incomplete,`${rows.length} cases planned`,"gold"])+stages+
             split(duration(rows),block("Results by school","Ranked from lowest observed win rate.",schools(rows)),true)+
             (fixed.length?block("Enemy and map results","Select a row to inspect its cases. Knockouts count even in victories.",
-             performance(fixed,groupsBy,x=>esc(pretty(x)),state.suite==="regional"?"Roster and strength":"Map")):"")+
+             performance(fixed,groupsBy,x=>esc(pretty(x)),byEnemy?"Roster and strength":"Map")):"")+
             grid+block("Companion results","Compare on the same map, roster and difficulty before tuning a companion.",
                        performance(rows,c=>c.input.companion,hero,"Starting companion"));
     }
     function journeys(rows) {
+        if (!fields.length) return empty("This run has no campaigns. See Combat for fixed battles.");
         if (!rows.length) return empty();
         const ok=rows.filter(valid), s=stats(rows);
         const trips = ok.flatMap(c=>c.trips);
@@ -299,8 +306,14 @@ function start() {
                       trip,list.length,ratio(list.filter(t=>t.extracted).length,list.length),
                       ratio(list.filter(t=>t.targetMet).length,list.length),list.filter(t=>t.injury>0).length,
                       fmt(median(list.map(t=>t.endDay-t.startDay)))]))),goals(rows))+
+            block("Injuries by return type","Compare trips with a recorded injury. A difficult encounter can affect both the injury and the way home.",
+                table(["Return type","Trips","Injuries","Rate","Median days","Gold banked"],
+                      [...group(trips,t=>t.emergency?"Emergency":t.extracted?"Ordinary":"Failed extraction")].map(([name,list])=>{
+                          const hurt=list.filter(t=>t.injury>0).length;
+                          return [name,list.length,hurt,ratio(hurt,list.length),fmt(median(list.map(t=>t.endDay-t.startDay))),sum(list,t=>t.gold)];
+                      })))+
             block("World outcomes","Starting seeds group the same geography. A terminal loss may have no return.",
-                table(["Seed","Scored","Stopped","Excluded","Days","Returns","Injuries","Recalls","Anchors spent","Battles","Wins"],
+                table(["Seed","Scored","Stopped","Excluded","Days","Returns","Injuries","Recalls","Anchors spent","Battles","Win rate"],
                     [...group(rows,c=>c.input.seed)].sort(([a],[b])=>a-b).map(([seed,list])=>{
                         const a=stats(list);
                         return [see(list,seed),a.ok,a.stopped,a.incomplete,a.days,a.returns,a.injuries,a.emergencies,a.anchorsSpent,a.fights,pct(a.win)];
@@ -330,6 +343,7 @@ function start() {
             </svg>`;
     }
     function guild(rows) {
+        if (!fields.length) return empty("This run has no campaigns. See Combat for fixed battles.");
         if (!rows.length) return empty();
         const s = stats(rows), ok=rows.filter(valid);
         const history=series(ok);
@@ -339,6 +353,13 @@ function start() {
         const decisions=ok.flatMap(c=>c.decisions.map(d=>({c,d})));
         const net = key => sum(ok,c=>c.final[key]-c.initial[key]);
         const quests=ok.filter(c=>c.input.expedition.quests!=="off");
+        const worn=ok.flatMap(c=>c.trips.flatMap(t=>[...new Set(Object.values(t.loadouts || {}).flat())]
+            .map(item=>({item,c,t}))));
+        const gear=[...group(worn,x=>x.item)].sort((a,b)=>b[1].length-a[1].length).map(([id,list])=>{
+            const users=[...new Set(list.map(x=>x.c))];
+            return [see(users,esc(pretty(id))),users.length,list.length,
+                ratio(list.filter(x=>x.t.extracted).length,list.length),ratio(list.filter(x=>x.t.injury>0).length,list.length)];
+        });
         const count = kind => decisions.filter(x=>x.d.kind===kind).length;
         return cards(["Field gold",fmt(s.bankedGold),`${s.days?fmt(s.bankedGold/s.days):"n/a"} per day · ${s.days} days`,"gold"],
                      ["Field materials",fmt(s.bankedMaterials),`${s.campusMaterials} spent on campus`,"blue"],
@@ -360,6 +381,8 @@ function start() {
                     ["Guilds completing a quest",ratio(quests.filter(c=>c.totals.questsCompleted>0).length,quests.length)],
                     ["Quest unlocks",quests.length?s.questsUnlocked:"n/a"],["Objectives completed",quests.length?s.objectivesDone:"n/a"],
                     ["Equipped / belt items",s.equips+" / "+s.beltItems]])),true)+
+            block("Equipment at departure","Each item counts once per returned trip. Companions and routes also differ. Use Decisions to compare matched equipment policies.",
+                table(["Item","Guilds","Trips","Extraction rate","Injury rate"],gear))+
             block("Guild histories","Select a case to inspect purchases, skips and rewards.",
                   table(["Case","Seed","Result","Trips","Last day","Gold left","Stock left","Hires","Gear","Quests done"],
                         ok.map(c=>[caseLink(c),c.input.seed,pill(c),c.trips.length,c.final.day,c.final.gold,c.final.materials,c.totals.recruits,
@@ -380,7 +403,7 @@ function start() {
         const measures=[["Battle win rate","win","pp"],["Battles","fights"],["Median rounds","rounds"],
                         ["Wizard knockouts","wizard"],["Companion knockouts","companion"]];
         if (kind!=="combat") measures.unshift(["Finished plans","finish","pp"]);
-        if (kind==="field") measures.push(["Returns","returns"],["Extraction rate","extract","pp"],["Emergency returns","emergencies"],
+        if (kind==="field") measures.push(["Returns","returns"],["Extractions","extractions"],["Extraction rate","extract","pp"],["Emergency returns","emergencies"],
             ["Injuries","injuries"],["Recoveries","recoveries"],["Companion deaths","deaths"],["Days","days"],
             ["Anchors spent","anchorsSpent"],["Gold banked","bankedGold"],["Materials banked","bankedMaterials"],
             ["Contract gold","contractGold"],["Building purchases","investments"],["Building costs","campusGold"],
@@ -394,12 +417,12 @@ function start() {
         const key=state.axis;
         const indices=rows.filter(c=>c.kind==="field");
         const sets=group(indices,c=>String(c.input.expedition[key]));
-        const options=[...sets.keys()];
+        const options=[...sets.keys()].sort((a,b)=>sets.get(b).length-sets.get(a).length);
         if (options.length<2) return empty("This selection contains fewer than two policies.");
         if (!options.includes(state.control)) state.control=options.includes("off")?"off":options[0];
         const a=sets.get(state.control);
         const reports=options.filter(v=>v!==state.control).map(v=>({v,...matchCases(a,sets.get(v),key)}));
-        exportRows=reports.flatMap(r=>r.pairs.flatMap(p=>p));
+        exportRows=[...new Set(reports.flatMap(r=>r.pairs.flat()))];
         const visible=reports.filter(r=>r.matched);
         const entries=visible.map(r=>{
             const a=stats(r.pairs.map(p=>p[0])), b=stats(r.pairs.map(p=>p[1]));
@@ -430,13 +453,19 @@ function start() {
             prev.filter(c=>c.suite===key),rows.filter(c=>c.suite===key))}));
         const pairs=compared.flatMap(r=>r.pairs);
         const changeRows=pairs.map(([a,b])=>{
+            pairedBefore.set(b,a);
             const x=stats([a]), y=stats([b]);
             return {suite:b.suite,before:a.number,after:b.number,school:b.input.school,companion:b.input.companion,
                     seed:b.input.seed,shuffle:b.input.shuffle,oldOutcome:a.outcome,newOutcome:b.outcome,
                     winsChange:y.wins-x.wins,roundsChange:sum(b.fights,f=>f.rounds)-sum(a.fights,f=>f.rounds),
-                    daysChange:y.days-x.days,injuriesChange:y.injuries-x.injuries,bankedGoldChange:y.bankedGold-x.bankedGold};
+                    battlesChange:y.fights-x.fights,extractionsChange:y.extractions-x.extractions,
+                    daysChange:y.days-x.days,injuriesChange:y.injuries-x.injuries,bankedGoldChange:y.bankedGold-x.bankedGold,
+                    bankedMaterialsChange:y.bankedMaterials-x.bankedMaterials,deathsChange:y.deaths-x.deaths,
+                    investmentsChange:y.investments-x.investments,questsCompletedChange:y.questsCompleted-x.questsCompleted};
         });
         exportRows = changeRows;
+        const fieldOnly = pairs.length>0 && pairs.every(([,c])=>c.kind==="field");
+        const counts = fieldOnly ? ["Extractions","Injuries","Days"] : ["Wins gained","Wins lost"];
         const after = Object.values(current.meta)[0], old = Object.values(reference.meta)[0];
         return block(esc(reference.name)+" → "+esc(current.name),
             "Only exact inputs within the same suite are paired. Differences are after minus before. pp means percentage points.",
@@ -445,19 +474,24 @@ function start() {
                   ["Incomplete pairs",sum(compared,r=>r.incomplete),"Excluded from changes","gold"],
                   ["Only before",sum(compared,r=>r.onlyBefore),"No matching new case"],
                   ["Only after",sum(compared,r=>r.onlyAfter),"No matching old case"])+
-            block("Changes by suite","Compare rates alongside the number of battles and campaign returns.",
-                table(["Suite","Pairs","Excluded pairs","Wins gained","Wins lost","Win rate","Median rounds","Finish rate"],
+            block("Changes by suite","Open suite details to see totals. Select an After case number to compare that pair.",
+                table(["Suite","Pairs","Excluded",...counts,"Win rate","Median rounds","Finish rate"],
                 compared.map(r=>{
                     const a=stats(r.pairs.map(p=>p[0])),b=stats(r.pairs.map(p=>p[1]));
                     const fixed=r.pairs[0]?.[1]?.kind==="combat";
-                    return [title(r.key),r.pairs.length,r.incomplete,
-                        fixed?r.pairs.filter(([x,y])=>x.outcome!=="Victory" && y.outcome==="Victory").length:"n/a",
-                        fixed?r.pairs.filter(([x,y])=>x.outcome==="Victory" && y.outcome!=="Victory").length:"n/a",
-                        diff(a.win,b.win," pp"),diff(a.rounds,b.rounds),fixed?"n/a":diff(a.finish,b.finish," pp")];
+                    const values=fieldOnly ? ["extractions","injuries","days"].map(k=>r.pairs.length?diff(a[k],b[k]):"n/a") :
+                        fixed ? [r.pairs.filter(([x,y])=>x.outcome!=="Victory" && y.outcome==="Victory").length,
+                                 r.pairs.filter(([x,y])=>x.outcome==="Victory" && y.outcome!=="Victory").length] :
+                            ["n/a","n/a"];
+                    return [title(r.key),r.pairs.length,r.incomplete,...values,diff(a.win,b.win," pp"),
+                        diff(a.rounds,b.rounds),fixed?"n/a":diff(a.finish,b.finish," pp")];
                 }))+
                 compared.filter(r=>r.pairs.length).map(r=>`<details><summary>${title(r.key)} details</summary>${changes(r.pairs)}
-                    ${table(["Before","After","Old result","New result","Seed","School","Companion"],
-                      r.pairs.map(([a,b])=>["#"+a.number,caseLink(b),pill(a),pill(b),b.input.seed,esc(b.input.school),hero(b.input.companion)]))}</details>`).join(""));
+                    ${table(["Before","After","Old result","New result","Seed","Shuffle","School","Companion",
+                             ...(r.pairs[0][1].kind==="field"?["Injury change","Days change"]:["Rounds change"])],
+                      r.pairs.map(([a,b])=>["#"+a.number,caseLink(b),pill(a),pill(b),b.input.seed,b.input.shuffle,esc(b.input.school),hero(b.input.companion),
+                          ...(b.kind==="field"?[diff(a.totals.injuries,b.totals.injuries),diff(a.totals.days,b.totals.days)]:
+                              [diff(sum(a.fights,f=>f.rounds),sum(b.fights,f=>f.rounds))])]))}</details>`).join(""));
     }
     function caseLink(c) {
         return button("#"+c.number,"case:"+all.indexOf(c));
@@ -485,6 +519,7 @@ function start() {
         $("detail").scrollTop=0;
     }
     function inspect(c) {
+        const prior=pairedBefore.get(c);
         const dir=current.locations[c.suite];
         const path=dir==="."?"":(dir || c.suite)+"/";
         const file=path+String(c.number).padStart(6,"0")+".json";
@@ -492,18 +527,25 @@ function start() {
         const cmd="python3 tools/combat_playtest/run.py --replay '"+relative.replaceAll("'","'\\''")+"' --case "+c.number+" --logs";
         const fights=c.fights.map(f=>[f.trip,esc(f.fieldCompanion?current.names[f.fieldCompanion]||f.fieldCompanion:"Unknown"),
             esc(pretty(f.recipe)),esc(f.objective),pill(f),f.rounds,f.wizardHp,f.companionHp,f.moveActions,f.lastMove||"None"]);
-        const t=c.trips.map(t=>[t.trip,esc(current.names[t.companion]||t.companion),t.steps,t.fights,t.extracted?"Yes":"No",
+        const t=c.trips.map(t=>[t.trip,esc(current.names[t.companion]||t.companion),t.steps,c.fights.filter(f=>f.trip===t.trip).length,t.extracted?"Yes":"No",
             t.emergency?"Yes":"No",t.injury,t.endDay,t.balance.gold,t.balance.materials]);
+        const closing=c.fights.filter(f=>f.closing?.length).map(f=>`<details ${f.outcome==="Limit"?"open":""}>
+            <summary>${esc(f.outcome)} in ${esc(pretty(f.recipe))} · final actions</summary>
+            <p class="caption">Last round start · ${(f.foes || []).map(x=>esc(x.name)+" ("+fmt(x.hp)+" HP)").join(", ") || "No enemies recorded"}</p>
+            ${table(["Round","Actor","Action","Target","Detail"],f.closing.map(a=>[a.round,esc(a.actor),esc(a.action),esc(a.target),esc(a.detail)]))}</details>`).join("");
+        const gear=c.trips.flatMap(t=>Object.entries(t.loadouts||{}).map(([id,items])=>[t.trip,hero(id),items.map(x=>esc(pretty(x))).join(", ")||"None"]));
         const decisions=c.decisions.map(d=>[d.trip,esc(d.kind),esc(d.target),esc(d.detail),d.gold,d.materials]);
         dialog(title(c.suite)+" · case "+c.number,
             `<p>${pill(c)} &nbsp; ${esc(c.reason)}</p><p>${esc(c.input.school)} · ${hero(c.input.companion)} · Seed ${c.input.seed} · Shuffle ${c.input.shuffle}</p>
+            ${prior?`<details open><summary>Before #${prior.number} · ${esc(prior.outcome)} → ${esc(c.outcome)}</summary>${changes([[prior,c]])}</details>`:""}
             ${!valid(c)?'<p class="gold">Excluded from all balance rates and paired changes.</p>':""}
             ${dir && c.outcome!=="Pending"?`<a href="${esc(encodeURI(file))}" target="_blank" rel="noopener">Open raw report ↗</a>`:""}
             <details><summary>Expanded inputs</summary><pre>${esc(JSON.stringify(c.input,null,2))}</pre></details>
             <h3>Replay from the project root</h3><pre>${esc(cmd)}</pre>
             ${fights.length?`<h3>Fights</h3>${table(["Leg","Ally","Map","Objective","Outcome","Rounds","Wizard HP","Ally HP","Moves","Last move round"],fights)}
-            <small>Moves count logged move actions. Last move is the round of the last such action.</small>`:""}
+            <small>Moves count logged move actions. Last move is the round of the last such action.</small>${closing}`:""}
             ${t.length?`<h3>Returns</h3>${table(["Trip","Ally","Steps","Fights","Out","Recall","Injury","Day","Gold","Stock"],t)}`:""}
+            ${gear.length?`<details><summary>Equipment at departure</summary>${table(["Trip","Hero","Loadout"],gear)}</details>`:""}
             ${decisions.length?`<h3>Decisions</h3>${table(["Trip","Choice","Target","Detail","Gold","Materials"],decisions)}`:""}`);
     }
     function matches(c) {
@@ -519,18 +561,18 @@ function start() {
         if (view==="combat") {
             if (!fixture.includes(state.suite)) state.suite=fixture[0]||"";
             const rosters=unique(all.filter(c=>c.suite===state.suite).map(c=>c.input.roster));
-            html+=chooser("suite","Suite",fixture,title);
+            if (fixture.length) html+=chooser("suite","Suite",fixture,title);
             if (rosters.length>1) html+=chooser("roster","Enemy",rosters,x=>esc(pretty(x)),"All rosters");
         }
         if (view==="journeys" || view==="guild") {
             if (!fields.includes(state.suite)) state.suite=state.field;
-            html+=chooser("suite","Suite",fields,title);
+            if (fields.length) html+=chooser("suite","Suite",fields,title);
         }
         if (view==="policies") {
             const available=Object.keys(axes).filter(k=>fields.some(name=>
                 unique(all.filter(c=>c.suite===name).map(c=>c.input.expedition[k])).length>1));
             if (!available.includes(state.axis)) state.axis=available[0]||"equipment";
-            html+=chooser("axis","Decision",available,k=>axes[k]);
+            if (available.length) html+=chooser("axis","Decision",available,k=>axes[k]);
         }
         if (view==="cases" || view==="compare") {
             const choices=view==="compare"&&reference?unique([...suites(all),...reference.cases.map(c=>c.suite)]):suites(all);
@@ -541,6 +583,7 @@ function start() {
     }
     function show() {
         groups=[];
+        pairedBefore.clear();
         const filters=controls();
         selected=all.filter(matches);
         if (view==="policies") selected=selected.filter(c=>c.kind==="field" &&
@@ -591,7 +634,7 @@ function start() {
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     }
     const meta=Object.values(current.meta)[0];
-    const stamp=Object.values(current.meta).map(m=>m.started).sort()[0] || "";
+    const stamp=Object.values(current.meta).map(m=>m.started).filter(Boolean).sort()[0] || "";
     $("stamp").textContent=current.name+"  /  "+stamp.slice(0,4)+"."+stamp.slice(4,6)+"."+stamp.slice(6,8);
     $("build").innerHTML=`<div><strong>Local report</strong>Build ${esc(meta.revision.slice(0,8))}<br>${esc(meta.fingerprint.slice(0,12))}</div>`+
         button("Run details","about","");

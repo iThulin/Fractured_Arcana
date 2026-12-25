@@ -1,0 +1,12 @@
+{
+  "id": "gift_of_standing",
+  "name": "Gift of Standing",
+  "description": "A token a court recognises before it recognises the bearer. While worn by an envoy at court, their gifts, intelligence and rumours are likelier to land.",
+  "rarity": "Rare",
+  "slot": "Trinket",
+  "unitClass": "Any",
+  "stats": {},
+  "passive": "court_standing",
+  "passiveValue": 1,
+  "goldValue": 180
+}

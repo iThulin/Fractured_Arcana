@@ -20,7 +20,10 @@ Version the plan, targets and compact reference data so future runs can
 use exactly the same inputs. Reject mixed builds within one snapshot.
 Keep the game version, engine, fingerprint and raw case links visible.
 Use the existing Python runner and isolated profiles. Allow resume, replay
-and a local report rebuild without launching Godot.
+and a local report rebuild without launching Godot. Allow selection of
+one or more named suites for a new run or replay. Save the selected
+reference alongside the inputs before starting so a resumed comparison
+keeps the same pairs.
 
 ## Reading the dashboard
 

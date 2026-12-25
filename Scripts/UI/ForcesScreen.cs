@@ -536,9 +536,14 @@ public partial class ForcesScreen : Control
             AddStat(summary, "Cards", $"{c.ContributedCardIds.Count} contributed to the deck");
         }
 
-        // Equipment.
+        // Equipment. Locked while the person is away (EquipRules.LockReason).
         col.AddChild(new HSeparator());
         AddLine(col, "EQUIPMENT", UITheme.TextDim);
+        _gearLock = EquipRules.LockReason(cycle, c.Id);
+        if (_gearLock != null)
+        {
+            AddLine(col, _gearLock, UITheme.Warning);
+        }
         var armory = save?.Armory;
         if (armory == null)
         {
@@ -782,6 +787,10 @@ public partial class ForcesScreen : Control
 
     // ── Equipment ──────────────────────────────────────────────────────────
 
+    /// <summary>Why the shown person's gear cannot be changed, or null. Set
+    /// where the equipment section is built; every gear button reads it.</summary>
+    private string _gearLock;
+
     private Control BuildSlotCard(Companion c, EquipmentSlot slot, ItemInstance item, ArmoryData armory)
     {
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 96) };
@@ -805,7 +814,7 @@ public partial class ForcesScreen : Control
         }
         AddLine(box, item.Name, edge);
         AddLine(box, def != null ? StatSummary(def) : "", UITheme.TextSecondary);
-        var un = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 30) };
+        var un = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 30), Disabled = _gearLock != null };
         UITheme.ApplyButtonStyle(un, isPrimary: false);
         string cid = c.Id;
         un.Pressed += () =>
@@ -849,7 +858,7 @@ public partial class ForcesScreen : Control
             AddLine(box, "The Proving Grounds is not in force: it stays in the armory's keeping until then.",
                 UITheme.Warning);
         }
-        var un = new Button { Text = "Put down", CustomMinimumSize = new Vector2(0, 30) };
+        var un = new Button { Text = "Put down", CustomMinimumSize = new Vector2(0, 30), Disabled = _gearLock != null };
         UITheme.ApplyButtonStyle(un, isPrimary: false);
         string cid = c.Id;
         un.Pressed += () =>
@@ -885,7 +894,7 @@ public partial class ForcesScreen : Control
         }
         AddLine(box, item.Name, edge);
         AddLine(box, def != null ? def.Description : "", UITheme.TextSecondary);
-        var un = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 30) };
+        var un = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 30), Disabled = _gearLock != null };
         UITheme.ApplyButtonStyle(un, isPrimary: false);
         string cid = c.Id;
         string iid = item.InstanceId;
@@ -908,7 +917,7 @@ public partial class ForcesScreen : Control
         row.AddChild(text);
         AddLine(text, $"{item.Name}  [Belt]  [{item.UnitClass}]", UITheme.RarityColor(item.Rarity));
         AddLine(text, def != null ? def.Description : "", UITheme.TextSecondary);
-        var eq = new Button { Text = "Belt", CustomMinimumSize = new Vector2(96, 30), Disabled = !roomOnBelt };
+        var eq = new Button { Text = "Belt", CustomMinimumSize = new Vector2(96, 30), Disabled = !roomOnBelt || _gearLock != null };
         UITheme.ApplyButtonStyle(eq, isPrimary: true);
         string cid = c.Id;
         string iid = item.InstanceId;
@@ -937,7 +946,7 @@ public partial class ForcesScreen : Control
         {
             occupied = !string.IsNullOrEmpty(armory.GetLoadout(c.Id).GetSlot(slot));
         }
-        var eq = new Button { Text = occupied ? "Swap in" : "Equip", CustomMinimumSize = new Vector2(96, 30) };
+        var eq = new Button { Text = occupied ? "Swap in" : "Equip", CustomMinimumSize = new Vector2(96, 30), Disabled = _gearLock != null };
         UITheme.ApplyButtonStyle(eq, isPrimary: true);
         string cid = c.Id;
         string iid = item.InstanceId;
@@ -958,7 +967,8 @@ public partial class ForcesScreen : Control
             && TrainingGrounds.CannotCarryReason(SaveManager.ActiveSave, c, item) == null)
         {
             var carry = new Button { Text = "Carry", CustomMinimumSize = new Vector2(80, 30),
-                                     TooltipText = "Carry as the second weapon (Proving Grounds)." };
+                                     TooltipText = "Carry as the second weapon (Proving Grounds).",
+                                     Disabled = _gearLock != null };
             UITheme.ApplyButtonStyle(carry, isPrimary: false);
             carry.Pressed += () =>
             {

@@ -157,7 +157,8 @@ public class ItemDefinition
     // EquipmentSlot enum parse fails), so nothing in the loadout pipeline
     // ever sees one. Used from the combat Scrolls button; consuming removes
     // the instance from the Armory. One consumable per unit per turn.
-    /// <summary>"heal" | "shield" | "mana" | "ap". "" = not a consumable.</summary>
+    /// <summary>"heal" | "shield" | "mana" | "ap" | "edge" | "cure_bleed" (Bleed, Poison) |
+    /// "cure_bind" (Rooted, Slowed). "" = not a consumable.</summary>
     public string ConsumeEffect = "";
     public int ConsumeValue = 0;
 

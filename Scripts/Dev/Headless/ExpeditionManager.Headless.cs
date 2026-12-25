@@ -151,10 +151,13 @@ public partial class ExpeditionManager
                 cost -= 100;
             if (cost >= best)
                 continue;
+            // Crossing held ground requires a march toward the guard. At
+            // low health the march halts before its first step.
+            bool needsMarch = GuardBlocks(path[0], path[0]) && !IsGuardTile(path[0]);
+            if (needsMarch && LowHealthStopsStride)
+                continue;
             best = cost;
-            // The march order may approach a guard across its own held
-            // ground. A single order directly onto that ground is illegal.
-            next = GuardBlocks(path[0], path[0]) && !IsGuardTile(path[0]) ? goal : path[0];
+            next = needsMarch ? goal : path[0];
         }
         return next;
     }

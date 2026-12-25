@@ -59,6 +59,10 @@ forced maps, close starts and HP-only follow-ups from this mode.
   battle report and the surviving hero can continue.
   Seed the campaign pin, patrols, otherwise random boards, reward rolls
   and drafts in the worker. Save the actual encounter and map recipe.
+* A guard approach across held ground can require a march order. When
+  the normal low health halt blocks a march, skip only destinations that
+  require one. Continue to consider legal single steps and a normal return.
+  Keep an unexpected rejected order visible as an error.
 * When hunted, try to reach safety within the movement budget or choose
   immediate recall. Use emergency extraction if there is no safe route.
   End through ordinary extraction, emergency extraction or defeat. Advance

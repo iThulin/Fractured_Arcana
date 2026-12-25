@@ -493,7 +493,7 @@ public static class CouncilTick
         switch (mission.MissionType)
         {
             case CouncilMissions.AttendCourt:
-                ResolveAttendCourt(court, lun, envoyName, courtName, reports);
+                ResolveAttendCourt(court, lun, envoy, envoyName, courtName, reports);
                 break;
             case CouncilMissions.PresentGifts:
                 ResolvePresentGifts(court, lun, mission, envoy, envoyName, courtName, reports);
@@ -526,8 +526,9 @@ public static class CouncilTick
         SaveManager.MarkDirty();
     }
 
-    private static void ResolveAttendCourt(CourtState court, int lun, string envoyName,
-                                           string courtName, List<HeraldReport> reports)
+    private static void ResolveAttendCourt(CourtState court, int lun, Companion envoy,
+                                           string envoyName, string courtName,
+                                           List<HeraldReport> reports)
     {
         bool firstContact = !court.HasContact;
         court.HasContact = true;
@@ -565,10 +566,16 @@ public static class CouncilTick
             return;
         }
 
-        target.Regard = Mathf.Clamp(target.Regard + 1, -3, 3);
+        // Seal of Introduction (item batch v1): a first reception counts double.
+        bool hasSeal = firstContact && EnvoyWears(envoy, CourtItemIntroduction);
+        target.Regard = Mathf.Clamp(target.Regard + (hasSeal ? 2 : 1), -3, 3);
         string opener = firstContact
             ? $"{envoyName} has been received at {courtName} for the first time."
             : $"{envoyName} attended {courtName}.";
+        if (hasSeal)
+        {
+            opener += " The Seal of Introduction was honoured.";
+        }
         Emit(reports, lun, court.KingdomId,
             $"{opener} {FirstName(target.DisplayName)} the {OfficeDisplay(target.Office)} " +
             $"warms to the guild (Regard {Signed(target.Regard)}). " +
@@ -1165,7 +1172,47 @@ public static class CouncilTick
             }
         }
 
-        return Mathf.Clamp(mod, -3, 3);
+        mod = Mathf.Clamp(mod, -3, 3);
+
+        // Gift of Standing (item batch v1): added after the clamp, so an envoy
+        // already at the ceiling still gains from carrying it.
+        if (EnvoyWears(envoy, CourtItemStanding))
+        {
+            mod += 1;
+        }
+        return mod;
+    }
+
+    // ── Court items (item batch v1) ──────────────────────────────────────
+
+    /// <summary>Passive key of the Gift of Standing: +1 fitness on every
+    /// rolled court mission (gifts, intelligence, rumour).</summary>
+    public const string CourtItemStanding = "court_standing";
+
+    /// <summary>Passive key of the Seal of Introduction: a first reception
+    /// at a court moves Regard by 2, not 1.</summary>
+    public const string CourtItemIntroduction = "court_introduction";
+
+    /// <summary>True when the envoy has an item with this passive key equipped.
+    /// An envoy's loadout stays theirs while they are away, so the item is
+    /// at court with them and missing from the field. The keys are not
+    /// ItemPassiveTag names and carry no trigger, so combat ignores them.</summary>
+    private static bool EnvoyWears(Companion envoy, string passiveKey)
+    {
+        var armory = SaveManager.ActiveSave?.Armory;
+        if (envoy == null || armory == null)
+        {
+            return false;
+        }
+        foreach (var (_, item) in armory.GetEquipped(envoy.Id))
+        {
+            var def = ItemDatabase.Get(item.DefinitionId);
+            if (def != null && string.Equals(def.Passive, passiveKey, System.StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static string CourtDisplayName(CycleState cycle, string kingdomId)

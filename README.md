@@ -67,6 +67,13 @@ selection, recruitment, campus investment and quest decisions. See
 [Headless playtests](tools/combat_playtest/README.md) for batch runs,
 custom sequences, results and replay.
 
+To open the saved 496-case [balance baseline](tools/combat_playtest/README.md#balance-dashboard)
+without starting Godot, run
+`python3 tools/combat_playtest/balance.py reference playtest-results/reference-view`
+and open `playtest-results/reference-view/dashboard.html` in your browser.
+The dashboard includes combat, expedition costs, guild progression, policy
+comparisons and individual case replays.
+
 ### JSON Schema Validation in VS Code
 
 Drop the `Schemas/` folder and `.vscode/settings.json` from the repo into VS Code and all card JSON files will get live red-squiggle validation and autocomplete automatically. No plugin required.

@@ -1713,6 +1713,12 @@ public partial class CombatManager : Node3D
             combatUI?.AppendActionLog($"Only a classed martial can use the {def.Name}.");
             return;
         }
+        // Cures (item batch v1, tranche 3): never spent on a unit with nothing to mend.
+        if (IsCureEffect(def.ConsumeEffect) && !HasCurableStatus(unit, def.ConsumeEffect))
+        {
+            combatUI?.AppendActionLog($"{unit.Name} has nothing for the {def.Name} to mend.");
+            return;
+        }
         // Edge M6 (spec §11c): every pinned item costs 1 AP, satchel or tray. The
         // objective ward has no AP and cannot act; a scroll read over it is free,
         // as it was before M6 (the ward reads nothing itself).

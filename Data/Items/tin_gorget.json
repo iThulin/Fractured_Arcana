@@ -1,0 +1,14 @@
+{
+  "id": "tin_gorget",
+  "name": "Tin Gorget",
+  "description": "It has turned one blade already; the dent proves it. +1 armor.",
+  "rarity": "Common",
+  "slot": "Trinket",
+  "unitClass": "Martial",
+  "stats": {
+    "armor": 1
+  },
+  "passive": "None",
+  "passiveValue": 0,
+  "goldValue": 45
+}

@@ -160,6 +160,8 @@ public partial class CombatManager
                 return $"{u.Name} has already drunk this turn.";
             if (def.ConsumeEffect == "edge" && !EdgeRules.UsesEdge(u))
                 return "Only a classed martial can use this.";
+            if (IsCureEffect(def.ConsumeEffect) && !HasCurableStatus(u, def.ConsumeEffect))
+                return $"{u.Name} has nothing for the {def.Name} to mend.";
         }
         return null;
     }
@@ -502,10 +504,78 @@ public partial class CombatManager
                 int gained = EdgeRules.TryGain(unit, def.ConsumeValue, def.Name);
                 line = $"{unit.DisplayName} works the {def.Name}: +{gained} Edge.";
                 return true;
+            case "cure_bleed":
+            case "cure_bind":
+                // Cures (item batch v1, tranche 3). Both gates refuse a cure with
+                // nothing to mend, so this always lifts at least one status.
+                string lifted = CureStatuses(unit, def.ConsumeEffect);
+                line = def.ConsumeKind == "scroll"
+                    ? $"The {def.Name} is read over {unit.DisplayName}: {lifted} lifted."
+                    : $"{unit.DisplayName} uses the {def.Name}: {lifted} lifted.";
+                return true;
             default:
                 GD.PrintErr($"[Consumable] Unknown effect '{def.ConsumeEffect}' on {def.Id}.");
                 return false;
         }
+    }
+
+    // ── Cures (item batch v1, tranche 3) ─────────────────────────────────────
+
+    private static readonly string[] CureBleedStatuses = { "bleed", "poisoned" };
+    private static readonly string[] CureBindStatuses = { "rooted", "slowed" };
+
+    /// <summary>The statuses a cure effect lifts; null for any other effect.</summary>
+    private static string[] StatusesCuredBy(string effect) => effect switch
+    {
+        "cure_bleed" => CureBleedStatuses,
+        "cure_bind" => CureBindStatuses,
+        _ => null,
+    };
+
+    private static bool IsCureEffect(string effect) => StatusesCuredBy(effect) != null;
+
+    /// <summary>True when the unit carries at least one status the cure lifts.
+    /// Read by both consumable gates, so a cure is never spent on nothing.</summary>
+    private static bool HasCurableStatus(Unit unit, string effect)
+    {
+        string[] statuses = StatusesCuredBy(effect);
+        if (unit == null || statuses == null)
+        {
+            return false;
+        }
+        foreach (string status in statuses)
+        {
+            if (unit.HasStatus(status))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Lifts every status the cure covers and returns their names for
+    /// the action log. Poison goes through ClearPoison so its drain resets too.</summary>
+    private static string CureStatuses(Unit unit, string effect)
+    {
+        var lifted = new List<string>();
+        foreach (string status in StatusesCuredBy(effect) ?? Array.Empty<string>())
+        {
+            if (!unit.HasStatus(status))
+            {
+                continue;
+            }
+            if (status == "poisoned")
+            {
+                unit.ClearPoison();
+                lifted.Add("Poison");
+            }
+            else
+            {
+                unit.RemoveStatus(status);
+                lifted.Add(char.ToUpperInvariant(status[0]) + status.Substring(1));
+            }
+        }
+        return string.Join(" and ", lifted);
     }
 
     /// <summary>Post-use bookkeeping shared by belt and satchel: gates, Edge

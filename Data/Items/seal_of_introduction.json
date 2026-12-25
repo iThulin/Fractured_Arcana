@@ -1,0 +1,12 @@
+{
+  "id": "seal_of_introduction",
+  "name": "Seal of Introduction",
+  "description": "Wax from a house that still opens doors. While worn by an envoy, their first reception at a court wins 2 Regard instead of 1.",
+  "rarity": "Uncommon",
+  "slot": "Trinket",
+  "unitClass": "Any",
+  "stats": {},
+  "passive": "court_introduction",
+  "passiveValue": 1,
+  "goldValue": 100
+}

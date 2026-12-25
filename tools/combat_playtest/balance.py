@@ -40,10 +40,15 @@ def select(row, keys):
 def battle(row, trip):
     """Keep battle endpoints and movement diagnostics without embedding every turn."""
     actions = [a for a in row.get("actions", []) if a["action"] == "move"]
-    return dict(select(row, "recipe template objective outcome reason rounds kills wizardHp companionHp "
-                            "fieldCompanion mapSeed shuffleSeed moves"),
-                trip=trip, moveActions=len(actions),
-                lastMove=max((a["round"] for a in actions), default=0))
+    result = select(row, "recipe template objective outcome reason rounds kills wizardHp companionHp "
+                         "fieldCompanion mapSeed shuffleSeed moves left")
+    result.update(trip=trip, moveActions=len(actions),
+                  lastMove=max((a["round"] for a in actions), default=0))
+    if row.get("outcome") in ("Limit", "Defeat"):
+        result["closing"] = [select(a, "round actor action target detail") for a in row.get("actions", [])[-6:]]
+        if row.get("turns"):
+            result["foes"] = [select(f, "name hp") for f in row["turns"][-1].get("foes", [])]
+    return result
 
 
 def compact(name, number, case, row):
@@ -80,6 +85,7 @@ def compact(name, number, case, row):
         record = select(t, "trip companion startDay endDay targetMet emergency extracted injury dead "
                            "gold materials cards items steps sites")
         record["balance"] = select(t["ready"], "gold materials deck buildings")
+        record["loadouts"] = t.get("departure", {}).get("loadouts", {})
         result["trips"].append(record)
     if len(result["trips"]) != row["expeditions"] or len(result["fights"]) != row["battlesPlayed"]:
         raise ValueError(f"Incorrect totals for {name} #{number}.")
@@ -100,6 +106,11 @@ def project_path(folder):
 
 def collect(folder):
     """Each batch keeps its own case numbering. Missing observations remain visible."""
+    # A reference export has replay manifests but no raw case histories.
+    if (folder / "snapshot.json").exists() and (folder / "reference.txt").exists():
+        data = read_snapshot(folder / "snapshot.json")
+        data["relative"] = project_path(folder)
+        return data
     single = (folder / "manifest.json").exists()
     paths = [folder] if single else sorted(p.parent for p in folder.glob("*/manifest.json"))
     if not paths:
@@ -146,6 +157,8 @@ def read_snapshot(path):
         data = run.read(path)
     if data.get("format") != FORMAT or not data.get("cases"):
         raise ValueError("Expected a balance snapshot or a folder of runs.")
+    if len({(m["engine"], m["fingerprint"]) for m in data["meta"].values()}) != 1:
+        raise ValueError("Snapshot contains more than one build or engine.")
     return data
 
 
@@ -168,7 +181,7 @@ def freeze(path, data):
         stream.write(gzip.compress(embed(portable).encode("utf-8"), mtime=0))
 
 
-def play(folder, suites, jobs, resume=False, godot=None):
+def play(folder, suites, jobs, resume=False, godot=None, before=None):
     """Delegate profile isolation, engine checks, retries and identity checks to run.py."""
     if folder.exists() and not resume:
         raise ValueError("Choose a new output folder or use --resume.")
@@ -179,11 +192,17 @@ def play(folder, suites, jobs, resume=False, godot=None):
         if not cases or run.expand(cases, 1) != cases:
             raise ValueError(f"Expected fully expanded cases for {name}.")
     folder.mkdir(exist_ok=resume, parents=True)
+    if (run.ROOT / "playtest-results") in folder.resolve().parents:
+        ignore = run.ROOT / "playtest-results" / ".gdignore"
+        if not ignore.exists():
+            ignore.touch()
     saved = folder / "inputs.json"
     if saved.exists() and run.read(saved) != suites:
         raise ValueError("The requested plan differs from the original inputs.")
     if not saved.exists():
         run.save(saved, suites)
+    if before:
+        run.save(folder / "before.json", before)
     for name, cases in suites.items():
         check_name(name)
         batch = folder / name
@@ -223,6 +242,7 @@ def main():
     parser.add_argument("action", choices=["run", "report", "reference"])
     parser.add_argument("folder", type=Path, help="directory for a suite collection or a single report")
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--suite", action="append", help="run a named suite only, repeat to select several")
     parser.add_argument("--godot")
     parser.add_argument("--targets", type=Path, default=TARGETS)
     parser.add_argument("--before", type=Path, help="compare with this run directory or saved snapshot")
@@ -235,12 +255,17 @@ def main():
     try:
         if args.action != "run" and (args.plan or args.replay or args.resume):
             parser.error("Use run for --plan, --replay or --resume.")
+        if args.suite and (args.action != "run" or args.resume):
+            parser.error("Choose suites when starting a new run or replay.")
         if args.before and args.replay:
             parser.error("--replay already selects the reference for comparison.")
         if not 1 <= args.jobs <= 32:
             parser.error("Use 1 to 32 workers.")
         settings = read_targets(args.targets)
         reference = args.before or args.replay
+        retained = args.folder / "before.json"
+        if not reference and (args.resume or args.action == "report") and retained.exists():
+            reference = retained
         before = read_snapshot(reference) if reference else None
         if args.action == "run":
             if args.resume:
@@ -249,10 +274,23 @@ def main():
                 suites = plans(before)
             else:
                 suites = {name: run.expand(blocks, 1) for name, blocks in run.read(args.plan or PLAN).items()}
-            play(args.folder, suites, args.jobs, args.resume, args.godot)
+            if args.suite:
+                unknown = set(args.suite) - suites.keys()
+                if unknown:
+                    raise ValueError("Unknown suites: " + ", ".join(sorted(unknown)))
+                suites = {key: suites[key] for key in args.suite}
+                if before:
+                    before = dict(before, cases=[c for c in before["cases"] if c["suite"] in suites],
+                                  meta={k: v for k, v in before["meta"].items() if k in suites},
+                                  locations={k: v for k, v in before["locations"].items() if k in suites})
+                    if not before["cases"]:
+                        raise ValueError("The comparison has no selected suites.")
+            play(args.folder, suites, args.jobs, args.resume, args.godot,
+                 before if reference != retained else None)
         if args.action == "reference":
             data = read_snapshot(REFERENCE)
             args.folder.mkdir(parents=True, exist_ok=False)
+            (args.folder / "reference.txt").write_text("Archived results and replay manifests only.\n", encoding="utf-8")
             data["locations"] = {}
             for name, cases in plans(data).items():
                 path = args.folder / name
@@ -261,12 +299,15 @@ def main():
             data["relative"] = project_path(args.folder)
         else:
             data = collect(args.folder)
+        if args.action != "run" and before and reference != retained:
+            run.save(retained, before)
         render(args.folder, data, before, settings)
         if args.freeze:
             freeze(args.freeze, data)
         incomplete = sum(c["outcome"] not in run.RECORDED for c in data["cases"])
-        print(f'{len(data["cases"])} cases, {incomplete} incomplete')
-        return int(incomplete > 0)
+        count = len(data["cases"])
+        print(f"{count} {'case' if count == 1 else 'cases'}, {incomplete} incomplete")
+        return int(args.action == "run" and incomplete > 0)
     except (KeyError, ValueError, OSError, TypeError) as error:
         parser.error(str(error))
 
