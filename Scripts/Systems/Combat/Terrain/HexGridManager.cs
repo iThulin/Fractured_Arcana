@@ -175,6 +175,12 @@ public partial class HexGridManager : Node3D
     /// from the exports below, so you don't hand-wire the texture arrays.</summary>
     [Export] public ShaderMaterial TerrainMaterialOverride;
 
+    /// <summary>Skip the extra 2D MSAA resolve for the battlefield HUD on Apple silicon.
+    /// The 3D quality preset and the window resolution stay in effect.</summary>
+    [Export] public bool SingleSampleMacHud;
+
+    private Viewport.Msaa? _previousCanvasMsaa;
+
     private ShaderMaterial _terrainMaterialTemplate;
 
     [ExportSubgroup("Per-Terrain Noise")]
@@ -294,10 +300,23 @@ public partial class HexGridManager : Node3D
     {
         base._EnterTree();
         Current = this;
+        if (SingleSampleMacHud && OS.HasFeature("macos") && OS.HasFeature("arm64")
+            && GetViewport() is Window window && window.Msaa2D == Viewport.Msaa.Msaa2X)
+        {
+            _previousCanvasMsaa = window.Msaa2D;
+            window.Msaa2D = Viewport.Msaa.Disabled;
+        }
     }
 
     public override void _ExitTree()
     {
+        ClearGrassTracks();
+        if (_previousCanvasMsaa is Viewport.Msaa previous && GetViewport() is Window window)
+        {
+            if (window.Msaa2D == Viewport.Msaa.Disabled)
+                window.Msaa2D = previous;
+            _previousCanvasMsaa = null;
+        }
         base._ExitTree();
         if (Current == this)
             Current = null;
@@ -521,10 +540,6 @@ public partial class HexGridManager : Node3D
         // Per-recipe sand palette into the shared splat template, before
         // tiles duplicate it in ApplyTileVisuals. See Visuals partial.
         ApplyRecipeSandStyle();
-
-        // Where the grass is thick or bare. Also before the tiles duplicate the
-        // template: it colours the ground (Meadow partial).
-        PrepareMeadow();
 
         ApplyTileHeights();
 

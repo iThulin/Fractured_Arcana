@@ -19,8 +19,10 @@
 [ext_resource type="Material" uid="uid://bb6cgw8ypa6eb" path="res://Assets/Materials/PainterlyMaterials/painterly_grass.tres" id="13_cm01p"]
 [ext_resource type="PackedScene" uid="uid://bb7yljiwkjvgm" path="res://Scenes/Combat/Players/Unit.tscn" id="13_golrv"]
 [ext_resource type="Environment" uid="uid://bbtn025ticmfd" path="res://Assets/Environments/Combat_Environment.tres" id="13_tfvp6"]
+[ext_resource type="ArrayMesh" uid="uid://03hk4cssyjrd" path="res://Assets/Terrain/Grass Tuft.tres" id="14_16blo"]
 [ext_resource type="PackedScene" uid="uid://chfd280du8r83" path="res://Scenes/Combat/Monsters/TargetDummy.tscn" id="14_jroeh"]
 [ext_resource type="ArrayMesh" uid="uid://h828cjr34et3" path="res://Assets/Terrain/Painterly_Rocks/Rock_1.tres" id="15_6m6xa"]
+[ext_resource type="Resource" path="res://Assets/Terrain/PainterlyGrass/Meadow.tres" id="meadow"]
 [ext_resource type="ArrayMesh" uid="uid://bv611trboi78r" path="res://Assets/Terrain/Painterly_Rocks/Rock_2.tres" id="16_q7oa6"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/CombatUI.tscn" id="16_tfvp6"]
 [ext_resource type="ArrayMesh" uid="uid://bnsgay2w2a4af" path="res://Assets/Terrain/Painterly_Rocks/Rock_3.tres" id="17_onrkg"]
@@ -132,14 +134,22 @@ ThemeWorldEnvironment = NodePath("../WorldEnvironment")
 FlowerMeshes = Array[Mesh]([ExtResource("9_nvl2j"), ExtResource("10_k1fpm"), ExtResource("11_7tp1w")])
 FlowerMeshWeights = PackedFloat32Array(1, 0.7, 0.5)
 UseMeshSurfaceMaterials = true
-FlowersPerTile = 16
-FlowerScale = 1.4
+FlowerScale = 1.85
 FlowerClumpBias = 1.0
-FlowerDrifts = 0.9
 FlowerOnForest = false
 PainterlyGrassShader = ExtResource("12_4s1is")
 PainterlyGrassMaterial = ExtResource("13_cm01p")
+GrassMeshVariants = Array[Object]([ExtResource("meadow")])
+SingleSampleMacHud = true
+GrassBladeHeight = 0.82
+GrassHeightJitter = 0.18
+GrassWidthJitter = 0.2
+GrassClumpInfluence = 0.22
+GrassClumpFrequency = 0.23
+GrassBareThreshold = 0.16
+PainterlyGrassMesh = ExtResource("14_16blo")
 GrassDebugLog = true
+GrassBladesPerTile = 275
 RockMeshes = Array[Mesh]([ExtResource("15_6m6xa"), ExtResource("16_q7oa6"), ExtResource("17_onrkg"), ExtResource("18_6jt2h"), ExtResource("19_hodjo"), ExtResource("20_ar26w"), ExtResource("21_xj70s"), ExtResource("22_a00u1"), ExtResource("23_3oinc")])
 MountainRockMeshes = Array[Mesh]([ExtResource("28_5nbsq"), ExtResource("29_ou6bo"), ExtResource("30_suxgo"), ExtResource("31_qnffl"), ExtResource("32_vq4v1"), ExtResource("33_bo5fi"), ExtResource("34_reeql"), ExtResource("35_sliv3"), ExtResource("36_g6tlk"), ExtResource("37_ah504")])
 RockMaterial = ExtResource("24_k1fpm")

@@ -40,8 +40,6 @@ root, named by date. They record what was built and what was left unverified.
 - `combat_objectives_spec_v1.md`: Fractured Arcana: Combat Objectives Substrate Spec (O-track, v1)
 - `combat_overhaul_v1.md`: Combat overhaul v1: engagements, missions and ground (proposed 2026-11-22)
 - `combat_render_performance_notes_v1.md`: Combat render performance notes v1
-- `grass_clumps_v1.md`: what grass is planted and where, the painted ground under it, density settings
-- `grass_rendering_v2.md`: how the grass is drawn, its cost rules and tuning
 - `enemy_field_actions_v1.md` covers regional enemy actions and story variants.
 - `combat_ui_v2_1.docx`
 - `cover_and_zoc_v1.md`: Cover, Delivery, and Zone of Control v1
@@ -238,6 +236,7 @@ root, named by date. They record what was built and what was left unverified.
 ## Style, voice and visuals
 
 - `element_runes_sheet.png`
+- [Meadow grass v1](meadow_grass_v1.md)
 - `painterly_style_guide.md`: Fractured Arcana: Painterly Shader Style Guide
 - `readability_style_guide_v1.md`: Readability style guide v1 (draft, 2026-11-24)
 - `spell_vfx_pipeline_v1.md`: Spell VFX Pipeline v1: the presentation seam

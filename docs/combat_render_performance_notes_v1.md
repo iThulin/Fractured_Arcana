@@ -32,11 +32,9 @@ Status: investigation of 2026-11-24, in progress. Measured by the owner on a Mac
 ## 3. Changes made on 2026-11-24
 
 - Surround ground mesh no longer casts shadows (`HexGridManager.Surround.cs`).
-- Surround grass: outer density 0.05, falloff 3.5, tufts widened to keep cover (`SurroundGrassFill`). Undone on 2026-12-25: clumps are cheap enough to grow at full density out to the edge.
+- Surround grass: outer density 0.05, falloff 3.5, tufts widened to keep cover (`SurroundGrassFill`).
 - **Lean sampling** in `terrain_splat.gdshader` (`lean_sampling`, group "performance", default on): skips layers with no weight, side projections on flat ground, and the rock, cliff, grass and water treatments where absent. Mipmapped array lookups use `textureGrad` with gradients taken outside every branch. Untick it on `Assets/Materials/terrain_splat.tres` to compare.
 - **Solid near grass** (`GrassSolidNearChunks`, read at map build): chunks wholly inside the full-visibility range draw with a copy of the grass shader that has `discard` compiled out (`GRASS_SOLID`). `GrassLodController` swaps materials, copies every parameter across each frame, and logs `[GrassLod] N of M`. Effect not yet measured.
-
-The solid near grass was replaced on 2026-12-25 by the grass redesign (`grass_rendering_v2.md`): no grass pixel is discarded at any distance now, so there is no second shader.
 
 ## 4. Open
 
@@ -49,15 +47,6 @@ The solid near grass was replaced on 2026-12-25 by the grass redesign (`grass_re
 
 ## 5. Changes made on 2026-12-25
 
-Owner's reading before these: about 19 fps on grassland at standard range, with grass v2.
-
-- **Grass as clumps** (`grass_clumps_v1.md`): under a third of the triangles at zoom 14.
-- **Blank textures skipped.** No scene assigns any `TerrainTextures`, so every layer of the ground's texture arrays was one flat colour, looked up 2 to 8 times a pixel. `TerrainTextureLibrary` now tells the shader which layers are flat (`flat_albedo_layers`, `flat_normal_layers`) and passes their colours directly. Assigning a texture turns the lookups back on for that layer.
-- **Mipmaps on the ground's noise.** Six noise samplers read the full-size texture at any distance, skipping 7 to 10 texels per pixel at standard zoom. That misses the texture cache on a GPU. They now use `filter_linear_mipmap`.
-
-On the software renderer the ground takes about 10% less time than before with the picture unchanged. The mipmap gain only exists on a GPU, so it is not in that figure.
-
-### To try on the MacBook
-
-1. **Balanced preset.** It was rejected because the grass turned to noise. That came from the dithered fade, which is gone. In a side-by-side at 0.8 scale the new grass is slightly softer and has no noise. It shades 36% fewer pixels.
-2. **Depth prepass off.** Project Settings, Rendering, Driver, Depth Prepass, Enable, then restart. It draws all solid geometry twice. Godot's list of graphics makers to skip it for names Apple, but the 4.8 Forward+ renderer does not read that list (it reads only `rendering/driver/depth_prepass/enable`). It may help on grassland and may hurt where a lot of cut-out foliage overlaps, so it was left alone.
+- **Blank textures skipped.** No scene assigns any `TerrainTextures`, so every layer of the ground's texture arrays is one flat colour, and the shader looked it up 2 to 8 times a pixel on flat ground, more on slopes. `TerrainTextureLibrary` now tells the shader which layers are flat (`flat_albedo_layers`, `flat_normal_layers`) and passes their colours directly. Assigning a texture turns the lookups back on for that layer. Same picture on five maps. On the software renderer, with the grass hidden, a frame takes about 14% less time. Not yet timed on a GPU.
+- The solid near grass of section 3 is gone. The meadow (`meadow_grass_v1.md`) draws with one opaque shader at every distance.
+- **Left out: mipmaps on the ground's noise.** The noise textures are read at full size at any distance, which wastes texture cache. Mipmaps would help, but nearly all of those lookups sit inside branches, where a GPU cannot choose the mip level by itself. They need explicit gradients first, like the terrain layers have.

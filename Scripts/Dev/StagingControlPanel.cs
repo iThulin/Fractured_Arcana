@@ -255,6 +255,7 @@ public partial class StagingControlPanel : Control
 
             env.TonemapExposure = (float)_exposure.Value;
         }
+        Preview.Grid.SyncGrassLighting();
     }
 
     // ════════════════════════════════════════════════════════════════════════

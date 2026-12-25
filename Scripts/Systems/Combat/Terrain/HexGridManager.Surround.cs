@@ -33,11 +33,30 @@ public partial class HexGridManager : Node3D
     /// <summary>Rings nearest the board drawn at the board's own mesh detail. Rings beyond use half, which is hard to tell apart at that distance and is a quarter of the triangles.</summary>
     [Export(PropertyHint.Range, "0,24,1")] public int SurroundFineRings = 3;
 
-    /// <summary>Rock, flower and tree density on the outermost ring, as a fraction of the board's. The ring beside the board is always full density. Grass is not thinned: it is the same meadow everywhere.</summary>
+    /// <summary>Grass, rock, flower and tree density on the outermost ring, as a fraction of the board's. The ring beside the board is always full density.</summary>
     [Export(PropertyHint.Range, "0,1,0.05")] public float SurroundOuterDensity = 0.05f;
 
     /// <summary>How quickly density falls from full to SurroundOuterDensity. 1 = evenly across all rings. 2 = reaches the outer value halfway out.</summary>
     [Export(PropertyHint.Range, "0.5,6,0.1")] public float SurroundDensityFalloff = 3.5f;
+
+    /// <summary>
+    /// How far thinned out-of-bounds grass is widened to keep the ground covered. 0 = tufts
+    /// keep their size, so thinner grass looks sparse. 1 = each tuft grows to fully make up
+    /// for the missing ones. Wider tufts cost nothing: the saving from drawing fewer stays.
+    /// </summary>
+    [Export(PropertyHint.Range, "0,1,0.05")] public float SurroundGrassFill = 0.75f;
+
+    /// <summary>Width multiplier for a grass tuft on ground at this scatter density (1 on the board).</summary>
+    private float SurroundTuftScale(float scatterDensity)
+    {
+        if (!SurroundActive || scatterDensity >= 0.999f)
+            return 1f;
+
+        // Covering the same ground with a fraction d of the tufts needs each about
+        // 1 / sqrt(d) times wider. Capped so no tuft becomes a bush.
+        float full = Mathf.Min(1f / Mathf.Sqrt(Mathf.Max(scatterDensity, 0.05f)), 2.4f);
+        return Mathf.Lerp(1f, full, SurroundGrassFill);
+    }
 
     /// <summary>True when this map uses the wide surround.</summary>
     public bool SurroundActive => EnableWideSurround && EnableVistaRing && ContinuousGroundActive;

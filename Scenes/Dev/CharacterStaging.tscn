@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://dqk28nqqm6ql4" path="res://Scripts/Systems/Combat/Terrain/HexGridManager.cs" id="1_grid"]
 [ext_resource type="PackedScene" uid="uid://kr82jj8kd6i1" path="res://Scenes/Combat/HexTile.tscn" id="2_3u6ok"]
 [ext_resource type="Script" uid="uid://wqtdv0uvn5b3" path="res://Scripts/UI/CameraController.cs" id="2_cam"]
+[ext_resource type="Resource" path="res://Assets/Terrain/PainterlyGrass/Meadow.tres" id="meadow"]
+[ext_resource type="ArrayMesh" uid="uid://03hk4cssyjrd" path="res://Assets/Terrain/Grass Tuft.tres" id="2_enr3w"]
 [ext_resource type="Material" uid="uid://bh1ab1xjlty2f" path="res://Assets/Materials/terrain_splat.tres" id="3_3ycxn"]
 [ext_resource type="Script" uid="uid://bbhabwevbq81l" path="res://Scripts/Dev/CharacterStagingPreview.cs" id="3_drv"]
 [ext_resource type="Material" uid="uid://bb6cgw8ypa6eb" path="res://Assets/Materials/PainterlyMaterials/painterly_grass.tres" id="3_rsji2"]
@@ -45,13 +47,22 @@ FlowerMeshes = Array[Mesh]([ExtResource("4_wc4mq"), ExtResource("5_uatt3"), ExtR
 FlowerMeshWeights = PackedFloat32Array(1, 0.7, 0.5)
 UseMeshSurfaceMaterials = true
 FlowersPerTile = 5
-FlowerScale = 1.5
+FlowerScale = 1.85
 FlowerScaleJitter = 0.5
 FlowerClumpBias = 1.0
 FlowerTiltJitter = 0.6
 FlowerOnForest = false
 FlowerPalette = PackedColorArray(0.9484187, 0.84913254, 0.2832791, 1, 0.42759806, 0.3345899, 0.82195586, 1, 0.59607846, 0.9607843, 0.92156863, 1)
 PainterlyGrassMaterial = ExtResource("3_rsji2")
+PainterlyGrassMesh = ExtResource("2_enr3w")
+GrassMeshVariants = Array[Object]([ExtResource("meadow")])
+GrassBladeHeight = 0.82
+GrassHeightJitter = 0.18
+GrassWidthJitter = 0.2
+GrassClumpInfluence = 0.22
+GrassClumpFrequency = 0.23
+GrassBareThreshold = 0.16
+GrassBladesPerTile = 115
 RockMeshes = Array[Mesh]([ExtResource("9_oa5ao"), ExtResource("10_pr4vi"), ExtResource("11_ve8sw"), ExtResource("12_6bmsi"), ExtResource("13_42lop"), ExtResource("14_rqjji"), ExtResource("15_iwfmq"), ExtResource("16_8jt3x"), ExtResource("17_odj5a")])
 RockMaterial = ExtResource("18_pr4vi")
 RocksPerTile = 4

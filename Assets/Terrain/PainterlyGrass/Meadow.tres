@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="GrassMeshVariant" format=3]
+
+[ext_resource type="Script" uid="uid://dob22fy125iys" path="res://Scripts/Systems/Combat/Terrain/GrassMeshVariant.cs" id="1_variant"]
+
+[resource]
+script = ExtResource("1_variant")
+GenerateMeadowTuft = true
+ScaleMin = 0.94
+ScaleMax = 1.06

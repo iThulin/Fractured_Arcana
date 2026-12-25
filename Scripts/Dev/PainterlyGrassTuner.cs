@@ -2,7 +2,7 @@ using Godot;
 using System.Collections.Generic;
 
 // ============================================================
-// PainterlyGrassTuner.cs   (dev-only)
+// PainterlyGrassTuner.cs   (dev-only)  v5 params
 //
 // Live tuner for painterly_grass.gdshader. Drop it into the Character
 // Staging UI. On Refresh() it finds the generated grass field (group
@@ -37,20 +37,26 @@ public partial class PainterlyGrassTuner : PanelContainer
         ("detail_scale",           "Detail Scale",       0.1f,  6f,    1.20f),
         ("detail_speed",           "Detail Speed",       0f,    3f,    0.25f),
         ("detail_strength",        "Detail Strength",    0f,    1f,    0.25f),
-        ("flutter",                "Blade Flutter",      0f,    0.3f,  0.05f),
-        ("flutter_speed",          "Flutter Speed",      0f,    10f,   2.50f),
-        ("mid_position",           "Mid Position",       0.05f, 0.95f, 0.45f),
-        ("highlight_start",        "Highlight Start",    0f,    1.5f,  0.85f),
-        ("stroke_contrast",        "Stroke Contrast",    0f,    1f,    0.35f),
-        ("dry_amount",             "Dry Edges",          0f,    1f,    0.60f),
+        ("track_bend",             "Foot Push",          0f,    1f,    0.78f),
+        ("track_flatten",          "Trampling",          0f,    1f,    0.84f),
+        ("wind_shimmer_strength",  "Gust Highlight",     0f,    1f,    0.20f),
+        ("tip_bias",               "Tip Bias",           0.5f,  4f,    1.50f),
+        ("mid_position",           "Mid Position",       0.05f, 0.95f, 0.50f),
+        ("highlight_start",        "Highlight Start",    0f,    1f,    0.78f),
+        ("color_variation",        "Colour Variation",   0f,    0.3f,  0.07f),
         ("color_saturation",       "Saturation",         0f,    2f,    1.00f),
+        ("ao_strength",            "AO Strength",        0f,    1f,    0.45f),
+        ("ao_height",              "AO Height",          0f,    0.6f,  0.28f),
         ("toon_bands",             "Toon Bands",         1f,    6f,    3.00f),
         ("toon_softness",          "Toon Softness",      0f,    1f,    0.12f),
         ("toon_wrap",              "Toon Wrap",          0f,    1f,    0.25f),
-        // --- density over distance ---
-        ("thin_start",             "Thin Start",         1f,    80f,   9.0f),
-        ("thin_fraction",          "Thin Fraction",      0.05f, 1f,    0.50f),
-        ("thin_widen",             "Thin Widen",         0f,    1f,    0.80f),
+        ("mass_strength",          "Cool Wash",          0f,    1f,    0.55f),
+        ("mass_strength2",         "Warm Strokes",       0f,    1f,    0.40f),
+        ("stroke_scale",           "Stroke Frequency",   0.01f, 0.3f,  0.075f),
+        ("mass_scale",             "Mass Scale",         0.005f,0.4f,  0.06f),
+        ("mass_wind_follow",       "Mass Wind Follow",   0f,    1f,    0.00f),
+        ("normal_strength",        "Normal Strength",    0f,    2f,    1.00f),
+        // --- v5: distance fade ---
         ("fade_start",             "Fade Start",         1f,    80f,   18.0f),
         ("fade_end",               "Fade End",           1f,    120f,  40.0f),
         // --- v5: atmospheric depth tint ---
@@ -66,21 +72,25 @@ public partial class PainterlyGrassTuner : PanelContainer
     // Shader *data* defaults (not UI theming) -> UITheme rule does not apply.
     private static readonly (string Name, string Label, Color Def)[] Colors =
     {
-        ("base_color",          "Base Colour",          new Color(0.22f, 0.30f, 0.19f)),
-        ("mid_color",           "Mid Colour",           new Color(0.40f, 0.48f, 0.25f)),
-        ("tip_color",           "Tip Colour",           new Color(0.60f, 0.65f, 0.33f)),
-        ("highlight_color",     "Highlight Colour",     new Color(0.80f, 0.78f, 0.50f)),
-        ("tint_cool",           "Cool Clumps",          new Color(0.78f, 0.95f, 1.00f)),
-        ("tint_warm",           "Warm Clumps",          new Color(1.00f, 0.93f, 0.66f)),
-        ("tint_dry",            "Dry Edges Tint",       new Color(1.00f, 0.84f, 0.60f)),
-        ("tint_forest",         "Undergrowth Tint",     new Color(0.64f, 0.80f, 0.76f)),
+        ("base_color",          "Base Colour",          new Color(0.10f, 0.34f, 0.09f)),
+        ("mid_color",           "Mid Colour",           new Color(0.32f, 0.62f, 0.18f)),
+        ("tip_color",           "Tip Colour",           new Color(0.65f, 0.90f, 0.35f)),
+        ("highlight_color",     "Highlight Colour",     new Color(0.96f, 1.00f, 0.78f)),
+        ("mass_tint_color",     "Wash Colour",          new Color(0.23f, 0.49f, 0.48f)),
+        ("mass_tint_color2",    "Stroke Colour",        new Color(0.76f, 0.72f, 0.36f)),
+        ("wind_shimmer_color",  "Gust Colour",          new Color(0.80f, 0.93f, 0.58f)),
         ("depth_color",         "Depth Haze",           new Color(0.62f, 0.68f, 0.72f)),
         ("translucency_color",  "Backlight Colour",     new Color(0.75f, 0.95f, 0.40f)),
     };
 
     private static readonly (string Name, string Label, bool Def)[] Bools =
     {
+        ("use_mass_tint",       "Paint Wash",        false),
+        ("use_mass_tint2",      "Paint Strokes",     false),
+        ("use_normal_map",      "Normal Map",        false),
+        ("use_albedo_tex",      "Albedo Texture",    false),
         ("use_distance_fade",   "Distance Fade",     true),
+        ("use_wind_shimmer",    "Gust Highlights",  true),
         ("use_depth_tint",      "Atmospheric Depth", true),
         ("use_translucency",    "Tip Backlight",     true),
     };
