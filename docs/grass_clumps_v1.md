@@ -8,7 +8,7 @@ Magos, after playing v2: about 19 fps at standard range, the density does not wo
 
 | Problem | Cause |
 |---|---|
-| An even carpet | Every grass tile got the same number of tufts, on the board and round it |
+| An even carpet | Every grass tile got nearly the same number of tufts. The noise that varied it was weak and finer than a tile |
 | One blended mesh | The unit was a small tuft of thin leaves. 45,243 of them touched each other, so nothing larger than a leaf had an outline |
 | No light side or dark side | Every leaf was lit by its own facing, so the light changed from leaf to leaf |
 | Grass and ground disagreed | The ground was mottled brown everywhere, whatever grew on it |
