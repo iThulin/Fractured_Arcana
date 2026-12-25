@@ -2,7 +2,7 @@
 
 Branch `claude/project-thread-0ysacz`, pull request 4 into `combat/c3-posts`. Specs: `docs/grass_rendering_v2.md` (drawing), `docs/grass_clumps_v1.md` (planting and look).
 
-**Compiled:** yes, `tools/build-check.sh` ends in exit code 0. **Run:** maps only, on a software renderer in a cloud container, without a fight. Never run on a real graphics card.
+**Compiled:** yes, `tools/build-check.sh` ends in exit code 0. **Run:** seven maps, on a software renderer in a cloud container, without a fight. Never run on a real graphics card.
 
 ## Built, first round
 
@@ -36,7 +36,6 @@ Cheaper blades: three meshes by distance, thinning by shrinking instead of disca
 1. Frame rate at standard range on Quality, then on Balanced (F3 shows it).
 2. A fight on grassland and one on a forest map: units, tile highlights and hex lines read clearly over the clumps.
 3. A prepared glyph on a grassy tile, a frozen tile, a burnt tile, and a map that floods.
-4. A snow map and a village map.
 
 ## Rulings needed
 

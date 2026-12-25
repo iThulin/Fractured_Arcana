@@ -70,7 +70,7 @@ Not measured: any real GPU.
 
 ## 6. Checked
 
-Five maps (`rolling_hills`, `lakeshore`, `verdant_woods`, `bf_terraces`, `highland_crags`) and the character staging scene draw without errors. Wind both ways, tide, snow, scorch, wet, wither and the glyph press all show, and a sigil on a grassy tile is fully visible. Drawing only the clumps the controller asks for gives the same picture as drawing every clump, at zooms 14, 30 and 40.
+Seven maps (`rolling_hills`, `lakeshore`, `verdant_woods`, `terraces`, `highland_crags`, `frost_steppe`, `village_place`) and the character staging scene draw without errors. Wind both ways, tide, snow, scorch, wet, wither and the glyph press all show, and a sigil on a grassy tile is fully visible. Drawing only the clumps the controller asks for gives the same picture as drawing every clump, at zooms 14, 30 and 40.
 
 ## 7. Rulings
 
