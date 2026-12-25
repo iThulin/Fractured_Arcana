@@ -189,5 +189,18 @@
       "difficulty": [0.85, 1.4],
       "approach": "clear"
     }
+  ],
+  "pools": [
+    {
+      "pool": {},
+      "seed": [1, 2, 3]
+    }
+  ],
+  "pools-battle": [
+    {
+      "pool": {"tier": "battle"},
+      "school": "*",
+      "seed": 1
+    }
   ]
 }

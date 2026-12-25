@@ -572,8 +572,9 @@ public partial class Unit : Node3D
     public static event Action<Unit> AnchorLethalSaved;
 
     /// <summary>Every real (non-preview) hit after mitigation: victim, source (may be
-    /// null), health lost, and shield plus armour spent. Read by the headless fight
-    /// simulator (Scripts/Dev/FightSim) for damage totals. Nothing in the rules listens.</summary>
+    /// null), health lost, and shield plus armour spent. Read by the headless combat
+    /// player (Scripts/Dev/Headless/CombatManager.HeadlessDamage.cs) for damage
+    /// totals. Nothing in the rules listens.</summary>
     public static event Action<Unit, Unit, int, int> DamageResolved;
 
     /// <summary>

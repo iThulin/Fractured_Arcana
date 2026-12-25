@@ -251,7 +251,9 @@ public partial class CombatManager
         foreach (Unit v in PlayTargets(u).Where(v => PlayCanHit(u, PlayPosition(u), v)).OrderByDescending(v => PlayRate(u, v)))
         {
             int hp = PlayHealth(v), ap = u.CurrentActionPoints;
+            string previous = OpenPlay(u, "strike");
             TryMartialAttack(u, v);
+            ClosePlay(u, "strike", previous, u.CurrentActionPoints < ap);
             if (u.CurrentActionPoints < ap)
             {
                 PlayEvent("strike", u, v, hp - PlayHealth(v));

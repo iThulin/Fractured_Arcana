@@ -44,14 +44,6 @@ public partial class GameBootstrap : Node
                 return;
             }
 #endif
-            // `godot --headless --path . -- --sim-fights [options]`
-            // The headless fight simulator (Scripts/Dev/FightSim/FightSimRunner.cs).
-            if (arg == "--sim-fights")
-            {
-                FightSimRunner.Start(this);
-                return;
-            }
-
             if (arg == "--verify-maps")
             {
                 Callable.From(() => GetTree().Quit(CombatMapVerifier.Run(this) ? 0 : 1)).CallDeferred();
