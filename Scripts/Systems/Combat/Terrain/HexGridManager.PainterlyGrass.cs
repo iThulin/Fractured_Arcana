@@ -61,7 +61,7 @@ public partial class HexGridManager : Node3D
     /** Base blade count per tile. Forest tiles get ×1.35 and the map density preset scales it further (Sparse 0.5 → Wild 1.8). */
     [Export(PropertyHint.Range, "0,800,1")] public int GrassBladesPerTile = 400;
 
-    /** Height of the PROCEDURAL blade mesh. Ignored when a GrassMeshVariants entry or PainterlyGrassMesh is assigned. */
+    /** Maximum height of a generated meadow blade or the procedural fallback before scaling. */
     [Export(PropertyHint.Range, "0.1,1.5,0.05")] public float GrassBladeHeight = 0.3f;
 
     /** How far blades may bleed past an edge toward a grass neighbour (fraction of HexRadius). Hides grass-grass seams; 0 = clip exactly to the hex. */
@@ -91,13 +91,10 @@ public partial class HexGridManager : Node3D
     /** Distance-density LOD: far chunks draw a uniform random subsample of their blades (via VisibleInstanceCount), saving the vertex work the dither fade alone cannot (discarded fragments still cost their vertices). */
     [Export] public bool GrassLodEnabled = true;
 
-    /// <summary>Draw grass chunks that are wholly inside the full-visibility range with a version of the shader that cannot discard pixels. Same look, far cheaper on tile-based GPUs (Apple Silicon). Needs GrassLodEnabled.</summary>
-    [Export] public bool GrassSolidNearChunks = true;
-
-    /** Camera distance up to which a chunk draws 100% of its blades. Keep at or below the grass material's fade_start so LOD thinning hides inside the dither fade. */
+    /** Camera distance up to which a chunk draws 100% of its blades. Keep at or below the grass material's fade_start so distant thinning overlaps the geometry fade. */
     [Export(PropertyHint.Range, "4,80,1")] public float GrassLodFullDistance = 24f;
 
-    /** Camera distance at which a chunk draws ZERO blades. MUST be >= the grass material's fade_end: the dither fade has fully dissolved blades by then, so culling them is visually free. */
+    /** Camera distance at which a chunk draws ZERO blades. MUST be >= the grass material's fade_end: the shader has collapsed blades by then, so culling them is visually free. */
     [Export(PropertyHint.Range, "8,120,1")] public float GrassLodEndDistance = 55f;
 
     /** Blade-fraction floor a chunk tapers to as it approaches GrassLodEndDistance (before the zero cut). */
@@ -121,6 +118,7 @@ public partial class HexGridManager : Node3D
         // Explicit weighted variants if any are valid, else the single
         // PainterlyGrassMesh, else a procedural blade.
         var meshes = new List<Mesh>();
+        var meadow = new List<bool>();
         var weights = new List<float>();
         var sMin = new List<float>();
         var sMax = new List<float>();
@@ -135,9 +133,10 @@ public partial class HexGridManager : Node3D
         {
             foreach (var v in GrassMeshVariants)
             {
-                if (v == null || v.Mesh == null)
+                if (v == null || (v.Mesh == null && !v.GenerateMeadowTuft))
                     continue;
-                meshes.Add(v.Mesh);
+                meadow.Add(v.Mesh == null);
+                meshes.Add(v.Mesh ?? GrassMeshVariant.BuildMeadowTuft(GrassBladeHeight));
                 weights.Add(Mathf.Max(0f, v.Weight));
                 float lo = Mathf.Max(0.01f, Mathf.Min(v.ScaleMin, v.ScaleMax));
                 float hi = Mathf.Max(0.01f, Mathf.Max(v.ScaleMin, v.ScaleMax));
@@ -154,6 +153,7 @@ public partial class HexGridManager : Node3D
 
         if (meshes.Count == 0)
         {
+            meadow.Add(false);
             meshes.Add(PainterlyGrassMesh ?? BuildProceduralBladeMesh(GrassBladeHeight));
             weights.Add(1f);
             sMin.Add(1f);
@@ -362,10 +362,13 @@ public partial class HexGridManager : Node3D
 
                 // Hexagon = intersection of 6 half-planes dot(p, nbrDir[k]) <= apothem.
                 // Allow bleeding past edge k only toward a grass neighbour, up to overlapDist.
+                float edge = apothem;
                 bool ok = true;
                 for (int k = 0; k < 6; k++)
                 {
                     float dk = p.Dot(nbrDir[k]);
+                    if (!nbrGrass[k])
+                        edge = Mathf.Min(edge, apothem - dk);
                     if (dk > apothem)
                     {
                         if (!nbrGrass[k] || dk > apothem + overlapDist)
@@ -378,6 +381,7 @@ public partial class HexGridManager : Node3D
                 if (!ok)
                     continue;
 
+                float growth = 1f;
                 if (GrassClumpInfluence > 0f)
                 {
                     float cnx = top.X + p.X;
@@ -385,6 +389,7 @@ public partial class HexGridManager : Node3D
                     float cn = clumpNoise.GetNoise2D(cnx, cnz) * 0.5f + 0.5f; // 0..1
                     if (cn < GrassBareThreshold)
                         continue;                                   // hard bare pocket
+                    growth = Mathf.Lerp(0.68f, 1.12f, Mathf.SmoothStep(0.15f, 0.78f, cn));
                     float accept = Mathf.Lerp(1f, cn, GrassClumpInfluence);
                     if (rng.Randf() > accept)
                         continue;                                   // thinned toward the gaps
@@ -399,6 +404,12 @@ public partial class HexGridManager : Node3D
 
                 float yaw = rng.RandfRange(0f, Mathf.Tau);
                 float hs = GrassScale * vScale * (1f + rng.RandfRange(-GrassHeightJitter, GrassHeightJitter));
+                if (meadow[vIdx])
+                {
+                    // Shorter at a path or bare boundary, full height at a grassy seam.
+                    float taper = Mathf.SmoothStep(0f, HexRadius * 0.38f, edge);
+                    hs *= growth * Mathf.Lerp(0.24f, 1f, taper);
+                }
                 float ws = GrassScale * vScale * (1f + rng.RandfRange(-GrassWidthJitter, GrassWidthJitter));
 
                 // Thinned out-of-bounds grass: fewer tufts, each wider, so the ground stays
@@ -461,11 +472,16 @@ public partial class HexGridManager : Node3D
             };
             lod.AddToGroup(PainterlyGrassGroup);
             parent.AddChild(lod);
+        }
 
-            // Near chunks draw with a copy of the grass shader that cannot discard
-            // (GrassLodController swaps it in). Off = every chunk uses the one material.
-            if (GrassSolidNearChunks && mat is ShaderMaterial fading)
-                lod.ConfigureSolidPass(fading);
+        ArrayMesh overviewMesh = lod != null && meadow.Contains(true)
+            ? GrassMeshVariant.BuildMeadowTuft(GrassBladeHeight, overview: true)
+            : null;
+
+        if (mat is ShaderMaterial grass)
+        {
+            SyncGrassLighting();
+            InitGrassTracks(grass);
         }
 
         // One MultiMeshInstance3D per non-empty (chunk, variant) pair. All share
@@ -528,7 +544,7 @@ public partial class HexGridManager : Node3D
                 };
                 mm.InstanceCount = list.Count;
 
-                var customHeight = new Color(meshHeight, 0f, 0f, 0f);
+                var customHeight = new Color(meshHeight, meadow[v] ? 1f : 0f, meadow[v] && lod != null ? 1f : 0f, 0f);
                 for (int i = 0; i < list.Count; i++)
                 {
                     mm.SetInstanceTransform(i, list[i]);
@@ -557,10 +573,9 @@ public partial class HexGridManager : Node3D
                     mx.Y = Mathf.Max(mx.Y, o.Y);
                     mx.Z = Mathf.Max(mx.Z, o.Z);
                 }
-                // Use the real mesh height (not GrassBladeHeight, which only sizes
-                // the procedural blade) so imported tall meshes get a correct box.
+                // Allow for clump height and the widened surround on tall meshes.
                 float worldBladeHeight = meshHeight * GrassScale * sMax[v];
-                float grow = Mathf.Max(2.0f, worldBladeHeight * (1f + GrassHeightJitter) + 0.8f);
+                float grow = Mathf.Max(2.0f, worldBladeHeight * (1f + GrassHeightJitter) * (meadow[v] ? 1.5f : 1f) + 0.8f);
                 mm.CustomAabb = new Aabb(mn, mx - mn).Grow(grow);
 
                 var mmi = new MultiMeshInstance3D
@@ -575,7 +590,7 @@ public partial class HexGridManager : Node3D
                 parent.AddChild(mmi);
                 mmi.GlobalTransform = Transform3D.Identity; // instance transforms are world-space
 
-                lod?.Register(mmi, mm.CustomAabb);
+                lod?.Register(mmi, mm.CustomAabb, meadow[v] ? overviewMesh : null);
             }
         }
     }
@@ -596,12 +611,29 @@ public partial class HexGridManager : Node3D
 
     private void ClearPainterlyGrass()
     {
+        ClearGrassTracks();
         Node parent = PropParent ?? this;
         foreach (Node child in parent.GetChildren())
         {
             if (child.IsInGroup(PainterlyGrassGroup))
                 child.QueueFree();
         }
+    }
+
+    // Ambient colour and sun direction only change when a map is built or
+    // the staging controls move. Keep both out of the per-frame track update.
+    internal void SyncGrassLighting()
+    {
+        if ((PainterlyGrassMaterial ?? _painterlyGrassMaterialCache) is not ShaderMaterial grass)
+            return;
+
+        if (ThemeWorldEnvironment?.Environment is Godot.Environment env)
+        {
+            Color sky = env.AmbientLightColor.SrgbToLinear();
+            grass.SetShaderParameter("sky_fill", new Vector3(sky.R, sky.G, sky.B) * env.AmbientLightEnergy);
+        }
+        if (ThemeSun != null)
+            grass.SetShaderParameter("sun_direction", ThemeSun.GlobalBasis.Z.Normalized());
     }
 
     private Material ResolvePainterlyGrassMaterial()

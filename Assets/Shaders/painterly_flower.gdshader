@@ -21,41 +21,7 @@ render_mode cull_disabled, specular_disabled;
 //  placed directly above each uniform. Plain // comments are NOT shown on hover.
 // ============================================================
 
-// ---- Wind (mirror of the grass shader; copy values from the grass tuner) ----
-group_uniforms wind;
-
-/** Seamless noise texture that drives the wind. Use the SAME texture assigned to the grass material so flowers and grass ride the same gust. */
-uniform sampler2D wind_noise : hint_default_black, repeat_enable, filter_linear;
-
-/** World-space direction the wind blows, as a 2D vector on the ground plane (x, z). Match the grass material's value so both lean the same way. */
-uniform vec2 wind_dir = vec2(1.0, 0.35);
-
-/** How far the flower bends in the wind. Flowers are stiffer than grass, so this is usually a touch lower. Keep the wave_* values matched to the grass even if this differs, so the gust timing stays in phase. */
-uniform float wind_bend : hint_range(0.0, 1.0) = 0.12;
-
-/** Constant baseline lean added to every gust, so flowers never stand perfectly still. Higher = a permanent tilt into the wind. */
-uniform float wind_amplitude : hint_range(0.0, 1.0) = 0.4;
-
-/** Spatial size of the big rolling gust. Lower = broad gusts sweeping across the whole field; higher = tighter, choppier waves. Match the grass for a shared gust. */
-uniform float wave_scale : hint_range(0.01, 1.0) = 0.12;
-
-/** How fast the main gust scrolls across the field over time. Match the grass value to keep flowers and grass in sync. */
-uniform float wave_speed : hint_range(0.0, 3.0) = 0.5;
-
-/** Strength of the main rolling gust's contribution to the bend. The dominant motion term. */
-uniform float wave_strength : hint_range(0.0, 2.0) = 0.7;
-
-/** Stretches the gust pattern across the wind direction. Lower = long streaky gusts aligned to the wind; 1.0 = round, even patches. */
-uniform float wave_stretch : hint_range(0.05, 1.0) = 0.35;
-
-/** Spatial size of the fine secondary flutter layered on top of the main gust. Higher = smaller, busier ripples. */
-uniform float detail_scale : hint_range(0.1, 6.0) = 1.2;
-
-/** Scroll speed of the fine flutter layer. */
-uniform float detail_speed : hint_range(0.0, 3.0) = 0.25;
-
-/** Strength of the fine flutter layer. Small values add life without overpowering the main gust. */
-uniform float detail_strength : hint_range(0.0, 1.0) = 0.25;
+#include "res://Assets/Shaders/meadow_wind.gdshaderinc"
 
 // ---- Colour (petal path) ----
 group_uniforms color;
@@ -164,20 +130,10 @@ void vertex()
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_jitter = hash21(floor(world_pos.xz * 7.0)) * 2.0 - 1.0;
 
-	vec2 ndir = normalize(wind_dir);
-	vec2 perp = vec2(-ndir.y, ndir.x);
-	float along = dot(world_pos.xz, ndir);
-	float across = dot(world_pos.xz, perp);
-
-	vec2 wave_uv = vec2(along * wave_scale + TIME * wave_speed,
-						across * wave_scale * wave_stretch);
-	float wave = texture(wind_noise, wave_uv).r * 2.0 - 1.0;
-
-	vec2 detail_uv = vec2(along, across) * detail_scale + ndir * TIME * detail_speed;
-	float detail = texture(wind_noise, detail_uv).r * 2.0 - 1.0;
-
-	float gust = wave * wave_strength + detail * detail_strength + wind_amplitude;
-	float sway = gust * wind_bend * stiffness * stiffness;
+	vec2 ndir = wind_direction();
+	vec2 waves = meadow_waves(MODEL_MATRIX[3].xz, ndir, TIME);
+	float gust = waves.x * wave_strength + waves.y * detail_strength + wind_amplitude;
+	float sway = gust * wind_bend * stiffness * max(VERTEX.y, 0.0) * length(MODEL_MATRIX[1].xyz);
 
 	// TIDE (map event tide_rises): see painterly_grass.gdshader. Flowers rooted
 	// below the flood surface lean away from the tide and are consumed.
@@ -196,9 +152,8 @@ void vertex()
 		VERTEX.y *= 1.0 - gone;
 	}
 
-	VERTEX.x += ndir.x * sway;
-	VERTEX.z += ndir.y * sway;
-	VERTEX.y -= abs(sway) * 0.15 * stiffness;
+	VERTEX += local_bend(MODEL_MATRIX, ndir * sway);
+	VERTEX.y -= abs(sway) * 0.15 * stiffness / max(length(MODEL_MATRIX[1].xyz), 0.001);
 }
 
 void fragment()
