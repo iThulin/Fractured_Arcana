@@ -31,7 +31,7 @@ Where things stood on 2026-11-24, MacBook, Quality: desert about 27 fps. Grassla
 
 The UI is always drawn at full resolution. Only the 3D scene is scaled.
 
-Known problem: the owner found reduced render scale "looked bad", with noisy grass. The grass fades by dithered discard, which turns to visible noise when the image is scaled. The lower presets are not acceptable until the grass fade is reworked. They exist so weaker machines have something, and so the hook is in place.
+The owner found reduced render scale "looked bad", with noisy grass. The grass faded by dithered discard then, which turns to visible noise when the image is scaled. Since 2026-12-25 it does not (`grass_rendering_v2.md`), so Balanced is worth another look. The canopy still fades that way.
 
 ## 3. Tools
 
@@ -52,7 +52,6 @@ Adding more solid, opaque meshes is comparatively cheap.
 
 ## 5. Deferred to one optimisation pass, when the look is closer to final
 
-- Grass: the fade method, a cheaper tuft for distance, whether the solid near-chunk shader helps.
 - Shadow cascades and filtering.
 - Triangle density of the distant ground.
 - Further trimming of the ground shader (the sand block, slope and cliff pixels).

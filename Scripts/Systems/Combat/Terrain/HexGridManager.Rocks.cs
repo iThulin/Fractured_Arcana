@@ -5,13 +5,13 @@ using System.Collections.Generic;
 // HexGridManager.Rocks.cs  (partial of HexGridManager)
 //
 // Scattered rock props over grass/forest tiles: a MultiMesh layer like the
-// flowers, but INVERTED: rocks seek BARE ground (where the grass clumping is
-// sparse) instead of the dense grass masses. No wind (rocks don't sway). Rocks
+// flowers, but INVERTED: rocks seek BARE ground (where the meadow pattern is
+// thin) instead of the dense grass masses. No wind (rocks don't sway). Rocks
 // cast shadows and sink slightly into the terrain so they sit embedded.
 //
 // Reuses helpers from HexGridManager.Flowers.cs (same partial class):
 //   InsideHex(...), and the shared scatter members (SampleGrassSurfaceY,
-//   GrassClumpFrequency, MapSeed, AxialToWorld, HexDirs, HexRadius, Tiles,
+//   MeadowAt, MapSeed, AxialToWorld, HexDirs, HexRadius, Tiles,
 //   PropParent, DensityPreset / MapDensityPreset).
 //
 // INTEGRATION: one line at the tail of GenerateMap(), after the flowers:
@@ -151,14 +151,6 @@ public partial class HexGridManager : Node3D
 
         var rng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x52_4F_43_4B) }; // "ROCK"
 
-        // Same clump field as grass/flowers, so "bare" matches where grass thins.
-        var clumpNoise = new FastNoiseLite
-        {
-            Seed = unchecked(MapSeed ^ 0x13577531),
-            Frequency = GrassClumpFrequency,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-        };
-
         var nbrDir = new Vector2[6];
         for (int k = 0; k < 6; k++)
         {
@@ -234,15 +226,14 @@ public partial class HexGridManager : Node3D
                 float wx = top.X + p.X;
                 float wz = top.Z + p.Y;
 
-                // Bare bias: prefer LOW clump noise so rocks CLUSTER into scree
+                // Bare bias: prefer the meadow's bare patches so rocks CLUSTER into scree
                 // fields instead of an even carpet. Stone uses HALF strength, so
                 // mountains read rocky but still clumped, with bare rock faces
                 // showing between the scree, not a solid blanket.
                 float effBias = isStone ? RockBareBias * 0.5f : RockBareBias;
                 if (effBias > 0f)
                 {
-                    float cn = clumpNoise.GetNoise2D(wx, wz) * 0.5f + 0.5f; // 0..1
-                    float accept = Mathf.Lerp(1f, 1f - cn, effBias);
+                    float accept = Mathf.Lerp(1f, 1f - MeadowAt(wx, wz), effBias);
                     if (rng.Randf() > accept)
                         continue;
                 }

@@ -25,7 +25,7 @@ using System.Collections.Generic;
 // MultiMeshes actually render with. Never assign the feeder's material by hand.
 //
 // Reuses helpers from the other scatter partials (same partial class):
-//   InsideHex(...), SampleGrassSurfaceY(...), GrassClumpFrequency, MapSeed,
+//   InsideHex(...), SampleGrassSurfaceY(...), MeadowAt(...), MapSeed,
 //   AxialToWorld, HexDirs, HexRadius, Tiles, PropParent, WindNoise,
 //   DensityPreset / MapDensityPreset.
 //
@@ -58,7 +58,7 @@ public partial class HexGridManager : Node3D
     [Export(PropertyHint.Range, "0.1,6.0,0.05")] public float CanopyScale = 1.0f;
     [Export(PropertyHint.Range, "0,0.8,0.05")] public float CanopyScaleJitter = 0.30f;
 
-    /// <summary>0 = canopy scatters evenly; 1 = canopy appears only where the grass clump field is DENSE (copses with clearings). Uses the same noise field as grass/flowers.</summary>
+    /// <summary>0 = canopy scatters evenly; 1 = canopy appears only where the meadow is thick (copses with clearings). Uses the same pattern as the grass and flowers.</summary>
     [Export(PropertyHint.Range, "0,1,0.05")] public float CanopyClumpBias = 0.7f;
 
     /// <summary>Lift each canopy slightly along +Y (usually 0, since canopy sits on its trunk base).</summary>
@@ -147,14 +147,6 @@ public partial class HexGridManager : Node3D
         };
 
         var rng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x43_41_4E_50) }; // "CANP"
-
-        // Same clump field as grass/flowers, so canopy masses sit where grass is dense.
-        var clumpNoise = new FastNoiseLite
-        {
-            Seed = unchecked(MapSeed ^ 0x13577531),
-            Frequency = GrassClumpFrequency,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-        };
 
         var nbrDir = new Vector2[6];
         for (int k = 0; k < 6; k++)
@@ -247,11 +239,10 @@ public partial class HexGridManager : Node3D
                 float wx = top.X + p.X;
                 float wz = top.Z + p.Y;
 
-                // Dense-mass bias: prefer HIGH clump noise (copses), like flowers.
+                // Dense-mass bias: prefer the thick parts of the meadow (copses), like flowers.
                 if (CanopyClumpBias > 0f)
                 {
-                    float cn = clumpNoise.GetNoise2D(wx, wz) * 0.5f + 0.5f; // 0..1
-                    float accept = Mathf.Lerp(1f, cn, CanopyClumpBias);
+                    float accept = Mathf.Lerp(1f, MeadowAt(wx, wz), CanopyClumpBias);
                     if (rng.Randf() > accept)
                         continue;
                 }

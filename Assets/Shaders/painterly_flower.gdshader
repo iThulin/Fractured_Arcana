@@ -250,5 +250,7 @@ void light()
 	float ndl = abs(dot(N, normalize(LIGHT)));
 	ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
 	float banded = max(toon_band(ndl, toon_bands, toon_softness), ambient_fill);
-	DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR * ALBEDO;
+	// The engine multiplies by ALBEDO afterwards. Doing it here as well squared the colour,
+	// which burnt every pale petal out to white.
+	DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR / PI;
 }

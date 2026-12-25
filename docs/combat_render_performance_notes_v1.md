@@ -32,7 +32,7 @@ Status: investigation of 2026-11-24, in progress. Measured by the owner on a Mac
 ## 3. Changes made on 2026-11-24
 
 - Surround ground mesh no longer casts shadows (`HexGridManager.Surround.cs`).
-- Surround grass: outer density 0.05, falloff 3.5, tufts widened to keep cover (`SurroundGrassFill`).
+- Surround grass: outer density 0.05, falloff 3.5, tufts widened to keep cover (`SurroundGrassFill`). Undone on 2026-12-25: clumps are cheap enough to grow at full density out to the edge.
 - **Lean sampling** in `terrain_splat.gdshader` (`lean_sampling`, group "performance", default on): skips layers with no weight, side projections on flat ground, and the rock, cliff, grass and water treatments where absent. Mipmapped array lookups use `textureGrad` with gradients taken outside every branch. Untick it on `Assets/Materials/terrain_splat.tres` to compare.
 - **Solid near grass** (`GrassSolidNearChunks`, read at map build): chunks wholly inside the full-visibility range draw with a copy of the grass shader that has `discard` compiled out (`GRASS_SOLID`). `GrassLodController` swaps materials, copies every parameter across each frame, and logs `[GrassLod] N of M`. Effect not yet measured.
 
@@ -46,3 +46,18 @@ The solid near grass was replaced on 2026-12-25 by the grass redesign (`grass_re
 - Remaining suspects for the desert's 45 ms: MSAA 4x over the ground's dense small triangles, the sand block (8 lookups, 4 of them for fake relief), shadow filtering.
 - The canopy shader also discards and has a 16-entry occluder loop per pixel. Not examined.
 - `project.godot` gained `[shader_globals]` (`snow_cover`). The editor must reload the project or its shader previews fail to compile.
+
+## 5. Changes made on 2026-12-25
+
+Owner's reading before these: about 19 fps on grassland at standard range, with grass v2.
+
+- **Grass as clumps** (`grass_clumps_v1.md`): under a third of the triangles at zoom 14.
+- **Blank textures skipped.** No scene assigns any `TerrainTextures`, so every layer of the ground's texture arrays was one flat colour, looked up 2 to 8 times a pixel. `TerrainTextureLibrary` now tells the shader which layers are flat (`flat_albedo_layers`, `flat_normal_layers`) and passes their colours directly. Assigning a texture turns the lookups back on for that layer.
+- **Mipmaps on the ground's noise.** Six noise samplers read the full-size texture at any distance, skipping 7 to 10 texels per pixel at standard zoom. That misses the texture cache on a GPU. They now use `filter_linear_mipmap`.
+
+On the software renderer the ground takes about 10% less time than before with the picture unchanged. The mipmap gain only exists on a GPU, so it is not in that figure.
+
+### To try on the MacBook
+
+1. **Balanced preset.** It was rejected because the grass turned to noise. That came from the dithered fade, which is gone. In a side-by-side at 0.8 scale the new grass is slightly softer and has no noise. It shades 36% fewer pixels.
+2. **Depth prepass off.** Project Settings, Rendering, Driver, Depth Prepass, Enable, then restart. It draws all solid geometry twice. Godot's list of graphics makers to skip it for names Apple, but the 4.8 Forward+ renderer does not read that list (it reads only `rendering/driver/depth_prepass/enable`). It may help on grassland and may hurt where a lot of cut-out foliage overlaps, so it was left alone.

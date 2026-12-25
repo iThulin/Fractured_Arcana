@@ -1,38 +1,32 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 
 // ============================================================
 // HexGridManager.PainterlyGrass.cs  (partial of HexGridManager)
 //
-// Animated ground-cover grass over grass/forest tiles. Scatters
-// across the FULL hexagon (so adjacent grass tiles tessellate into a
-// continuous carpet reaching every edge), with grass-aware overlap:
-// blades may bleed slightly past an edge ONLY toward a grass neighbour,
-// hiding the seam; edges facing non-grass / the map boundary clip hard.
+// Purpose:        Grows the grass: separate clumps of broad blades with ground
+//                 showing between them, on the board and all round it.
+// Layer:          System (combat terrain, visuals only, no rules)
+// Collaborators:  HexGridManager.Meadow.cs (where the grass is thick or bare),
+//                 GrassClumpMesh.cs (the default clump), GrassMeshLod.cs (its
+//                 distance versions), GrassLodController.cs (picks between them),
+//                 painterly_grass.gdshader (wind, colour, light)
+// See:            docs/grass_clumps_v1.md, docs/grass_rendering_v2.md
 //
-// MESH PALETTE: assign one or more weighted GrassMeshVariant resources in
-// GrassMeshVariants to mix blade shapes. Each variant becomes its own
-// MultiMeshInstance3D (its own draw call) but they all share the single
-// grass ShaderMaterial, so wind/tint stay perfectly in phase across them.
-// Per variant you also get a scale band, a flat tint, and grass/forest
-// terrain eligibility. Variant selection + scale use a SEPARATE RNG
-// stream, so adding variants does NOT change blade positions for an
-// existing MapSeed (and a default 1->1 scale band draws no random number
-// at all, keeping legacy fields byte-identical).
+// PLACING: a fine grid over the whole map offers one jittered point per cell.
+// The meadow pattern decides which points may grow and how big. The biggest are
+// placed first, and a point is dropped when it would crowd one already standing.
+// Nothing depends on tile order, so the board's edge leaves no mark in the grass.
 //
-// All [Export] fields carry /// XML doc summaries so they show as
-// tooltips in the Godot inspector. (Requires the project to generate
-// the XML documentation file: GenerateDocumentationFile in the .csproj.
-// If your already-commented exports show tooltips, this is already on.)
+// DRAWING: clumps are grouped into chunks of tiles. Each chunk is stored biggest
+// first with every clump's rank, so any prefix of the buffer is the chunk with its
+// smallest clumps missing. GrassLodController draws the prefix and mesh version the
+// distance calls for, and the shader shrinks clumps away by the same curve.
 //
-// DRAWING: each chunk's tufts are shuffled and stored with their rank, so any
-// prefix of the buffer is an even thinning of the chunk. GrassLodController picks
-// the prefix and a mesh tier (GrassMeshLod) by distance, and the shader shrinks
-// tufts away by the same curve. See docs/grass_rendering_v2.md.
-//
-// INTEGRATION: one line at the tail of GenerateMap(), after
-//   SpawnObstacleVisuals();
-//       SpawnPainterlyGrass();
+// CLUMP SHAPES: with GrassMeshVariants empty the clump is built in code. Assign
+// variants to use your own meshes, or several shapes at once. Each shape is one more
+// draw call per chunk.
 // ============================================================
 
 public partial class HexGridManager : Node3D
@@ -51,56 +45,86 @@ public partial class HexGridManager : Node3D
     /** Explicit grass material. If set, it is used AS-IS: the automatic wind_noise injection is skipped, so you must set the shader's wind_noise slot yourself on this material. Leave null to let the builder create one and wire wind_noise for you. */
     [Export] public Material PainterlyGrassMaterial;
 
-    /** Weighted mesh palette. Add GrassMeshVariant entries to mix blade shapes; each blade picks one at random by Weight (filtered by terrain eligibility). Empty = fall back to PainterlyGrassMesh (or the procedural blade). Each variant is a separate draw call, so keep this to a few. */
+    /** Your own clump shapes: a whole clump per mesh, scaled to fit. Each clump picks one at random by Weight, among those allowed on its terrain. Empty = PainterlyGrassMesh, or the built-in clump. Each shape is a separate draw call per chunk, so keep this to a few. */
     [Export] public GrassMeshVariant[] GrassMeshVariants;
 
-    /** Single fallback blade mesh, used only when GrassMeshVariants is empty. If this is also null, a procedural two-quad blade is built at GrassBladeHeight. */
+    /** One clump mesh for all the grass, used when GrassMeshVariants is empty. Null = the built-in clump. */
     [Export] public Mesh PainterlyGrassMesh;
 
-    /** Print per-variant blade counts to the output log after each spawn. Handy for confirming your Weight ratios produced the blade distribution you expected. */
+    /** Print clump counts per shape to the output log after each spawn. */
     [Export] public bool GrassDebugLog = false;
 
-    /** Overall blade scale multiplier (applied to both width and height, before per-variant scale and per-blade jitter). */
-    [Export(PropertyHint.Range, "0.05,3.0,0.05")] public float GrassScale = 1.0f;
+    /** Radius of the biggest clumps, in world units. A tile is about 2.7 across. */
+    [Export(PropertyHint.Range, "0.2,2.5,0.05")] public float GrassClumpRadius = 1.2f;
 
-    /** Base blade count per tile. Forest tiles get ×1.35 and the map density preset scales it further (Sparse 0.5 → Wild 1.8). */
-    [Export(PropertyHint.Range, "0,800,1")] public int GrassBladesPerTile = 400;
+    /** Radius of the smallest clumps, as a share of the biggest. Every size between the two is used, and thin grass leans to the small end. */
+    [Export(PropertyHint.Range, "0.1,1,0.05")] public float GrassClumpSmallest = 0.3f;
 
-    /** Height of the PROCEDURAL blade mesh. Ignored when a GrassMeshVariants entry or PainterlyGrassMesh is assigned. */
-    [Export(PropertyHint.Range, "0.1,1.5,0.05")] public float GrassBladeHeight = 0.3f;
+    /** Room between neighbouring clumps. 1 = their blades just touch, lower = they grow into each other, higher = clear ground between them. A group closes up more than this, and openings and thin meadow spread out. */
+    [Export(PropertyHint.Range, "0.4,2,0.05")] public float GrassClumpGap = 0.9f;
 
-    /** How far blades may bleed past an edge toward a grass neighbour (fraction of HexRadius). Hides grass-grass seams; 0 = clip exactly to the hex. */
-    [Export(PropertyHint.Range, "0.0,0.4,0.01")] public float GrassEdgeOverlap = 0.05f;
+    /** How strongly the clumps gather into groups with open ground between them. 0 = spread evenly through a thick patch, 1 = tight groups and wide openings. */
+    [Export(PropertyHint.Range, "0,1,0.05")] public float GrassGrouping = 0.7f;
 
-    /** Per-blade random height variation (± fraction). Higher = more varied blade heights. */
-    [Export(PropertyHint.Range, "0,0.6,0.05")] public float GrassHeightJitter = 0.6f;
+    /** Size of one group, and of the opening beside it, in world units. A tile is about 2.7 across. */
+    [Export(PropertyHint.Range, "1,10,0.25")] public float GrassGroupSize = 3f;
 
-    /** Per-blade random width variation (± fraction). Higher = more varied blade widths. */
-    [Export(PropertyHint.Range, "0,0.6,0.05")] public float GrassWidthJitter = 0.6f;
+    /** Length of a blade in the middle of a clump, in world units. */
+    [Export(PropertyHint.Range, "0.1,1.5,0.01")] public float GrassBladeHeight = 0.55f;
 
-    /** Also scatter grass on Forest tiles (with a denser blade count). Off = grass on Grass tiles only. */
-    [Export] public bool GrassOnForest = false;
+    /** Width of a blade, in world units. Broad blades read as brush strokes, thin ones as fur. */
+    [Export(PropertyHint.Range, "0.02,0.3,0.005")] public float GrassBladeWidth = 0.08f;
 
-    /** 0 = even meadow; 1 = grass fully driven by the clump field (dense clumps + thin gaps). */
-    [Export(PropertyHint.Range, "0,1,0.05")] public float GrassClumpInfluence = 0.35f;
+    /** Blades per square unit of clump. The main cost of the grass: more is fuller and slower. */
+    [Export(PropertyHint.Range, "5,150,1")] public float GrassBladeDensity = 46f;
 
-    /** World-space frequency of the clump field. Lower = bigger clumps and bigger bare patches. Flowers/rocks share this field, so changing it shifts where they cluster too. */
-    [Export] public float GrassClumpFrequency = 0.35f;
+    /** Grow undergrowth on Forest tiles: the same clumps, darker, taller and always thick. Off = bare green ground there. */
+    [Export] public bool GrassOnForest = true;
 
-    /** Clump-noise value below which ground is left fully bare (hard pockets). 0 = no hard bare spots. */
-    [Export(PropertyHint.Range, "0,1,0.02")] public float GrassBareThreshold = 0.3f;
+    /** Tile span of a grass chunk: N×N axial tiles share one MultiMesh per shape. Smaller = tighter culling and finer distance steps, but more draw calls. */
+    [Export(PropertyHint.Range, "1,8,1")] public int GrassChunkTiles = 4;
 
-    /** Tile span of a grass chunk: N×N axial tiles share one MultiMesh per variant. Smaller = tighter culling and finer distance steps, but more draw calls. */
-    [Export(PropertyHint.Range, "1,8,1")] public int GrassChunkTiles = 3;
-
-    /** Camera distance up to which tufts use the mesh as modelled (75 degree lens units, like the material's distances). */
+    /** Camera distance up to which clumps use the mesh as modelled (75 degree lens units, like the material's distances). */
     [Export(PropertyHint.Range, "0,80,1")] public float GrassNearMeshDistance = 10f;
 
     /** Camera distance up to which each leaf is two triangles. Beyond it, one. The density curve itself is on the grass material (Density group). */
     [Export(PropertyHint.Range, "0,120,1")] public float GrassMidMeshDistance = 22f;
 
     private const string PainterlyGrassGroup = "painterly_grass";
+
+    // The built-in clump is made in this many sizes, so blades are about the same size on
+    // a large clump and a small one.
+    private const int GrassClumpSizes = 4;
+
+    // How far the ground may stray from a clump's own slope at its rim, in world units.
+    private const float MaxClumpMiss = 0.2f;
+
     private Material _painterlyGrassMaterialCache;
+
+    /// <summary>One clump, placed.</summary>
+    private struct GrassClump
+    {
+        public TileData Tile;
+        public float X, Y, Z;
+        public Vector3 Up;         // of the ground under it
+        public float Radius;
+        public float Thick;        // the meadow pattern here, 0 bare to 1 lush
+        public float Packed;       // how close its neighbours may stand, 0 apart to 1 inside a group
+        public uint Seed;          // source of the clump's own random numbers
+    }
+
+    /// <summary>One clump mesh with its distance versions and where it may grow.</summary>
+    private sealed class GrassShape
+    {
+        public Mesh[] Tiers;       // radius 1
+        public float Height;       // of the mesh, in those units
+        public float Weight = 1f, ScaleMin = 1f, ScaleMax = 1f;
+        public float MinRadius, MaxRadius = float.MaxValue;   // the clump sizes it is used for
+        public Color Tint = Colors.White;
+        public bool OnGrass = true, OnForest = true;
+        public FastNoiseLite Pockets;
+        public float PocketInfluence, PocketCoverage;
+    }
 
     public void SpawnPainterlyGrass()
     {
@@ -113,328 +137,33 @@ public partial class HexGridManager : Node3D
         if (mat == null)
             return;
 
-        // ---- Resolve the effective weighted mesh palette ----
-        // Explicit weighted variants if any are valid, else the single
-        // PainterlyGrassMesh, else a procedural blade.
-        var meshes = new List<Mesh>();
-        var weights = new List<float>();
-        var sMin = new List<float>();
-        var sMax = new List<float>();
-        var tints = new List<Color>();
-        var onGrass = new List<bool>();
-        var onForest = new List<bool>();
-        var clumpInfl = new List<float>();
-        var clumpScale = new List<float>();
-        var clumpCov = new List<float>();
+        List<GrassShape> shapes = ResolveGrassShapes();
+        List<GrassClump> clumps = PlaceGrassClumps();
 
-        if (GrassMeshVariants != null)
+        // Each list keeps the biggest-first order it is filled in.
+        var chunks = new Dictionary<(Vector2I Chunk, int Shape), List<GrassClump>>();
+        var perShape = new int[shapes.Count];
+        foreach (GrassClump clump in clumps)
         {
-            foreach (var v in GrassMeshVariants)
-            {
-                if (v == null || v.Mesh == null)
-                    continue;
-                meshes.Add(v.Mesh);
-                weights.Add(Mathf.Max(0f, v.Weight));
-                float lo = Mathf.Max(0.01f, Mathf.Min(v.ScaleMin, v.ScaleMax));
-                float hi = Mathf.Max(0.01f, Mathf.Max(v.ScaleMin, v.ScaleMax));
-                sMin.Add(lo);
-                sMax.Add(hi);
-                tints.Add(v.Tint);
-                onGrass.Add(v.AllowOnGrass);
-                onForest.Add(v.AllowOnForest);
-                clumpInfl.Add(Mathf.Clamp(v.ClumpInfluence, 0f, 1f));
-                clumpScale.Add(Mathf.Max(0.001f, v.ClumpScale));
-                clumpCov.Add(Mathf.Clamp(v.ClumpCoverage, 0f, 1f));
-            }
+            int shape = PickGrassShape(shapes, clump);
+            var key = (new Vector2I(
+                Mathf.FloorToInt(clump.Tile.Axial.X / (float)Mathf.Max(GrassChunkTiles, 1)),
+                Mathf.FloorToInt(clump.Tile.Axial.Y / (float)Mathf.Max(GrassChunkTiles, 1))), shape);
+            if (!chunks.TryGetValue(key, out List<GrassClump> list))
+                chunks[key] = list = new List<GrassClump>();
+            list.Add(clump);
+            perShape[shape]++;
+            PaintClumpShade(clump.X, clump.Z, clump.Radius);
         }
-
-        if (meshes.Count == 0)
-        {
-            meshes.Add(PainterlyGrassMesh ?? BuildProceduralBladeMesh(GrassBladeHeight));
-            weights.Add(1f);
-            sMin.Add(1f);
-            sMax.Add(1f);
-            tints.Add(Colors.White);
-            onGrass.Add(true);
-            onForest.Add(true);
-            clumpInfl.Add(0f);
-            clumpScale.Add(0.08f);
-            clumpCov.Add(0.4f);
-        }
-
-        int variantCount = meshes.Count;
-
-        // Per-CHUNK, per-variant transform buckets (2026-07-15). A chunk is an
-        // N×N-tile block; each non-empty (chunk, variant) pair becomes its own
-        // MultiMeshInstance3D with a tight CustomAabb, so offscreen chunks
-        // frustum-cull for real and the LOD controller can thin far chunks.
-        // NOTE: bucketing by tile does NOT change any RNG draw order; blade
-        // positions stay byte-identical for a given MapSeed.
-        int chunkSpan = Mathf.Max(1, GrassChunkTiles);
-        var chunkBuckets = new Dictionary<Vector2I, List<Transform3D>[]>();
-
-        List<Transform3D>[] BucketsFor(Vector2I axial)
-        {
-            var key = new Vector2I(
-                Mathf.FloorToInt(axial.X / (float)chunkSpan),
-                Mathf.FloorToInt(axial.Y / (float)chunkSpan));
-            if (!chunkBuckets.TryGetValue(key, out var arr))
-            {
-                arr = new List<Transform3D>[variantCount];
-                for (int v = 0; v < variantCount; v++)
-                    arr[v] = new List<Transform3D>();
-                chunkBuckets[key] = arr;
-            }
-            return arr;
-        }
-
-        // Eligible variant indices per terrain. Weights are now POSITION-
-        // dependent (clump gating), so the cumulative table can't be precomputed
-        // here; only the eligible set is. Falls back to ALL variants if a
-        // terrain's eligible subset is empty, so grass never silently vanishes.
-        int[] BuildPickerIds(System.Func<int, bool> eligible)
-        {
-            var ids = new List<int>();
-            for (int v = 0; v < variantCount; v++)
-                if (eligible(v))
-                    ids.Add(v);
-            if (ids.Count == 0)
-                for (int v = 0; v < variantCount; v++)
-                    ids.Add(v);
-            return ids.ToArray();
-        }
-
-        var grassIds = BuildPickerIds(v => onGrass[v]);
-        var forestIds = BuildPickerIds(v => onForest[v]);
-
-        // Per-variant clump field (one independently-seeded noise per variant
-        // that uses it) so a variant's pockets are connected and don't coincide
-        // with another variant's. Null for variants with ClumpInfluence == 0.
-        var clumpNoiseV = new FastNoiseLite[variantCount];
-        for (int v = 0; v < variantCount; v++)
-        {
-            if (clumpInfl[v] <= 0f)
-                continue;
-            clumpNoiseV[v] = new FastNoiseLite
-            {
-                Seed = unchecked(MapSeed ^ (0x436C0000 + v * 0x00010001)),
-                Frequency = clumpScale[v],
-                NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-            };
-        }
-
-        float densityScalar = DensityPreset switch
-        {
-            MapDensityPreset.Sparse => 0.5f,
-            MapDensityPreset.Standard => 1.0f,
-            MapDensityPreset.Dense => 1.4f,
-            MapDensityPreset.Wild => 1.8f,
-            _ => 1.0f
-        };
-
-        var rng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x6B61736D) };
-
-        // SEPARATE stream for variant selection + per-variant scale, so adding
-        // or removing mesh variants does NOT perturb blade positions/scales for
-        // a given seed. A degenerate (min==max) scale band draws nothing here,
-        // keeping single-mesh legacy fields byte-identical.
-        var variantRng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x4D455348) }; // "MESH"
-
-        // Scratch buffer for live (position-dependent) effective weights,
-        // reused every pick so we don't allocate per blade.
-        var effW = new float[variantCount];
-
-        // Position-aware weighted pick. Each eligible variant's weight is gated
-        // by its clump field sampled at (wx,wz): inside the variant's pocket the
-        // gate ~1 (full weight), outside it ~0 (absent), blended by ClumpInfluence.
-        // A flat (ClumpInfluence == 0) variant keeps its constant weight and so
-        // fills wherever the gated variants drop out. Uses a SINGLE variantRng
-        // draw per call, identical to before when no variant clumps, so existing
-        // seeds keep byte-identical variant assignment until clumping is enabled.
-        int PickVariant(bool isForest, float wx, float wz)
-        {
-            var ids = isForest ? forestIds : grassIds;
-            if (ids.Length == 1)
-                return ids[0];
-
-            float sum = 0f;
-            for (int j = 0; j < ids.Length; j++)
-            {
-                int id = ids[j];
-                float w = weights[id];
-                var noise = clumpNoiseV[id];
-                if (noise != null)
-                {
-                    float n = noise.GetNoise2D(wx, wz) * 0.5f + 0.5f;     // 0..1
-                    float threshold = 1f - clumpCov[id];
-                    const float soft = 0.15f;
-                    float gate = Mathf.SmoothStep(threshold - soft, threshold + soft, n);
-                    w *= Mathf.Lerp(1f, gate, clumpInfl[id]);
-                }
-                effW[j] = w;
-                sum += w;
-            }
-
-            if (sum <= 0f) // every eligible variant gated out here -> uniform pick
-                return ids[Mathf.Min(ids.Length - 1, (int)(variantRng.Randf() * ids.Length))];
-
-            float r = variantRng.Randf() * sum;
-            float acc = 0f;
-            for (int j = 0; j < ids.Length; j++)
-            {
-                acc += effW[j];
-                if (r < acc)
-                    return ids[j];
-            }
-            return ids[ids.Length - 1];
-        }
-
-        float SampleVariantScale(int vIdx)
-        {
-            float lo = sMin[vIdx];
-            float hi = sMax[vIdx];
-            if (lo >= hi)
-                return lo;                       // fixed band -> no RNG draw
-            return variantRng.RandfRange(lo, hi);
-        }
-
-        var clumpNoise = new FastNoiseLite
-        {
-            Seed = unchecked(MapSeed ^ 0x13577531),
-            Frequency = GrassClumpFrequency,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-        };
-
-        // Regular lattice: neighbour directions + apothem are constant everywhere.
-        // AxialToWorld is linear with AxialToWorld(0,0) == origin, so the world
-        // delta to neighbour k is simply AxialToWorld(HexDirs[k]).
-        var nbrDir = new Vector2[6];
-        for (int k = 0; k < 6; k++)
-        {
-            Vector3 d = AxialToWorld(HexDirs[k]);
-            nbrDir[k] = new Vector2(d.X, d.Z).Normalized();
-        }
-        Vector3 d0 = AxialToWorld(HexDirs[0]);
-        float apothem = 0.5f * new Vector2(d0.X, d0.Z).Length();     // centre -> shared edge
-        float reach = HexRadius * (1.0f + GrassEdgeOverlap);         // candidate disc covers corners + overlap
-        float overlapDist = HexRadius * GrassEdgeOverlap;
-
-        bool IsGrassy(TileData t) =>
-            t.TerrainType == TileTerrainType.Grass ||
-            (GrassOnForest && t.TerrainType == TileTerrainType.Forest);
-
-        var nbrGrass = new bool[6];
-
-        // Playable tiles at full density, vista tiles at VistaScatterDensity
-        // (see HexGridManager.Vista.cs).
-        foreach (var (tile, scatterDensity) in ScatterTiles())
-        {
-            if (tile.TileView == null || tile.IsBlocked || !IsGrassy(tile))
-                continue;
-
-            for (int k = 0; k < 6; k++)
-            {
-                var nc = tile.Axial + HexDirs[k];
-                var nt = GetTileOrVista(nc); // vista counts: blades bleed into the surround
-                nbrGrass[k] = nt != null && nt.TileView != null && !nt.IsBlocked && IsGrassy(nt);
-            }
-
-            bool isForest = tile.TerrainType == TileTerrainType.Forest;
-            int baseCount = isForest
-                ? Mathf.RoundToInt(GrassBladesPerTile * 1.35f)
-                : GrassBladesPerTile;
-            int count = Mathf.Max(0, Mathf.RoundToInt(baseCount * densityScalar * scatterDensity));
-
-            // X/Z come from the tile centre; Y is sampled per-blade below so
-            // the carpet hugs the blended mesh instead of forming a flat shelf.
-            Vector3 top = tile.TileView.GlobalPosition;
-            var tileBuckets = BucketsFor(tile.Axial);
-
-            for (int i = 0; i < count; i++)
-            {
-                float ang = rng.RandfRange(0f, Mathf.Tau);
-                float radc = reach * Mathf.Sqrt(rng.Randf()); // uniform over the disc
-                var p = new Vector2(Mathf.Cos(ang) * radc, Mathf.Sin(ang) * radc);
-
-                // Hexagon = intersection of 6 half-planes dot(p, nbrDir[k]) <= apothem.
-                // Allow bleeding past edge k only toward a grass neighbour, up to overlapDist.
-                bool ok = true;
-                for (int k = 0; k < 6; k++)
-                {
-                    float dk = p.Dot(nbrDir[k]);
-                    if (dk > apothem)
-                    {
-                        if (!nbrGrass[k] || dk > apothem + overlapDist)
-                        {
-                            ok = false;
-                            break;
-                        }
-                    }
-                }
-                if (!ok)
-                    continue;
-
-                if (GrassClumpInfluence > 0f)
-                {
-                    float cnx = top.X + p.X;
-                    float cnz = top.Z + p.Y;
-                    float cn = clumpNoise.GetNoise2D(cnx, cnz) * 0.5f + 0.5f; // 0..1
-                    if (cn < GrassBareThreshold)
-                        continue;                                   // hard bare pocket
-                    float accept = Mathf.Lerp(1f, cn, GrassClumpInfluence);
-                    if (rng.Randf() > accept)
-                        continue;                                   // thinned toward the gaps
-                }
-
-                float wx = top.X + p.X;
-                float wz = top.Z + p.Y;
-                var pos = new Vector3(wx, SampleGrassSurfaceY(tile, wx, wz), wz);
-
-                int vIdx = PickVariant(isForest, wx, wz);
-                float vScale = SampleVariantScale(vIdx);
-
-                float yaw = rng.RandfRange(0f, Mathf.Tau);
-                float hs = GrassScale * vScale * (1f + rng.RandfRange(-GrassHeightJitter, GrassHeightJitter));
-                float ws = GrassScale * vScale * (1f + rng.RandfRange(-GrassWidthJitter, GrassWidthJitter));
-
-                // Thinned out-of-bounds grass: fewer tufts, each wider, so the ground stays
-                // covered instead of going patchy (Surround partial, SurroundGrassFill).
-                float fill = SurroundTuftScale(scatterDensity);
-                ws *= fill;
-                hs *= Mathf.Lerp(1f, fill, 0.3f);
-
-                var basis = new Basis(Vector3.Up, yaw)
-                    .Scaled(new Vector3(Mathf.Max(0.05f, ws), Mathf.Max(0.05f, hs), Mathf.Max(0.05f, ws)));
-
-                tileBuckets[vIdx].Add(new Transform3D(basis, pos));
-            }
-        }
-
-        int totalBlades = 0;
-        var variantTotals = new int[variantCount];
-        foreach (var lists in chunkBuckets.Values)
-        {
-            for (int v = 0; v < variantCount; v++)
-            {
-                variantTotals[v] += lists[v].Count;
-                totalBlades += lists[v].Count;
-            }
-        }
+        UploadMeadowPaint();
 
         if (GrassDebugLog)
-        {
-            var sb = new System.Text.StringBuilder("[PainterlyGrass] blade counts: ");
-            for (int v = 0; v < variantCount; v++)
-                sb.Append($"#{v}={variantTotals[v]} ");
-            sb.Append($"(total {totalBlades}, {chunkBuckets.Count} chunks)");
-            GD.Print(sb.ToString());
-        }
+            GD.Print($"[PainterlyGrass] {clumps.Count} clumps in {chunks.Count} chunks, by shape: {string.Join(", ", perShape)}");
 
-        if (totalBlades == 0)
+        if (clumps.Count == 0)
             return;
 
         Node parent = PropParent ?? this;
-
         var lod = new GrassLodController
         {
             Name = "GrassLodController",
@@ -445,109 +174,396 @@ public partial class HexGridManager : Node3D
         lod.AddToGroup(PainterlyGrassGroup);
         parent.AddChild(lod);
 
-        var tiers = new Mesh[variantCount][];
-        for (int v = 0; v < variantCount; v++)
-            tiers[v] = GrassMeshLod.Build(meshes[v]);
-
-        // One MultiMeshInstance3D per non-empty (chunk, variant) pair. All share
-        // the single grass material so wind + mass tint stay in phase everywhere.
-        foreach (var (chunkKey, lists) in chunkBuckets)
+        var hues = new FastNoiseLite
         {
-            for (int v = 0; v < variantCount; v++)
+            Seed = unchecked(MapSeed ^ 0x48554531),
+            Frequency = 0.09f,
+            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
+        };
+
+        // Every chunk shares the one grass material, so wind stays in step everywhere.
+        foreach (var ((chunk, shape), list) in chunks)
+        {
+            MultiMesh mm = BuildClumpMultiMesh(list, shapes[shape], hues);
+            var mmi = new MultiMeshInstance3D
             {
-                if (lists[v].Count == 0)
-                    continue;
+                Name = $"PainterlyGrass_c{chunk.X}_{chunk.Y}_v{shape}",
+                Multimesh = mm,
+                MaterialOverride = mat,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            mmi.AddToGroup(PainterlyGrassGroup);
 
-                ShuffleTufts(lists[v], unchecked(MapSeed
-                    ^ (chunkKey.X * 73856093)
-                    ^ (chunkKey.Y * 19349663)
-                    ^ (v * 83492791)));
+            parent.AddChild(mmi);
+            mmi.GlobalTransform = Transform3D.Identity; // instance transforms are world-space
 
-                MultiMesh mm = BuildTuftMultiMesh(lists[v], tiers[v][0], meshes[v].GetAabb(), tints[v]);
-                var mmi = new MultiMeshInstance3D
+            lod.Register(mmi, shapes[shape].Tiers, mm.CustomAabb);
+        }
+    }
+
+    /// <summary>The clump shapes to grow: the assigned variants, else the single mesh, else the built-in clump.</summary>
+    private List<GrassShape> ResolveGrassShapes()
+    {
+        var shapes = new List<GrassShape>();
+        int index = 0;
+        foreach (GrassMeshVariant v in GrassMeshVariants ?? Array.Empty<GrassMeshVariant>())
+        {
+            index++;
+            if (v?.Mesh == null)
+                continue;
+            AddShape(v.Mesh, new GrassShape
+            {
+                Weight = Mathf.Max(0f, v.Weight),
+                ScaleMin = Mathf.Max(0.05f, Mathf.Min(v.ScaleMin, v.ScaleMax)),
+                ScaleMax = Mathf.Max(0.05f, Mathf.Max(v.ScaleMin, v.ScaleMax)),
+                Tint = v.Tint,
+                OnGrass = v.AllowOnGrass,
+                OnForest = v.AllowOnForest,
+                PocketInfluence = Mathf.Clamp(v.ClumpInfluence, 0f, 1f),
+                PocketCoverage = Mathf.Clamp(v.ClumpCoverage, 0f, 1f),
+                // Seeded per variant, so the pockets of two variants do not coincide.
+                Pockets = v.ClumpInfluence <= 0f ? null : new FastNoiseLite
                 {
-                    Name = $"PainterlyGrass_c{chunkKey.X}_{chunkKey.Y}_v{v}",
-                    Multimesh = mm,
-                    MaterialOverride = mat,
-                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-                };
-                mmi.AddToGroup(PainterlyGrassGroup);
+                    Seed = unchecked(MapSeed ^ (0x436C0000 + index * 0x00010001)),
+                    Frequency = Mathf.Max(0.001f, v.ClumpScale),
+                    NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
+                }
+            });
+        }
 
-                parent.AddChild(mmi);
-                mmi.GlobalTransform = Transform3D.Identity; // instance transforms are world-space
-
-                lod.Register(mmi, tiers[v], mm.CustomAabb);
+        if (shapes.Count == 0 && PainterlyGrassMesh != null)
+            AddShape(PainterlyGrassMesh, new GrassShape());
+        if (shapes.Count == 0)
+        {
+            float ratio = Mathf.Pow(Mathf.Clamp(GrassClumpSmallest, 0.1f, 1f), 1f / (GrassClumpSizes - 1));
+            for (int i = 0; i < GrassClumpSizes; i++)
+            {
+                float radius = GrassClumpRadius * Mathf.Pow(ratio, i);
+                AddShape(GrassClumpMesh.Build(radius, GrassBladeHeight, GrassBladeWidth, GrassBladeDensity, seed: 7 + i), new GrassShape
+                {
+                    MinRadius = i == GrassClumpSizes - 1 ? 0f : radius * Mathf.Sqrt(ratio),
+                    MaxRadius = i == 0 ? float.MaxValue : radius / Mathf.Sqrt(ratio)
+                });
             }
         }
-    }
+        return shapes;
 
-    private static void ShuffleTufts(List<Transform3D> tufts, int seed)
-    {
-        var rng = new RandomNumberGenerator { Seed = (ulong)seed };
-        for (int i = tufts.Count - 1; i > 0; i--)
+        void AddShape(Mesh mesh, GrassShape shape)
         {
-            int j = rng.RandiRange(0, i);
-            (tufts[i], tufts[j]) = (tufts[j], tufts[i]);
+            shape.Tiers = GrassMeshLod.Build(mesh);
+            if (shape.Tiers == null)
+            {
+                GD.PushWarning($"[PainterlyGrass] '{mesh.ResourcePath}' could not be read as a triangle mesh, so it was skipped.");
+                return;
+            }
+            shape.Height = shape.Tiers[0].GetAabb().End.Y;
+            shapes.Add(shape);
         }
     }
 
-    /// <summary>One chunk's tufts as a MultiMesh, written in a single buffer upload.
-    /// Custom data is (mesh height, rank in the chunk 0..1, 0, 0).</summary>
-    private static MultiMesh BuildTuftMultiMesh(List<Transform3D> tufts, Mesh mesh, Aabb meshBounds, Color tint)
+    /// <summary>Picks a shape for a clump by weight, among those allowed on its terrain and inside their pockets.
+    /// Falls back to every shape when none is allowed, so grass never silently disappears.</summary>
+    private static int PickGrassShape(List<GrassShape> shapes, in GrassClump clump)
+    {
+        if (shapes.Count == 1)
+            return 0;
+
+        bool forest = clump.Tile.TerrainType == TileTerrainType.Forest;
+        float pick = Random01(clump.Seed, 11);
+        float radius = clump.Radius;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            float total = 0f;
+            for (int i = 0; i < shapes.Count; i++)
+                total += Share(shapes[i], pass, clump.X, clump.Z);
+            float left = pick * total;
+            for (int i = 0; i < shapes.Count && total > 0f; i++)
+            {
+                left -= Share(shapes[i], pass, clump.X, clump.Z);
+                if (left <= 0f)
+                    return i;
+            }
+        }
+        return (int)(pick * (shapes.Count - 0.001f));
+
+        float Share(GrassShape s, int pass, float x, float z)
+        {
+            if (radius < s.MinRadius || radius >= s.MaxRadius)
+                return 0f;
+            if (pass == 0 && !(forest ? s.OnForest : s.OnGrass))
+                return 0f;
+            if (s.Pockets == null)
+                return s.Weight;
+            float edge = 1f - s.PocketCoverage;
+            float inside = Mathf.SmoothStep(edge - 0.15f, edge + 0.15f, s.Pockets.GetNoise2D(x, z) * 0.5f + 0.5f);
+            return s.Weight * Mathf.Lerp(1f, inside, s.PocketInfluence);
+        }
+    }
+
+    /// <summary>Every clump on the map, biggest first.</summary>
+    private List<GrassClump> PlaceGrassClumps()
+    {
+        var nbrDir = new Vector2[6];
+        for (int k = 0; k < 6; k++)
+        {
+            Vector3 d = AxialToWorld(HexDirs[k]);
+            nbrDir[k] = new Vector2(d.X, d.Z).Normalized();
+        }
+        float apothem = HexRadius * 0.8660254f;
+        float biggest = Mathf.Max(GrassClumpRadius, 0.05f);
+        float smallest = biggest * Mathf.Clamp(GrassClumpSmallest, 0.1f, 1f);
+        float cell = smallest * 1.1f;
+
+        bool IsGrassy(TileData t) =>
+            t.TerrainType == TileTerrainType.Grass ||
+            (GrassOnForest && t.TerrainType == TileTerrainType.Forest);
+
+        // Inside a thick patch the clumps gather into groups, with small tufts and open
+        // ground between one group and the next. EvenSpread is the value without grouping.
+        const float EvenSpread = 0.7f;
+        var groups = new FastNoiseLite
+        {
+            Seed = unchecked(MapSeed ^ 0x47525550),
+            Frequency = 0.55f / Mathf.Max(GrassGroupSize, 0.5f),
+            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
+        };
+
+        var candidates = new List<GrassClump>();
+        var closed = new bool[6];
+        foreach (var (tile, _) in ScatterTiles())
+        {
+            if (tile.TileView == null || !IsGrassy(tile))
+                continue;
+
+            for (int k = 0; k < 6; k++)
+            {
+                TileData beyond = GetTileOrVista(tile.Axial + HexDirs[k]);
+                closed[k] = beyond != null && !IsGrassy(beyond);
+            }
+
+            bool forest = tile.TerrainType == TileTerrainType.Forest;
+
+            // The outermost rings thin out into the far field.
+            float rim = tile.VistaHorizon > 0f ? 1f - Mathf.SmoothStep(0.75f, 1f, tile.VistaHorizon) : 1f;
+
+            Vector3 centre = AxialToWorld(tile.Axial);
+            for (int cz = Mathf.FloorToInt((centre.Z - HexRadius) / cell); cz * cell <= centre.Z + HexRadius; cz++)
+            {
+                for (int cx = Mathf.FloorToInt((centre.X - HexRadius) / cell); cx * cell <= centre.X + HexRadius; cx++)
+                {
+                    uint seed = GrassHash(cx, cz, MapSeed);
+                    float x = (cx + Random01(seed, 1)) * cell;
+                    float z = (cz + Random01(seed, 2)) * cell;
+                    var p = new Vector2(x - centre.X, z - centre.Z);
+                    if (!InsideHex(p, nbrDir, apothem))
+                        continue;
+
+                    float thick = (forest ? 1f : MeadowAt(x, z)) * rim;
+                    if (Random01(seed, 3) > 0.04f + 0.96f * Mathf.SmoothStep(0.1f, 0.7f, thick))
+                        continue;
+
+                    // 0 in an opening, 1 in the heart of a group. Forest undergrowth stays even.
+                    float group = Mathf.SmoothStep(-0.4f, 0.4f, groups.GetNoise2D(x, z));
+                    group = Mathf.Lerp(EvenSpread, group, forest ? 0f : GrassGrouping);
+
+                    // Few big, many small. Thin grass and openings only grow the small ones.
+                    float size = Mathf.Pow(Random01(seed, 4), Mathf.Lerp(2.5f, 1f, group))
+                        * Mathf.SmoothStep(0.15f, 0.9f, thick) * Mathf.Lerp(0.2f, 1f, group);
+                    float radius = Mathf.Lerp(smallest, biggest, size);
+
+                    // Only small clumps fit beside ground that grows none, or round an obstacle.
+                    float room = float.MaxValue;
+                    for (int k = 0; k < 6; k++)
+                        if (closed[k])
+                            room = Mathf.Min(room, apothem - p.Dot(nbrDir[k]) + smallest * 0.4f);
+                    if (tile.IsBlocked)
+                        room = Mathf.Min(room, p.Length() - apothem * 0.7f);
+
+                    radius = Mathf.Min(radius, room);
+                    if (radius < smallest * 0.7f)
+                        continue;
+
+                    candidates.Add(new GrassClump { Tile = tile, X = x, Z = z, Radius = radius, Thick = thick, Packed = thick * group, Seed = seed });
+                }
+            }
+        }
+
+        // Biggest first, so small clumps fill in round the large ones and never the other
+        // way about. Ties fall back to the seed to keep the order fixed.
+        static int BiggestFirst(GrassClump a, GrassClump b) =>
+            a.Radius != b.Radius ? b.Radius.CompareTo(a.Radius) : a.Seed.CompareTo(b.Seed);
+        candidates.Sort(BiggestFirst);
+
+        // Clumps grow into each other inside a group and stand apart outside one.
+        float gapThin = Mathf.Max(GrassClumpGap, 0.1f) * 1.6f, gapThick = Mathf.Max(GrassClumpGap, 0.1f) * 0.75f;
+        float bucket = biggest * 2f * gapThin;
+        var standing = new Dictionary<Vector2I, List<GrassClump>>();
+        var placed = new List<GrassClump>();
+        foreach (GrassClump candidate in candidates)
+        {
+            GrassClump c = candidate;
+            var at = new Vector2I(Mathf.FloorToInt(c.X / bucket), Mathf.FloorToInt(c.Z / bucket));
+            if (Crowded(c, at))
+                continue;
+
+            // On a ridge or a cliff edge no single slope fits a wide clump, so it stays small there.
+            float miss = SeatClump(ref c);
+            if (miss > MaxClumpMiss && c.Radius > smallest)
+            {
+                c.Radius = Mathf.Max(c.Radius * MaxClumpMiss / miss, smallest);
+                SeatClump(ref c);
+            }
+
+            if (!standing.TryGetValue(at, out List<GrassClump> here))
+                standing[at] = here = new List<GrassClump>();
+            here.Add(c);
+            placed.Add(c);
+        }
+        placed.Sort(BiggestFirst);
+        return placed;
+
+        bool Crowded(in GrassClump c, Vector2I at)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (!standing.TryGetValue(at + new Vector2I(dx, dz), out List<GrassClump> near))
+                        continue;
+                    foreach (GrassClump o in near)
+                    {
+                        float keep = (c.Radius + o.Radius) * Mathf.Lerp(gapThin, gapThick, c.Packed);
+                        if ((c.X - o.X) * (c.X - o.X) + (c.Z - o.Z) * (c.Z - o.Z) < keep * keep)
+                            return true;
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Sets a clump on the slope that best fits the ground across its whole width. Set by the
+    /// ground at its root alone, a wide clump floats on one side and is buried on the other.
+    /// Returns how far that slope still misses the ground at the clump's rim, in world units.
+    /// </summary>
+    private float SeatClump(ref GrassClump c)
+    {
+        c.Y = SampleGrassSurfaceY(c.Tile, c.X, c.Z);
+        c.Up = Vector3.Up;
+        if (!ContinuousGroundActive)
+            return 0f;
+
+        const int Points = 6;
+        Span<float> rise = stackalloc float[Points];
+        float reach = c.Radius * 0.7f;
+        float mean = 0f;
+        var slope = Vector2.Zero;
+        for (int i = 0; i < Points; i++)
+        {
+            Vector2 way = Vector2.FromAngle(i * Mathf.Tau / Points);
+            rise[i] = SampleGrassSurfaceY(c.Tile, c.X + way.X * reach, c.Z + way.Y * reach) - c.Y;
+            mean += rise[i] / Points;
+            slope += way * (rise[i] * 2f / (Points * reach));
+        }
+
+        // Half way between the middle and the rim, so a bump buries a little and floats a little.
+        float lift = mean * 0.5f;
+        float miss = Mathf.Abs(lift);
+        for (int i = 0; i < Points; i++)
+            miss = Mathf.Max(miss, Mathf.Abs(lift + slope.Dot(Vector2.FromAngle(i * Mathf.Tau / Points)) * reach - rise[i]));
+
+        c.Y += lift;
+        c.Up = new Vector3(-slope.X, 1f, -slope.Y).Normalized();
+        return miss;
+    }
+
+    private static uint GrassHash(int x, int z, int seed)
+    {
+        unchecked
+        {
+            uint h = (uint)(x * 374761393 + z * 668265263) ^ ((uint)seed * 2246822519u);
+            h = (h ^ (h >> 15)) * 2654435761u;
+            return h ^ (h >> 13);
+        }
+    }
+
+    /// <summary>The n-th random number (0 to 1) of a clump's seed.</summary>
+    private static float Random01(uint seed, uint n)
+    {
+        unchecked
+        {
+            uint h = (seed + n * 2654435769u) * 3266489917u;
+            h = (h ^ (h >> 16)) * 668265263u;
+            return (h ^ (h >> 15)) / 4294967296f;
+        }
+    }
+
+    /// <summary>One chunk's clumps as a MultiMesh, written in a single buffer upload.
+    /// Custom data is (hue 0 cool to 1 warm, rank in the chunk, a random number, thickness of the grass or 2 on forest).</summary>
+    private MultiMesh BuildClumpMultiMesh(List<GrassClump> clumps, GrassShape shape, FastNoiseLite hues)
     {
         // The Compatibility renderer reads COLOR as black when custom data is on and
         // colours are off, so it always gets the colour slot.
-        bool useColors = tint != Colors.White || RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
-        float meshHeight = meshBounds.Size.Y > 0.0001f ? meshBounds.Size.Y : 1f;
+        bool useColors = shape.Tint != Colors.White || RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
 
         int stride = useColors ? 20 : 16;
-        var buffer = new float[tufts.Count * stride];
-        Vector3 low = tufts[0].Origin, high = low;
-        float widest = 0f, tallest = 0f;
+        var buffer = new float[clumps.Count * stride];
+        Vector3 low = Vector3.One * float.MaxValue, high = -low;
+        float largest = 0f;
 
-        for (int i = 0; i < tufts.Count; i++)
+        for (int i = 0; i < clumps.Count; i++)
         {
-            Transform3D t = tufts[i];
+            GrassClump c = clumps[i];
+            var root = new Vector3(c.X, c.Y, c.Z);
+
+            // Stretched one way and squeezed the other, so clumps of the same shape do not
+            // look alike. A mesh taller than it is wide is held to the height of the grass.
+            float radius = Mathf.Min(c.Radius, GrassBladeHeight * 1.5f / shape.Height) * Mathf.Lerp(shape.ScaleMin, shape.ScaleMax, Random01(c.Seed, 5));
+            float stretch = Mathf.Lerp(0.82f, 1.2f, Random01(c.Seed, 10));
+            bool forest = c.Tile.TerrainType == TileTerrainType.Forest;
+            float height = radius * Mathf.Lerp(0.8f, 1.2f, Random01(c.Seed, 6)) * (forest ? 1.3f : 1f);
+            var size = new Vector3(radius * stretch, height, radius / stretch);
+            Basis basis = new Basis(new Quaternion(Vector3.Up, c.Up))
+                * new Basis(Vector3.Up, Random01(c.Seed, 7) * Mathf.Tau) * Basis.FromScale(size);
+
             int o = i * stride;
             for (int row = 0; row < 3; row++)
             {
-                Vector3 r = row == 0 ? t.Basis.Row0 : row == 1 ? t.Basis.Row1 : t.Basis.Row2;
+                Vector3 r = row == 0 ? basis.Row0 : row == 1 ? basis.Row1 : basis.Row2;
                 buffer[o++] = r.X;
                 buffer[o++] = r.Y;
                 buffer[o++] = r.Z;
-                buffer[o++] = t.Origin[row];
+                buffer[o++] = root[row];
             }
             if (useColors)
             {
-                buffer[o++] = tint.R;
-                buffer[o++] = tint.G;
-                buffer[o++] = tint.B;
-                buffer[o++] = tint.A;
+                buffer[o++] = shape.Tint.R;
+                buffer[o++] = shape.Tint.G;
+                buffer[o++] = shape.Tint.B;
+                buffer[o++] = shape.Tint.A;
             }
-            buffer[o++] = meshHeight;
-            buffer[o] = (i + 0.5f) / tufts.Count;
+            buffer[o++] = Mathf.Clamp(0.5f + hues.GetNoise2D(c.X, c.Z) * 0.5f + (Random01(c.Seed, 8) - 0.5f) * 0.9f, 0f, 1f);
+            buffer[o++] = (i + 0.5f) / clumps.Count;
+            buffer[o++] = Random01(c.Seed, 9);
+            buffer[o] = forest ? 2f : c.Thick;
 
-            low = low.Min(t.Origin);
-            high = high.Max(t.Origin);
-            widest = Mathf.Max(widest, t.Basis.Column0.Length());
-            tallest = Mathf.Max(tallest, t.Basis.Column1.Length());
+            low = low.Min(root);
+            high = high.Max(root);
+            largest = Mathf.Max(largest, radius * Mathf.Max(1.25f, shape.Height * 1.2f));
         }
-
-        // Bounds from the tuft roots, grown by the largest tuft: the shader widens a
-        // thinned tuft by up to 1.5, and wind leans a blade by up to about its height.
-        float spread = Mathf.Max(meshBounds.Position.Abs().X, meshBounds.End.Abs().X);
-        spread = Mathf.Max(spread, Mathf.Max(meshBounds.Position.Abs().Z, meshBounds.End.Abs().Z));
-        float grow = spread * widest * 1.5f + meshHeight * tallest;
 
         return new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            Mesh = mesh,
+            Mesh = shape.Tiers[0],
             UseColors = useColors,          // both flags must precede InstanceCount
             UseCustomData = true,
-            InstanceCount = tufts.Count,
+            InstanceCount = clumps.Count,
             Buffer = buffer,
-            CustomAabb = new Aabb(low, high - low).Grow(grow)
+            // Grown by the largest clump: the shader widens a thinned clump by up to 1.5,
+            // and wind leans a blade by up to about its height.
+            CustomAabb = new Aabb(low, high - low).Grow(largest * 2f)
         };
     }
 
@@ -609,43 +625,5 @@ public partial class HexGridManager : Node3D
         GlyphGrassField.Attach(sm);
         _painterlyGrassMaterialCache = sm;
         return sm;
-    }
-
-    private static Mesh BuildProceduralBladeMesh(float height)
-    {
-        const float baseHalf = 0.07f;
-        const float tipHalf = 0.025f;
-
-        var st = new SurfaceTool();
-        st.Begin(Mesh.PrimitiveType.Triangles);
-
-        void AddQuad(Vector3 right)
-        {
-            Vector3 bl = -right * baseHalf;
-            Vector3 br = right * baseHalf;
-            Vector3 tr = right * tipHalf + Vector3.Up * height;
-            Vector3 tl = -right * tipHalf + Vector3.Up * height;
-
-            st.SetUV(new Vector2(0f, 0f));
-            st.AddVertex(bl);
-            st.SetUV(new Vector2(1f, 0f));
-            st.AddVertex(br);
-            st.SetUV(new Vector2(1f, 1f));
-            st.AddVertex(tr);
-
-            st.SetUV(new Vector2(0f, 0f));
-            st.AddVertex(bl);
-            st.SetUV(new Vector2(1f, 1f));
-            st.AddVertex(tr);
-            st.SetUV(new Vector2(0f, 1f));
-            st.AddVertex(tl);
-        }
-
-        AddQuad(new Vector3(1f, 0f, 0f));
-        AddQuad(new Vector3(0f, 0f, 1f));
-
-        st.GenerateNormals();
-        st.GenerateTangents(); // required for the tangent-space normal map
-        return st.Commit();
     }
 }

@@ -522,6 +522,10 @@ public partial class HexGridManager : Node3D
         // tiles duplicate it in ApplyTileVisuals. See Visuals partial.
         ApplyRecipeSandStyle();
 
+        // Where the grass is thick or bare. Also before the tiles duplicate the
+        // template: it colours the ground (Meadow partial).
+        PrepareMeadow();
+
         ApplyTileHeights();
 
         // Atmosphere BEFORE the vista meshes (camera_lens_slice1). Tiles duplicate the

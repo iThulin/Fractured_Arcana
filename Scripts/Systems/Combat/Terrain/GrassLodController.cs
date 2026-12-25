@@ -16,7 +16,7 @@ using System.Collections.Generic;
 //
 // HOW THE TWO HALVES FIT TOGETHER
 //
-// Every chunk's tufts are stored in random order, and each carries its rank in
+// Every chunk's clumps are stored biggest first, and each carries its rank in
 // that order (0..1). The shader keeps a tuft while the density at its distance is
 // above its rank, shrinking it smoothly over the last RankBand. This node works
 // out the density at the chunk's NEAREST point and draws only that prefix of the

@@ -40,6 +40,7 @@ root, named by date. They record what was built and what was left unverified.
 - `combat_objectives_spec_v1.md`: Fractured Arcana: Combat Objectives Substrate Spec (O-track, v1)
 - `combat_overhaul_v1.md`: Combat overhaul v1: engagements, missions and ground (proposed 2026-11-22)
 - `combat_render_performance_notes_v1.md`: Combat render performance notes v1
+- `grass_clumps_v1.md`: what grass is planted and where, the painted ground under it, density settings
 - `grass_rendering_v2.md`: how the grass is drawn, its cost rules and tuning
 - `enemy_field_actions_v1.md` covers regional enemy actions and story variants.
 - `combat_ui_v2_1.docx`

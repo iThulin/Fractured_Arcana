@@ -5,86 +5,77 @@ shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, specular_disabled;
 
 // ============================================================
-//  painterly_grass.gdshader  (v8, see docs/grass_rendering_v2.md)
+//  painterly_grass.gdshader  (v9, see docs/grass_clumps_v1.md)
 //
-//  Drawn by HexGridManager.PainterlyGrass.cs as chunked MultiMeshes.
-//  INSTANCE_CUSTOM.r = height of the tuft mesh in object units
-//  INSTANCE_CUSTOM.g = the tuft's rank in its chunk, 0..1, in random order
+//  Drawn by HexGridManager.PainterlyGrass.cs as chunked MultiMeshes, one instance
+//  per clump of blades.
+//  INSTANCE_CUSTOM.r = the clump's hue, 0 cool to 1 warm
+//  INSTANCE_CUSTOM.g = its rank in the chunk, 0..1, biggest first
+//  INSTANCE_CUSTOM.b = a random number of its own
+//  INSTANCE_CUSTOM.a = how thick the meadow is here, 0 bare to 1 lush. 2 = forest undergrowth
+//  From the mesh (GrassMeshLod.cs): the clump has a radius of 1, NORMAL is mostly that
+//  of a dome over it, UV = (random number of the blade, 0 root to 1 tip), UV2 = (how far
+//  the point moves in the wind, its tone from 0 dark to 1 bright).
 //
 //  Rules that keep it fast. Break one and the cost comes back:
-//   - No discard and no ALPHA. Tufts leave by shrinking to nothing in vertex().
+//   - No discard and no ALPHA. Clumps leave by shrinking to nothing in vertex().
 //     A shader that can discard is drawn as cut-out geometry, which stops the GPU
 //     skipping hidden blades.
 //   - No texture reads in fragment(). Everything that varies slowly across the
-//     field is worked out once per tuft in vertex() and passed down flat.
+//     field is worked out in vertex().
 //   - grass_density() must match GrassLodController.Density(). The controller
-//     draws only the tufts this function would leave standing.
+//     draws only the clumps this function would leave standing.
 // ============================================================
 
-// ---- Multi-stop height gradient ----
+// ---- Tones, dark foot to bright tip ----
 group_uniforms gradient;
 
-/** Colour at the blade base (root). The darkest stop of the height gradient. */
-uniform vec3  base_color : source_color = vec3(0.10, 0.34, 0.09);
+/** Darkest tone: the foot of a clump, and the blades low on its rim. */
+uniform vec3  base_color : source_color = vec3(0.22, 0.30, 0.19);
 
-/** Colour at mid-height. The dominant meadow green. */
-uniform vec3  mid_color : source_color = vec3(0.32, 0.62, 0.18);
+/** The main green. */
+uniform vec3  mid_color : source_color = vec3(0.40, 0.48, 0.25);
 
-/** Colour at the blade tips. The lightest green before the highlight kicks in. */
-uniform vec3  tip_color : source_color = vec3(0.65, 0.90, 0.35);
+/** Upper blades. */
+uniform vec3  tip_color : source_color = vec3(0.60, 0.65, 0.33);
 
-/** Near-white highlight blended into the very tips (above highlight_start) for sun-catch. */
-uniform vec3  highlight_color : source_color = vec3(0.96, 1.00, 0.78);
+/** The few brightest strokes on top. */
+uniform vec3  highlight_color : source_color = vec3(0.80, 0.78, 0.50);
 
-/** Where the mid_color sits along the base->tip height (0 = base, 1 = tip). Shifts the gradient balance. */
-uniform float mid_position : hint_range(0.05, 0.95) = 0.5;
+/** Where mid_color sits between the foot (0) and the top (1). */
+uniform float mid_position : hint_range(0.05, 0.95) = 0.45;
 
-/** Curves the height ramp. >1 pushes colour toward the base (greener lower down); <1 toward the tips. */
-uniform float tip_bias : hint_range(0.5, 4.0) = 1.5;
+/** Tone at which highlight_color begins. Higher = fewer bright strokes. */
+uniform float highlight_start : hint_range(0.0, 1.5) = 0.85;
 
-/** Height (0..1) at which highlight_color begins blending in. Higher = highlight only at the very tips. */
-uniform float highlight_start : hint_range(0.0, 1.0) = 0.78;
+/** How much one blade differs in tone from the next. This is what makes single strokes visible inside a clump. */
+uniform float stroke_contrast : hint_range(0.0, 1.0) = 0.35;
 
-/** Per-blade brightness jitter (world-space hash) so blades don't look uniform. */
-uniform float color_variation : hint_range(0.0, 0.3) = 0.07;
-
-/** Saturation / vibrance. 1.0 = unchanged; push to ~1.3-1.5 for richer Ghibli greens. */
+/** Saturation. 1.0 = unchanged. */
 uniform float color_saturation : hint_range(0.0, 2.0) = 1.0;
 
-// ---- Mass clumping (world-space, low frequency) ----
-group_uniforms mass_clumping;
+// ---- Hue per clump ----
+group_uniforms clump_hue;
 
-/** Enable the first mass tint: recolours whole world-space regions (clumps), not single blades. */
-uniform bool      use_mass_tint = false;
+/** Multiplied into the cool clumps. */
+uniform vec3  tint_cool : source_color = vec3(0.78, 0.95, 1.0);
 
-/** Low-frequency noise defining the mass-tint regions. Sampled in world space so clumps stay put as the camera moves. */
-uniform sampler2D mass_tex : hint_default_white, repeat_enable, filter_linear;
+/** Multiplied into the warm clumps. Every clump lies somewhere between the two, and neighbours tend to agree. */
+uniform vec3  tint_warm : source_color = vec3(1.0, 0.93, 0.66);
 
-/** Colour multiplied into the darker patches of the mass field (tint 1). */
-uniform vec3      mass_tint_color : source_color = vec3(0.50, 0.62, 0.42);
+/** Multiplied in where the meadow thins toward bare ground: sun-dried grass. */
+uniform vec3  tint_dry : source_color = vec3(1.0, 0.84, 0.60);
 
-/** How strongly tint 1 recolours its patches. 0 = off. */
-uniform float     mass_strength : hint_range(0.0, 1.0) = 0.55;
+/** Multiplied into the undergrowth on forest tiles, so they stay easy to tell from open meadow. */
+uniform vec3  tint_forest : source_color = vec3(0.64, 0.80, 0.76);
 
-/** World-space scale of the mass pattern. Lower = larger clumps. */
-uniform float     mass_scale : hint_range(0.005, 0.4) = 0.06;
-
-/** Enable a second mass tint: same pattern offset to different patches, for more colour variety with no extra texture. */
-uniform bool      use_mass_tint2 = false;
-
-/** Colour for the second mass tint's patches. */
-uniform vec3      mass_tint_color2 : source_color = vec3(0.50, 0.46, 0.26);
-
-/** Strength of the second mass tint. */
-uniform float     mass_strength2 : hint_range(0.0, 1.0) = 0.40;
-
-/** Scrolls the mass-tint pattern along the wind by pushing its sample UV with the gust. NOTE: because it displaces a STATIC pattern through a texture lookup, this does NOT stay phase-locked to the blade bend. Use use_wind_shimmer for synced bend+colour motion, and keep this at 0 for static regional clumps. */
-uniform float     mass_wind_follow : hint_range(0.0, 1.0) = 0.0;
+/** How far thin grass goes toward tint_dry. */
+uniform float dry_amount : hint_range(0.0, 1.0) = 0.6;
 
 // ---- Wind shimmer (colour slaved to the bend wave, always in sync) ----
 group_uniforms wind_shimmer;
 
-/** Tie a colour shift to the SAME value that bends each blade (the coherent gust wave). A gust then crosses the field as ONE synchronized bend + colour ripple. Unlike mass_wind_follow (which pushes a static pattern through a random texture lookup and so never locks to the bend) this maps colour straight from the bend wave, so it cannot drift out of sync. */
+/** Tie a colour shift to the SAME value that bends each blade (the coherent gust wave). A gust then crosses the field as ONE synchronized bend + colour ripple. */
 uniform bool  use_wind_shimmer = false;
 
 /** Colour blended in at the crest of the wind wave (blades leaning hardest into the gust). A pale silver-green reads as the classic wheat-field shimmer. */
@@ -93,20 +84,11 @@ uniform vec3  wind_shimmer_color : source_color = vec3(0.80, 0.93, 0.58);
 /** How strongly the wind wave shifts blade colour. */
 uniform float wind_shimmer_strength : hint_range(0.0, 1.0) = 0.4;
 
-/** Concentrate the shift toward the tips, where deflection is largest. 0 = whole blade shifts evenly; 1 = tips only. */
+/** Concentrate the shift toward the tips, where a blade moves most. 0 = whole blade shifts evenly; 1 = tips only. */
 uniform float wind_shimmer_tip_bias : hint_range(0.0, 1.0) = 0.6;
 
 /** Shimmer on BOTH lean directions (grass catching light as it rocks either way) instead of only the forward crest. */
 uniform bool  wind_shimmer_two_sided = true;
-
-// ---- AO root-darkening ----
-group_uniforms ambient_occlusion;
-
-/** Darkens the blade roots for contact-shadow depth. 0 = off. */
-uniform float ao_strength : hint_range(0.0, 1.0) = 0.45;
-
-/** Height up the blade over which the root darkening fades out. */
-uniform float ao_height : hint_range(0.0, 0.6) = 0.28;
 
 // ---- Wind: two-layer, world-space (coherent gusts sweeping in sections) ----
 group_uniforms wind;
@@ -143,6 +125,12 @@ uniform float detail_speed : hint_range(0.0, 3.0) = 0.25;
 
 /** Strength of the fine flutter layer. */
 uniform float detail_strength : hint_range(0.0, 1.0) = 0.25;
+
+/** How far each blade trembles on its own, on top of the shared gust. */
+uniform float flutter : hint_range(0.0, 0.3) = 0.05;
+
+/** Speed of that tremble (radians per second). */
+uniform float flutter_speed : hint_range(0.0, 10.0) = 2.5;
 
 // ---- Tide ----
 group_uniforms tide;
@@ -242,10 +230,10 @@ uniform int   glyph_site_count = 0;
 /** (world x, world z, radius, strength). Size must match GlyphGrassField.MaxSites. */
 uniform vec4  glyph_sites[24];
 
-/** How far a pressed blade's tip is pushed away from the sigil, in the tuft mesh's own units (the mesh is about 2 tall). */
+/** How far a pressed blade is pushed away from the sigil, as a share of its clump's radius. */
 uniform float glyph_press_bend : hint_range(0.0, 1.5) = 0.42;
 /** How much a pressed blade lies down (0 = upright, 1 = flat). */
-uniform float glyph_press_flatten : hint_range(0.0, 1.0) = 0.72;
+uniform float glyph_press_flatten : hint_range(0.0, 1.0) = 0.93;
 /** How far past the sigil's radius the press still reaches, as a multiple of it. */
 uniform float glyph_press_reach : hint_range(1.0, 2.5) = 1.25;
 /** Size of the outward ripple on top of the steady press. */
@@ -332,21 +320,15 @@ group_uniforms;
 /** Rescale the distance settings by the camera's lens, so they mean the same framing at any field of view. The near fade keeps true distance. */
 uniform bool lens_compensate_distance = true;
 
-varying float v_height;          // 0 at the root, 1 at the tip
+varying float v_along;           // 0 at a blade's root, 1 at its tip
+varying float v_tone;            // 0 in the dark foot of the clump, 1 at its top
 varying float v_haze;            // distance haze amount
 varying float v_shimmer;         // gust wave driving the shimmer, before the tip weighting
-varying flat vec3 v_tint;        // mass tints and brightness jitter, multiplied in
-varying flat vec4 v_imbue;       // R=snow G=scorch B=wet A=wither at the root
+varying flat vec3 v_tint;        // the clump's hue, multiplied in
+varying vec4 v_imbue;            // R=snow G=scorch B=wet A=wither under this blade
 
 // Must match GrassLodController.RankBand.
 const float RANK_BAND = 0.15;
-
-float hash21(vec2 p)
-{
-	p = fract(p * vec2(123.34, 345.45));
-	p += dot(p, p + 34.345);
-	return fract(p.x * p.y);
-}
 
 float toon_band(float x, float bands, float softness)
 {
@@ -383,14 +365,15 @@ void vertex()
 	float cam_dist = distance(CAMERA_POSITION_WORLD, root);
 	float ref_dist = cam_dist / lens_k(PROJECTION_MATRIX);
 
-	// A tuft stands while the density here is above its rank, and grows in over a
+	// A clump stands while the density here is above its rank, and grows in over a
 	// short band so nothing pops.
 	float density = grass_density(ref_dist);
 	float grow = smoothstep(0.0, 1.0, (density * (1.0 + RANK_BAND) - INSTANCE_CUSTOM.g) / RANK_BAND);
 	if (use_near_fade)
 		grow *= smoothstep(near_fade_end, max(near_fade_start, near_fade_end + 0.01), cam_dist);
 
-	v_height = 0.0;
+	v_along = 0.0;
+	v_tone = 0.0;
 	v_haze = 0.0;
 	v_shimmer = 0.0;
 	v_tint = vec3(1.0);
@@ -402,26 +385,30 @@ void vertex()
 	}
 	else
 	{
-		float unit = length(MODEL_MATRIX[1].xyz);                  // world size of one object unit, upward
-		float blade = max(INSTANCE_CUSTOM.r * unit, 0.0001);       // world height of this tuft
+		float unit = length(MODEL_MATRIX[1].xyz);                  // world size of one mesh unit, upward
+		float along = UV.y;
+		float blade = fract(UV.x + INSTANCE_CUSTOM.b);             // this blade's own number, new in every clump
 		vec3 local = VERTEX - root;
-		float h = clamp(local.y / blade, 0.0, 1.0);
-		v_height = h;
+
+		v_along = along;
+		v_tone = UV2.y + (blade - 0.5) * stroke_contrast * along;
 
 		// Imbuement. Fire and frost shorten the blade; the colour is applied in fragment().
+		// Read under the blade, not at the root: a clump is wide enough to stand on two tiles.
 		if (use_imbuement_field)
 		{
-			vec2 fuv = (root.xz - field_origin) / max(field_extent, 0.0001) + 0.5;
+			vec2 fuv = (root.xz + local.xz - field_origin) / max(field_extent, 0.0001) + 0.5;
 			if (fuv.x >= 0.0 && fuv.x <= 1.0 && fuv.y >= 0.0 && fuv.y <= 1.0)
 				v_imbue = textureLod(imbuement_field, fuv, 0.0);
-			local.y *= 1.0 - clamp(v_imbue.g * scorch_consume + v_imbue.r * snow_shorten, 0.0, 1.0);
+			float burnt = clamp(v_imbue.g * scorch_consume, 0.0, 1.0);
+			local.y *= 1.0 - clamp(burnt + v_imbue.r * snow_shorten, 0.0, 1.0);
 		}
 
 		float widen = mix(1.0, min(inversesqrt(max(density, 0.05)), 1.5), thin_widen);
 		local.xz *= widen * grow;
 		local.y *= grow;
 
-		// Two-layer wind, read at the root so a tuft moves as one plant.
+		// Two-layer wind, read at the root so a clump moves as one plant.
 		vec2 ndir = normalize(wind_dir);
 		vec2 wpos = vec2(dot(root.xz, ndir), dot(root.xz, vec2(-ndir.y, ndir.x)));
 		vec2 wave_uv = vec2(wpos.x * wave_scale + TIME * wave_speed, wpos.y * wave_scale * wave_stretch);
@@ -430,9 +417,11 @@ void vertex()
 		float moving = wave * wave_strength + detail * detail_strength;
 
 		// Frozen grass does not sway.
-		float sway = (moving + wind_amplitude) * wind_bend * (1.0 - clamp(v_imbue.r * snow_stiffen, 0.0, 1.0));
+		float loose = 1.0 - clamp(v_imbue.r * snow_stiffen, 0.0, 1.0);
+		float sway = (moving + wind_amplitude) * wind_bend * loose;
+		float tremble = sin(TIME * flutter_speed + blade * TAU + root.x * 1.7) * flutter * loose;
 
-		// Tide: a tuft rooted below the flood is swept away from the tide's origin as
+		// Tide: a clump rooted below the flood is swept away from the tide's origin as
 		// the front passes, then consumed.
 		vec2 push = vec2(0.0);
 		float drowned = 1.0 - smoothstep(flood_surface_y - 0.20, flood_surface_y + 0.02, root.y);
@@ -440,7 +429,7 @@ void vertex()
 		{
 			vec2 from_origin = root.xz - flood_origin;
 			float phase = flood_reach > 0.0 ? clamp(length(from_origin) / flood_reach, 0.0, 1.0) : 0.0;
-			float stagger = hash21(floor(root.xz * 3.0)) * 0.12;
+			float stagger = INSTANCE_CUSTOM.b * 0.12;
 			float gone = drowned * clamp((flood_t - phase * 0.6 - stagger) / 0.25, 0.0, 1.0);
 			sway *= 1.0 - gone;
 			push += (flood_reach > 0.0 ? normalize(from_origin + vec2(0.001, 0.0)) : ndir) * gone * 0.6;
@@ -448,13 +437,14 @@ void vertex()
 			local.xz *= 1.0 - gone;
 		}
 
-		// Glyph press: tufts near a prepared glyph are pushed away from its centre and
-		// laid down, with a ripple travelling outward. Pressed tufts mostly ignore wind.
+		// Glyph press: blades near a prepared glyph are pushed away from its centre and laid
+		// down, with a ripple travelling outward. Pressed blades mostly ignore wind. Worked
+		// out at the blade, not the root, so a clump opens up round the sigil.
 		float pressed = 0.0;
 		for (int i = 0; i < min(glyph_site_count, 24); i++)
 		{
 			vec4 gs = glyph_sites[i];
-			vec2 off = root.xz - gs.xy;
+			vec2 off = root.xz + local.xz - gs.xy;
 			float d = length(off);
 			float reach = gs.z * glyph_press_reach;
 			if (gs.w <= 0.0 || d >= reach)
@@ -469,20 +459,16 @@ void vertex()
 
 		// Lean, then lower the blade by what the lean used up, so it bends instead of
 		// stretching.
-		vec2 lean = (ndir * sway * h * h + push * h) * unit * grow;
+		vec2 lean = ((ndir * sway + vec2(-ndir.y, ndir.x) * tremble) * UV2.x + push * max(UV2.x, along * 0.4)) * unit * grow;
 		float slope = length(lean) / max(local.y, 0.0001);
 		local.y *= inversesqrt(1.0 + slope * slope);
 		local.xz += lean;
 		VERTEX = root + local;
 
-		// Colour that varies slowly across the field: once per tuft.
-		vec3 tint = vec3(1.0 + (hash21(floor(root.xz * 7.0)) * 2.0 - 1.0) * color_variation);
-		vec2 mass_uv = root.xz * mass_scale + ndir * moving * mass_wind_follow;
-		if (use_mass_tint)
-			tint *= mix(vec3(1.0), mass_tint_color, (1.0 - textureLod(mass_tex, mass_uv, 0.0).r) * mass_strength);
-		if (use_mass_tint2)
-			tint *= mix(vec3(1.0), mass_tint_color2, (1.0 - textureLod(mass_tex, mass_uv + vec2(0.5, 0.37), 0.0).r) * mass_strength2);
-		v_tint = tint;
+		v_tint = mix(tint_cool, tint_warm, INSTANCE_CUSTOM.r);
+		v_tint = INSTANCE_CUSTOM.a > 1.5
+			? v_tint * tint_forest
+			: mix(v_tint, tint_dry, (1.0 - INSTANCE_CUSTOM.a) * dry_amount);
 
 		// The shimmer reads the same wave that bends the blade, so colour and motion
 		// travel together.
@@ -495,21 +481,23 @@ void vertex()
 
 void fragment()
 {
-	// Height gradient.
-	float h = pow(clamp(v_height, 0.0, 1.0), tip_bias);
-	vec3 col = h < mid_position
-		? mix(base_color, mid_color, h / max(mid_position, 0.0001))
-		: mix(mid_color, tip_color, (h - mid_position) / max(1.0 - mid_position, 0.0001));
-	col = mix(col, highlight_color, smoothstep(highlight_start, 1.0, h));
+	// The dome's normal belongs to both faces of a blade. Undo the engine's flip.
+	if (!FRONT_FACING)
+		NORMAL = -NORMAL;
+
+	vec3 col = v_tone < mid_position
+		? mix(base_color, mid_color, clamp(v_tone / max(mid_position, 0.0001), 0.0, 1.0))
+		: mix(mid_color, tip_color, clamp((v_tone - mid_position) / max(1.0 - mid_position, 0.0001), 0.0, 1.0));
+	col = mix(col, highlight_color, smoothstep(highlight_start, highlight_start + 0.25, v_tone));
 
 	col *= v_tint;
-	col = mix(col, wind_shimmer_color, v_shimmer * mix(1.0, v_height, wind_shimmer_tip_bias));
+	col = mix(col, wind_shimmer_color, v_shimmer * mix(1.0, v_along, wind_shimmer_tip_bias));
 
 	// Imbuement, after the field's own weather: a scorched blade shows no green under it.
 	if (use_imbuement_field)
 	{
 		vec4 imbue = clamp(v_imbue, 0.0, 1.0);
-		col = mix(col, snow_color, imbue.r * snow_strength * mix(0.25, 1.0, v_height));
+		col = mix(col, snow_color, imbue.r * snow_strength * mix(0.25, 1.0, v_along));
 		col = mix(col, wet_color, imbue.b * wet_strength);
 		float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
 		col = mix(col, vec3(lum) * 0.75, imbue.a * wither_strength);
@@ -517,7 +505,6 @@ void fragment()
 	}
 
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, color_saturation);
-	col *= mix(1.0 - ao_strength, 1.0, smoothstep(0.0, max(ao_height, 0.0001), v_height));
 	col = mix(col, depth_color, v_haze);
 
 	ALBEDO = col * COLOR.rgb;    // COLOR = the variant's tint
@@ -527,17 +514,19 @@ void fragment()
 
 void light()
 {
-	// Two-sided banded diffuse: abs() lights whichever face the sun sees.
+	// Banded diffuse over the clump's dome: a light side, a dark side and a step between.
+	// The engine multiplies by ALBEDO afterwards. Doing it here as well would square the
+	// colour, which turns muted greens dark and neon.
 	vec3 N = normalize(NORMAL);
-	float ndl = (abs(dot(N, LIGHT)) + toon_wrap) / (1.0 + toon_wrap);
-	DIFFUSE_LIGHT += toon_band(ndl, toon_bands, toon_softness) * ATTENUATION * LIGHT_COLOR * ALBEDO;
+	float ndl = clamp((dot(N, LIGHT) + toon_wrap) / (1.0 + toon_wrap), 0.0, 1.0);
+	DIFFUSE_LIGHT += toon_band(ndl, toon_bands, toon_softness) * ATTENUATION * LIGHT_COLOR / PI;
 
 	// Sun through the blades, strongest at the tips when backlit.
 	if (use_translucency)
 	{
 		vec3 through = normalize(LIGHT + N * translucency_distortion);
 		float back = pow(clamp(dot(VIEW, -through), 0.0, 1.0), translucency_power);
-		DIFFUSE_LIGHT += back * translucency_strength * v_height
+		DIFFUSE_LIGHT += back * translucency_strength * v_along
 						 * translucency_color * LIGHT_COLOR * ATTENUATION;
 	}
 }

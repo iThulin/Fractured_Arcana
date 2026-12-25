@@ -13,8 +13,8 @@ using System.Collections.Generic;
 // clusters) is supported by assigning each scatter point a random
 // variant (optionally weighted) and emitting one MultiMesh per variant.
 //
-// Shares the grass clump-noise field (same seed + frequency) so flowers
-// bloom where the grass is dense, and samples the same surface height
+// Reads the meadow pattern (HexGridManager.Meadow.cs) so flowers bloom
+// where the grass is thick, and samples the same surface height
 // (SampleGrassSurfaceY) so they sit on the blended terrain like the grass.
 //
 // Per-instance colour (MultiMesh UseColors) tints each placed instance.
@@ -52,8 +52,11 @@ public partial class HexGridManager : Node3D
     [Export(PropertyHint.Range, "0.05,2.0,0.05")] public float FlowerScale = 0.5f;
     [Export(PropertyHint.Range, "0,0.8,0.05")] public float FlowerScaleJitter = 0.25f;
 
-    /// <summary>0 = flowers scatter evenly; 1 = flowers appear only where the grass clump field is dense. Uses the SAME noise as grass clumping, so blooms land in the grass masses.</summary>
+    /// <summary>0 = flowers scatter evenly; 1 = flowers appear only where the meadow is thick (HexGridManager.Meadow.cs), so blooms land in the grass.</summary>
     [Export(PropertyHint.Range, "0,1,0.05")] public float FlowerClumpBias = 0.6f;
+
+    /// <summary>Gathers the flowers into drifts, each mostly one colour, with clear meadow between. 0 = spread evenly with the colours mixed. Drifts cover about a quarter of the ground, so raise FlowersPerTile along with this.</summary>
+    [Export(PropertyHint.Range, "0,1,0.05")] public float FlowerDrifts = 0f;
 
     /// <summary>Lift each flower slightly along +Y so it sits on the grass rather than buried in it.</summary>
     [Export(PropertyHint.Range, "0,0.3,0.01")] public float FlowerSurfaceOffset = 0.03f;
@@ -129,13 +132,6 @@ public partial class HexGridManager : Node3D
 
         var rng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x46_4C_57_52) }; // "FLWR"
 
-        var clumpNoise = new FastNoiseLite
-        {
-            Seed = unchecked(MapSeed ^ 0x13577531),
-            Frequency = GrassClumpFrequency,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-        };
-
         var nbrDir = new Vector2[6];
         for (int k = 0; k < 6; k++)
         {
@@ -144,6 +140,10 @@ public partial class HexGridManager : Node3D
         }
         Vector3 d0 = AxialToWorld(HexDirs[0]);
         float apothem = 0.5f * new Vector2(d0.X, d0.Z).Length();
+
+        // Where the drifts are, and which palette colour each one is.
+        var drifts = new FastNoiseLite { Seed = unchecked(MapSeed ^ 0x44524654), Frequency = 0.17f, NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth };
+        var driftColors = new FastNoiseLite { Seed = unchecked(MapSeed ^ 0x434F4C52), Frequency = 0.06f, NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth };
 
         bool IsFlowerSurface(TileData t) =>
             t.TerrainType == TileTerrainType.Grass ||
@@ -208,9 +208,15 @@ public partial class HexGridManager : Node3D
 
                 if (FlowerClumpBias > 0f)
                 {
-                    float cn = clumpNoise.GetNoise2D(wx, wz) * 0.5f + 0.5f;
-                    float accept = Mathf.Lerp(1f, cn, FlowerClumpBias);
+                    float accept = Mathf.Lerp(1f, MeadowAt(wx, wz), FlowerClumpBias);
                     if (rng.Randf() > accept)
+                        continue;
+                }
+
+                if (FlowerDrifts > 0f)
+                {
+                    float inDrift = Mathf.SmoothStep(0.1f, 0.45f, drifts.GetNoise2D(wx, wz));
+                    if (rng.Randf() > Mathf.Lerp(1f, inDrift, FlowerDrifts))
                         continue;
                 }
 
@@ -232,10 +238,10 @@ public partial class HexGridManager : Node3D
 
                 if (colBuckets != null)
                 {
-                    Color c = paletteOk
-                        ? FlowerPalette[rng.RandiRange(0, FlowerPalette.Length - 1)]
-                        : Colors.White;
-                    colBuckets[variant].Add(c);
+                    int pick = paletteOk ? rng.RandiRange(0, FlowerPalette.Length - 1) : 0;
+                    if (paletteOk && rng.Randf() < FlowerDrifts)
+                        pick = Mathf.Clamp((int)((driftColors.GetNoise2D(wx, wz) + 0.5f) * FlowerPalette.Length), 0, FlowerPalette.Length - 1);
+                    colBuckets[variant].Add(paletteOk ? FlowerPalette[pick].SrgbToLinear() : Colors.White); // the shader works in linear colour
                 }
             }
         }

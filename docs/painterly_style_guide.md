@@ -46,6 +46,8 @@ Painterly props are thin, two-sided geometry rendered with `cull_disabled`. A na
 - `light()` uses **`abs(dot(N, LIGHT))`** so both faces catch light.
 - **Toon banding** via `toon_bands` / `toon_softness`, with `toon_wrap` to soften the terminator.
 - **`ambient_fill`** is a floor on the lit value so shadowed parts keep their color instead of going black.
+- **Do not multiply by `ALBEDO`, and divide by `PI`.** The engine multiplies `DIFFUSE_LIGHT` by `ALBEDO` after `light()`, and `LIGHT_COLOR` already carries a factor of `PI`. Multiplying again squares the colour: muted greens turn dark and neon, pale petals burn to white. Grass and flowers were fixed on 2026-12-25. Ground, water, canopy and rock still have the old form.
+- **Exception:** a grass clump is lit as one dome, by plain `dot(N, LIGHT)`, so it has a light side and a dark side. `abs()` would light both.
 
 **Compatibility fallback:** if a shader renders black on the GL Compatibility backend, delete the custom `light()` and add `diffuse_toon` to `render_mode`. (Custom `light()` occasionally misbehaves on Compatibility; this is the escape hatch.)
 
@@ -60,7 +62,7 @@ Painterly props are thin, two-sided geometry rendered with `cull_disabled`. A na
 
 A painterly shader picks one of these per use:
 
-- **Multi-stop height gradient** (grass): base → mid → tip → highlight colors blended by stiffness, plus world-space "mass tint" clumping for whole-region color variation, plus per-blade hash jitter. Rich, but tuned for foliage.
+- **Multi-stop height gradient** (grass): base → mid → tip → highlight colors, dark at the foot of a clump and bright at its top, times one hue per clump that drifts over the map, plus a small tone step from blade to blade. Rich, but tuned for foliage.
 - **Per-instance palette** (flower petals): the color comes from **`INSTANCE_CUSTOM`** (MultiMesh custom data), giving each instance a random color from a palette array. See §5 for why custom data, not instance color.
 - **Flat color** (flower stem/center surfaces): one `flat_color`, still swayed and lit, for parts that shouldn't vary.
 
@@ -74,8 +76,8 @@ Painterly props are placed as `MultiMesh` instances by partials of `HexGridManag
 
 - One `MultiMesh` **per mesh variant** (a MultiMesh holds only one mesh). A variant pool is supported by bucketing scatter points per chosen mesh.
 - Props sit on the blended terrain by sampling the same surface height the grass uses (`SampleGrassSurfaceY`).
-- **Shared clump noise:** grass and flowers sample the *same* low-frequency noise field (same seed `MapSeed ^ 0x13577531`, same `GrassClumpFrequency`) so flowers bloom inside the grass masses rather than scattering into bare pockets.
-- Hex containment via six half-plane tests; placement is rejection-sampled inside the tile hexagon.
+- **The meadow:** grass, flowers, canopy, rocks and the ground all read one map of how thick the grass is (`MeadowAt` in `HexGridManager.Meadow.cs`), so flowers bloom inside the grass and rocks sit in the bare patches. See `grass_clumps_v1.md`.
+- Hex containment via six half-plane tests. Grass is placed on one world-wide grid, biggest clump first. Other props are rejection-sampled inside the tile hexagon.
 - Rebuilt on map regen (F6); each field is tagged in a group and cleared before respawn.
 
 ---
@@ -254,7 +256,7 @@ void light()
     float ndl = abs(dot(N, normalize(LIGHT)));
     ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
     float banded = max(toon_band(ndl, toon_bands, toon_softness), ambient_fill);
-    DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR * ALBEDO;
+    DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR / PI;   // the engine applies ALBEDO afterwards
 }
 ```
 
@@ -277,10 +279,11 @@ void light()
 
 (Snapshot — a pasted live file always wins.)
 
-- `painterly_grass.gdshader`: grass tufts. Height gradient, mass tints, shared wind, distance thinning by shrinking tufts, haze, tip backlight, imbuement, glyph press and tide. See `grass_rendering_v2.md`.
+- `painterly_grass.gdshader`: grass clumps. Foot-to-top gradient, one hue per clump, shared wind, distance thinning by shrinking clumps, haze, tip backlight, imbuement, glyph press and tide. See `grass_rendering_v2.md`.
 - `painterly_flower.gdshader` — flower props: shared wind + toon, **petal color from `INSTANCE_CUSTOM` palette**, `use_flat_color` flat path for stem/center surfaces, tip brighten, per-instance jitter, saturation. (Stripped of the earlier mask/height-stem/radial-center paths once the surface-material approach replaced them.)
-- `HexGridManager.PainterlyGrass.cs` — grass scatter: clump noise, terrain-follow (`SampleGrassSurfaceY`), per-tile blade counts, density presets.
-- `HexGridManager.Flowers.cs` — flower scatter: weighted mesh-variant pool, shared clump noise, palette → custom data, `UseMeshSurfaceMaterials` toggle for per-surface materials.
+- `HexGridManager.PainterlyGrass.cs`: plants the grass clumps, following the terrain (`SampleGrassSurfaceY`). `GrassClumpMesh.cs` builds the default clump.
+- `HexGridManager.Meadow.cs`: the thick and bare pattern, and the ground texture painted from it.
+- `HexGridManager.Flowers.cs`: flower scatter. Weighted mesh-variant pool, the meadow map, drifts of one or two colours (`FlowerDrifts`), palette → custom data, `UseMeshSurfaceMaterials` toggle for per-surface materials.
 - `terrain_splat.gdshader` — terrain: per-theme atmosphere, persistent hex grid lines (SDF), hover/move emission highlights, triplanar normals.
 - `HexMeshBuilder.cs` — terrain mesh: per-terrain noise amplitude/frequency, barycentric subdivision, seam-safe blending, cliff system, `GenerateTangents()`.
 - `PainterlyGrassTuner.cs` — live in-editor grass tuner panel.

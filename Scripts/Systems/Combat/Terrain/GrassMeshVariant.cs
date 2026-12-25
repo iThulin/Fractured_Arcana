@@ -4,8 +4,8 @@ using Godot;
 // GrassMeshVariant.cs
 //
 // One weighted entry in the painterly grass mesh palette. Add several
-// to HexGridManager.GrassMeshVariants (in the inspector) to mix blade
-// shapes; each spawned blade picks a variant at random with probability
+// to HexGridManager.GrassMeshVariants (in the inspector) to mix clump
+// shapes. Each clump picks a variant at random with probability
 // proportional to Weight, then takes a per-variant scale, tint, and
 // terrain eligibility.
 //
@@ -13,18 +13,18 @@ using Godot;
 // [GlobalClass] registration resolves the script path and offers a
 // "New GrassMeshVariant" entry in the inspector array.
 //
-// Mesh requirements for the painterly_grass shader:
-//   - Model a tuft as separate simple leaves, root at y = 0. GrassMeshLod builds
-//     the cheaper distance versions from them. One sheet per leaf is enough: the
-//     shader draws both faces.
-//   - The shader reads positions and normals only. UVs and tangents are ignored,
-//     and the height gradient comes from each mesh's own height.
+// Mesh requirements:
+//   - Model a WHOLE CLUMP, about twice as wide as it is tall, as separate simple
+//     leaves with their roots at y = 0. It is scaled to the clump it stands in.
+//   - One sheet per leaf is enough: the shader draws both faces.
+//   - Only positions and normals are read. GrassMeshLod works out the rest and
+//     builds the cheaper distance versions.
 // ============================================================
 
 [GlobalClass]
 public partial class GrassMeshVariant : Resource
 {
-    /** The blade mesh for this variant. Separate simple leaves with their roots at y = 0; UVs and tangents are not used. */
+    /** The clump mesh for this variant: separate simple leaves with their roots at y = 0. UVs and tangents are not used. */
     [Export] public Mesh Mesh;
 
     /** Relative spawn weight. A variant with Weight 2 appears twice as often as one with Weight 1. Zero/negative = never picked, UNLESS every eligible weight is <= 0, in which case eligible variants spawn uniformly. With clumping on, this sets the variant's purity INSIDE its pockets (higher = fewer other variants mixed in). */
@@ -39,13 +39,13 @@ public partial class GrassMeshVariant : Resource
     /** Roughly the fraction of the grassy area this variant's pockets cover (drives the clump-field threshold). Lower = rarer, more isolated pockets; higher = pockets merge to cover most of the field. Only used when ClumpInfluence > 0. */
     [Export(PropertyHint.Range, "0.0,1.0,0.05")] public float ClumpCoverage = 0.4f;
 
-    /** Lower bound of this variant's extra scale multiplier (uniform on width AND height), applied on top of GrassScale and before the per-blade jitter. 1.0 = no change. Bake aspect ratio (tall reed vs flat blade) into the MESH; use this only for size spread. */
+    /** Lower bound of this variant's extra scale multiplier (uniform on width AND height), applied on top of the clump's own size. 1.0 = no change. Bake aspect ratio (tall reed vs flat blade) into the MESH; use this only for size spread. */
     [Export(PropertyHint.Range, "0.05,4.0,0.01")] public float ScaleMin = 1.0f;
 
-    /** Upper bound of this variant's extra scale multiplier. Each blade samples uniformly in [ScaleMin, ScaleMax]. Set equal to ScaleMin for a fixed per-variant size (no random draw). */
+    /** Upper bound of this variant's extra scale multiplier. Each clump samples uniformly in [ScaleMin, ScaleMax]. Set equal to ScaleMin for a fixed per-variant size (no random draw). */
     [Export(PropertyHint.Range, "0.05,4.0,0.01")] public float ScaleMax = 1.0f;
 
-    /** Flat tint multiplied into this variant's blades via MultiMesh instance colour (shader COLOR hook). White = inert, no instance-colour buffer is created. NOTE: instance colours are renderer-sensitive, so verify on the GL Compatibility / Metal-compat target. For broad meadow colour drift prefer the shader's mass_tint instead; use this for discrete cases like a dry/dead-grass mesh. */
+    /** Flat tint multiplied into this variant's clumps. White = none. For colour drift across the meadow use the material's Clump Hue group instead; this is for discrete cases like a dead-grass mesh. */
     [Export] public Color Tint = Colors.White;
 
     /** Allow this variant on Grass tiles. */

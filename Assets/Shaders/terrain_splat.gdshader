@@ -47,6 +47,12 @@ uniform bool flip_normal_y = false;
 group_uniforms performance;
 /** Skip texture lookups that cannot affect the pixel: layers with no weight, side projections on flat ground, and the rock, cliff, grass and water treatments where those are absent. Same picture, far fewer lookups per pixel. Off = the old always-sample-everything path, for comparison. */
 uniform bool lean_sampling = true;
+/** One bit per layer that has no texture of its own. Its colour comes from layer_colors, without a lookup. Set by TerrainTextureLibrary. */
+uniform int  flat_albedo_layers = 0;
+/** One bit per layer that has no normal map. Set by TerrainTextureLibrary. */
+uniform int  flat_normal_layers = 0;
+/** The colours of the layers without a texture. Set by TerrainTextureLibrary. */
+uniform vec4 layer_colors[16] : source_color;
 group_uniforms;
 
 // ── Cliff retexturing ──────────────────────────────────────────
@@ -121,9 +127,38 @@ uniform float pastel_height_high = 4.0;
 /** Drive the gradient from world-space noise instead of height. */
 uniform bool      pastel_from_noise = false;
 /** Seamless noise used when pastel_from_noise is on. */
-uniform sampler2D pastel_noise_tex : hint_default_white, repeat_enable, filter_linear;
+uniform sampler2D pastel_noise_tex : hint_default_white, repeat_enable, filter_linear_mipmap;
 /** World-space scale of the pastel noise. Lower = larger patches. */
 uniform float     pastel_noise_scale : hint_range(0.005, 0.4) = 0.05;
+
+// ── Meadow: ground painted to match the grass on it ───────────
+group_uniforms meadow;
+/** Colour the grassland by how thick its grass is: green under thick grass, the pastel ground where it thins. Set by HexGridManager.Meadow.cs. */
+uniform bool  use_meadow = false;
+/** The meadow pattern: R = how thick the grass is, G = shade under the clumps. */
+uniform sampler2D meadow_map : hint_default_black, repeat_disable, filter_linear_mipmap;
+/** World XZ of the map's corner. */
+uniform vec2  meadow_corner = vec2(0.0);
+/** World units along one side of the map. */
+uniform float meadow_extent = 1.0;
+/** Thickness assumed for ground outside the map. */
+uniform float meadow_beyond : hint_range(0.0, 1.0) = 0.7;
+/** Ground colour under thick grass. */
+uniform vec3  meadow_color : source_color = vec3(0.44, 0.48, 0.28);
+/** Terrain array layer of forest ground. = (int)TileTerrainType forest. */
+uniform int   forest_layer = 3;
+/** Ground colour on forest tiles, under their undergrowth. */
+uniform vec3  forest_color : source_color = vec3(0.26, 0.35, 0.25);
+/** How far thick grass turns the ground to meadow_color. 0 = the pastel ground everywhere. */
+uniform float meadow_strength : hint_range(0.0, 1.0) = 0.9;
+/** Brush strokes across the green: how many times longer than wide. */
+uniform float meadow_stroke_stretch : hint_range(1.0, 12.0) = 6.0;
+/** Direction the strokes are laid in (world x, z). */
+uniform vec2  meadow_stroke_dir = vec2(0.94, 0.34);
+/** Colour of the shade under each clump. */
+uniform vec3  meadow_shade_color : source_color = vec3(0.27, 0.34, 0.20);
+/** How dark the shade under a clump gets. */
+uniform float meadow_shade_strength : hint_range(0.0, 1.0) = 0.65;
 
 // ── Stone ground tonal mass (stone tops only) ──────────────────
 group_uniforms stone_ground;
@@ -134,7 +169,7 @@ uniform int   stone_layer = 2;
 /** 0 = keep terrain albedo, 1 = full tonal recolour of stone tops. */
 uniform float stone_strength : hint_range(0.0, 1.0) = 0.85;
 /** Seamless noise driving the tonal drift. ASSIGN (Painterly_wind_noise). */
-uniform sampler2D stone_noise_tex : hint_default_white, repeat_enable, filter_linear;
+uniform sampler2D stone_noise_tex : hint_default_white, repeat_enable, filter_linear_mipmap;
 /** Cool end of the stone hue drift. Desaturated. */
 uniform vec3  stone_cool : source_color = vec3(0.34, 0.35, 0.41);
 /** Warm end of the stone hue drift. */
@@ -272,7 +307,7 @@ uniform float cliff_contact_strength : hint_range(0.0, 1.0) = 0.45;
 /** World-Y height above a face's foot over which the contact shadow fades out. */
 uniform float cliff_contact_height : hint_range(0.1, 4.0) = 1.2;
 /** Seamless noise (reuse stone_noise_tex) for irregular crevices. */
-uniform sampler2D cliff_crack_tex : hint_default_white, repeat_enable, filter_linear;
+uniform sampler2D cliff_crack_tex : hint_default_white, repeat_enable, filter_linear_mipmap;
 /** World-space scale of cracks. Higher = finer. */
 uniform float cliff_crack_scale : hint_range(0.05, 2.0) = 0.5;
 /** Depth of crevice darkening. Kept LOW — reference rock is smooth. */
@@ -297,7 +332,7 @@ group_uniforms ground_detail;
 /** Add value mottling, soil patches, and painted pebbles to the pastel ground. */
 uniform bool      use_ground_detail = false;
 /** Detail field (seamless or cellular NoiseTexture2D), sampled in world XZ. */
-uniform sampler2D ground_detail_tex : hint_default_white, repeat_enable, filter_linear;
+uniform sampler2D ground_detail_tex : hint_default_white, repeat_enable, filter_linear_mipmap;
 /** World-space scale of the ground detail field. */
 uniform float     ground_detail_scale : hint_range(0.05, 2.0) = 0.6;
 /** Soft value mottling across the ground. */
@@ -309,7 +344,7 @@ uniform float     soil_tint_strength : hint_range(0.0, 1.0) = 0.0;
 /** World-space scale of soil patches. Lower = bigger. */
 uniform float     soil_tint_scale : hint_range(0.01, 1.0) = 0.12;
 /** Cellular (Voronoi) NoiseTexture2D for painted pebbles. */
-uniform sampler2D stone_tex : hint_default_white, repeat_enable, filter_linear;
+uniform sampler2D stone_tex : hint_default_white, repeat_enable, filter_linear_mipmap;
 /** World-space scale of the pebble field. */
 uniform float     stone_scale : hint_range(0.05, 2.0) = 0.5;
 /** Pebble colour. */
@@ -365,7 +400,7 @@ uniform float water_foam_width : hint_range(0.0, 0.6) = 0.30;
 /** Foam edge softness. */
 uniform float water_foam_softness : hint_range(0.01, 0.4) = 0.12;
 /** Reuse stone_noise_tex (or wind noise) for the ripple. ASSIGN it. */
-uniform sampler2D water_noise_tex : hint_default_black, repeat_enable, filter_linear;
+uniform sampler2D water_noise_tex : hint_default_black, repeat_enable, filter_linear_mipmap;
 /** World-space scale of the colour tonal drift. Lower = bigger colour masses. Drives variety, not height. */
 uniform float water_tone_scale : hint_range(0.005, 0.4) = 0.06;
 /** Fake-undulation strength: how hard the ripple perturbs the lit normal. The "moving surface" cue. */
@@ -584,6 +619,16 @@ void lean_layer(float layer, float wt, vec3 tp, vec3 bw,
 	if (wt <= 0.001) {
 		return;
 	}
+	int l = int(layer + 0.5);
+	if (((flat_normal_layers >> l) & 1) == 1) {
+		nrm.z += wt;
+	} else {
+		nrm += decode_n(textureGrad(terrain_normals, vec3(tp.xz, layer), dx_xz, dy_xz).rgb) * wt;
+	}
+	if (((flat_albedo_layers >> l) & 1) == 1) {
+		alb += layer_colors[l].rgb * wt;
+		return;
+	}
 	vec3 c = vec3(0.0);
 	float used = 0.0;
 	if (bw.x > 0.01) {
@@ -599,7 +644,6 @@ void lean_layer(float layer, float wt, vec3 tp, vec3 bw,
 		used += bw.z;
 	}
 	alb += c / max(used, 0.0001) * wt;
-	nrm += decode_n(textureGrad(terrain_normals, vec3(tp.xz, layer), dx_xz, dy_xz).rgb) * wt;
 }
 
 void fragment() {
@@ -694,9 +738,11 @@ void fragment() {
 		cliff_n = sample_normal_wall(cl, v_world_pos, bw);
 	} else if (cliff_mix > 0.001) {
 		cliff_albedo = rock_paint(v_world_pos);
-		vec3 wnx = decode_n(textureGrad(terrain_normals, vec3(tp.zy, cl), dx_zy, dy_zy).rgb);
-		vec3 wnz = decode_n(textureGrad(terrain_normals, vec3(tp.xy, cl), dx_xy, dy_xy).rgb);
-		cliff_n = (wnx * bw.x + wnz * bw.z) / max(bw.x + bw.z, 0.0001);
+		if (((flat_normal_layers >> cliff_layer) & 1) == 0) {
+			vec3 wnx = decode_n(textureGrad(terrain_normals, vec3(tp.zy, cl), dx_zy, dy_zy).rgb);
+			vec3 wnz = decode_n(textureGrad(terrain_normals, vec3(tp.xy, cl), dx_xy, dy_xy).rgb);
+			cliff_n = (wnx * bw.x + wnz * bw.z) / max(bw.x + bw.z, 0.0001);
+		}
 	}
 	// No cliff retexture UNDERWATER: shore-corner welds create steep little
 	// bed wedges that this slope test painted dark grey — the "black
@@ -743,24 +789,53 @@ void fragment() {
 			(abs(v_indices.b - gl) < 0.5 ? w.b : 0.0) +
 			(abs(v_indices.a - gl) < 0.5 ? w.a : 0.0);
 
+		// The meadow paints forest tiles too, in their own green.
+		float forest = 0.0;
+		if (use_meadow) {
+			float fl = float(forest_layer);
+			forest =
+				(abs(v_indices.r - fl) < 0.5 ? w.r : 0.0) +
+				(abs(v_indices.g - fl) < 0.5 ? w.g : 0.0) +
+				(abs(v_indices.b - fl) < 0.5 ? w.b : 0.0) +
+				(abs(v_indices.a - fl) < 0.5 ? w.a : 0.0);
+			grass_weight += forest;
+			forest /= max(grass_weight, 0.001);
+		}
+
 		if (!lean_sampling || grass_weight > 0.001) {
 		float gt = pastel_from_noise
 			? texture(pastel_noise_tex, v_world_pos.xz * pastel_noise_scale).r
 			: smoothstep(pastel_height_low, pastel_height_high, v_world_pos.y);
 		vec3 pastel = pastel_gradient(gt);
 
+		// Meadow: R how thick the grass is, G the shade under its clumps.
+		vec2 meadow = vec2(0.0);
+		if (use_meadow) {
+			vec2 muv = (v_world_pos.xz - meadow_corner) / meadow_extent;
+			vec2 inside = min(muv, 1.0 - muv);
+			meadow = mix(vec2(meadow_beyond, 0.0), texture(meadow_map, muv).rg,
+				smoothstep(0.0, 0.03, min(inside.x, inside.y)));
+			meadow.r = mix(meadow.r, 1.0, forest) * meadow_strength;
+			pastel = mix(pastel, mix(meadow_color, forest_color, forest), meadow.r);
+		}
+
 		if (use_ground_detail) {
-			float d = texture(ground_detail_tex, v_world_pos.xz * ground_detail_scale).r;
+			// On the meadow the mottle is drawn out into brush strokes.
+			vec2 mottle_uv = v_world_pos.xz;
+			if (use_meadow)
+				mottle_uv = vec2(dot(mottle_uv, meadow_stroke_dir) / meadow_stroke_stretch, dot(mottle_uv, vec2(-meadow_stroke_dir.y, meadow_stroke_dir.x)));
+			float d = texture(ground_detail_tex, mottle_uv * ground_detail_scale).r;
 			pastel *= 1.0 + (d - 0.5) * (ground_mottle * 2.0);
 
 			float st = texture(ground_detail_tex, v_world_pos.xz * soil_tint_scale).r;
-			pastel = mix(pastel, soil_tint, smoothstep(0.35, 0.85, st) * soil_tint_strength);
+			pastel = mix(pastel, soil_tint, smoothstep(0.35, 0.85, st) * soil_tint_strength * (1.0 - meadow.r));
 
 			float sd = texture(stone_tex, v_world_pos.xz * stone_scale).r;
 			float rock = (1.0 - smoothstep(rock_threshold, rock_threshold + 1.0 / rock_sharpness, sd)) * rock_amount;
 			vec3 stone = rock_color * (1.0 + (sd - 0.5) * rock_variation * 2.0);
-			pastel = mix(pastel, stone, rock);
+			pastel = mix(pastel, stone, rock * (1.0 - meadow.r));
 		}
+		pastel = mix(pastel, meadow_shade_color, meadow.g * meadow_shade_strength);
 
 		float ground_mask = (1.0 - cliff_mix) * pastel_strength * grass_weight * (1.0 - is_skirt);
 		albedo = mix(albedo, pastel, ground_mask);
