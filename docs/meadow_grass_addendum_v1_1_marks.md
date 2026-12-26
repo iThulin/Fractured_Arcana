@@ -8,7 +8,7 @@ The meadow is 0.82 high and covers the ground. The grass before it was 0.3 high 
 
 ## One way for each kind of sign
 
-A new sign on a tile uses one of these. Look at it on a grassy board before calling it done, because stone and forest tiles carry no grass.
+A new sign on a tile uses one of these. Look at it on a grassy board before calling it done, because stone and forest tiles carry no grass. Then look at it on a forest map, because the trees stand over it there.
 
 | Sign | How it shows in the grass | Where |
 |---|---|---|
@@ -31,3 +31,4 @@ A new sign on a tile uses one of these. Look at it on a grassy board before call
 
 - Coloured blades stand as high as any others, so from the battle camera a marked tile also colours the front of the tile behind it. Shorter blades on marked tiles would cut that down, but the grass would then jump under the cursor. Not done.
 - `MovementZoneRenderer` still counts half a unit for each level in the borders and fills of the movement and threat zones. The borders draw through everything, so they show, but they sit too low on high ground. Not changed here.
+- On forest maps the trees (`painted_terrain_v1.md`) open over units, highlighted tiles, zones and the tile under the cursor. They do not open over elements, reactions or the Alt patterns, so those stay hidden until the player moves, aims or points there. Not changed here. Opening the trees over them only while Alt is held would show them without leaving lasting holes in the woodland.

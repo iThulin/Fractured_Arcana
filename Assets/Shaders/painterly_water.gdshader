@@ -213,7 +213,10 @@ uniform float glint_threshold : hint_range(0.5, 0.999, 0.001) = 0.985;
 /** Softness of the glint band edge. */
 uniform float glint_softness : hint_range(0.0005, 0.05, 0.0005) = 0.006;
 /** Intensity of the banded glint. */
-uniform float glint_intensity : hint_range(0.0, 4.0, 0.05) = 0.9;
+uniform float glint_intensity : hint_range(0.0, 4.0, 0.05) = 0.55;
+
+varying float sun_stroke;
+varying vec3 glint_normal;
 
 varying vec3 v_world_pos;   // pre-displacement world position (stable pattern space)
 varying float v_shore;      // COLOR.r — shore distance 0..1
@@ -278,6 +281,10 @@ void fragment()
 	float hx = surf_height(p + vec2(e, 0.0), t) - surf_height(p - vec2(e, 0.0), t);
 	float hz = surf_height(p + vec2(0.0, e), t) - surf_height(p - vec2(0.0, e), t);
 	vec2 slope = vec2(hx, hz) * (v_calm / (2.0 * e));
+
+	// Let the rolling wave carry the reflected sunlight. Fine ripples
+	// still break up the sky reflection without fragmenting every glint.
+	glint_normal = mat3(VIEW_MATRIX) * normalize(vec3(-slope.x * 0.7, 1.0, -slope.y * 0.7));
 
 	// Fine micro-ripple bent into the normal only.
 	vec2 mp = p * micro_normal_scale;
@@ -357,11 +364,21 @@ void fragment()
 	col = mix(col, foam_color, foam_mask);
 
 	// ── Sparkle dabs (emissive paint daubs) ──
-	float sp1 = texture(water_noise, p * sparkle_scale * 0.31 + vec2(t * sparkle_speed, t * sparkle_speed * 0.7)).r;
-	float sp2 = texture(water_noise, p * sparkle_scale * 0.53 - vec2(t * sparkle_speed * 0.8, t * sparkle_speed * 1.1)).r;
-	float sp = smoothstep(sparkle_threshold, sparkle_threshold + 0.05, sp1 * sp2 * 1.35);
+	// Stretch marks across the reflected lane. Two moving scales break a
+	// continuous white reflection into rafts of small golden brushstrokes.
+	vec2 axis = sun_direction.xz / max(length(sun_direction.xz), 0.001);
+	if (dot(axis, axis) < 0.5) {
+		axis = vec2(0.0, 1.0);
+	}
+	vec2 sweep = vec2(dot(p, vec2(axis.y, -axis.x)), dot(p, axis)) * sparkle_scale;
+	float sp1 = texture(water_noise, sweep * vec2(0.039, 0.135) + vec2(0.0, t * sparkle_speed * 0.17)).r;
+	float sp2 = texture(water_noise, sweep * vec2(0.125, 0.51) - vec2(0.05, 0.43) * t * sparkle_speed).r;
+	float stroke = sp1 * 0.59 + sp2 * 0.41;
+	float aa = min(fwidth(stroke) * 0.52, 0.1);
+	float sp = smoothstep(sparkle_threshold - aa, sparkle_threshold + 0.055 + aa, stroke * 1.08);
 	float sun_align = pow(clamp(dot(refl, -normalize(sun_direction)), 0.0, 1.0), sparkle_sun_focus);
-	EMISSION = sparkle_color * sp * (sparkle_ambient + sun_align * sparkle_sun_boost) * (1.0 - foam_mask);
+	EMISSION = sparkle_color * sp * (sparkle_ambient + sun_align * sparkle_sun_boost * 0.34) * (1.0 - foam_mask);
+	sun_stroke = (0.062 + smoothstep(0.51 - aa, 0.76 + aa, stroke) * 0.84) * (1.0 - foam_mask);
 
 	// ── Saturation + outputs ──
 	if (saturation != 1.0)
@@ -375,6 +392,7 @@ void fragment()
 	float horizon_t = smoothstep(horizon_melt_start, horizon_melt_end, distance(p, board_center)) * horizon_melt_max;
 	col = mix(col, water_horizon_color, horizon_t);
 	EMISSION *= (1.0 - horizon_t);
+	sun_stroke *= 1.0 - horizon_t;
 
 	ALBEDO = clamp(col, 0.0, 1.0);
 	ROUGHNESS = 1.0;
@@ -401,7 +419,9 @@ void light()
 
 	// Banded glint from the real scene light: one crisp painted highlight step.
 	vec3 h = normalize(normalize(VIEW) + normalize(LIGHT));
-	float spec = clamp(dot(n, h), 0.0, 1.0);
-	float band = smoothstep(glint_threshold - glint_softness, glint_threshold + glint_softness, spec);
-	SPECULAR_LIGHT += band * glint_intensity * ATTENUATION * LIGHT_COLOR;
+	float spec = clamp(dot(glint_normal, h), 0.0, 1.0);
+	float edge = max(glint_softness * 2.4, min(fwidth(spec), 0.036));
+	float band = smoothstep(glint_threshold - edge, glint_threshold + edge, spec);
+	vec3 glint = sun_stroke * band * glint_intensity * LIGHT_COLOR;
+	SPECULAR_LIGHT += sparkle_color * ATTENUATION * glint / (1.0 + glint);
 }

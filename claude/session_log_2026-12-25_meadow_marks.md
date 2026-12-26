@@ -38,9 +38,19 @@ PR 4 held Claude's own grass redesign (clumps). Magos built and pushed the meado
 1. Build. Threat, deployment, movement and targeting on a grass map: each colour is clear and covers the right tiles.
 2. Imbue a few grass tiles. The form stands in a small clearing, and the grass comes back when the element goes.
 3. Hold Alt near frost, fire, lightning and earth: the patterns show.
-4. Frame time against the last build on the MacBook: `godot --fullscreen --audio-driver Dummy --script tools/verify_meadow.gd -- --benchmark --large`. Before this, the 25 by 25 board ran at 36.4 fps in the deployment view and 34.6 fps zoomed out.
+4. Frame time against the last build on the MacBook: `godot --fullscreen --audio-driver Dummy --script tools/verify_meadow.gd -- --benchmark --large`. The last figures without this PR are 34.5 fps in the deployment view (`Codex/session_log_2026-12-25_terrain_relief.md`) and 32.2 fps zoomed out (`Codex/session_log_2026-12-25_forest_canopy.md`), on the 25 by 25 board.
+
+## 26 December: on the painted terrain and the new trees
+
+Merged `combat/c3-posts` at `958e980` (rocks, painted terrain, woodland) into the branch. Two conflicts, both solved in favour of the new version with this PR's change put back on top: the cliff block in `terrain_splat.gdshader`, and one line in `docs/INDEX.md`. **Compiled and run again** the same way.
+
+- `tools/build-check.sh`: exit code 0, no warnings. `verify_meadow.gd`, `verify_canopy.gd` and `verify_terrain_paint.gd`: 0 failures each.
+- Marks, elements, reactions, Alt patterns, glyph star, casting circle and edges looked at again on the grassland (seed 422, partly in Forward Mobile and partly in Forward+) and the ruined abbey. All still show. The three tests ran in Forward Mobile.
+- The new paint sits on top of the same flat texture layers, so skipping them still helps. Same picture on nine maps, about 15% less time for a frame without grass, flowers and trees.
+- Found, not changed: on a forest map the new trees hide elements, reactions and the Alt patterns until the player moves, aims or points there. See the open points in the addendum.
 
 ## Rulings needed
 
 1. How loud the coloured blades are. `tile_mark_strength` 0.85 is a first guess made from still pictures.
 2. Whether frozen grass may be this short (`snow_shorten` 0.65).
+3. Whether the trees should open over elements, always or only while Alt is held.

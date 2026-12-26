@@ -1,73 +1,46 @@
 shader_type spatial;
-// Two-sided multi-band toon light() (see light()), so NO diffuse_toon here.
-// COMPATIBILITY FALLBACK: if the canopy renders black on the GL Compatibility
-// backend, delete light() and add `diffuse_toon` to render_mode.
-//
-// cull_disabled: canopy blobs read as soft volumes, and two-sided abs(NdotL)
-// lighting keeps away-facing leaf masses from clamping to black (same reasoning
-// as the grass).
-//
-// v1.1 (2026-07-14): FULLY OPAQUE — no ALPHA writes, no alpha_to_coverage.
-// Same root cause as grass v7.2: any ALPHA usage classifies the material
-// TRANSPARENT on GL Compatibility (no depth writes, buffer-order blending), so
-// later-scattered canopy overwrote nearer geometry along scatter-order
-// silhouettes. Distance fade AND the unit-occlusion cutout both resolve via
-// Bayer-dither discard, which keeps the material opaque and depth-written.
+// One camera mask across every layer of leaves, including framing trees.
+// Cut out the centre completely and feather only the fringe. Keep depth writes.
 render_mode cull_disabled, specular_disabled;
+#include "res://Assets/Shaders/woodland_light.gdshaderinc"
 
-// ============================================================
-//  painterly_canopy.gdshader  (v1)
-//
-//  Forest canopy props (MultiMesh). Family member of painterly_grass /
-//  painterly_flower / painterly_rock — same wind, toon, and translucency model,
-//  so the canopy breathes with the grass and flowers.
-//
-//  PER-INSTANCE CUSTOM DATA (set by the canopy scatter, like flowers/rocks):
-//    INSTANCE_CUSTOM.rgb = per-instance TINT (multiplies the gradient — a near-
-//                          white palette nudges each canopy warmer/cooler, it
-//                          does NOT replace the gradient colour).
-//    INSTANCE_CUSTOM.a   = PERMANENT flag. >0.5 means this canopy never fades
-//                          for the unit-occlusion cutout (board-edge / impassable
-//                          forest). 0 means it clears when a unit stands under it.
-//
-//  UNIT-OCCLUSION CUTOUT: a per-frame feeder writes `occluders` + `occluder_count`
-//  on this material (xy = unit world XZ, z = unit feet world Y, w = active).
-//  Each fragment fades where it sits within `cutout_radius` of an active unit AND
-//  above that unit's feet — so the crown over a unit clears down to a readable
-//  column while trunks / low foliage stay solid. See CanopyOcclusion feeder.
-//
-//  Inspector tooltips use /** ... */ doc comments (two leading asterisks).
-// ============================================================
+uniform sampler2D leaf_marks : hint_default_white, repeat_enable, filter_linear_mipmap;
+uniform sampler2D pine_sprays : hint_default_white, repeat_disable, filter_linear_mipmap;
+uniform sampler2D broadleaf_fans : hint_default_white, repeat_disable, filter_linear_mipmap;
+uniform sampler2D bark_marks : hint_default_white, repeat_enable, filter_linear_mipmap;
+uniform sampler2D root_ground : hint_default_black, repeat_disable, filter_linear;
+uniform vec4 root_ground_rect = vec4(0.0);
+uniform bool tuft_coordinates = false;
 
 // ---- Multi-stop height gradient (base = shaded underside, tip = lit crown) ----
 group_uniforms gradient;
 
 /** Colour at the canopy base / underside. The darkest, most-shadowed stop. */
-uniform vec3  base_color : source_color = vec3(0.06, 0.20, 0.07);
+uniform vec3  base_color : source_color = vec3(0.125, 0.186, 0.238);
 
 /** Dominant canopy green at mid-height. */
-uniform vec3  mid_color : source_color = vec3(0.16, 0.40, 0.14);
+uniform vec3  mid_color : source_color = vec3(0.228, 0.359, 0.330);
 
 /** Colour toward the lit crown, before the highlight. */
-uniform vec3  tip_color : source_color = vec3(0.42, 0.66, 0.26);
+uniform vec3  tip_color : source_color = vec3(0.452, 0.556, 0.406);
 
 /** Sun-catch highlight blended into the very top (above highlight_start). */
-uniform vec3  highlight_color : source_color = vec3(0.85, 0.95, 0.55);
+uniform vec3  highlight_color : source_color = vec3(0.632, 0.633, 0.43);
 
 /** Where mid_color sits along base->crown (0 = base, 1 = crown). Push >0.5 so most of the mass reads shadowed and only the top lights up. */
 uniform float mid_position : hint_range(0.05, 0.95) = 0.55;
 
 /** Curves the height ramp. >1 pushes colour toward the base (darker lower mass). */
-uniform float tip_bias : hint_range(0.5, 4.0) = 1.6;
+uniform float tip_bias : hint_range(0.5, 4.0) = 1.06;
 
 /** Height (0..1) at which the crown highlight begins. */
-uniform float highlight_start : hint_range(0.0, 1.0) = 0.80;
+uniform float highlight_start : hint_range(0.0, 1.0) = 0.92;
 
 /** Per-canopy brightness jitter (world-space hash) so blobs don't look cloned. */
-uniform float color_variation : hint_range(0.0, 0.3) = 0.06;
+uniform float color_variation : hint_range(0.0, 0.3) = 0.10;
 
 /** Saturation / vibrance. ~1.1 for richer Ghibli greens. */
-uniform float color_saturation : hint_range(0.0, 2.0) = 1.1;
+uniform float color_saturation : hint_range(0.0, 2.0) = 0.96;
 
 // ---- Per-instance tint (from custom data; MULTIPLIES the gradient) ----
 group_uniforms instance_tint;
@@ -108,7 +81,7 @@ uniform float ao_strength : hint_range(0.0, 1.0) = 0.40;
 /** Height up the canopy over which the base darkening fades out. */
 uniform float ao_height : hint_range(0.0, 0.6) = 0.30;
 
-// ---- Wind (mirror of the grass shader; copy the grass tuner's wave_* values) ----
+// ---- Wind (same field as grass, slower motion) ----
 group_uniforms wind;
 
 /** Seamless noise driving the wind. Use the SAME texture as the grass so canopy and field share the gust. */
@@ -117,32 +90,32 @@ uniform sampler2D wind_noise : hint_default_black, repeat_enable, filter_linear;
 /** Wind direction on the ground plane (x, z). Match the grass. */
 uniform vec2  wind_dir = vec2(1.0, 0.35);
 
-/** How far the canopy bends. Big masses sway LITTLE — keep this low. Keep wave_* matched to the grass so the gust stays in phase. */
-uniform float wind_bend : hint_range(0.0, 1.0) = 0.05;
+/** Bend of the crown in the wind. Use a low value so the blades carry the motion. */
+uniform float wind_bend : hint_range(0.0, 1.0) = 0.068;
 
 /** Constant baseline lean so the canopy never stands perfectly still. */
-uniform float wind_amplitude : hint_range(0.0, 1.0) = 0.4;
+uniform float wind_amplitude : hint_range(0.0, 1.0) = 0.12;
 
 /** Spatial size of the big rolling gust. Match the grass. */
-uniform float wave_scale : hint_range(0.01, 1.0) = 0.12;
+uniform float wave_scale : hint_range(0.01, 1.0) = 0.024;
 
-/** Scroll speed of the main gust. Match the grass. */
-uniform float wave_speed : hint_range(0.0, 3.0) = 0.5;
+/** Scroll speed of the canopy gust. */
+uniform float wave_speed : hint_range(0.0, 3.0) = 0.042;
 
 /** Strength of the main gust. */
 uniform float wave_strength : hint_range(0.0, 2.0) = 0.7;
 
 /** Stretches the gust across the wind. Lower = long streaky gusts. Match the grass. */
-uniform float wave_stretch : hint_range(0.05, 1.0) = 0.35;
+uniform float wave_stretch : hint_range(0.05, 1.0) = 0.42;
 
 /** Spatial size of the fine flutter layer. */
-uniform float detail_scale : hint_range(0.1, 6.0) = 1.2;
+uniform float detail_scale : hint_range(0.1, 6.0) = 0.34;
 
 /** Scroll speed of the fine flutter. */
-uniform float detail_speed : hint_range(0.0, 3.0) = 0.25;
+uniform float detail_speed : hint_range(0.0, 3.0) = 0.10;
 
 /** Strength of the fine flutter. */
-uniform float detail_strength : hint_range(0.0, 1.0) = 0.25;
+uniform float detail_strength : hint_range(0.0, 1.0) = 0.09;
 
 // ---- Toon ----
 group_uniforms toon;
@@ -166,7 +139,7 @@ uniform bool  use_translucency = true;
 uniform vec3  translucency_color : source_color = vec3(0.55, 0.85, 0.30);
 
 /** Intensity of the backlight glow. */
-uniform float translucency_strength : hint_range(0.0, 3.0) = 1.2;
+uniform float translucency_strength : hint_range(0.0, 3.0) = 0.035;
 
 /** Tightness of the glow rim. Higher = sharper, narrower rim. */
 uniform float translucency_power : hint_range(1.0, 12.0) = 3.5;
@@ -174,26 +147,9 @@ uniform float translucency_power : hint_range(1.0, 12.0) = 3.5;
 /** How much the surface normal bends the through-light direction. */
 uniform float translucency_distortion : hint_range(0.0, 1.0) = 0.3;
 
-// ---- Unit-occlusion cutout (fade canopy that covers a unit) ----
 group_uniforms occlusion;
-
-/** Fade canopy crown above any active unit so the board stays readable. Permanent canopy (INSTANCE_CUSTOM.a > 0.5) ignores this. */
-uniform bool  use_occlusion_cutout = true;
-
-/** Unit occluders, written per-frame by the feeder: xy = world XZ, z = feet world Y, w = active (1/0). Up to 16. */
-uniform vec4  occluders[16];
-
-/** Number of valid entries at the front of `occluders`. */
-uniform int   occluder_count = 0;
-
-/** Horizontal radius (world units) around a unit within which canopy clears. ~one hex. */
-uniform float cutout_radius : hint_range(0.2, 4.0) = 1.2;
-
-/** Soft edge width of the cutout (world units). */
-uniform float cutout_soft : hint_range(0.05, 2.0) = 0.6;
-
-/** Vertical distance above a unit's feet over which the cutout ramps from solid (at feet) to fully clear. ~unit height, so only canopy above the head clears. */
-uniform float cutout_rise : hint_range(0.1, 6.0) = 1.2;
+uniform bool use_occlusion_cutout = true;
+uniform sampler2D opening_mask : hint_default_black, repeat_disable, filter_linear;
 
 // ---- Distance fade (kills far-field canopy crawl; reads as soft depth) ----
 group_uniforms distance_fade;
@@ -205,10 +161,10 @@ uniform bool  use_distance_fade = true;
 uniform bool  use_dither_fade = false;
 
 /** Camera distance where canopy begins fading. */
-uniform float fade_start : hint_range(1.0, 120.0) = 28.0;
+uniform float fade_start : hint_range(1.0, 120.0) = 47.0;
 
 /** Camera distance where canopy is fully gone. */
-uniform float fade_end : hint_range(1.0, 160.0) = 60.0;
+uniform float fade_end : hint_range(1.0, 160.0) = 78.0;
 
 // ---- Atmospheric depth tint (distant canopy drifts toward haze) ----
 group_uniforms atmospheric_depth;
@@ -226,7 +182,7 @@ uniform float depth_start : hint_range(0.0, 120.0) = 12.0;
 uniform float depth_end : hint_range(0.0, 160.0) = 45.0;
 
 /** Maximum haze blend amount. */
-uniform float depth_strength : hint_range(0.0, 1.0) = 0.5;
+uniform float depth_strength : hint_range(0.0, 1.0) = 0.135;
 
 // ---- Stiffness (base=0 -> crown=1; drives sway weight + translucency weighting) ----
 group_uniforms stiffness;
@@ -235,12 +191,12 @@ group_uniforms stiffness;
 uniform bool  stiffness_from_model_height = true;
 
 /** Mesh height used to normalise height-based stiffness. Set to the canopy mesh's local height. */
-uniform float model_height : hint_range(0.05, 8.0) = 2.0;
+uniform float model_height : hint_range(0.05, 12.0) = 2.0;
 
 varying float v_stiffness;
 varying float v_jitter;
 varying vec2  v_world_xz;
-varying vec3  v_world_pos;     // full world position — needed by the occlusion cutout
+varying float v_height;
 varying float v_view_dist;
 varying float v_wave;          // signed coherent wind wave, shared with the mass tint
 varying vec2  v_wind_ndir;     // normalized wind direction, shared with the mass tint
@@ -264,18 +220,9 @@ float toon_band(float x, float bands, float softness)
 	return (lower + soft) / bands;
 }
 
-// Ordered 4x4 Bayer dither — used only when use_dither_fade is on.
-float dither_bayer(vec2 fc)
+float screen_grain(vec2 pixel)
 {
-	int x = int(mod(fc.x, 4.0));
-	int y = int(mod(fc.y, 4.0));
-	int i = x + y * 4;
-	float m[16] = float[](
-		 0.0,  8.0,  2.0, 10.0,
-		12.0,  4.0, 14.0,  6.0,
-		 3.0, 11.0,  1.0,  9.0,
-		15.0,  7.0, 13.0,  5.0);
-	return (m[i] + 0.5) / 16.0;
+	return fract(52.982 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 }
 
 // Lens compensation (camera_lens_slice1, 2026-10-06). The far-fade and depth-tint
@@ -304,19 +251,38 @@ void vertex()
 	float stiffness = stiffness_from_model_height
 		? clamp(VERTEX.y / max(model_height, 0.0001), 0.0, 1.0)
 		: clamp(UV.y, 0.0, 1.0);
-	v_stiffness = stiffness;
-
 	v_tint = INSTANCE_CUSTOM.rgb;
 	v_permanent = INSTANCE_CUSTOM.a;
 
+	v_jitter = hash21(MODEL_MATRIX[3].xz) * 2.0 - 1.0;
+	bool root = tuft_coordinates && UV.x < -1.5 && UV.x > -2.5;
+	if (root)
+	{
+		// Vary the reach beyond the flare without moving the join.
+		VERTEX.xz *= 1.0 + v_jitter * vec2(0.21, -0.15) * smoothstep(0.28, 1.0, length(VERTEX.xz));
+		stiffness = 0.0;
+	}
+	v_stiffness = stiffness;
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_world_pos = world_pos;
+	if (tuft_coordinates && UV.x < -1.5 && root_ground_rect.z > 0.0 && VERTEX.y < 0.98)
+	{
+		vec2 ground_uv = (world_pos.xz - root_ground_rect.xy) / root_ground_rect.zw;
+		float ground = textureLod(root_ground, ground_uv, 0.0).r;
+		// Undo instance tilt at the ground. The scatter has uniform scale,
+		// so the transposed basis divided by scale squared takes Y back to local.
+		float scale = length(MODEL_MATRIX[1].xyz);
+		float follow = root ? 1.0 : 1.0 - smoothstep(0.08, 0.98, VERTEX.y);
+		// Limit stretching on cliffs or beyond the edge of the map.
+		float shift = clamp(ground + UV.y * scale - world_pos.y, -2.0 * scale, 2.0 * scale) * follow;
+		VERTEX += vec3(MODEL_MATRIX[0].y, MODEL_MATRIX[1].y, MODEL_MATRIX[2].y) * (shift / (scale * scale));
+		world_pos.y += shift;
+	}
+	v_height = world_pos.y;
 	v_world_xz = world_pos.xz;
-	v_jitter = hash21(floor(world_pos.xz * 7.0)) * 2.0 - 1.0;
 
 	v_view_dist = length((VIEW_MATRIX * vec4(world_pos, 1.0)).xyz);
 
-	// --- Two-layer world-space wind (identical model to the grass) ---
+	// Wind moves in the same direction as the grass, with more inertia.
 	vec2 ndir = normalize(wind_dir);
 	vec2 perp = vec2(-ndir.y, ndir.x);
 	v_wind_ndir = ndir;
@@ -331,10 +297,16 @@ void vertex()
 	vec2 detail_uv = vec2(along, across) * detail_scale + ndir * TIME * detail_speed;
 	float detail = texture(wind_noise, detail_uv).r * 2.0 - 1.0;
 
-	float gust = wave * wave_strength + detail * detail_strength + wind_amplitude;
+	// The main boughs follow the low gust. Flutter stays on the sprays.
+	float tip = tuft_coordinates ? smoothstep(0.35, 1.0, UV.y) : stiffness;
+	if (tuft_coordinates && UV.x < 0.0)
+		tip = 0.0;
+	else if (tuft_coordinates && UV.x > 1.5)
+		tip = UV.x - (UV.x > 3.5 ? 4.0 : 2.0);
+	float gust = wave * wave_strength + detail * detail_strength * tip + wind_amplitude;
 	v_wave = wave * wave_strength + detail * detail_strength;
 
-	float sway = gust * wind_bend * stiffness * stiffness;
+	float sway = gust * wind_bend * stiffness * (0.65 + 0.35 * stiffness) * (0.88 + 0.24 * v_jitter);
 	VERTEX.x += ndir.x * sway;
 	VERTEX.z += ndir.y * sway;
 	VERTEX.y -= abs(sway) * 0.15 * stiffness;
@@ -342,8 +314,54 @@ void vertex()
 
 void fragment()
 {
-	// 1. Multi-stop gradient (shaded base -> lit crown).
-	float h = pow(clamp(v_stiffness, 0.0, 1.0), tip_bias);
+	// Sample before discard to keep derivatives continuous at leaf edges.
+	vec2 brush = v_world_xz + vec2(0.30, -0.48) * v_height;
+	if (tuft_coordinates)
+		brush = UV2 + vec2(v_jitter * 7.4, v_height * 0.08);
+	bool wood = tuft_coordinates && UV.x < 0.0;
+	bool spray = tuft_coordinates && UV.x > 1.5;
+	vec4 leaf;
+	vec4 flecks;
+	if (wood)
+	{
+		leaf = texture(bark_marks, UV2 + vec2(v_jitter * 1.71, v_jitter * 2.38));
+		flecks = leaf;
+	}
+	else if (spray)
+	{
+		// Follow the bend of the bough. The edge and pigment share a stroke.
+		leaf = UV.x > 3.5 ? texture(broadleaf_fans, UV2) : texture(pine_sprays, UV2);
+		flecks = texture(leaf_marks, UV2 * 0.62 + vec2(v_jitter, v_height * 0.035));
+		leaf.g = mix(leaf.g, flecks.g, 0.27);
+	}
+	else
+	{
+		leaf = texture(leaf_marks, brush * vec2(0.126, 0.142));
+		flecks = texture(leaf_marks, brush.yx * vec2(0.26, 0.36));
+		leaf.g = mix(leaf.g, flecks.g, 0.34);
+		leaf.b = max(leaf.b * 0.68, flecks.b);
+	}
+	float dist = v_view_dist / lens_k(PROJECTION_MATRIX);
+	float opening = use_occlusion_cutout ? texture(opening_mask, SCREEN_UV).r : 0.0;
+	float near_alpha = smoothstep(1.5, 4.5, v_view_dist);
+	float far_alpha = use_distance_fade ? 1.0 - smoothstep(fade_start, fade_end, dist) : 1.0;
+	float fade = near_alpha * mix(far_alpha, 1.0, v_permanent);
+	float fringe = (leaf.r - 0.5) * 0.46 + (leaf.g - 0.5) * 0.36;
+	float keep = 1.0 - smoothstep(0.30, 0.70, opening - clamp(fringe, -0.28, 0.28));
+	float rim = 0.65 + leaf.a * 0.38 + flecks.a * 0.16 + fringe * 0.36;
+	if (tuft_coordinates && (spray ? leaf.a < 0.48 : UV.x > rim))
+		discard;
+	// Break the last few centimetres of exposed root into the litter.
+	if (wood && UV.x > -2.5 && UV.x < -1.5 && UV.y < (leaf.g - 0.21) * 0.068)
+		discard;
+	if (keep * fade <= screen_grain(FRAGCOORD.xy))
+		discard;
+
+	float tuft = tuft_coordinates ? mix(UV.y, v_stiffness, 0.33) : v_stiffness;
+	float sun = sun_pool(wind_noise, v_world_xz, leaf.r);
+	float h = pow(clamp(tuft, 0.0, 1.0), tip_bias);
+	// A soft wash under broken, directional dabs of lighter paint.
+	h = clamp(h * 0.74 + (leaf.r - 0.5) * 0.33 + (leaf.g - 0.5) * 0.43 + 0.153, 0.0, 1.0);
 	vec3 col;
 	if (h < mid_position)
 		col = mix(base_color, mid_color, h / max(mid_position, 0.0001));
@@ -351,7 +369,38 @@ void fragment()
 		col = mix(mid_color, tip_color, (h - mid_position) / max(1.0 - mid_position, 0.0001));
 	col = mix(col, highlight_color, smoothstep(highlight_start, 1.0, h));
 
-	// 2. Per-instance tint (multiply — keeps the gradient shape).
+	// Group colour by tree. Keep the warmer ochres on a few upper
+	// branches and reserve the brightest yellow for the ground.
+	float warmth = tuft_coordinates && use_instance_tint ? v_jitter : 0.0;
+	float warm = smoothstep(-0.64, 0.64, warmth);
+	float russet = smoothstep(0.76, 0.96, warmth);
+	col *= mix(vec3(0.69, 0.94, 1.24), vec3(1.31, 1.06, 0.76), warm);
+	col = mix(col, col * vec3(1.55, 0.60, 0.50), russet * smoothstep(0.18, 0.72, h));
+	col *= 0.86 + flecks.g * 0.28;
+	col = mix(col, highlight_color, leaf.b * (0.10 + 0.19 * sun) * h);
+	col *= pool_colour(sun, 0.31);
+	if (wood)
+	{
+		// Lavender in the furrows, sienna on raised bark and moss catching
+		// the same sunlight as the floor. Quiet the fine limbs in the crown.
+		float grain = smoothstep(0.08, 0.94, leaf.r * 0.62 + leaf.g * 0.38);
+		vec3 ridge = mix(vec3(0.153, 0.128, 0.115), vec3(0.237, 0.136, 0.081), warm);
+		col = mix(vec3(0.043, 0.036, 0.056), ridge, grain);
+		col += vec3(0.26, 0.19, 0.11) * leaf.b * (0.68 + 0.32 * sun);
+		if (UV.x < -1.5)
+		{
+			float base = 1.0 - smoothstep(0.13, 0.98, UV.y);
+			float soil = 1.0 - smoothstep(0.008, 0.090, UV.y);
+			float moss = base * smoothstep(0.18, 0.91, leaf.a + 0.33 * base + 0.22 * leaf.g + 0.34 * soil);
+			vec3 green = mix(vec3(0.046, 0.079, 0.058), vec3(0.27, 0.36, 0.098), leaf.g);
+			green += vec3(0.53, 0.38, 0.05) * leaf.b;
+			col = mix(col, green, moss);
+			col *= 1.0 - 0.23 * soil;
+		}
+		col *= pool_colour(sun, 0.48) * (1.0 - 0.37 * smoothstep(0.14, 0.44, v_stiffness));
+	}
+
+	// Multiply the tint after the height ramp.
 	if (use_instance_tint)
 	{
 		vec3 tint = v_tint;
@@ -394,38 +443,6 @@ void fragment()
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 
-	// 8. Unit-occlusion cutout — clear the crown above any active unit.
-	float occ_alpha = 1.0;
-	if (use_occlusion_cutout && v_permanent < 0.5)
-	{
-		float clear = 0.0;
-		for (int i = 0; i < 16; i++)
-		{
-			if (i >= occluder_count)
-				break;
-			vec4 o = occluders[i];
-			if (o.w < 0.5)
-				continue;
-			float d = distance(v_world_pos.xz, o.xy);
-			float radial = 1.0 - smoothstep(cutout_radius - cutout_soft, cutout_radius, d);
-			float above = clamp((v_world_pos.y - o.z) / max(cutout_rise, 0.0001), 0.0, 1.0);
-			clear = max(clear, radial * above);
-		}
-		occ_alpha = 1.0 - clear;
-	}
-
-	// 9. Distance fade, combined with the cutout. v1.1: both resolve via
-	//    ordered Bayer dithering with discard, and ALPHA is never written —
-	//    see the render_mode note at the top. The material must stay opaque
-	//    or scatter-order overwrites come back (grass v7.2 bug).
-	float fade = 1.0;
-	if (use_distance_fade)
-		fade = 1.0 - smoothstep(fade_start, fade_end, v_view_dist / lens_k(PROJECTION_MATRIX));
-
-	float final_alpha = fade * occ_alpha;
-
-	if (final_alpha < 1.0 && final_alpha < dither_bayer(FRAGCOORD.xy))
-		discard;
 }
 
 void light()
@@ -436,7 +453,7 @@ void light()
 	float ndl = abs(dot(N, normalize(LIGHT)));
 	ndl = (ndl + toon_wrap) / (1.0 + toon_wrap);
 	float banded = toon_band(ndl, toon_bands, toon_softness);
-	DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR * ALBEDO;
+	DIFFUSE_LIGHT += banded * ATTENUATION * LIGHT_COLOR * ALBEDO * 0.33;
 
 	// Tip translucency — sun through the leaves, weighted to the crown.
 	if (use_translucency)
