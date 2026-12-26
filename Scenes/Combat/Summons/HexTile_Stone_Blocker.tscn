@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dpnt6dp1jietn"]
 
 [ext_resource type="Script" uid="uid://cwuubbch02nc6" path="res://Scripts/Systems/Combat/Terrain/HexTile.cs" id="1_745ow"]
-[ext_resource type="Material" uid="uid://c0h6w3fbjyoco" path="res://Assets/Materials/Mountain.tres" id="2_745ow"]
+[ext_resource type="Material" uid="uid://0d12dnowcfdv" path="res://Assets/Materials/PainterlyMaterials/Painterly_rocks_mountain.tres" id="2_745ow"]
 [ext_resource type="CylinderMesh" uid="uid://c6txik1r44jjl" path="res://Assets/UI/Hex_mesh.tres" id="2_m28w1"]
 [ext_resource type="Shape3D" uid="uid://cm7xlobr45paf" path="res://Assets/UI/HexTile_collider.tres" id="3_1og4g"]
 

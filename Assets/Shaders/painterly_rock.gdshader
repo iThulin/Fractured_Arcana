@@ -2,28 +2,9 @@ shader_type spatial;
 // ---------------------------------------------------------------------------
 // painterly_rock.gdshader
 //
-// Direct port of the Blender "rock_shader" node graph (rock_shader.001/.002/
-// .004/.009). The Blender material terminates in an Emission node at strength
-// 1.0 — it is UNLIT / flat. This shader reproduces that by routing the colour
-// through EMISSION and dialling ALBEDO down by the same amount, so shade_mix
-// = 0.0 is a faithful flat match and higher values blend scene lighting back
-// in if the rock otherwise floats off the terrain.
-//
-// Graph structure being reproduced, in order:
-//   1. Plate mosaic  : Voronoi(SMOOTH_F1, scale 7).Color  soft-light
-//                      Voronoi(scale 24.8).Color          -> flat per-cell plates
-//   2. Base ramp     : 3-stop colour ramp over the mosaic value
-//   3. Patch tints   : three noise-driven blotch mixes (Mix.007/.008/.009)
-//   4. Height ramp   : linear gradient on normalised local height, broken up
-//                      0.3 by the mosaic (so bands follow cell edges)
-//   5. Lower mask    : MULTIPLY at 0.9  -> dark lower body
-//   6. Top mask      : MIX toward a light flood colour -> sunlit top plate
-//
-// NOTE: this uses the Voronoi *Color* output (per-cell random colour), not the
-// distance output. That is what makes flat plates instead of crack lines.
-//
-// Inspector tooltips use /** ... */ doc comments (two leading asterisks).
-// ---------------------------------------------------------------------------
+// The Blender material's ramp, patches and height masks use the same baked
+// marks as the ground. Triplanar sampling keeps the side faces readable.
+// See docs/painted_terrain_v1.md and tools/bake_terrain_paint.gd.
 render_mode cull_back, specular_disabled;
 
 // Snow that settles on upward faces: snow_cover_mask(), driven by the global snow_cover.
@@ -42,16 +23,14 @@ uniform bool normalize_coords = true;
 uniform float coord_scale : hint_range(0.1, 4.0) = 1.0;
 
 group_uniforms mosaic;
-/** Scale of the large plates (Blender Voronoi scale 7). */
+/** Linear masks shared with terrain_splat. */
+uniform sampler2D terrain_paint : repeat_enable, filter_linear_mipmap;
+/** Density of the weathered planes on each stone. */
 uniform float plate_scale : hint_range(0.5, 40.0) = 7.0;
-/** Scale of the fine chips soft-light blended over the plates (Blender 24.8 / 43.0). */
+/** Density of smaller paint marks across the planes. */
 uniform float chip_scale : hint_range(1.0, 80.0) = 24.8;
-/** Blend of the fine chip layer over the plates (Blender Mix fac 0.55 / 1.0 / 0.45). */
+/** Contribution of smaller marks to the value of each plane. */
 uniform float chip_mix : hint_range(0.0, 1.0) = 0.55;
-/** Cell edge softness. Blender drives this from a noise ramp; this scales it. */
-uniform float plate_smoothness : hint_range(0.05, 1.0) = 0.55;
-/** Cell centre jitter (Blender Randomness 0.6). */
-uniform float plate_randomness : hint_range(0.0, 1.0) = 0.6;
 
 // ------------------------------------------------------------ 2. base ramp --
 group_uniforms base_ramp;
@@ -68,23 +47,14 @@ uniform vec3 ramp_col_2 : source_color = vec3(0.590, 0.615, 0.670);
 
 // ----------------------------------------------------------- 3. patch tints --
 group_uniforms patch_tints;
-/** Mix.007 — noise scale 5, dark accent blotches. */
-uniform vec3 patch_a_color : source_color = vec3(0.111, 0.0, 0.316);
-uniform float patch_a_scale : hint_range(0.5, 40.0) = 5.0;
-uniform float patch_a_strength : hint_range(0.0, 1.0) = 1.0;
-/** Mix.008 — noise scale 2, mossy green. */
-uniform vec3 patch_b_color : source_color = vec3(0.362, 0.431, 0.155);
-uniform float patch_b_scale : hint_range(0.5, 40.0) = 2.0;
-uniform float patch_b_strength : hint_range(0.0, 1.0) = 1.0;
-/** Mix.009 — noise scale 4, teal wash. */
-uniform vec3 patch_c_color : source_color = vec3(0.540, 0.735, 0.721);
-uniform float patch_c_scale : hint_range(0.5, 40.0) = 4.0;
-uniform float patch_c_strength : hint_range(0.0, 1.0) = 1.0;
-/** Distribution width of the blotch noise. Blender's Noise Texture is tighter
-	around 0.5 than a plain value-noise FBM, so without this correction far more
-	of the surface crosses the 0.582 blotch threshold and the rock drowns in
-	patch colour. Lower = fewer, smaller blotches. */
-uniform float patch_coverage : hint_range(0.1, 2.0) = 0.65;
+/** Cool scratches inside fissures, lichen and small mineral chips. */
+uniform vec3 patch_a_color : source_color = vec3(0.25, 0.29, 0.38);
+uniform float patch_a_strength : hint_range(0.0, 1.0) = 0.6;
+uniform vec3 patch_b_color : source_color = vec3(0.52, 0.57, 0.29);
+uniform float patch_b_strength : hint_range(0.0, 1.0) = 0.8;
+uniform vec3 patch_c_color : source_color = vec3(0.82, 0.78, 0.66);
+uniform float patch_c_strength : hint_range(0.0, 1.0) = 0.5;
+uniform float patch_coverage : hint_range(0.1, 2.0) = 0.8;
 
 // --------------------------------------------------------- 4/5/6. height ----
 group_uniforms height_masks;
@@ -140,94 +110,15 @@ varying vec3 v_local_pos;
 varying vec3 v_seed;
 varying vec3 v_tint;
 
-// ------------------------------------------------------------------ noise ---
-vec3 rk_hash3(vec3 p) {
-	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)),
-			 dot(p, vec3(269.5, 183.3, 246.1)),
-			 dot(p, vec3(113.5, 271.9, 124.6)));
-	return fract(sin(p) * 43758.5453123);
-}
+varying vec3 v_local_normal;
 
-float rk_hash1(vec3 p) {
-	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453123);
-}
-
-float rk_value_noise(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float n000 = rk_hash1(i + vec3(0.0, 0.0, 0.0));
-	float n100 = rk_hash1(i + vec3(1.0, 0.0, 0.0));
-	float n010 = rk_hash1(i + vec3(0.0, 1.0, 0.0));
-	float n110 = rk_hash1(i + vec3(1.0, 1.0, 0.0));
-	float n001 = rk_hash1(i + vec3(0.0, 0.0, 1.0));
-	float n101 = rk_hash1(i + vec3(1.0, 0.0, 1.0));
-	float n011 = rk_hash1(i + vec3(0.0, 1.0, 1.0));
-	float n111 = rk_hash1(i + vec3(1.0, 1.0, 1.0));
-	return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-			   mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
-}
-
-// FBM equivalent of Blender's Noise Texture (fac output).
-float rk_fbm(vec3 p, int octaves) {
-	float sum = 0.0;
-	float amp = 0.5;
-	float norm = 0.0;
-	for (int i = 0; i < octaves; i++) {
-		sum += rk_value_noise(p) * amp;
-		norm += amp;
-		p *= 2.0;
-		amp *= 0.5;
-	}
-	return sum / max(norm, 0.0001);
-}
-
-// Blender Voronoi 3D, SMOOTH_F1, "Color" output: the random colour of the
-// winning cell, softly blended between neighbours by `smoothness`. Returned
-// as a single luminance value, which is what the downstream graph consumes.
-float rk_voronoi_color(vec3 p, float randomness, float smoothness) {
-	vec3 base = floor(p);
-	vec3 f = fract(p);
-	float sm = max(smoothness, 0.001) * 0.5;
-
-	float min_d = 8.0;
-	for (int x = -1; x <= 1; x++) {
-		for (int y = -1; y <= 1; y++) {
-			for (int z = -1; z <= 1; z++) {
-				vec3 cell = vec3(float(x), float(y), float(z));
-				vec3 h = rk_hash3(base + cell);
-				vec3 point = cell + (h - 0.5) * randomness + 0.5;
-				min_d = min(min_d, length(point - f));
-			}
-		}
-	}
-
-	float acc = 0.0;
-	float wsum = 0.0;
-	for (int x = -1; x <= 1; x++) {
-		for (int y = -1; y <= 1; y++) {
-			for (int z = -1; z <= 1; z++) {
-				vec3 cell = vec3(float(x), float(y), float(z));
-				vec3 h = rk_hash3(base + cell);
-				vec3 point = cell + (h - 0.5) * randomness + 0.5;
-				float d = length(point - f);
-				// per-cell random "colour", collapsed to luminance
-				float c = dot(rk_hash3(base + cell + vec3(17.0)), vec3(0.3333));
-				float w = exp(-(d - min_d) / sm);
-				acc += c * w;
-				wsum += w;
-			}
-		}
-	}
-	return clamp(acc / max(wsum, 0.0001), 0.0, 1.0);
-}
-
-// Blender soft-light blend (scalar form).
-float rk_soft_light(float b, float s) {
-	float lo = b - (1.0 - 2.0 * s) * b * (1.0 - b);
-	float d = (b < 0.25) ? ((16.0 * b - 12.0) * b + 4.0) * b : sqrt(max(b, 0.0));
-	float hi = b + (2.0 * s - 1.0) * (d - b);
-	return (s < 0.5) ? lo : hi;
+vec4 rock_marks(vec3 p, vec3 local_n) {
+	vec3 w = local_n * local_n;
+	w *= w;
+	w /= max(w.x + w.y + w.z, 0.0001);
+	return texture(terrain_paint, p.zy) * w.x
+		+ texture(terrain_paint, p.xz) * w.y
+		+ texture(terrain_paint, p.xy) * w.z;
 }
 
 // Three-stop colour ramp with Blender's linear interpolation.
@@ -238,20 +129,9 @@ vec3 rk_ramp3(float t, float p0, vec3 c0, float p1, vec3 c1, float p2, vec3 c2) 
 	return mix(c1, c2, (t - p1) / max(p2 - p1, 0.0001));
 }
 
-// The blotch factor ramp shared by Mix.007/.008/.009: black at 0.582,
-// 0.7439 at 0.591, 0.3720 at 0.711 — a hard-edged blotch that spikes just
-// past the threshold and settles back to a partial wash.
-float rk_blotch(float n_raw, float coverage) {
-	// Narrow the FBM distribution around 0.5 to match Blender's Noise Texture.
-	float n = 0.5 + (n_raw - 0.5) * coverage;
-	if (n <= 0.582) { return 0.0; }
-	if (n < 0.591) { return mix(0.0, 0.7439, (n - 0.582) / 0.009); }
-	if (n < 0.711) { return mix(0.7439, 0.3720, (n - 0.591) / 0.120); }
-	return 0.3720;
-}
-
 void vertex() {
 	v_local_pos = VERTEX;
+	v_local_normal = NORMAL;
 	// Blender feeds Object Info -> Location into the Mapping node so every
 	// instance samples a different part of the noise field. The instance
 	// world origin is the equivalent hook here.
@@ -273,18 +153,13 @@ void fragment() {
 	// Normalised height: -1..1 down the object, remapped to 0..1.
 	float h = clamp((normalize_coords ? dir.y : lp.y / max(height_extent, 0.0001))
 		* 0.5 + 0.5, 0.0, 1.0);
-	vec3 p = obj + v_seed;
-
-	// --- 1. plate mosaic ---------------------------------------------------
-	// Blender drives Smoothness from a scale-100 detail-15 noise ramp; that
-	// high-frequency wobble on the cell edges is what stops the plates from
-	// reading as a regular lattice.
-	float sm_noise = rk_fbm(p * 100.0, 3);
-	float smoothness = clamp(mix(0.318, 1.0, sm_noise) * plate_smoothness, 0.05, 1.0);
-
-	float plates = rk_voronoi_color(p * plate_scale, plate_randomness, smoothness);
-	float chips  = rk_voronoi_color(p * chip_scale,  plate_randomness, smoothness);
-	float mosaic = clamp(mix(plates, rk_soft_light(plates, chips), chip_mix), 0.0, 1.0);
+	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec4 marks = rock_marks(obj * (plate_scale * 0.012) + v_seed, v_local_normal);
+	vec4 chips = rock_marks(obj * (chip_scale * 0.009) - v_seed, v_local_normal);
+	float mosaic = marks.r + (marks.b - 0.5) * 0.26 + (chips.b - 0.5) * chip_mix * 0.39;
+	// Broad sky-facing facets and a cool foot anchor the rock to the bank.
+	float facet = smoothstep(0.22, 0.44, world_n.y + (marks.r - 0.5) * 0.66);
+	mosaic = clamp(mosaic * 0.75 + facet * 0.19 - 0.07, 0.0, 1.0);
 
 	// --- 2. base ramp ------------------------------------------------------
 	vec3 col = rk_ramp3(mosaic,
@@ -295,17 +170,14 @@ void fragment() {
 	vec3 base_only = col;
 
 	// --- 3. patch tints ----------------------------------------------------
-	float na = rk_fbm(p * patch_a_scale, 4);
-	col = mix(col, patch_a_color, rk_blotch(na, patch_coverage) * patch_a_strength);
-	float nb = rk_fbm(p * patch_b_scale + vec3(31.0), 4);
-	col = mix(col, patch_b_color, rk_blotch(nb, patch_coverage) * patch_b_strength);
-	float nc = rk_fbm(p * patch_c_scale + vec3(73.0), 4);
-	col = mix(col, patch_c_color, rk_blotch(nc, patch_coverage) * patch_c_strength);
+	float na = 1.0 - smoothstep(0.16, 0.37, marks.r);
+	float nb = max(marks.g, chips.g * 0.6) * (0.54 + facet * 0.46);
+	float nc = max(marks.a, chips.a);
+	vec3 patches = clamp(vec3(na, nb, nc) * patch_coverage, vec3(0.0), vec3(1.0));
+	col = mix(col, patch_a_color, patches.x * patch_a_strength);
+	col = mix(col, patch_b_color * (0.6 + chips.b), patches.y * patch_b_strength);
+	col = mix(col, patch_c_color, patches.z * patch_c_strength);
 
-	// --- 4. height gradient, broken by the mosaic --------------------------
-	// Blender uses a LINEAR Gradient Texture over rotated Generated coords —
-	// normalised height inside the object bounding box. `h` is computed at the
-	// top of fragment() alongside the coord normalisation.
 	float grad = mix(h, mosaic, height_break);
 
 	// --- 5. lower mask MULTIPLY -------------------------------------------
@@ -313,7 +185,7 @@ void fragment() {
 	col = mix(col, col * lower, lower_darken);
 
 	// --- 6. top mask flood -------------------------------------------------
-	float top = smoothstep(top_lo, top_hi, grad);
+	float top = smoothstep(top_lo, top_hi, grad) * (0.26 + facet * 0.74);
 	col = mix(col, top_color, top * top_strength);
 
 	// --- instance tint / grade --------------------------------------------
@@ -324,8 +196,7 @@ void fragment() {
 	// --- snow cover ---------------------------------------------------------
 	// Caps whatever faces the sky. World normal, so a tilted rock is capped on
 	// its true top, not its model top. No-op while the global snow_cover is 0.
-	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float cap_noise = rk_value_noise(p * 3.0 + vec3(11.0));
+	float cap_noise = marks.b;
 	col = mix(col, snow_cover_color, snow_cover_mask(world_n.y, cap_noise));
 
 	// --- debug isolation ---------------------------------------------------
@@ -334,11 +205,7 @@ void fragment() {
 	if (debug_view == 3) { col = vec3(lower); }
 	if (debug_view == 4) { col = vec3(top); }
 	if (debug_view == 5) { col = base_only; }
-	if (debug_view == 6) {
-		col = vec3(rk_blotch(na, patch_coverage),
-				   rk_blotch(nb, patch_coverage),
-				   rk_blotch(nc, patch_coverage));
-	}
+	if (debug_view == 6) { col = patches; }
 
 	// The Blender material is Emission-only. Route (1 - shade_mix) of the
 	// colour through EMISSION so shade_mix = 0 is exactly flat, and leave the
@@ -352,6 +219,7 @@ void fragment() {
 
 void light() {
 	float ndotl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	float band = mix(1.0 - shade_depth, 1.0, step(shade_threshold, ndotl));
-	DIFFUSE_LIGHT += ALBEDO * ATTENUATION * band;
+	float light_face = smoothstep(shade_threshold - 0.1, shade_threshold + 0.1, ndotl);
+	float band = mix(1.0 - shade_depth, 0.88, light_face);
+	DIFFUSE_LIGHT += ALBEDO * ATTENUATION * LIGHT_COLOR * band;
 }

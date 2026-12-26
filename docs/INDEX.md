@@ -237,6 +237,7 @@ root, named by date. They record what was built and what was left unverified.
 
 - `element_runes_sheet.png`
 - [Meadow grass v1](meadow_grass_v1.md)
+- [Painted terrain v1](painted_terrain_v1.md)
 - `painterly_style_guide.md`: Fractured Arcana: Painterly Shader Style Guide
 - `readability_style_guide_v1.md`: Readability style guide v1 (draft, 2026-11-24)
 - `spell_vfx_pipeline_v1.md`: Spell VFX Pipeline v1: the presentation seam

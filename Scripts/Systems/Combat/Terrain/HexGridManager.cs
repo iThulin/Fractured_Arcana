@@ -540,6 +540,7 @@ public partial class HexGridManager : Node3D
         // Per-recipe sand palette into the shared splat template, before
         // tiles duplicate it in ApplyTileVisuals. See Visuals partial.
         ApplyRecipeSandStyle();
+        PrepareRockContacts();   // share one mask before tiles duplicate the terrain material
 
         ApplyTileHeights();
 

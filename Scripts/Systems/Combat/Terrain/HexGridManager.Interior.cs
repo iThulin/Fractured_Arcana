@@ -48,8 +48,8 @@ public partial class HexGridManager : Node3D
     /// <summary>Step 1, right after ResolveRecipe: hand back the scene's splat template if a
     /// previous interior left its copy in use, before anything in this generation writes to
     /// the template (DigWaterBasins writes its waterline there); and cap every terrain's
-    /// tile-top noise at the interior's TileRelief (a laid floor, not a field: stone's own
-    /// amplitude is half a meter), or give an outdoor map the authored amplitudes back.</summary>
+    /// tile-top noise at the interior's TileRelief, or give an outdoor map the authored
+    /// amplitudes back.</summary>
     private void PrepareInteriorGeneration()
     {
         if (_outdoorTerrainTemplate != null)
@@ -107,6 +107,7 @@ public partial class HexGridManager : Node3D
             return;   // no splat shader: the tiles fall back to vertex colors anyway
 
         var floor = (ShaderMaterial)template.Duplicate();
+        floor.SetShaderParameter("use_terrain_paint", false);      // dressed stone has its own joints
         floor.SetShaderParameter("stone_strength", 1.0f);           // all paint, no rock texture
         floor.SetShaderParameter("stone_cool", spec.FloorCool.Value);
         floor.SetShaderParameter("stone_warm", spec.FloorWarm.Value);

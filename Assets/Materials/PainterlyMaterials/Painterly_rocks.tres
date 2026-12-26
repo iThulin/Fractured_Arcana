@@ -2,6 +2,8 @@
 
 [ext_resource type="Shader" uid="uid://d1q7hb5vy0iw8" path="res://Assets/Shaders/painterly_rock.gdshader" id="1_l0dur"]
 
+[ext_resource type="Texture2D" path="res://Assets/Terrain/terrain_paint.res" id="4_paint"]
+
 [resource]
 render_priority = 0
 shader = ExtResource("1_l0dur")
@@ -9,45 +11,41 @@ shader_parameter/snow_cover_color = Color(0.9, 0.92, 0.95, 1)
 shader_parameter/snow_cover_threshold = 0.5
 shader_parameter/snow_cover_softness = 0.08
 shader_parameter/snow_cover_jitter = 0.5
+shader_parameter/terrain_paint = ExtResource("4_paint")
 shader_parameter/normalize_coords = true
 shader_parameter/coord_scale = 1.0
-shader_parameter/plate_scale = 7.0
-shader_parameter/chip_scale = 24.8
+shader_parameter/plate_scale = 4.7
+shader_parameter/chip_scale = 13
 shader_parameter/chip_mix = 0.55
-shader_parameter/plate_smoothness = 0.55
-shader_parameter/plate_randomness = 0.6
-shader_parameter/ramp_pos_0 = 0.0409
-shader_parameter/ramp_pos_1 = 0.6659
-shader_parameter/ramp_pos_2 = 0.9682
-shader_parameter/ramp_col_0 = Color(0.3, 0.28, 0.24, 1)
-shader_parameter/ramp_col_1 = Color(0.36, 0.4, 0.22, 1)
-shader_parameter/ramp_col_2 = Color(0.62, 0.62, 0.53, 1)
-shader_parameter/patch_a_color = Color(0.22, 0.18, 0.11, 1)
-shader_parameter/patch_a_scale = 5.0
+shader_parameter/ramp_pos_0 = 0.11
+shader_parameter/ramp_pos_1 = 0.5
+shader_parameter/ramp_pos_2 = 0.84
+shader_parameter/ramp_col_0 = Color(0.195, 0.236, 0.33, 1)
+shader_parameter/ramp_col_1 = Color(0.425, 0.456, 0.373, 1)
+shader_parameter/ramp_col_2 = Color(0.71, 0.67, 0.54, 1)
+shader_parameter/patch_a_color = Color(0.245, 0.297, 0.385, 1)
 shader_parameter/patch_a_strength = 0.7
-shader_parameter/patch_b_color = Color(0.42, 0.53, 0.2, 1)
-shader_parameter/patch_b_scale = 2.0
-shader_parameter/patch_b_strength = 0.9
-shader_parameter/patch_c_color = Color(0.44, 0.48, 0.26, 1)
-shader_parameter/patch_c_scale = 4.0
+shader_parameter/patch_b_color = Color(0.49, 0.55, 0.29, 1)
+shader_parameter/patch_b_strength = 0.96
+shader_parameter/patch_c_color = Color(0.87, 0.8, 0.67, 1)
 shader_parameter/patch_c_strength = 0.6
-shader_parameter/patch_coverage = 0.8
+shader_parameter/patch_coverage = 0.91
 shader_parameter/height_break = 0.3
 shader_parameter/height_extent = 1.0
-shader_parameter/lower_lo = 0.3909
-shader_parameter/lower_hi = 0.4909
+shader_parameter/lower_lo = 0.46
+shader_parameter/lower_hi = 0.68
 shader_parameter/lower_darken = 0.9
 shader_parameter/lower_floor = 0.3
-shader_parameter/top_lo = 0.84
-shader_parameter/top_hi = 0.95
+shader_parameter/top_lo = 0.72
+shader_parameter/top_hi = 0.86
 shader_parameter/top_color = Color(0.66, 0.65, 0.56, 1)
-shader_parameter/top_strength = 0.35
+shader_parameter/top_strength = 0.36
 shader_parameter/use_instance_tint = true
 shader_parameter/fallback_tint = Color(1, 1, 1, 1)
 shader_parameter/instance_variation = 12.0
 shader_parameter/saturation = 1.15
 shader_parameter/brightness = 0.92
-shader_parameter/shade_mix = 0.25
+shader_parameter/shade_mix = 0.82
 shader_parameter/shade_threshold = 0.45
-shader_parameter/shade_depth = 0.45
+shader_parameter/shade_depth = 0.68
 shader_parameter/debug_view = 0

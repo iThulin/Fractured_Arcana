@@ -14,8 +14,8 @@ using System.Collections.Generic;
 //   GrassClumpFrequency, MapSeed, AxialToWorld, HexDirs, HexRadius, Tiles,
 //   PropParent, DensityPreset / MapDensityPreset).
 //
-// INTEGRATION: one line at the tail of GenerateMap(), after the flowers:
-//       SpawnRockProps();
+// GenerateMap binds the contact mask before building tile materials and
+// fills it from actual boulder transforms when scatter is ready.
 // ============================================================
 
 public partial class HexGridManager : Node3D
@@ -82,6 +82,85 @@ public partial class HexGridManager : Node3D
     };
 
     private const string RockPropGroup = "rock_props";
+
+    // A single channel shared by all stone tiles. The texture stays bound when
+    // the staging scene rebuilds scatter without rebuilding the ground.
+    private ImageTexture _rockContacts;
+    private Vector2 _rockCorner;
+    private float _rockSpan;
+
+    private void PrepareRockContacts()
+    {
+        _rockContacts = null;
+        if (!UseTerrainTextures || _terrainMaterialTemplate == null)
+            return;
+
+        _terrainMaterialTemplate.SetShaderParameter("rock_contacts", default(Variant));
+        if (InteriorActive || MountainRockMeshes == null || MountainRockMeshes.Length == 0)
+            return;
+
+        Rect2? bounds = null;
+        foreach (var (tile, density) in ScatterTiles())
+        {
+            if (tile.TileView == null || tile.TerrainType != TileTerrainType.Stone || density <= 0f)
+                continue;
+            Vector3 p = tile.TileView.GlobalPosition;
+            var xz = new Vector2(p.X, p.Z);
+            bounds = bounds?.Expand(xz) ?? new Rect2(xz, Vector2.Zero);
+        }
+        if (bounds == null)
+            return;
+
+        Rect2 area = bounds.Value.Grow(HexRadius * 3f);
+        _rockSpan = Mathf.Max(area.Size.X, area.Size.Y);
+        _rockCorner = area.Position;
+        using var empty = Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[1]);
+        _rockContacts = ImageTexture.CreateFromImage(empty);
+        _terrainMaterialTemplate.SetShaderParameter("rock_contacts", _rockContacts);
+        _terrainMaterialTemplate.SetShaderParameter("rock_contact_corner", _rockCorner);
+        _terrainMaterialTemplate.SetShaderParameter("rock_contact_span", _rockSpan);
+    }
+
+    // Keep the deeper of two overlapping shadows so dense clusters do not turn black.
+    private void PaintRockContacts(List<Mesh> meshes, List<bool> mountain, List<Transform3D>[] instances)
+    {
+        if (_rockContacts == null)
+            return;
+
+        int size = Mathf.Clamp(Mathf.CeilToInt(_rockSpan * 12f), 128, 1024);
+        float scale = size / _rockSpan;
+        byte[] mask = null;
+        for (int v = 0; v < meshes.Count; v++)
+        {
+            if (!mountain[v] || instances[v].Count == 0)
+                continue;
+            mask ??= new byte[size * size];
+            Vector3 extent = meshes[v].GetAabb().Size;
+            float baseRadius = (extent.X + extent.Z) * 0.41f * scale;
+            foreach (Transform3D t in instances[v])
+            {
+                Vector2 center = (new Vector2(t.Origin.X, t.Origin.Z) - _rockCorner) * scale;
+                float radius = Mathf.Max(1f, baseRadius * t.Basis.X.Length());
+                int x0 = Mathf.Max(0, Mathf.FloorToInt(center.X - radius));
+                int x1 = Mathf.Min(size, Mathf.CeilToInt(center.X + radius));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt(center.Y - radius));
+                int y1 = Mathf.Min(size, Mathf.CeilToInt(center.Y + radius));
+                for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                {
+                    float d = center.DistanceSquaredTo(new Vector2(x + 0.5f, y + 0.5f));
+                    float shade = 1f - Mathf.SmoothStep(0.06f, 1f, d / (radius * radius));
+                    int index = y * size + x;
+                    mask[index] = (byte)Mathf.Max(mask[index], Mathf.RoundToInt(255f * shade));
+                }
+            }
+        }
+        if (mask == null)
+            return;
+
+        using var image = Image.CreateFromData(size, size, false, Image.Format.R8, mask);
+        _rockContacts.SetImage(image);
+    }
 
     public void SpawnRockProps()
     {
@@ -262,6 +341,14 @@ public partial class HexGridManager : Node3D
                 basis = basis.Scaled(new Vector3(s, s, s));
 
                 int variant = PickVariant(isStone);
+                if (variantIsMountain[variant] && RockBareBias > 0f)
+                {
+                    // Leave broad stretches of bedrock between outcrops. Taper
+                    // the existing stones without changing any placement rolls.
+                    float field = clumpNoise.GetNoise2D(wx * 0.45f, wz * 0.45f);
+                    float size = 1f - RockBareBias * Mathf.SmoothStep(-0.5f, 0.3f, field);
+                    basis = basis.Scaled(Vector3.One * size);
+                }
                 tfBuckets[variant].Add(new Transform3D(basis, pos));
 
                 if (colBuckets != null)
@@ -273,6 +360,8 @@ public partial class HexGridManager : Node3D
                 }
             }
         }
+
+        PaintRockContacts(variantMeshes, variantIsMountain, tfBuckets);
 
         Node parent = PropParent ?? this;
         for (int v = 0; v < variantCount; v++)
@@ -342,6 +431,11 @@ public partial class HexGridManager : Node3D
 
     private void ClearRockProps()
     {
+        if (_rockContacts != null && _rockContacts.GetWidth() > 1)
+        {
+            using var empty = Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[1]);
+            _rockContacts.SetImage(empty);
+        }
         Node parent = PropParent ?? this;
         foreach (Node child in parent.GetChildren())
         {
