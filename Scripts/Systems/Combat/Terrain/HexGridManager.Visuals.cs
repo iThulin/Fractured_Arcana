@@ -62,6 +62,7 @@ public partial class HexGridManager
         _terrainMaterialTemplate.SetShaderParameter("terrain_textures", texArray);
         if (nrmArray != null)
             _terrainMaterialTemplate.SetShaderParameter("terrain_normals", nrmArray);
+        TerrainTextureLibrary.ApplyFlatLayers(_terrainMaterialTemplate);
         _terrainMaterialTemplate.SetShaderParameter("texture_scale", TerrainTextureScale);
 
         _terrainMaterialTemplate.SetShaderParameter("grid_hex_radius", HexRadius);

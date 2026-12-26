@@ -237,6 +237,7 @@ root, named by date. They record what was built and what was left unverified.
 
 - `element_runes_sheet.png`
 - [Meadow grass v1](meadow_grass_v1.md)
+- `meadow_grass_addendum_v1_1_marks.md`: Meadow grass v1, addendum 1.1: what the grass must not hide
 - [Painted terrain v1](painted_terrain_v1.md)
 - `painterly_style_guide.md`: Fractured Arcana: Painterly Shader Style Guide
 - `readability_style_guide_v1.md`: Readability style guide v1 (draft, 2026-11-24)

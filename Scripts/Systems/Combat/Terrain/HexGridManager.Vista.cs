@@ -334,8 +334,8 @@ public partial class HexGridManager : Node3D
                     Vector2 u0 = cA.Lerp(cB, s / (float)Subdiv);
                     Vector2 u1 = cA.Lerp(cB, (s + 1) / (float)Subdiv);
 
-                    float y0 = SampleGrassSurfaceY(tile, c.X + u0.X, c.Z + u0.Y) + Lift;
-                    float y1 = SampleGrassSurfaceY(tile, c.X + u1.X, c.Z + u1.Y) + Lift;
+                    float y0 = SampleGrassSurfaceY(tile, c.X + u0.X, c.Z + u0.Y) + Lift + MeadowTopAt(c.X + u0.X, c.Z + u0.Y);
+                    float y1 = SampleGrassSurfaceY(tile, c.X + u1.X, c.Z + u1.Y) + Lift + MeadowTopAt(c.X + u1.X, c.Z + u1.Y);
 
                     Vector2 dir = (u1 - u0).Normalized();
                     Vector2 perp = new Vector2(dir.Y, -dir.X) * halfW;
