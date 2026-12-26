@@ -38,7 +38,7 @@ PR 4 held Claude's own grass redesign (clumps). Magos built and pushed the meado
 1. Build. Threat, deployment, movement and targeting on a grass map: each colour is clear and covers the right tiles.
 2. Imbue a few grass tiles. The form stands in a small clearing, and the grass comes back when the element goes.
 3. Hold Alt near frost, fire, lightning and earth: the patterns show.
-4. Frame time against the last build on the MacBook: `godot --audio-driver Dummy --script tools/verify_meadow.gd -- --benchmark --large`. The meadow's own figure on the 25 by 25 board was 36.4 fps from the opening camera.
+4. Frame time against the last build on the MacBook: `godot --fullscreen --audio-driver Dummy --script tools/verify_meadow.gd -- --benchmark --large`. Before this, the 25 by 25 board ran at 36.4 fps in the deployment view and 34.6 fps zoomed out.
 
 ## Rulings needed
 
