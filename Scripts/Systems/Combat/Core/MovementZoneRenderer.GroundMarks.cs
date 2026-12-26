@@ -18,6 +18,7 @@ using System.Collections.Generic;
 // Collaborators:  CombatManager.Outcome.cs (calls RefreshGroundMarks
 //                   on its slow tick),
 //                 MovementZoneRenderer.cs (AxialToWorld2D, HexRadius),
+//                 HexGridManager.GrassMarks.cs (FlatSignHeight),
 //                 UITheme.cs (GroundMarkInk, GroundMarkHalo)
 // See:            docs/readability_style_guide_v1.md, rule 2
 //
@@ -28,8 +29,7 @@ using System.Collections.Generic;
 
 public partial class MovementZoneRenderer : Node3D
 {
-    /// <summary>How far above the tile top the marks are drawn. Raise it if the
-    /// terrain surface swallows them.</summary>
+    /// <summary>How far above the ground and the grass the marks are drawn.</summary>
     [Export] public float GroundMarkLift = 0.06f;
 
     /// <summary>Stroke width as a fraction of the hex radius.</summary>
@@ -129,8 +129,8 @@ public partial class MovementZoneRenderer : Node3D
     private void DrawGroundMark(TileData td, float width, Color color, float lift)
     {
         Vector2 c = AxialToWorld2D(td.Axial);
-        float y = td.Height * 0.5f + lift;
         float r = HexRadius;
+        float y = _grid.FlatSignHeight(td, 0.4f * r) + lift;
 
         switch (td.ElementType)
         {

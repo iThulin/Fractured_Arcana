@@ -133,6 +133,16 @@ uniform float track_bend : hint_range(0.0, 1.0) = 0.78;
 /** How far a foot presses the blades down. */
 uniform float track_flatten : hint_range(0.0, 1.0) = 0.84;
 
+// ---- Tile marks ----
+// Threat, deployment, targets, warnings and the tile under the cursor are painted on
+// the ground, which thick grass covers. The blades on a marked tile take its colour.
+group_uniforms tile_marks;
+uniform bool use_tile_marks = false;
+/** One texel per tile, in the colours HexTile paints on the ground. INSTANCE_CUSTOM.a is the tile's number, 0 = none. Set by HexGridManager.GrassMarks.cs. */
+uniform sampler2D tile_marks : hint_default_black, repeat_disable, filter_nearest;
+/** How far a strong mark replaces the blade's own colour and light. */
+uniform float tile_mark_strength : hint_range(0.0, 1.0) = 0.85;
+
 // ---- Tide ----
 group_uniforms tide;
 /** Map event tide_rises: blades whose base sits below this world Y are swept away. -1000 = no tide. Set by HexGridManager.SetFloodSurface. */
@@ -552,11 +562,30 @@ void vertex()
 		col += back * translucency_strength * stiffness * translucency_color;
 	}
 	COLOR.rgb *= col;
+
+	// A mark glows by itself on the ground, so it does here too. COLOR.a is how much.
+	COLOR.a = 0.0;
+	if (use_tile_marks && INSTANCE_CUSTOM.a > 0.5)
+	{
+		int number = int(INSTANCE_CUSTOM.a + 0.5);
+		int side = textureSize(tile_marks, 0).x;
+		vec3 tile_mark = texelFetch(tile_marks, ivec2(number % side, number / side), 0).rgb;
+		float power = max(tile_mark.r, max(tile_mark.g, tile_mark.b));
+		if (power > 0.0)
+		{
+			// Keep the foot to tip shading and the strokes, so the tile still reads as grass.
+			vec3 painted = tile_mark * max(1.0, 0.35 / power) * mix(0.45, 1.3, stiffness) * mix(0.9, 1.15, paint);
+			COLOR.a = tile_mark_strength * mix(0.55, 1.0, smoothstep(0.1, 0.35, power));
+			// Grey what is left of the green first. Under a faint red it would turn amber.
+			COLOR.rgb = mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.299, 0.587, 0.114))), COLOR.a);
+			COLOR.rgb = mix(COLOR.rgb, painted, COLOR.a);
+		}
+	}
 }
 
 void fragment()
 {
-	ALBEDO = COLOR.rgb;
-	EMISSION = COLOR.rgb * sky_fill;
+	ALBEDO = COLOR.rgb * (1.0 - COLOR.a);
+	EMISSION = COLOR.rgb * mix(sky_fill, vec3(1.0), COLOR.a);
 	ROUGHNESS = 1.0;
 }

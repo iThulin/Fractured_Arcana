@@ -167,10 +167,14 @@ public partial class HexTile : Node3D
     /// <summary>Current tint, or transparent black when none is applied.</summary>
     private Color GetTint() => _currentTint;
 
+    /// <summary>Current tint, for the grass on this tile (HexGridManager.GrassMarks.cs).</summary>
+    internal Color Tint => _currentTint;
+
     /// <summary>Applies a highlight tint via whichever material is active. Near-black clears the highlight (resting state).</summary>
     private void SetTint(Color c)
     {
         _currentTint = c;
+        (GetParent() as HexGridManager)?.SetGrassMark(Axial, c);
         bool off = c.R + c.G + c.B <= 0.004f;
 
         if (_shaderMaterial != null)
@@ -428,6 +432,7 @@ public partial class HexTile : Node3D
             imbuementOverlay?.SetReactionForm(_reaction);
         else
             imbuementOverlay?.SetElement(element);
+        PartGrass();
 
         // Record it board-wide so the TERRAIN can respond: snow settling on the
         // grass, fire burning it away. Separate from the overlay on purpose: the
@@ -628,6 +633,7 @@ public partial class HexTile : Node3D
                 FontSize = UITheme.Label3DGlyph,
                 Modulate = UITheme.Warning,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                NoDepthTest = true,
                 Position = new Vector3(0, 0.45f, 0),
                 Name = "CastingCircle",
             };
@@ -651,6 +657,7 @@ public partial class HexTile : Node3D
             _glyphLabel.FontSize = UITheme.Label3DGlyph;
             _glyphLabel.Modulate = UITheme.TileGlyph;
             _glyphLabel.Billboard = BaseMaterial3D.BillboardModeEnum.Enabled;
+            _glyphLabel.NoDepthTest = true;
             _glyphLabel.Position = new Vector3(0, 0.6f, 0);
             _glyphLabel.Name = "GlyphIndicator";
             CallDeferred("add_child", _glyphLabel);
@@ -753,6 +760,12 @@ public partial class HexTile : Node3D
     /// <summary>Current elemental imbuement displayed by the overlay child, or <see cref="TileElementType.None"/> if no overlay is present.</summary>
     public TileElementType CurrentElement =>
         imbuementOverlay?.CurrentElement ?? TileElementType.None;
+
+    /// <summary>True while an element's or a reaction's form stands on this tile.</summary>
+    internal bool HasForm => CurrentElement != TileElementType.None;
+
+    /// <summary>The forms are lower than the meadow, so the grass parts around them.</summary>
+    private void PartGrass() => (GetParent() as HexGridManager)?.PartGrassAroundForms();
 
     /// <summary>Rebuilds the debug coord label text from the paired <see cref="TileData"/>. No-op when <see cref="ShowDebugInfo"/> is false.</summary>
     public void RefreshLabel(TileData tileData)
@@ -1121,10 +1134,12 @@ public partial class HexTile : Node3D
             if (_reactionLabel != null)
                 _reactionLabel.Visible = false;
             imbuementOverlay?.SetElement(Data?.ElementType ?? TileElementType.None);
+            PartGrass();
             return;
         }
 
         imbuementOverlay?.SetReactionForm(reaction);
+        PartGrass();
 
         string text = ElementReactions.DisplayName(reaction).ToUpperInvariant()
                     + (rounds > 0 ? $" {rounds}" : "");

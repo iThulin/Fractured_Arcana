@@ -79,17 +79,24 @@ public partial class MovementZoneRenderer
             {
                 var neighbour = grid.GetTile(c + HexDirs[d]);
                 int edge = EdgeForDir[d];
-                if (!Ground(neighbour) || (grid.BlockMovementAtCliffs && grid.IsCliff(tile, neighbour)))
+                bool closed = !Ground(neighbour) || (grid.BlockMovementAtCliffs && grid.IsCliff(tile, neighbour));
+                if (!closed && neighbour.Height <= tile.Height)
+                    continue;
+
+                Vector3 a = Corner(edge), b = Corner(edge + 1);
+                // Tall grass would cover a line on the ground, so lay it on the grass there.
+                Vector3 middle = grid.ToGlobal(centre + (a + b) * 0.45f);
+                Vector3 at = centre + Vector3.Up * grid.MeadowTopAt(middle.X, middle.Z);
+                if (closed)
                 {
-                    Band(_placeEdges, centre, edge, 0.995f, 0.90f, UITheme.GroundMarkInk);
-                    Band(_placeEdges, centre, edge, 0.90f, 0.86f, UITheme.GroundMarkHalo);
+                    Band(_placeEdges, at, edge, 0.995f, 0.90f, UITheme.GroundMarkInk);
+                    Band(_placeEdges, at, edge, 0.90f, 0.86f, UITheme.GroundMarkHalo);
                 }
-                else if (neighbour.Height > tile.Height)
+                else
                 {
                     // A small uphill wedge marks a traversable change of level.
-                    Vector3 a = Corner(edge), b = Corner(edge + 1);
-                    Triangle(_placeEdges, UITheme.GroundMarkHalo, centre + (a + b) * 0.45f,
-                        centre + a * 0.48f + b * 0.16f, centre + b * 0.48f + a * 0.16f);
+                    Triangle(_placeEdges, UITheme.GroundMarkHalo, at + (a + b) * 0.45f,
+                        at + a * 0.48f + b * 0.16f, at + b * 0.48f + a * 0.16f);
                 }
             }
         }
