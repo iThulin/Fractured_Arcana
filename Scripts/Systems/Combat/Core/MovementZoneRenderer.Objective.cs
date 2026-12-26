@@ -42,6 +42,8 @@ public partial class MovementZoneRenderer : Node3D
             return;
 
         _grid = grid;
+        _canopyObjective.Clear();
+        _canopyObjective.UnionWith(tiles);
 
         if (_objectiveMesh == null)
         {
@@ -115,6 +117,7 @@ public partial class MovementZoneRenderer : Node3D
     /// <summary>Removes the objective overlay (combat teardown / next fight).</summary>
     public void ClearObjectiveZone()
     {
+        _canopyObjective.Clear();
         _objectiveMesh?.ClearSurfaces();
     }
 }

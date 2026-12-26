@@ -39,6 +39,8 @@ public partial class MovementZoneRenderer : Node3D
             return;
 
         _grid = grid;
+        _canopyExit.Clear();
+        _canopyExit.UnionWith(tiles);
 
         if (_exitMesh == null)
         {
@@ -111,6 +113,7 @@ public partial class MovementZoneRenderer : Node3D
     /// <summary>Removes the exit overlay (the fight ended, or Withdraw is not offered).</summary>
     public void ClearExitZone()
     {
+        _canopyExit.Clear();
         _exitMesh?.ClearSurfaces();
     }
 }

@@ -81,6 +81,19 @@ public partial class MovementZoneRenderer : Node3D
     };
 
     private HashSet<Vector2I> _reachableSet = new();
+    private readonly HashSet<Vector2I> _canopyObjective = new();
+    private readonly HashSet<Vector2I> _canopyExit = new();
+
+    internal void CollectCanopyTiles(HexGridManager grid, HashSet<Vector2I> marked)
+    {
+        if (_grid != grid)
+            return;
+        marked.UnionWith(_canopyObjective);
+        marked.UnionWith(_canopyExit);
+        if (_borderMesh != null && _borderMesh.Visible && _borderMesh.Transparency < 1f)
+            marked.UnionWith(_reachableSet);
+    }
+
     private Dictionary<Vector2I, int> _costMap = new();
     private Dictionary<Vector2I, int> _threatLevels;
     private bool _isPlayerZone = true;
@@ -104,6 +117,7 @@ public partial class MovementZoneRenderer : Node3D
 
     public override void _Ready()
     {
+        AddToGroup("canopy_zones");
         // _immediateMesh / _lineMaterial are field-initialized (see above) so
         // pre-tree calls from the skip-deploy handoff can't NRE. Any zone data
         // written before this point is already in the mesh; the MeshInstance

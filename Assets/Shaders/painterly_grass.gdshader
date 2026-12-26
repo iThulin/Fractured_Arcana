@@ -37,6 +37,7 @@ uniform float color_saturation : hint_range(0.0, 2.0) = 1.0;
 
 // ---- Mass clumping (world-space, low frequency) ----
 group_uniforms mass_clumping;
+#include "res://Assets/Shaders/woodland_light.gdshaderinc"
 
 /** Cool washes across several neighbouring tufts. */
 uniform bool use_mass_tint = false;
@@ -522,6 +523,8 @@ void vertex()
 
 	float luma = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(vec3(luma), col, color_saturation);
+	if (use_mass_tint)
+		col *= pool_colour(sun_pool(mass_tex, root.xz, mark), 0.62);
 	float ao = mix(1.0 - ao_strength, 1.0, smoothstep(0.0, max(ao_height, 0.0001), stiffness));
 	col *= ao * (1.0 - 0.45 * trampled);
 	if (use_albedo_tex)

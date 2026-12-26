@@ -110,6 +110,12 @@ public partial class HexTile : Node3D
     // Highlighting states
     private bool _isHighlighted = false;
     private Color _preHighlightColor;
+    private bool _canopyHover;
+    private bool _canopyDrag;
+    internal bool NeedsCanopyOpening => _canopyHover || _canopyDrag || deploymentHighlighted
+        || moveHighlighted || targetHighlighted || rangeHighlighted || rangeBorderHighlighted
+        || threatHighlighted || telegraphHighlighted;
+
     private bool deploymentHighlighted = false;
     private bool moveHighlighted = false;
     private Color _moveHighlightColor = UITheme.TileMoveHighlight; // default
@@ -263,6 +269,7 @@ public partial class HexTile : Node3D
 
     private void OnMouseEntered()
     {
+        _canopyHover = true;
         if (!HasTintTarget)
             return;
         // Blend hover on top of the current tint (highlight override or resting)
@@ -275,6 +282,7 @@ public partial class HexTile : Node3D
 
     private void OnMouseExited()
     {
+        _canopyHover = false;
         if (_isHighlighted)
         {
             if (rangeBorderHighlighted)
@@ -859,6 +867,7 @@ public partial class HexTile : Node3D
     /// <summary>Applies the drag-hover tint when a card is being dragged over this tile. Restores the prior state when <paramref name="on"/> is false.</summary>
     public void SetDragHoverHighlight(bool on)
     {
+        _canopyDrag = on;
         if (!HasTintTarget)
             return;
         if (on)

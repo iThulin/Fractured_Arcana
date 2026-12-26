@@ -541,6 +541,7 @@ public partial class HexGridManager : Node3D
         // tiles duplicate it in ApplyTileVisuals. See Visuals partial.
         ApplyRecipeSandStyle();
         PrepareRockContacts();   // share one mask before tiles duplicate the terrain material
+        PrepareRootGround();
 
         ApplyTileHeights();
 
