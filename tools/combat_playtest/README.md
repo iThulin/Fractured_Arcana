@@ -151,6 +151,8 @@ machines. Keep the project and Debug build unchanged during a batch.
 | relief | 2 | Fixed party versus an injury replacement at 3× difficulty without resting or waiting for recovery |
 | campus | 4 | Compare two investment priorities with reserves of 25 and 180 gold |
 | quests | 4 | Compare progress and immediate rewards in two worlds |
+| pools | 768 | Every composition in every region's encounter pools, three map seeds |
+| pools-battle | 800 | Every battle composition with each of the eight schools |
 
 For attrition, a victory with both heroes alive starts the next fight with
 their remaining HP. The player checks the expedition HP stored on victory
@@ -158,6 +160,30 @@ and the actual deployment in the next fight. A victory with a fallen hero
 before the final stage stops the sequence. This is a test convention. Each
 fight gets a fresh guild. Travel, gear progression, healing, recruitment,
 campaign rewards and finale scenarios are outside this test.
+
+## Region pools and the damage ledger
+
+A block with `pool` plays the compositions from `Data/Regions/*.json`
+`encounterPools` instead of a template. `region`, `tier` and `entry` take
+one value, a list or `"*"` (the default). `terrain` defaults to
+`Grassland`. Enemies use the region's own `enemyDifficultyMult`, the pool's
+recipe, objective and waves, the same as on the strategic map. The case's
+`difficulty` is still the extra scenario multiplier. For example,
+`{"pool": {"region": "obsidian_waste", "tier": ["battle", "siege"]}, "seed": [1, 2]}`.
+
+Every battle report also carries a damage ledger: `sources` (damage, kills
+and play counts by card half, strike, technique, hero, summon and enemy) and
+`enemies` (one line per enemy unit). After a batch, the output folder holds
+
+* `cards.csv`: damage, kills and plays for each card half and attack, with
+  the win rate of the battles that used it
+* `enemies.csv`: damage dealt and taken per appearance for each enemy type,
+  its kill rate, the party's loss rate when it appears, and a z score
+* `damage.md`: the party's damage split, enemy outliers, and cards that
+  were held but never played
+
+The dashboard does not read the ledger yet. See
+`docs/headless_combat_addendum_v1_1_damage_and_pools.md`.
 
 ## Play a campaign
 

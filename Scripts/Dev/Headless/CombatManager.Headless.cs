@@ -118,6 +118,7 @@ public partial class CombatManager
 
     private async void RunHeadlessFight()
     {
+        StartPlayLedger();
         try
         {
             CombatCase test = HeadlessCombat.Case;
@@ -132,7 +133,10 @@ public partial class CombatManager
             string encounter = EncounterContextCarrier.Current?.Id;
             bool campaign = HeadlessCombat.OnCampaign;
             List<Unit> party = campaign ? _fieldDeployment : PlayParty();
-            if ((!campaign && (EncounterDirector.ActiveId != test.Map || grid.MapSeed != test.Seed)) ||
+            bool pool = test.Pool != null;
+            if ((!campaign && !pool && (EncounterDirector.ActiveId != test.Map || grid.MapSeed != test.Seed)) ||
+                (pool && (encounter != HeadlessCombat.PoolEncounterId || !string.IsNullOrEmpty(EncounterDirector.ActiveId) ||
+                    grid.MapSeed != test.Seed)) ||
                 party?.Count != 2 || party[0].CompanionId != "wizard" || party[0].School.ToString() != test.School ||
                 party[1].CompanionId != (campaign ? HeadlessCombat.Ally.Id : test.Companion) ||
                 !Mathf.IsEqualApprox(ScenarioEnemyMult(), test.Difficulty))
@@ -151,6 +155,7 @@ public partial class CombatManager
                 if (PlayFinished)
                     break;
                 _playedRound = roundNumber;
+                PlayLedgerRound();
                 _playRounds.Add(new
                 {
                     round = roundNumber, banner = ObjectiveBannerText(),
@@ -164,6 +169,7 @@ public partial class CombatManager
                 _idleRounds = _playActions.Count == before ? _idleRounds + 1 : 0;
                 if (PlayFinished)
                     break;
+                _playOpen.Clear();
                 OnEndTurnPressed();
                 if (_endTurnConfirmPending)
                     OnEndTurnPressed();
@@ -178,6 +184,7 @@ public partial class CombatManager
                 await PlayFrame();
             }
             await PlayFrame();
+            PlayLedgerRound();
             CombatOutcome result = HeadlessCombat.Result;
             if (HeadlessCombat.Completions != (result == null ? 0 : 1))
                 throw new InvalidOperationException($"Unexpected completion count {HeadlessCombat.Completions}.");
@@ -193,7 +200,7 @@ public partial class CombatManager
 
             var report = new
             {
-                encounter, fieldCompanion = party[1].CompanionId, recipe = grid.MapRecipeId, template = EncounterDirector.ActiveId,
+                encounter, encounterName = EncounterContextCarrier.Current?.DisplayName, fieldCompanion = party[1].CompanionId, recipe = grid.MapRecipeId, template = EncounterDirector.ActiveId,
                 mapSeed = grid.MapSeed, shuffleSeed = HeadlessCombat.FieldShuffle,
                 layout = grid.ActiveFightId, objective = result?.ObjectiveKind ?? _objective?.Kind ?? EncounterDirector.Active?.Objective.Kind,
                 outcome = result?.Result.ToString() ?? "Limit", reason = result?.EndKind.ToString() ?? "RoundLimit",
@@ -201,7 +208,7 @@ public partial class CombatManager
                 wizardHp = party[0].Stats.Health, companionHp = party[1].Stats.Health,
                 kills = _outcomeEnemiesKilled, left = CountEnemiesLeft(), breaches = _breaches,
                 capture = _captureRounds, caches = _cachesOut, exits = _leftThrough.Count,
-                actions = _playActions, turns = _playRounds
+                actions = _playActions, turns = _playRounds, sources = PlaySourceRows(), enemies = PlayFoeRows()
             };
             if (campaign)
             {
@@ -214,6 +221,10 @@ public partial class CombatManager
         catch (Exception error)
         {
             HeadlessCombat.Fail(GetTree(), error);
+        }
+        finally
+        {
+            StopPlayLedger();
         }
     }
 }

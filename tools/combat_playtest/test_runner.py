@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import compare
+import ledger
 import run
 
 
@@ -127,6 +128,55 @@ class Reports(unittest.TestCase):
         self.assertEqual(totals["winsGained"], 1)
         self.assertEqual((totals["incomplete"], totals["unmatchedBefore"]), (1, 1))
         self.assertEqual((details[0]["before"], details[0]["after"]), (1, 2))
+
+
+class Pools(unittest.TestCase):
+    def test_pool_expansion(self):
+        pools = ledger.region_pools()
+        cases = run.expand([{"pool": {"region": "amber_downs", "tier": "battle"}, "seed": [1, 2]}], 1)
+        self.assertEqual(len(cases), 2 * len(pools["amber_downs"]["battle"]))
+        self.assertEqual(cases, run.expand(cases, 1))
+        self.assertEqual(cases[0]["map"], "pool")
+        self.assertEqual(cases[0]["pool"], dict(region="amber_downs", tier="battle", entry=0, terrain="Grassland"))
+        everything = sum(len(v) for tiers in pools.values() for v in tiers.values())
+        self.assertEqual(len(run.expand([{"pool": {}}], 1)), everything)
+
+    def test_invalid_pools(self):
+        for block in ({"pool": {"region": "missing"}}, {"pool": {"tier": "duel"}},
+                      {"pool": {"region": "amber_downs", "tier": "battle", "entry": 99}},
+                      {"pool": {"terrain": "Moon"}}, {"pool": {"area": 1}}, {"pool": {}, "map": "quarry_clear"},
+                      {"pool": {}, "roster": "pack"}, {"pool": {}, "approach": "close", "seed": 1},
+                      {"pool": {}, "follow": [{"map": "quarry_clear"}]}):
+            with self.subTest(block=block), self.assertRaises(ValueError):
+                run.expand([block], 1)
+
+
+class Ledger(unittest.TestCase):
+    def test_export(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+
+            def battle(outcome, damage):
+                return dict(outcome=outcome, turns=[{"party": [{"id": "wizard", "hand": ["bolt", "idle"]}]}],
+                            sources=[dict(key="card|bolt|top|Bolt", side="party", actor="wizard", plays=2, hits=2,
+                                          damage=damage, mitigated=1, kills=1),
+                                     dict(key="foe|brute", side="foe", actor="brute", plays=0, hits=1,
+                                          damage=5, mitigated=0, kills=0)],
+                            enemies=[dict(type="brute", name="Brute", firstRound=1, dealt=5, taken=damage,
+                                          killed=outcome == "Victory")])
+            run.save(folder / "000001.json", dict(number=1, **battle("Victory", 8)))
+            run.save(folder / "000002.json", dict(number=2, stages=[battle("Victory", 6), battle("Defeat", 2)]))
+            self.assertEqual(ledger.export(folder, [{"number": 1}, {"number": 2}, {"number": 3}]), 3)
+            with (folder / "cards.csv").open(encoding="utf-8") as stream:
+                card = next(csv.DictReader(stream))
+            self.assertEqual((card["plays"], card["damage"], card["battles"], card["winRate"]), ("6", "16", "3", "0.667"))
+            with (folder / "enemies.csv").open(encoding="utf-8") as stream:
+                foe = next(csv.DictReader(stream))
+            self.assertEqual((foe["appearances"], foe["dealtPerAppearance"], foe["lossRate"]), ("3", "5.0", "0.333"))
+            report = (folder / "damage.md").read_text(encoding="utf-8")
+            self.assertIn("wizard: idle (in hand in 3 battles)", report)
+            self.assertNotIn("wizard: bolt", report)
+            self.assertEqual(ledger.export(folder, []), 0)
 
 
 if __name__ == "__main__":
