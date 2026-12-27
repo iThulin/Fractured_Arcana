@@ -69,11 +69,7 @@ engine closes, after its expedition has finished. 252825f does the same: 3 of
 
 ## Left for later
 
-- Duplicates inside the combat classes (ARCH-17 and the combat items) wait for
-  exact saves inside fights. `CombatManager.Sundering.cs` still clears its
-  return by hand for that reason.
-- NEGOT-45 waits for exact saves inside negotiations.
-- The rest of UI-36. See part 2 below for what is left of its items.
+- The list as it stands now is at the end of part 3.
 - EXPED-51 needs nothing: the save fixes already left one capture of the run.
 - Winning a castle defence pays no gold, unlike a posting fight, but it hands
   back the resupply days the assault cost. Left as it is.
@@ -130,9 +126,68 @@ Nothing here is meant to change how the game plays or looks. No save field chang
 
 ### Left
 
-- `CombatManager.CardChoice` builds its own preview and
-  `CombatManager.EnemyActions` its own CSV line. Both are combat code and go
-  with part 3.
 - Fixed afterwards in its own pull request: on the upgrade screen the chosen
   row was dark text on a dark row. Its violet is now mixed into the parchment of
   the other rows. Built, and checked in one picture.
+
+## Part 3: combat and negotiation
+
+Built after exact saves inside fights (PR 20) were merged. No rule changed.
+
+- **Spawning** (COMBAT-A-34): `CombatManager.Spawning.cs`. `FieldUnit` makes a
+  unit, wires its events and places it. `ApplyDefinition` gives it what its
+  registry entry says. The party, the first roster, reinforcements, summons,
+  troop lines and map objects use them. Map objects still answer only their own
+  death. Putting a saved fight back stays apart, since it restores fields whole.
+- **Mouse** (COMBAT-A-31): `ColliderUnderMouse` and `UnderMouse<T>` replace seven
+  copies of the same ray.
+- **Board drawings** (COMBAT-A-44): `BoardOverlay` is the node behind the aim
+  arcs, the facing arrows and the guard tethers.
+- **Enemy plans** (COMBAT-B-30): `EnemyIntent.AtTile` replaces ten hand-built plans
+  against one tile.
+- **Health after a fight** (ARCH-17): a win, a withdrawal and a single unit that
+  leaves all go through `CarryHealthOut`.
+- **Objective kinds** (COMBAT-B-34): `IsKnownKind` is the one list.
+- **Negotiation** (NEGOT-45): `FabricatedDevice` makes Tinker's clause for the
+  card and for the school move.
+- **Rest of earlier items**: the in-battle card choice uses `CardUi.AddPreview`
+  (UI-35), the enemy action log uses `CsvSink` (INFRA-30), the Sundering drops
+  its return through `EncounterRouter.DropReturn`, and perk text comes from
+  `CompanionPerks.Describe`, beside the numbers it quotes (UI-36).
+- One thing a player can see: the Forces screen lists a companion's stances by
+  name, as the companion dossier does. It used to show the internal ids.
+- COMBAT-B-31 needed nothing: the second flood loop was already gone.
+
+### Checks
+
+- Build clean. All seven `--verify-*` runs, `--verify-moments` and
+  `--verify-finale` among them,
+  `verify_content.py` and `verify_negotiations.py` pass.
+- Headless, old and new code side by side: 52 fights (moments, circuit,
+  necromancer and regional suites) and 10 campaigns (campaign, relief and
+  recovery). Results, damage, cards, decisions and events are identical.
+- `moments --moments reload`, which reopens the fight after every action on
+  eleven maps, ends exactly as `--moments record` does.
+- On the real board with a display: the vertices and colours of the three
+  overlays and 38 mouse picks are the same on both. The in-battle card choice is
+  the same picture, pixel for pixel.
+- Those runs were made on b96b56e. After merging 3e02f90 the build, the game
+  checks, and the moments and campaign suites were run again, old against new.
+- Not checked: dragging units and clicking in deployment by hand, the Forces
+  screen in a picture, and the Fabricate card in a played negotiation.
+
+### Duplicates on the audit's list that are still there
+
+- Cards: effects written twice (CARDS-45), three lists of what a debuff is
+  (CARDS-46), element names read in several places (CARDS-47).
+- Combat: four strike resolvers and six copies of reach and sight (COMBAT-A-37),
+  the scrolls popup beside the belt cards (COMBAT-A-30), the mana mirror
+  (COMBAT-A-41), small repeats (COMBAT-A-42).
+- Expedition: three end-of-run cleanups (EXPED-46) and small repeats (EXPED-47).
+- Strategic: repeated helpers (STRAT-SIM-42), hand-built dialogs and the lists of
+  open panels (STRAT-UI-34, STRAT-UI-35).
+- Terrain: four scatter routines (TERRAIN-29) and small repeats (TERRAIN-30).
+- Whole game: hex maths (ARCH-21), toasts and dialogs (ARCH-25), reward paths
+  (ARCH-27), element colours (UI-41).
+- CARDS-46, COMBAT-A-30 and UI-41 change something a player can notice wherever
+  the copies disagree, so they need a ruling.

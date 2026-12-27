@@ -1781,13 +1781,7 @@ public partial class CombatManager
         SunderingClearWalkHover();
         _zoneRenderer?.ClearObjectiveZone();
         combatUI?.SetHintText("");
-        var router = EncounterRouter.Instance;
-        if (router != null)
-        {
-            router.HasPendingReturn = false;
-            router.ReturnSceneOverride = "";
-            router.SavedCombatFamilyKills = new Dictionary<string, int>();   // P-1: no Marginalia
-        }
+        EncounterRouter.Instance?.DropReturn();   // P-1: no Marginalia either
         EncounterContextCarrier.Clear();
         PrologueDirector.ClearScriptedSession();
         GD.Print("[Sundering] Out through the east doors.");
