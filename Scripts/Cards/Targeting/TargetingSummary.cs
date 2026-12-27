@@ -76,9 +76,6 @@ public static class TargetingSummary
             case SelectNearestToTarget n:
                 return new Entry($"Nearest {n.Range}", $"The nearest enemy within {n.Range} of the previous target.", Delivery.Arc);
 
-            case SelectElementTileTarget e:
-                return new Entry($"{Cap(e.Element)} tile {e.Range}", $"An {e.Element} imbued tile within {e.Range}.", Delivery.Ground);
-
             case SelectUnitThenUnitTarget uu:
                 return new Entry($"Unit {uu.range}, unit {uu.destRange}", $"A unit within {uu.range}, then a second unit within {uu.destRange}.", Delivery.Arc);
 
@@ -92,9 +89,6 @@ public static class TargetingSummary
 
             case SelectUnitThenDirectionTarget ud:
                 return new Entry($"Unit {ud.range}, direction", $"A unit within {ud.range}, then a direction.", Delivery.Arc);
-
-            case SelectByTagTarget bt:
-                return new Entry($"All {bt.tag}", $"Every {bt.tag} on the field.", Delivery.Ground);
 
             case SelectGlobalTarget:
                 return new Entry("All", "Everything on the field.", Delivery.Ground);
@@ -119,6 +113,4 @@ public static class TargetingSummary
         return sb.ToString();
     }
 
-    private static string Cap(string s)
-        => string.IsNullOrEmpty(s) ? "" : char.ToUpperInvariant(s[0]) + s.Substring(1);
 }

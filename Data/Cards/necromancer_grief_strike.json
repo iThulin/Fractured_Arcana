@@ -93,7 +93,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "Communion Strike",
-			"description": "Communion Strike: Also heals 3 when bonus damage triggers.",
+			"description": "Communion Strike: The bonus damage consumes the memorial and heals 5 HP.",
 			"changes": [
 				{
 					"half": "top",
@@ -112,14 +112,9 @@
 									"amount": 8
 								},
 								{
-									"type": "retarget",
-									"targeting": {
-										"type": "self"
-									},
-									"do": {
-										"type": "heal",
-										"amount": 3
-									}
+									"type": "spend_memorial_to_heal",
+									"heal": 5,
+									"range": 1
 								}
 							]
 						},
@@ -132,7 +127,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 4 damage. If the target is on or adjacent to a memorial, deal 8 instead and you heal 3 HP."
+					"value": "Deal 4 damage. If the target is on or adjacent to a memorial, deal 8 instead, consume the nearest one and you heal 5 HP."
 				}
 			]
 		},

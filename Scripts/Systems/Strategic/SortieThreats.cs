@@ -10,29 +10,22 @@ using System.Collections.Generic;
 //
 //                 The scrying table (increment 7) lets a run be frozen
 //                 mid-sortie and resumed later. Until this file, a frozen
-//                 force was IMMUNE: CastleThreats gates on the castle
-//                 being parked, FieldThreats on the party travelling, and
-//                 a force that is neither slipped through both. Leaving
-//                 the castle in the field was strictly safer than parking
-//                 it, which inverts the entire point of parking.
+//                 party was IMMUNE: FieldThreats gates on the party
+//                 travelling. (The castle no longer goes on sorties, so
+//                 only field parties are rolled here.)
 //
-//                 Three consequences, each mild alone and honest together:
+//                 Two consequences, each mild alone and honest together:
 //
-//                   UPKEEP     a month camped costs the castle fuel and the
-//                              party rations. Eating is not free.
+//                   UPKEEP     a month camped costs the party rations.
+//                              Eating is not free.
 //                   RAID       patrols find a force that is not moving. A
 //                              share of what it has EARNED this sortie is
 //                              taken and it is hurt. The chance climbs each
 //                              lunation it sits, because the locals notice.
-//                   ASSAULT    a hostile kingdom sends soldiers at a frozen
-//                              CASTLE. Reuses PendingCastleAssaultKingdomId
-//                              and the tactical defence that already exists
-//                              for a parked one; the sortie's Hull takes the
-//                              opening blow.
 //
 //                 One rule above all of them: NOTHING DIES OFF-SCREEN. A
-//                 frozen force is never reduced below one Hull, one Health,
-//                 or zero fuel, and is never wiped. The player comes back
+//                 frozen force is never reduced below one Health or zero
+//                 rations, and is never wiped. The player comes back
 //                 to a damaged force, never to a funeral they did not
 //                 watch. The table encourages leaving a force out; a
 //                 penalty harsh enough to stop that would make the table
@@ -45,9 +38,8 @@ using System.Collections.Generic;
 //                 Deterministic per lunation, force and tile, like every
 //                 other threat table here.
 // Layer:          System (strategic)
-// Collaborators:  CycleState (CastleSortie, FieldParties[].Sortie,
-//                 ScryInbox, PendingCastleAssaultKingdomId),
-//                 CouncilQueries.StanceFor, ExpeditionAnchors.Crew,
+// Collaborators:  CycleState (FieldParties[].Sortie, ScryInbox),
+//                 ProvinceControl (whose ground the force stands on),
 //                 StrategicView.RunLunationTick (the caller)
 // See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
@@ -56,10 +48,6 @@ using System.Collections.Generic;
 public static class SortieThreats
 {
     // ── Tuning (starting values) ─────────────────────────────────────────
-
-    /// <summary>Fuel the castle burns holding station for a lunation. The
-    /// furnace is banked, not out.</summary>
-    public const int CastleIdleFuel = 3;
 
     /// <summary>Rations a party eats camped for a lunation.</summary>
     public const int PartyIdleRations = 4;
@@ -92,16 +80,8 @@ public static class SortieThreats
     /// <summary>Share of the sortie's earned spoils a raid carries off.</summary>
     public const int RaidTakePercent = 30;
 
-    /// <summary>Hull or Health a raid costs, as a share of maximum.</summary>
+    /// <summary>Health a raid costs, as a share of maximum.</summary>
     public const int RaidHurtPercent = 15;
-
-    /// <summary>In unfriendly or worse ground, odds a hit on a CASTLE is soldiers
-    /// rather than opportunists.</summary>
-    public const int AssaultSharePercent = 35;
-
-    /// <summary>Hull an assault costs, as a share of maximum. The rest of the
-    /// assault is the fight the player is owed.</summary>
-    public const int AssaultHurtPercent = 30;
 
     // ── Measured behaviour at the values above ───────────────────────────
     //
@@ -142,16 +122,6 @@ public static class SortieThreats
 
         string report = null;
 
-        if (cycle.CastleSortie != null && cycle.CastleSortie.IsLive())
-        {
-            string line = ResolveFrozen(cycle, cycle.CastleSortie, isCastle: true, forceId: "",
-                                        name: "The castle");
-            if (!string.IsNullOrEmpty(line))
-            {
-                report = line;
-            }
-        }
-
         if (cycle.FieldParties != null)
         {
             foreach (var p in cycle.FieldParties)
@@ -160,7 +130,7 @@ public static class SortieThreats
                 {
                     continue;
                 }
-                string line = ResolveFrozen(cycle, p.Sortie, isCastle: false, forceId: p.Id,
+                string line = ResolveFrozen(cycle, p.Sortie, forceId: p.Id,
                                             name: p.Name);
                 if (!string.IsNullOrEmpty(line))
                 {
@@ -171,20 +141,18 @@ public static class SortieThreats
         return report;
     }
 
-    private static string ResolveFrozen(CycleState cycle, SortieState slot, bool isCastle,
+    private static string ResolveFrozen(CycleState cycle, SortieState slot,
                                         string forceId, string name)
     {
         var notes = new List<string>();
 
         // ── Upkeep, always ───────────────────────────────────────────────
-        int upkeep = isCastle ? CastleIdleFuel : PartyIdleRations;
+        int upkeep = PartyIdleRations;
         int before = slot.StepsRemaining;
         slot.StepsRemaining = Math.Max(0, slot.StepsRemaining - upkeep);
         if (before != slot.StepsRemaining)
         {
-            notes.Add(isCastle
-                ? $"The banked furnace burns {before - slot.StepsRemaining} fuel holding station."
-                : $"Camped, they eat through {before - slot.StepsRemaining} rations.");
+            notes.Add($"Camped, they eat through {before - slot.StepsRemaining} rations.");
         }
 
         // ── The roll ─────────────────────────────────────────────────────
@@ -192,9 +160,7 @@ public static class SortieThreats
         string kingdomId = ProvinceControl.KingdomAt(cycle, slot.X, slot.Y);
         var stance = ProvinceControl.StanceAt(cycle, slot.X, slot.Y, KingdomStance.Hostile);
 
-        int defenders = isCastle
-            ? ExpeditionAnchors.Crew(cycle).Count
-            : FieldPostings.AbleCount(cycle, cycle.FieldParties?.Find(p => p != null && p.Id == forceId));
+        int defenders = FieldPostings.AbleCount(cycle, cycle.FieldParties?.Find(p => p != null && p.Id == forceId));
         int reduction = ThreatRules.CompanyReduction(defenders, DefenderPercentEach, MaxDefenderReduction);
 
         int chance = BaseChancePercent
@@ -211,33 +177,15 @@ public static class SortieThreats
 
         if (rng.Next(100) < chance)
         {
-            bool soldiers = isCastle
-                            && stance <= KingdomStance.Unfriendly
-                            && string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId)
-                            && rng.Next(100) < AssaultSharePercent;
-            if (soldiers)
-            {
-                int hurt = Hurt(slot, AssaultHurtPercent);
-                cycle.PendingCastleAssaultKingdomId = kingdomId;
-                headline = "The castle is under assault";
-                body = $"{KingdomName(cycle, kingdomId)} moved on the fortress while you looked away. "
-                     + $"The opening blow cost {hurt} Hull. Soldiers are in the camp: "
-                     + "the defence is owed, and the castle cannot move until it is answered.";
-                notes.Add($"{name} is ASSAULTED by {KingdomName(cycle, kingdomId)}: -{hurt} Hull, soldiers in the camp.");
-            }
-            else
-            {
-                string took = Rob(slot);
-                int hurt = Hurt(slot, RaidHurtPercent);
-                string what = isCastle ? "Hull" : "Health";
-                headline = isCastle ? "The castle was raided" : $"{name} was raided";
-                body = $"A patrol found them holding station and hit them for what they carried. "
-                     + $"They lost {took} and {hurt} {what}. "
-                     + (slot.LunationsFrozen > 1
-                         ? "They have been sitting long enough to be noticed."
-                         : "They were seen the first moon they stopped.");
-                notes.Add($"{name} is RAIDED: -{took}, -{hurt} {what}.");
-            }
+            string took = Rob(slot);
+            int hurt = Hurt(slot, RaidHurtPercent);
+            headline = $"{name} was raided";
+            body = $"A patrol found them holding station and hit them for what they carried. "
+                 + $"They lost {took} and {hurt} Health. "
+                 + (slot.LunationsFrozen > 1
+                     ? "They have been sitting long enough to be noticed."
+                     : "They were seen the first moon they stopped.");
+            notes.Add($"{name} is RAIDED: -{took}, -{hurt} Health.");
         }
 
         // ── Report ───────────────────────────────────────────────────────
@@ -248,7 +196,7 @@ public static class SortieThreats
         else if (notes.Count > 0)
         {
             // Upkeep alone is desk news, not a sending: nobody reaches through
-            // the stone to say the furnace is banked.
+            // the stone to say the party ate.
             PostNote(cycle, $"{name}, holding station", string.Join(" ", notes), forceId);
         }
 
@@ -305,9 +253,6 @@ public static class SortieThreats
         => ScryInbox.Post(cycle, channel, title, body, forceId, "sortie");
 
     // ── Helpers ──────────────────────────────────────────────────────────
-
-    private static string KingdomName(CycleState cycle, string kingdomId)
-        => string.IsNullOrEmpty(kingdomId) ? "Soldiers" : ProvinceControl.RealmName(cycle, kingdomId);
 
     private static Random RngFor(CycleState cycle, SortieState slot, string forceId)
     {

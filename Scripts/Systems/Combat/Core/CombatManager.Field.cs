@@ -358,10 +358,8 @@ public partial class CombatManager
         };
     }
 
-    // Do not roll a second random redirected victim while checking whether
-    // the first pick belongs to an override.
     private bool HasTargetOverride(Unit enemy) =>
-        State.RedirectAllTurnsRemaining > 0 || FindTargetOverride(enemy) != null;
+        FindTargetOverride(enemy) != null;
 
     private Unit SpecialistAim(Unit u, Unit fallback)
     {

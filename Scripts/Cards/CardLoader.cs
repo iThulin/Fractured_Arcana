@@ -59,10 +59,4 @@ public static class CardLoaderV2
                  $"Total blueprints: {CardDatabase.Blueprints.Count}");
     }
 
-    public static void Reload(string directoryPath)
-    {
-        CardDatabase.Blueprints.Clear();
-        _registered = false;
-        LoadCardsFromJson(directoryPath);
-    }
 }

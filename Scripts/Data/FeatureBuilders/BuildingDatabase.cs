@@ -180,5 +180,4 @@ public static class BuildingDatabase
         return null;
     }
 
-    public static void ClearCache() => _templates = null;
 }

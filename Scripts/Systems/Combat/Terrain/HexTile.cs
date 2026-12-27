@@ -475,7 +475,7 @@ public partial class HexTile : Node3D
     /// the plain ✦ label.
     ///
     /// The fallback is not a stub; it is the correct behaviour for every glyph the cipher
-    /// cannot name. Legacy PlaceGlyphEffect glyphs, Runic Cascade's self-spread copies and
+    /// cannot name. Runic Cascade's self-spread copies and
     /// anything placed outside the cast pipeline carry no source card, and a tile with no
     /// marker at all would be a gameplay bug. Uses <c>CallDeferred("add_child", ...)</c> to
     /// comply with the Godot 4.6 cross-platform safety rule (see README §8).

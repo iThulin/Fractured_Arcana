@@ -57,21 +57,65 @@ public sealed class TetherEffect : EffectBase
 		if (casterUnit == null || s.Grid == null)
 			return;
 		foreach (var obj in targets?.Items ?? new List<object>())
+			Tie(s, casterUnit, ResolveTargetUnit(s, obj), Duration);
+	}
+
+	public static void Tie(GameState s, Unit casterUnit, Unit victim, int turns)
+	{
+		if (victim?.CurrentTile == null || !victim.Stats.IsAlive)
+			return;
+		var at = victim.CurrentTile.Axial;
+		var anchors = NecroEffectUtil.FriendlySpirits(s, casterUnit)
+			.Where(u => u.CurrentTile != null).Select(u => u.CurrentTile.Axial).ToList();
+		if (NecroEffectUtil.NearestMemorial(s, at) is { } memorial)
+			anchors.Add(memorial.Axial);
+		if (anchors.Count == 0)
+			return;
+		victim.TetherAnchor = anchors.OrderBy(a => s.Grid.Distance(at, a)).First();
+		victim.ApplyStatus("tethered", turns);
+		s.Log($"[Tether] {victim.Name} cannot walk away from {victim.TetherAnchor} for {turns} turn(s).");
+	}
+}
+
+/// <summary>Consumes the memorial nearest to the target, or to the caster
+/// (<see cref="AroundCaster"/>), and heals the caster. Nothing happens when none is close
+/// enough. A target this spell killed counts from the tile it fell on.</summary>
+public sealed class SpendMemorialToHealEffect : EffectBase
+{
+	public int Heal, Range = 1;
+	/// <summary>Adds this share of the damage the spell just dealt.</summary>
+	public float DamageFraction;
+	/// <summary>The share when the memorial was Strong. 0 is the same as any other.</summary>
+	public float StrongFraction;
+	public bool AroundCaster;
+	/// <summary>The caster's most damaged spirit heals the same.</summary>
+	public bool SpiritToo;
+	/// <summary>Grief the card names for the loss. 0 leaves the usual 1.</summary>
+	public int Grief;
+
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		var casterUnit = s?.ActiveCasterUnit;
+		if (casterUnit == null || s.Memorials == null || CombatSim.Active)
+			return;
+		var from = AroundCaster ? casterUnit.CurrentTile : NecroEffectUtil.TileOf(targets?.Items.FirstOrDefault());
+		var memorial = from == null ? null : NecroEffectUtil.NearestMemorial(s, from.Axial, maxRange: Range);
+		if (memorial == null)
+			return;
+
+		bool strong = memorial.Memorial.Strength == MemorialStrength.Strong;
+		float share = strong && StrongFraction > 0f ? StrongFraction : DamageFraction;
+		int amount = Heal + (int)(s.LastDamageDealt * share);
+		s.Memorials.ConsumeMemorial(memorial);
+		int healed = NecroEffectUtil.HealBySpending(s, casterUnit, amount, casterUnit.TeamId);
+		if (SpiritToo)
+			new HealMostDamagedSpiritEffect(amount).Resolve(s, caster, targets, snap);
+		if (Grief > 0 && casterUnit.Attunement is GriefAttunement grief)
 		{
-			var victim = ResolveTargetUnit(s, obj);
-			if (victim?.CurrentTile == null || !victim.Stats.IsAlive)
-				continue;
-			var at = victim.CurrentTile.Axial;
-			var anchors = NecroEffectUtil.FriendlySpirits(s, casterUnit)
-				.Where(u => u.CurrentTile != null).Select(u => u.CurrentTile.Axial).ToList();
-			if (NecroEffectUtil.NearestMemorial(s, at) is { } memorial)
-				anchors.Add(memorial.Axial);
-			if (anchors.Count == 0)
-				continue;
-			victim.TetherAnchor = anchors.OrderBy(a => s.Grid.Distance(at, a)).First();
-			victim.ApplyStatus("tethered", Duration);
-			s.Log($"[Tether] {victim.Name} cannot walk away from {victim.TetherAnchor} for {Duration} turn(s).");
+			s.CardPaidGrief = true;
+			grief.GainCharges(Grief);
 		}
+		s.Log($"[SpendMemorial] The memorial at {memorial.Axial} heals {casterUnit.Name} for {healed}.");
 	}
 }
 

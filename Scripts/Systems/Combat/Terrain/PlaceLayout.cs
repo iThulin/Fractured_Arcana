@@ -290,12 +290,6 @@ public static class PlaceRegistry
         return !string.IsNullOrEmpty(id) && _places.TryGetValue(id, out var p) ? p : null;
     }
 
-    public static void Reload()
-    {
-        _loaded = false;
-        EnsureLoaded();
-    }
-
     private static void EnsureLoaded()
     {
         if (_loaded)

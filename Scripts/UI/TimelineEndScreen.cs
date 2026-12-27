@@ -15,7 +15,7 @@ using System.Collections.Generic;
 //
 //                 It replaces the ritual the standalone campus screen
 //                 carried (the title bar's "Begin the Next Reading",
-//                 CampusExpeditionPanel's picker and
+//                 its Expedition panel's picker and
 //                 CampusScreen.BeginNextCycle), and it is the only
 //                 caller of SaveManager.BeginNewCycle.
 //

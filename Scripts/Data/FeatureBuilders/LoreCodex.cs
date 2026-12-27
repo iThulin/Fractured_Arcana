@@ -108,9 +108,4 @@ public static class LoreCodex
         return groups;
     }
 
-    public static void ClearCache()
-    {
-        _byId = null;
-        _categoryOrder = null;
-    }
 }

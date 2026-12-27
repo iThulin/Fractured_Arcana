@@ -22,12 +22,11 @@ using System;
 ///
 /// The point is subtractive: a panel that takes a CampusContext cannot call
 /// <c>RefreshSlotButtons</c>, cannot read <c>_selectedArmoryUnitId</c>, cannot touch
-/// another tab's containers. Whatever it needs has to be on this class, which makes the
+/// another panel's containers. Whatever it needs has to be on this class, which makes the
 /// coupling countable instead of implicit. Adding a field here should feel expensive.
 ///
-/// This exists so that when the 3D campus map replaces the tab bar, panels are already
-/// independent of WHAT selected them. The tab bar and the map both end up calling the
-/// same <c>Show(panelId)</c>; neither is baked into the panels.</summary>
+/// Panels do not know what opened them: the city map does it today, through
+/// <c>CampusScreen.InitialPanel</c>.</summary>
 public sealed class CampusContext
 {
     /// <summary>The active save, read live rather than captured. Deliberately a property
@@ -90,15 +89,9 @@ public sealed class CampusContext
     /// panels and drop the player's scroll position mid-purchase.</summary>
     public Action RefreshGold { get; }
 
-    /// <summary>Leave campus for the strategic map. Generates the cycle's world first if
-    /// it does not exist. The generation half (world, kingdoms, campaign, council, sim
-    /// resets, echo seeding, roster rotation) is cycle LIFECYCLE and stays on the shell;
-    /// a panel gets the verb, not the machinery.</summary>
-    public Action EnterStrategicMap { get; }
-
     public CampusContext(Node host, ToastManager toasts,
                          Action<NarrativeEncounterData> showNarrative, Action requestRefreshAll,
-                         Action refreshGold, Action enterStrategicMap,
+                         Action refreshGold,
                          Action<NarrativeEncounterData, Action> showNarrativeThen = null)
     {
         ShowNarrativeThen = showNarrativeThen;
@@ -107,6 +100,5 @@ public sealed class CampusContext
         ShowNarrative = showNarrative;
         RequestRefreshAll = requestRefreshAll;
         RefreshGold = refreshGold;
-        EnterStrategicMap = enterStrategicMap;
     }
 }

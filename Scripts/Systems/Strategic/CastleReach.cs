@@ -85,7 +85,7 @@ public static class CastleReach
     {
         var world = cycle?.World;
         int castle = CastleHops.CastleProvince(cycle);
-        if (world == null || castle < 0 || PlayerSession.DebugClassicExploration)
+        if (world == null || castle < 0)
             return "";
         var ring = new HashSet<int> { castle };
         foreach (int q in world.Provinces[castle].Neighbors)

@@ -56,9 +56,4 @@ public static class CompanionArcLoader
         return _cache;
     }
 
-    public static void ClearCache()
-    {
-        _cache.Clear();
-        _allLoaded = false;
-    }
 }

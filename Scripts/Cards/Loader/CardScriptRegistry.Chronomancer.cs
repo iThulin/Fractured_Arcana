@@ -203,7 +203,6 @@ public static partial class CardScriptRegistry
             return new SetAnchorEffect(turns, heal, shield, foresight, lethal);
         });
 
-        RegisterEffect("teleport_to_anchor", _ => new TeleportToAnchorEffect());
 
         // Create temporary tiles that trigger effects when stepped on, optionally with a duration after which they expire
         // { "type": "create_phase_tiles", "count": n, "turns": n, "step_foresight": n }
@@ -215,7 +214,6 @@ public static partial class CardScriptRegistry
             return new CreatePhaseTilesEffect(count, turns, stepForesight);
         });
 
-        RegisterEffect("teleport_to_phase_tile", _ => new TeleportToPhaseTileEffect());
 
         // After casting, immediately take another turn with the same cards in hand (some hardcoded interactions to prevent infinite loops, needs more work)
         // { "type": "take_extra_turn", "mana": n, "draw": n }
@@ -225,13 +223,6 @@ public static partial class CardScriptRegistry
             return new EchoLastEffect(mult);
         });
 
-        // Rewind time to the start of the current turn, optionally retargeting spells that were cast after the rewind point
-        // { "type": "rewind_last", "retarget": bool }
-        RegisterEffect("rewind_last", n =>
-        {
-            bool retarget = n.TryGetProperty("retarget", out var r) && r.GetBoolean();
-            return new RewindLastEffect(retarget);
-        });
 
         RegisterEffect("reverse_stack", n => new ReverseStackEffect
         {
@@ -246,22 +237,7 @@ public static partial class CardScriptRegistry
             return new RedirectEffect(to) { All = n.TryGetProperty("all", out var al) && al.GetBoolean() };
         });
 
-        // Redirect a charge to a different target, with various targeting options
-        // { "type": "redirect_charge", "to": "chosen" }
-        RegisterEffect("redirect_charge", n =>
-        {
-            string to = n.TryGetProperty("to", out var t) ? t.GetString() : "chosen";
-            return new RedirectChargeEffect(to);
-        });
 
-        // Redirect all spells and attacks to a different target for a number of turns, with various targeting options
-        // { "type": "redirect_all", "to": "random_enemy", "turns": n }
-        RegisterEffect("redirect_all", n =>
-        {
-            string to = n.TryGetProperty("to", out var t) ? t.GetString() : "random_enemy";
-            int turns = n.TryGetProperty("turns", out var d) ? d.GetInt32() : 1;
-            return new RedirectAllEffect(to, turns);
-        });
 
         // Take an extra turn immediately after this one, optionally with a mana bonus and card draw
         // { "type": "extra_turn", "mana": n, "draw": n }

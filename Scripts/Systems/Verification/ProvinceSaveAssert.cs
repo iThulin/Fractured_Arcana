@@ -1161,17 +1161,8 @@ public static partial class ProvinceSaveAssert
         world.Pois.Add(new WorldPoi { X = nx, Y = ny, Kind = PoiKind.Concord, KingdomId = West });
         world.Pois.Add(new WorldPoi { X = ex, Y = ey, Kind = PoiKind.Rest, KingdomId = West });
         world.Pois.Add(new WorldPoi { X = ox, Y = oy, Kind = PoiKind.Combat, KingdomId = East });
-        bool classic = PlayerSession.DebugClassicExploration;
         int supplies = cycle.Supplies;
-        PlayerSession.DebugClassicExploration = false;
-        try
-        {
-            lines = ProvinceBenefits.NewMoon(cycle);
-        }
-        finally
-        {
-            PlayerSession.DebugClassicExploration = classic;
-        }
+        lines = ProvinceBenefits.NewMoon(cycle);
         ok &= Check(sb, $"at the new moon the places of each province held for its benefits are Sighted, a line for each beside the yield's ({lines.Count} lines)",
             world.Pois[first].Discovered && world.Pois[first + 2].Discovered && lines.Count == 3
             && cycle.Supplies == supplies + 4);
@@ -1179,20 +1170,6 @@ public static partial class ProvinceSaveAssert
             world.GetTile(cx, cy).Discovery != TileDiscovery.Unseen && world.GetTile(ex, ey).Discovery != TileDiscovery.Unseen);
         ok &= Check(sb, "a Concord node is never Sighted, nor a place in a province not held for its benefits",
             !world.Pois[first + 1].Discovered && !world.Pois[first + 3].Discovered);
-        var (lx, ly) = TileIn(capital, 7);
-        int late = world.Pois.Count;
-        world.Pois.Add(new WorldPoi { X = lx, Y = ly, Kind = PoiKind.Rest, KingdomId = West });
-        PlayerSession.DebugClassicExploration = true;
-        try
-        {
-            ProvinceBenefits.NewMoon(cycle);
-        }
-        finally
-        {
-            PlayerSession.DebugClassicExploration = classic;
-        }
-        ok &= Check(sb, "nothing is Sighted under Classic Exploration", !world.Pois[late].Discovered);
-
         sb.AppendLine(ok ? "  Held benefits: PASS" : "  Held benefits: FAIL");
         return ok;
     }

@@ -128,12 +128,9 @@ public static class CampusUi
         return label;
     }
 
-    /// <summary>Flat, square tab-bar button styling: active tabs carry a violet
-    /// underline rather than a raised body, so the bar reads as one continuous strip.
-    ///
-    /// Stays here rather than moving into a panel: it styles the SELECTOR, not any
-    /// panel's content. When the campus map becomes the second selector alongside the
-    /// tab bar, this is the piece the map does NOT need.</summary>
+    /// <summary>Flat, square styling for a row of toggles inside a panel: the active one
+    /// carries a violet underline rather than a raised body, so the row reads as one
+    /// continuous strip.</summary>
     public static void ApplyTabStyle(Button btn, bool isActive)
     {
         // Flat style: no rounded corners, continuous bar appearance

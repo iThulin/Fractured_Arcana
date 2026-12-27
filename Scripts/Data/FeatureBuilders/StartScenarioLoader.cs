@@ -78,5 +78,4 @@ public static class StartScenarioLoader
         return new StartScenario { Id = "standard", DisplayName = "Standard", DifficultyTag = "Standard", DifficultyRank = 1 };
     }
 
-    public static void ClearCache() => _cache = null;
 }

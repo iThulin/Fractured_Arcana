@@ -90,13 +90,6 @@ public static class RegisterBarks
         Load(path);
     }
 
-    /// <summary>Drops and rereads the file. For hot-editing lines.</summary>
-    public static void Reload(string path = DefaultPath)
-    {
-        _loaded = false;
-        EnsureLoaded(path);
-    }
-
     private static void Load(string path)
     {
         _all.Clear();

@@ -158,5 +158,4 @@ public static class NarrativeEncounterLoader
         return finalPool[(int)(GD.Randi() % (uint)finalPool.Count)];
     }
 
-    public static void ClearCache() => _cache.Clear();
 }

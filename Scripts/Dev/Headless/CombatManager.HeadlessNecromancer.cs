@@ -68,8 +68,14 @@ public partial class CombatManager
             foreach (Unit unit in Ghosts().Concat(RisenUnits()).ToList())
                 NecroEffectUtil.Dismiss(State, unit);
             await Settle();
-            foreach (TileData tile in State.Memorials.GetAllMemorials().ToList())
+            // A hallowed area lists one tile at a time.
+            foreach (TileData tile in grid.Tiles.Values.Where(t => t.HasMemorial).ToList())
                 State.Memorials.RemoveMemorial(tile);
+            foreach (Unit foe in PlayFoes())
+            {
+                foe.Stats.Health = foe.Stats.MaxHealth;
+                foe.Stats.StatusEffects.Clear();
+            }
             State.ActiveEffects.Clear();
             State.FallenThisTurn.Clear();
             foreach (Unit unit in new[] { hero, friend })
@@ -86,9 +92,10 @@ public partial class CombatManager
         List<Card> Fill(int count) => CardDatabase.Blueprints.Where(b => b.School == CardSchool.Necromancer)
             .Take(count).Select(CardDatabase.Instantiate).ToList();
 
-        async Task<bool> Cast(string id, bool top, Unit target = null, TileData tile = null)
+        async Task<bool> Cast(string id, bool top, Unit target = null, TileData tile = null, int tier = 0, bool report = true)
         {
-            Card card = CardDatabase.Instantiate(CardDatabase.GetByName("necromancer_" + id));
+            Card card = tier == 0 ? CardDatabase.Instantiate(CardDatabase.GetByName("necromancer_" + id))
+                : CardUpgradeApplier.Apply("necromancer_" + id, top ? tier : 1, top ? 1 : tier);
             hero.DeckData.Hand.Add(card);
             hero.Stats.MaxMana = Math.Max(hero.Stats.MaxMana, 20);
             hero.Stats.Mana = 20;
@@ -104,7 +111,8 @@ public partial class CombatManager
                 OnChoiceConfirmed();
             }
             await Settle();
-            DrillCheck($"{name} casts", cast, cast ? "cast" : "refused");
+            if (report)
+                DrillCheck($"{name} casts", cast, cast ? "cast" : "refused");
             return cast;
         }
 
@@ -265,6 +273,90 @@ public partial class CombatManager
             Remember(corpse);
         await Cast("borrow_the_body", false, null, corpse);
         DrillEqual("Empty the Pockets spends the memorial", 0, MemorialAt(corpse));
+
+        // The older cards heal only by spending a memorial, and hold instead of rooting.
+        Unit Dummy()
+        {
+            TileData spot = Near(hero, 3).Last(t => grid.HasLineOfSight(hero.CurrentTile.Axial, t.Axial));
+            Unit body = SpawnRegistryUnit(DrillBody, spot, 1);
+            body.Stats.MaxHealth = body.Stats.Health = 90;
+            body.Stats.Armor = body.Stats.Shield = 0;
+            return body;
+        }
+        foreach (var (id, top, tier, heals, pays) in new[]
+        {
+            ("communion", true, 0, 4, 1), ("communion", true, 2, 12, 1), ("communion", true, 3, 12, 1),
+            ("call_to_purpose", false, 0, 4, 1), ("call_to_purpose", false, 2, 14, 1), ("call_to_purpose", false, 3, 7, 2),
+            ("grief_strike", true, 2, 5, 1),
+        })
+        {
+            await Reset();
+            Unit body = Dummy();
+            await Settle();
+            await Cast(id, top, body, null, tier);
+            DrillEqual($"{id} tier {tier} with no memorial heals", 30, hero.Stats.Health);
+            DrillEqual($"{id} tier {tier} with no memorial gives Grief", 0, grief.Charges);
+            Remember(id == "call_to_purpose" ? Near(hero, 1)[0] : body.CurrentTile, MemorialStrength.Strong);
+            await Cast(id, top, body, null, tier);
+            DrillEqual($"{id} tier {tier} heals", 30 + heals, hero.Stats.Health);
+            DrillEqual($"{id} tier {tier} spends the memorial", 0, Memorials());
+            DrillEqual($"{id} tier {tier} Grief", pays, grief.Charges);
+            NecroEffectUtil.Dismiss(State, body);
+            await Settle();
+        }
+
+        await Reset();
+        Unit held = Dummy();
+        Remember(Near(held, 1)[0]);
+        await Cast("disturbed_rest", true, held, null, 4);
+        DrillCheck("Mass Grave holds", held.HasStatus("tethered") && !held.HasStatus("rooted"), string.Join(",", held.Stats.StatusEffects.Keys));
+        held.Stats.StatusEffects.Clear();
+        await Cast("the_reckoning", true, null, null, 4);
+        DrillCheck("The Day of Reckoning haunts", held.HasStatus("haunted"), string.Join(",", held.Stats.StatusEffects.Keys));
+        NecroEffectUtil.Dismiss(State, held);
+        await Settle();
+
+        await Reset();
+        await Cast("hollow_mantle", true, null, null, 2);
+        Ghost(Near(hero, 2)[0]).ApplyDamage(99);
+        await Settle();
+        DrillEqual("Deep Mantle Grief for a fallen spirit", 2, grief.Charges);
+        hero.RemoveStatus("immortal");
+
+        // Every half of every card at every tier has to cast on a board that offers it all.
+        foreach (CardBlueprint card in CardDatabase.Blueprints.Where(b => b.School == CardSchool.Necromancer).ToList())
+            for (int step = 2; step <= 9; step++)
+            {
+                await Reset();
+                bool top = step % 2 == 0;
+                TileData stone = Near(hero, 1)[0];
+                Remember(stone);
+                Unit ghost = Ghost(Near(friend, 1).FirstOrDefault() ?? Near(hero, 2).Last());
+                Ghost(Near(ghost, 1).FirstOrDefault() ?? Near(hero, 3).Last());
+                Remember(Near(hero, 2).First(t => !t.HasMemorial));
+                TileData fell = await Fell();
+                Unit body = Dummy();
+                Remember(body.CurrentTile);
+                if (RisenUnits().Any() == false)
+                    RaiseFallen(State.FallenThisTurn.LastOrDefault(f => !f.Rose && f.DefinitionId.Length > 0), 0, 0);
+                State.FallenThisTurn.Add(new GameState.FallenRecord(DrillBody, "Drill", 1, 20, fell));
+                hero.DeckData.DiscardPile.AddRange(Fill(6));
+                await Settle();
+                string id = card.Id["necromancer_".Length..];
+                bool cast = false;
+                foreach (TileData at in new[] { body.CurrentTile, ghost.CurrentTile, friend.CurrentTile, stone, hero.CurrentTile, Near(hero, 2).FirstOrDefault() })
+                    if (!cast && at != null)
+                    {
+                        hero.DeckData.Hand.Clear();
+                        cast = await Cast(id, top, at.Occupant, at, step / 2, report: false);
+                    }
+                DrillCheck($"{id} {(top ? "top" : "bottom")} tier {step / 2} casts", cast, cast ? "cast" : "refused");
+                foreach (Unit foe in PlayFoes().Where(f => f.IsMidFightSummon).ToList())
+                    NecroEffectUtil.Dismiss(State, foe);
+                hero.Stats.StatusEffects.Clear();
+                friend.Stats.StatusEffects.Clear();
+                await Settle();
+            }
 
         // Left in play for the rest of the fight: the Table, one borrowed and one owed enemy.
         await Reset();

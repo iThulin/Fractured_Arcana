@@ -16,8 +16,7 @@ using System.Collections.Generic;
 // Collaborators:  HexGridManager.cs / HexGridManager.Visuals.cs
 //                 (base class), CampusMapSaveData.cs (ground
 //                 layout), GuildSaveData.cs (Buildings), Building
-//                 Database.cs / BuildingDefinition.cs (Footprint),
-//                 CampusInputController.cs (click/drag)
+//                 Database.cs / BuildingDefinition.cs (Footprint)
 // See:            conversation note confirming ApplyVisualToTile
 //                 and RebuildTileAndNeighbors are public, and that
 //                 _Ready() only self-generates when Tiles is empty;
@@ -37,11 +36,6 @@ using System.Collections.Generic;
 /// populates.</summary>
 public partial class CampusGridManager : HexGridManager
 {
-    /// <summary>Renamed from the base class's own GridBoundsMin/Max (which have a
-    /// private setter this subclass can't write to) rather than hiding them with
-    /// `new`; avoids any ambiguity about which one a given reference sees.</summary>
-    public Vector3 CampusGridBoundsMin { get; private set; }
-    public Vector3 CampusGridBoundsMax { get; private set; }
 
     /// <summary>Parallel to Tiles: CampusTileSaveData.IsBuildable per hex. Kept
     /// separate from TileData on purpose: "can a building go here" is a campus-only
@@ -63,8 +57,6 @@ public partial class CampusGridManager : HexGridManager
     /// cached at stamp time so a redraw never has to re-run the hasFlag predicate
     /// per tile.</summary>
     private readonly Dictionary<Vector2I, CampusLandmarkData.LandmarkState> _landmarkStateAtHex = new();
-
-    private List<Vector2I> _previewHexes = new();
 
     /// <summary>Uniform per-tile VISUAL scale (1 = tiles touch). The city view sets ~0.9:
     /// a district's 7-flower of touching hexes necessarily overhangs its strategic tile's
@@ -149,8 +141,6 @@ public partial class CampusGridManager : HexGridManager
             _buildingAtHex[coord] = "";
         }
 
-        CampusGridBoundsMin = min;
-        CampusGridBoundsMax = max;
 
         foreach (var b in buildings)
         {
@@ -359,8 +349,8 @@ public partial class CampusGridManager : HexGridManager
     // ── Landmarks ─────────────────────────────────────────────────────
 
     /// <summary>Landmark id stamped on this hex, or empty. Mirrors
-    /// <see cref="GetBuildingIdAt"/>; CampusInputController uses both to decide which
-    /// click signal to emit.</summary>
+    /// <see cref="GetBuildingIdAt"/>; the atlas uses both to name what is under
+    /// the cursor.</summary>
     public string GetLandmarkIdAt(Vector2I coord) => _landmarkAtHex.GetValueOrDefault(coord, "");
 
     /// <summary>
@@ -856,41 +846,5 @@ public partial class CampusGridManager : HexGridManager
             if (d < best) { best = d; district = _previewDistrictOf[kv.Key]; found = true; }
         }
         return found;
-    }
-
-    // ── Placement preview (drag ghost) ───────────────────────────────
-
-    public void ShowPlacementPreview(Building template, Vector2I anchor, int rotation)
-    {
-        ClearPlacementPreview();
-
-        bool valid = CanPlaceBuilding(template, anchor, rotation);
-        var previewColor = valid ? new Color(0.4f, 0.9f, 0.5f, 0.8f) : new Color(0.9f, 0.3f, 0.3f, 0.8f);
-
-        _previewHexes = GetFootprintHexes(template, anchor, rotation);
-        foreach (var coord in _previewHexes)
-        {
-            if (Tiles.TryGetValue(coord, out var tile))
-                tile.TileView?.SetBaseColor(previewColor);
-        }
-    }
-
-    /// <summary>Restores each previewed hex to its true appearance by re-deriving it
-    /// (ApplyVisualToTile from TerrainType, then re-applying the building tint if
-    /// occupied) rather than caching colours; simpler now that the real colour comes
-    /// from the inherited method instead of code here.</summary>
-    public void ClearPlacementPreview()
-    {
-        foreach (var coord in _previewHexes)
-        {
-            if (!Tiles.TryGetValue(coord, out var tile))
-                continue;
-
-            ApplyVisualToTile(tile);
-            string buildingId = GetBuildingIdAt(coord);
-            if (!string.IsNullOrEmpty(buildingId))
-                tile.TileView?.SetBaseColor(BuildingTint);
-        }
-        _previewHexes.Clear();
     }
 }

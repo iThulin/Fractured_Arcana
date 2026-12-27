@@ -90,7 +90,7 @@ Nothing here is meant to change how the game plays or looks. No save field chang
   the cost of every tile to one destination, the straight line between two
   tiles and the charted corridor. `FieldMarch`, `CastleMarch`, `CastleHops`,
   `KeeperHunt`, the war fronts, the atlas and the strategic view use it. In
-  `OverworldMovementCost` the two copies of the step cost are one. The three
+  `OverworldMovementCost` the edge test is written once. The three
   cost models stay: a party on foot, the castle and an expedition step pay
   different things.
 - **Map drawing** (STRAT-UI-30, STRAT-UI-31): `HexField3D` holds what
@@ -121,10 +121,11 @@ Nothing here is meant to change how the game plays or looks. No save field chang
   ring was not in any picture. The window's was.
 - Everything the loaders hold, written out and compared before and after: the
   same.
-- Headless, 43 cases in 11 suites: no errors, limits or timeouts. The campaign,
-  guild, quests and recruitment suites were also run on the old build: trips,
-  decisions, events and battles are identical. One quests case on the old build
-  ended with the known engine shutdown error and matched when run again.
+- Headless, 41 cases in 11 suites: no errors, limits or timeouts. The campaign,
+  guild, quests and recruitment suites (20 cases) were also run on
+  combat/c3-posts at c3b2dd0: trips, decisions, events and battles are identical.
+- The pictures and the loader comparison were made before PRs 13 and 14 came in
+  from combat/c3-posts. Every other check was run after.
 - Not compared in pictures: the four campus panels. Nothing was played by hand.
 
 ### Left

@@ -67,5 +67,4 @@ public static class RegionLoader
         return results;
     }
 
-    public static void ClearCache() => _cache.Clear();
 }

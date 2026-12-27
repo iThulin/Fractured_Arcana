@@ -209,47 +209,6 @@ public sealed class TargetAdjacentToCaster : IPredicate
     }
 }
 
-/// <summary> 
-/// Intended: true when at least <see cref="AtLeast"/> tiles of 
-/// the given type exist on the board. Targets cards like Marrow Shield 
-/// ("gain armor equal to corpses"). Currently always returns false.
-/// </summary>
-public sealed class CountOfTileAtLeast : IPredicate
-{
-    public string TileType;
-    public int AtLeast;
-    public CountOfTileAtLeast(string tileType, int atLeast)
-    {
-        TileType = tileType;
-        AtLeast = atLeast;
-    }
-
-    public bool Evaluate(PredicateContext ctx)
-    {
-        var grid = ctx?.Game?.Grid;
-        if (grid?.Tiles == null)
-            return false;
-
-        int count = 0;
-        foreach (var tile in grid.Tiles.Values)
-        {
-            if (TilePredicateUtil.Matches(tile, TileType) && ++count >= AtLeast)
-                return true;
-        }
-        return false;
-    }
-}
-
-/// <summary>
-/// True when the current cast is the channel variant of its parent half.
-/// Reads <c>GameState.LastCastWasChannel</c>, set during CombatManager's
-/// channel resolution just before the cast is pushed.
-/// </summary>
-public sealed class IsChanneled : IPredicate
-{
-    public bool Evaluate(PredicateContext ctx) => ctx?.Game?.LastCastWasChannel ?? false;
-}
-
 /// <summary>
 /// True when at least <see cref="Min"/> enemy actions have been negated since the
 /// start of the player's turn (Counterspell). Reads GameState.ActionsNegatedThisTurn.
@@ -332,58 +291,6 @@ public sealed class CasterOnTerrain : IPredicate
 }
 
 /// <summary>
-/// True when every element in <see cref="RequiredElements"/> is 
-/// present on at least one tile within <see cref="Range"/> hexes of the 
-/// caster. ALL must be present; partial matches return false. Element name
-/// aliases match those of CasterOnTerrain.</summary>
-public sealed class HasElementsNearCaster : IPredicate
-{
-    public string[] RequiredElements;
-    public int Range;
-
-    public HasElementsNearCaster(string[] elements, int range = 2)
-    {
-        RequiredElements = elements;
-        Range = range;
-    }
-
-    public bool Evaluate(PredicateContext ctx)
-    {
-        if (ctx.Game?.Grid == null)
-            return false;
-
-        Unit casterUnit = null;
-        if (ctx.Caster == ctx.Game.PlayerA)
-            casterUnit = ctx.Game.ActiveCasterUnit ?? ctx.Game.PlayerUnit;
-        else if (ctx.Caster == ctx.Game.PlayerB)
-            casterUnit = ctx.Game.EnemyUnit;
-        if (casterUnit?.CurrentTile == null)
-            return false;
-
-        var center = casterUnit.CurrentTile.Axial;
-        var foundElements = new HashSet<TileElementType>();
-
-        foreach (var kvp in ctx.Game.Grid.Tiles)
-        {
-            if (ctx.Game.Grid.Distance(center, kvp.Key) > Range)
-                continue;
-            var tile = kvp.Value;
-            if (tile?.ElementType != TileElementType.None)
-                foundElements.Add(tile.ElementType);
-        }
-
-        foreach (var req in RequiredElements)
-        {
-            TileElementType needed = ElementReactions.ParseElement(req);
-            if (!foundElements.Contains(needed))
-                return false;
-        }
-
-        return true;
-    }
-}
-
-/// <summary>
 /// True when the caster's banked Charge is at least <see cref="Value"/>. Used by
 /// threshold cards ("if 3+ charges this chains…").
 /// </summary>
@@ -411,38 +318,6 @@ public sealed class HasCastSpellThisTurnPredicate : IPredicate
     {
         var unit = ctx.Game?.ActiveCasterUnit;
         return unit?.Attunement is ArcaneAttunement arc && arc.SpellsCastThisTurn >= 2;
-    }
-}
-
-/// <summary>
-/// True when the caster's Weave is at least <see cref="Value"/>.
-/// </summary>
-public sealed class WeaveAtLeastPredicate : IPredicate
-{
-    public int Value;
-    public WeaveAtLeastPredicate(int value) { Value = value; }
-
-    public bool Evaluate(PredicateContext ctx)
-    {
-        var unit = ctx.Game?.ActiveCasterUnit;
-        return unit?.Attunement is WeaveAttunement w && w.Weave >= Value;
-    }
-}
-
-/// <summary>
-/// True when the caster's team has at least <see cref="Value"/> prepared glyphs on the board.
-/// Used by "if 2+ prepared tiles…" cards (Glyph Bolt).
-/// JSON: { "type": "glyph_count_at_least", "value": n }
-/// </summary>
-public sealed class GlyphCountAtLeastPredicate : IPredicate
-{
-    public int Value;
-    public GlyphCountAtLeastPredicate(int value) { Value = value; }
-
-    public bool Evaluate(PredicateContext ctx)
-    {
-        var unit = ctx.Game?.ActiveCasterUnit;
-        return DamagePerGlyphEffect.CountFriendlyGlyphs(ctx.Game, unit) >= Value;
     }
 }
 
@@ -532,5 +407,4 @@ public sealed class TargetBelowHalfHpPredicate : IPredicate
         ctx.Targets?.Items?.OfType<Unit>().FirstOrDefault() is { } unit
         && unit.Stats.Health * 2 < unit.Stats.MaxHealth;
 
-    public bool IsSatisfied(GameState s, Entity caster) => false;   // it has no target to read
 }

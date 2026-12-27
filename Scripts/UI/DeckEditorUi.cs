@@ -610,7 +610,6 @@ public partial class DeckEditorUi : Control
         {
             BlueprintId = bp.Id,
             InstanceId = Guid.NewGuid().ToString("N"),
-            Grafts = new List<string>(),
             IsStarter = false,
         };
         save.PlayerDeck.Cards.Add(owned);   // routes to DebugCards while UseDebugDeck is set

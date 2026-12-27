@@ -142,15 +142,6 @@ public partial class ExpeditionWindow3D : Node3D
     private readonly List<Node3D> _stridePath = new();   // §3.4 stride-order preview ribbon
     private readonly List<Node3D> _targetTiles = new();  // S2 spell-targeting range
 
-    /// <summary>Road-pick pin heights. Base clears the tallest ground scatter,
-    /// and the stagger separates adjacent pins on screen when the camera is low.
-    ///
-    /// <para>Measured, not guessed: PainterlyProps.ConiferCanopy tops out at
-    /// y 0.88 + 0.38 = 1.26 at unit scale, and the forest scatter scales it by
-    /// 0.55 to 1.10, so the tallest tree reaches about 1.39. 1.7 clears it with
-    /// room for the label's outline.</para></summary>
-    private const float RoadPinBase = 1.7f;
-    private const float RoadPinStagger = 0.6f;
     private Node3D _pawn;
 
     /// <summary>How long the pawn takes to glide one tile in a host-driven run. The
@@ -3335,7 +3326,7 @@ void fragment() {
             // light that stands above the mist, with the place's signal over it.
             // The 2D hex drew these as a glow and ring; this view drew them as
             // ordinary dabs, so the horizon pull never reached 3D play.
-            if (ov.Landmark && !PlayerSession.DebugClassicExploration)
+            if (ov.Landmark)
             {
                 AddLureBeacon(c, ov, pos);
             }
@@ -3416,7 +3407,7 @@ void fragment() {
     private void AddLeadRings()
     {
         var rings = LeadRings?.Invoke();
-        if (rings == null || rings.Count == 0 || PlayerSession.DebugClassicExploration)
+        if (rings == null || rings.Count == 0)
         {
             return;
         }
@@ -3992,123 +3983,6 @@ void fragment() {
             };
             AddChild(disc);
             _targetTiles.Add(disc);
-        }
-    }
-
-    /// <summary>Paint the ways on from a road junction: a disc per option, a pin
-    /// standing out of it, and a NUMBER on top. The prose describing each branch
-    /// lives in the HUD keyed by that number, not out here on the ground.
-    ///
-    /// <para>The first cut put the prose on the ground and it was unreadable
-    /// (2026-09-21, reported from a screenshot). Road junctions are adjacent
-    /// tiles by definition, so three labels of a dozen characters each were
-    /// drawn on top of one another and through the trees between them. Length is
-    /// the whole problem: a single digit cannot collide with anything, and the
-    /// HUD has a full line to spend on the sentence.</para>
-    ///
-    /// <para>Pins are STAGGERED in height by list order. Even one-character
-    /// labels sitting at a uniform height over neighbouring tiles will overlap
-    /// when the camera drops toward the horizon, which is where this view spends
-    /// most of its time. Different heights cannot.</para>
-    ///
-    /// <para>Billboarded, because the camera orbits on Q/E. RenderPriority is
-    /// raised so the numbers sit above the other unshaded overlays rather than
-    /// fighting them for the same depth-free space.</para>
-    ///
-    /// <para>Reuses the spell-target node list, so ClearTargetTiles frees these
-    /// too and the two highlights can never share the board. They are mutually
-    /// exclusive orders anyway: an armed spell cancels a pending road pick.</para></summary>
-    public void ShowRoadChoices(List<(Vector2I tile, string badge)> choices)
-    {
-        ClearTargetTiles();
-        if (choices == null)
-        {
-            return;
-        }
-
-        for (int i = 0; i < choices.Count; i++)
-        {
-            var (tile, badge) = choices[i];
-            if (!InWindow(tile))
-            {
-                continue;
-            }
-
-            float ground = TileHeight(tile);
-            var pos = TileOrigin(tile.X, tile.Y);
-            pos.Y = ground + 0.07f;
-
-            var disc = new MeshInstance3D
-            {
-                Mesh = new CylinderMesh
-                {
-                    TopRadius = ColSpacing * 0.42f,
-                    BottomRadius = ColSpacing * 0.42f,
-                    Height = 0.02f,
-                    RadialSegments = 6,
-                    Rings = 0,
-                },
-                MaterialOverride = new StandardMaterial3D
-                {
-                    AlbedoColor = new Color(UITheme.RoadChoiceHighlight, 0.55f),
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                    NoDepthTest = true,
-                },
-                Position = pos,
-                RotationDegrees = new Vector3(0f, 30f, 0f),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
-            AddChild(disc);
-            _targetTiles.Add(disc);
-
-            if (string.IsNullOrEmpty(badge))
-            {
-                continue;
-            }
-
-            // Staggered so neighbouring pins never share a screen row.
-            float top = RoadPinBase + i * RoadPinStagger;
-
-            var pin = new MeshInstance3D
-            {
-                Mesh = new CylinderMesh
-                {
-                    TopRadius = 0.035f,
-                    BottomRadius = 0.035f,
-                    Height = top,
-                    RadialSegments = 6,
-                    Rings = 0,
-                },
-                MaterialOverride = new StandardMaterial3D
-                {
-                    AlbedoColor = new Color(UITheme.RoadChoiceHighlight, 0.85f),
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                    NoDepthTest = true,
-                },
-                Position = new Vector3(pos.X, ground + top * 0.5f, pos.Z),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
-            AddChild(pin);
-            _targetTiles.Add(pin);
-
-            var lbl = new Label3D
-            {
-                Text = badge,
-                Position = new Vector3(pos.X, ground + top + 0.22f, pos.Z),
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                NoDepthTest = true,
-                RenderPriority = 4,
-                OutlineRenderPriority = 3,
-                FontSize = 46,
-                PixelSize = 0.012f,
-                Modulate = UITheme.RoadChoiceHighlight,
-                OutlineSize = 16,
-                OutlineModulate = UITheme.RoadChoiceOutline,
-            };
-            AddChild(lbl);
-            _targetTiles.Add(lbl);
         }
     }
 

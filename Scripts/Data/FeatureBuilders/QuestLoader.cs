@@ -30,5 +30,4 @@ public static class QuestLoader
         return _cache;
     }
 
-    public static void ClearCache() => _cache = null;
 }

@@ -266,8 +266,7 @@ public partial class ForcesScreen : Control
                   wizardParty != null ? $"the wizard  ·  with {wizardParty.Name}" : "the wizard", UITheme.Violet));
         var all = CompanionWhereabouts.Resolve(cycle);
         int crew = all.FindAll(w => w.Station == Station.Crew).Count;
-        string castleState = cycle.CastleSortie != null && cycle.CastleSortie.IsLive() ? "in the field"
-                           : cycle.CastleRepairLunations > 0 ? $"resupply {WorldClock.ResupplyDaysLeft(cycle)} day(s)"
+        string castleState = cycle.CastleRepairLunations > 0 ? $"resupply {WorldClock.ResupplyDaysLeft(cycle)} day(s)"
                            : cycle.CastleParked ? "parked" : "out";
         list.Add((CastleKey, "Castle crew", $"{crew} aboard  ·  {castleState}", UITheme.ArcaneBlue));
 
@@ -1069,10 +1068,9 @@ public partial class ForcesScreen : Control
         }
         if (w.Station != Station.Crew)
         {
-            bool castleFree = cycle.CastleSortie == null || !cycle.CastleSortie.IsLive();
             bool room = (save.ActivePartyCompanionIds?.Count ?? 0) < Math.Max(1, save.MaxPartySize);
-            string why = !castleFree ? "the castle is in the field" : !room ? $"crew is full ({save.MaxPartySize})" : "";
-            AddMoveButton(buttons, "To castle crew", castleFree && room, why, () =>
+            string why = !room ? $"crew is full ({save.MaxPartySize})" : "";
+            AddMoveButton(buttons, "To castle crew", room, why, () =>
             {
                 LeaveCurrent(cycle, save, c);
                 if (CompanionRoster.TryAddToParty(c.Id))
@@ -1131,10 +1129,6 @@ public partial class ForcesScreen : Control
                     return $"{p.Name} is {state}; nobody leaves it until it is standing free.";
                 }
             }
-        }
-        if (w.Station == Station.Crew && cycle.CastleSortie != null && cycle.CastleSortie.IsLive())
-        {
-            return "The castle is in the field; the crew stays aboard until it is home or camped.";
         }
         return null;
     }

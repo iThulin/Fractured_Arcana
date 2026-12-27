@@ -8,7 +8,7 @@
 		"name": "Communion",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 6 damage. If the target is on or adjacent to a memorial, you heal 4 HP.",
+		"rules_text": "Deal 6 damage. If there is a memorial on or adjacent to the target, consume the nearest one and you heal 4 HP.",
 		"tags": [
 			"necrotic"
 		],
@@ -26,21 +26,9 @@
 					"amount": 6
 				},
 				{
-					"type": "conditional",
-					"if": {
-						"type": "target_adjacent_to_tile",
-						"tile": "memorial"
-					},
-					"then": {
-						"type": "retarget",
-						"targeting": {
-							"type": "self"
-						},
-						"do": {
-							"type": "heal",
-							"amount": 4
-						}
-					}
+					"type": "spend_memorial_to_heal",
+					"heal": 4,
+					"range": 1
 				}
 			]
 		}
@@ -82,22 +70,12 @@
 			"half": "both",
 			"top_name": "Communion+",
 			"bottom_name": "Grief Harvest+",
-			"description": "Communion deals 8 and heals 6 near a memorial. Grief Harvest gains 2 Grief.",
+			"description": "Communion deals 8 and heals 6. Grief Harvest gains 2 Grief.",
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].amount",
-					"value": 8
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[1].then.do.amount",
-					"value": 6
-				},
-				{
-					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 8 damage. If the target is on or adjacent to a memorial, you heal 6 HP."
+					"value": "Deal 8 damage. If there is a memorial on or adjacent to the target, consume the nearest one and you heal 6 HP."
 				},
 				{
 					"half": "bottom",
@@ -126,6 +104,24 @@
 					"half": "bottom",
 					"field": "rules_text",
 					"value": "If a unit died this turn, gain 2 Grief. Draw 1 card."
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 8
+							},
+							{
+								"type": "spend_memorial_to_heal",
+								"heal": 6,
+								"range": 1
+							}
+						]
+					}
 				}
 			]
 		},
@@ -133,7 +129,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "Deep Communion",
-			"description": "Deep Communion: Heals 4 always. Heals 12 near memorial.",
+			"description": "Deep Communion: Heals 12.",
 			"changes": [
 				{
 					"half": "top",
@@ -146,31 +142,9 @@
 								"amount": 8
 							},
 							{
-								"type": "conditional",
-								"if": {
-									"type": "target_adjacent_to_tile",
-									"tile": "memorial"
-								},
-								"then": {
-									"type": "retarget",
-									"targeting": {
-										"type": "self"
-									},
-									"do": {
-										"type": "heal",
-										"amount": 12
-									}
-								},
-								"else": {
-									"type": "retarget",
-									"targeting": {
-										"type": "self"
-									},
-									"do": {
-										"type": "heal",
-										"amount": 4
-									}
-								}
+								"type": "spend_memorial_to_heal",
+								"heal": 12,
+								"range": 1
 							}
 						]
 					}
@@ -178,7 +152,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 8 damage. You heal 4 HP, or 12 HP if the target is on or adjacent to a memorial."
+					"value": "Deal 8 damage. If there is a memorial on or adjacent to the target, consume the nearest one and you heal 12 HP."
 				}
 			]
 		},
@@ -239,49 +213,10 @@
 								"amount": 8
 							},
 							{
-								"type": "conditional",
-								"if": {
-									"type": "target_adjacent_to_tile",
-									"tile": "memorial"
-								},
-								"then": {
-									"type": "sequence",
-									"steps": [
-										{
-											"type": "retarget",
-											"targeting": {
-												"type": "self"
-											},
-											"do": {
-												"type": "heal",
-												"amount": 12
-											}
-										},
-										{
-											"type": "heal_most_damaged_spirit",
-											"amount": 12
-										}
-									]
-								},
-								"else": {
-									"type": "sequence",
-									"steps": [
-										{
-											"type": "retarget",
-											"targeting": {
-												"type": "self"
-											},
-											"do": {
-												"type": "heal",
-												"amount": 4
-											}
-										},
-										{
-											"type": "heal_most_damaged_spirit",
-											"amount": 4
-										}
-									]
-								}
+								"type": "spend_memorial_to_heal",
+								"heal": 12,
+								"range": 1,
+								"spirit_too": true
 							}
 						]
 					}
@@ -289,7 +224,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 8 damage. You and your most damaged spirit each heal 4 HP, or 12 HP if the target is on or adjacent to a memorial."
+					"value": "Deal 8 damage. If there is a memorial on or adjacent to the target, consume the nearest one and you and your most damaged spirit each heal 12 HP."
 				}
 			]
 		},
@@ -338,7 +273,7 @@
 			"tier": 4,
 			"half": "top",
 			"top_name": "Total Communion",
-			"description": "Total Communion: Deals damage equal to target's missing HP. Heals for full amount.",
+			"description": "Total Communion: Deals damage equal to the target's missing HP and heals that much.",
 			"changes": [
 				{
 					"half": "top",
@@ -350,7 +285,9 @@
 								"type": "damage_equal_to_missing_hp"
 							},
 							{
-								"type": "heal_fraction_of_damage",
+								"type": "spend_memorial_to_heal",
+								"heal": 0,
+								"range": 1,
 								"fraction": 1.0
 							}
 						]
@@ -359,7 +296,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal damage equal to the target's missing HP. You heal the damage dealt."
+					"value": "Deal damage equal to the target's missing HP. If there is a memorial on or adjacent to the target, consume the nearest one and you heal the damage dealt."
 				}
 			]
 		},

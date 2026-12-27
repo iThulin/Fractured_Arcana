@@ -41,9 +41,6 @@ using System.Threading.Tasks;
 //                 - PostponedTurns: the intent persists un-executed,
 //                   so the telegraphed strike visibly hangs for another
 //                   round. Existing postpone effects work unchanged.
-//                 - RedirectedChargeTile: consumed at execution as a
-//                   retarget of the locked tile. Works on ANY
-//                   tile-locked intent now, not just charges.
 //                 - Decoys: planning uses the same targeting as
 //                   before, so decoys now bait LOCKED attacks that
 //                   keep swinging at the decoy's tile.
@@ -774,7 +771,7 @@ public partial class CombatManager
     /// (spec §3.5's deferred ruling, threshold met same day): default planners
     /// only struck the ward when it happened to be nearest, so protect fights
     /// carried no pressure. Hunts the objective ward through everything except
-    /// spell-level target overrides (RedirectAll/decoys rewrite reality, not
+    /// spell-level target overrides (decoys rewrite reality, not
     /// preference; the Stalker rule). Taunt does NOT divert it, same ruling as
     /// Stalker: taunt nudges nearest-selection, and ignoring nearest-selection
     /// is this key's identity. Body-blocking, shields, and heals are the
@@ -806,8 +803,8 @@ public partial class CombatManager
 
     /// <summary>The units doc's 'stalker' routine: ignores nearest-target selection
     /// and hunts the lowest-current-HP player unit. That is assassin pressure that punishes
-    /// leaving a wounded unit exposed. Spell-level target overrides (RedirectAll,
-    /// decoy auras) still apply, because they rewrite reality, not preference. Taunting
+    /// leaving a wounded unit exposed. Spell-level target overrides (decoy
+    /// auras) still apply, because they rewrite reality, not preference. Taunting
     /// does NOT divert it: taunt is a nearest-selection nudge, and ignoring
     /// nearest-selection is this key's entire identity (ruling logged here).</summary>
     private EnemyIntent PlanStalker(Unit enemy)
@@ -1814,26 +1811,6 @@ public partial class CombatManager
                 enemy.CurrentIntent = null;
                 enemy.ClearIntentDisplay();
                 continue;
-            }
-
-            // ── Redirect (Chronomancer): retarget the locked tile ────────────
-            if (enemy.CurrentIntent?.FieldMove != null)
-                enemy.RedirectedChargeTile = null;
-            if (enemy.RedirectedChargeTile.HasValue && enemy.CurrentIntent?.TargetTile != null)
-            {
-                var newTile = enemy.RedirectedChargeTile.Value;
-                enemy.RedirectedChargeTile = null;
-                enemy.CurrentIntent.TargetTile = newTile;
-                enemy.CurrentIntent.ThreatTiles.Clear();
-                enemy.CurrentIntent.ThreatTiles.Add(newTile);
-                enemy.CurrentIntent.Unerring = false;   // a redirected shot lands where it was drawn
-                enemy.CurrentIntent.Commitment = IntentCommitment.Tile;   // and so does a redirected pursuit
-                if (enemy.CurrentIntent.Kind == IntentKind.Release)
-                    enemy.ChannelTile = newTile;
-                GD.Print($"{enemy.Name}'s intent is redirected to {newTile}.");
-                // §9 reaction grammar: intent retarget reads as a Redirect line.
-                combatUI?.AppendActionLog(UIContent.FormatLogLine(enemy.Name, "Redirect",
-                    $"locked strike drawn to ({newTile.X}, {newTile.Y})"));
             }
 
             // U3c: a mode_shift armed last round lands HERE, at the head of the

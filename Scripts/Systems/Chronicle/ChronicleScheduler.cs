@@ -1354,15 +1354,6 @@ public static class ChronicleScheduler
         return Panel(PrologueEncounterFile, id) != null;
     }
 
-    /// <summary>Testing hook: drop the loaded data so edited JSON reloads.</summary>
-    public static void ClearCache()
-    {
-        _files = null;
-        _fileByName = null;
-        _beatById = null;
-        _panels = null;
-    }
-
     // ── Save-shape assertion (house rule for new serialized fields) ───────
 
     private static bool _roundTripAsserted;

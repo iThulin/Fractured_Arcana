@@ -5,9 +5,7 @@ using Godot;
 //
 // Purpose:        Base class for every campus tab body lifted out
 //                 of CampusScreen. Fixes the build/refresh contract
-//                 so the shell can host nine panels through one
-//                 loop, and so the 3D campus map can later select
-//                 them the same way the tab bar does.
+//                 so the shell can host every panel the same way.
 // Layer:          UI
 // Collaborators:  CampusScreen.cs (owns one instance per panel),
 //                 CampusContext.cs (the only shell state a panel

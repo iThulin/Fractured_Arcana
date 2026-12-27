@@ -19,10 +19,6 @@ using System.Collections.Generic;
 //                 Hex3DPalette.cs (colours), HexCoord.cs (layout math)
 // See:            docs/single_world_refactor_v2.docx §4.2 (the
 //                 renderer's cost contract: no per-tile nodes)
-//
-// The lens colours below are a copy of StrategicView's own methods, from
-// when the 2D map was the live one. Keep the two in step until the 2D
-// renderer is removed.
 // ============================================================
 
 using TT = OverworldHex.TerrainType;
@@ -239,12 +235,6 @@ public partial class WorldAtlas3D : Node3D
     /// <summary>A fogged district was just scouted (revealed) in a visited NPC city.
     /// Phase 3 contracts: the host advances "scout" contracts off this.</summary>
     public event System.Action<WorldSettlement> DistrictScouted;
-
-    /// <summary>Deploy-flow streamline (2026-08-21): while the launch drawer is up
-    /// the map stays live for pan/zoom and beacon retargeting, but a click on a
-    /// settlement must NOT descend into city view underneath the drawer. The host
-    /// sets this while its deploy UI is open.</summary>
-    public bool SuppressCityEntry = false;
 
     /// <summary>True when the active city view is the home campus (vs. a visited NPC city). The
     /// host uses it to gate home-only affordances (annex) out of NPC cities.</summary>
@@ -1431,7 +1421,7 @@ public partial class WorldAtlas3D : Node3D
         // You can't deploy from an enemy capital anyway. For a NON-seat settlement the
         // staging beacon tile keeps its deploy action (staging is the map's primary verb),
         // so only its other footprint tiles descend; seats descend from every tile.
-        if (!_cityMode && !SuppressCityEntry && discovery != TileDiscovery.Unseen)
+        if (!_cityMode && discovery != TileDiscovery.Unseen)
         {
             var s = _world.SettlementAt(col, row);
             if (s != null && !s.IsGuildHome
@@ -1448,7 +1438,7 @@ public partial class WorldAtlas3D : Node3D
         // Selecting the HOME city on the world map zooms into it (camera-only; the campus is
         // already there at true scale). Staging wins above for the home seat so deploy stays
         // reachable from its beacon; you enter the home campus from a non-beacon city tile.
-        if (!_cityMode && !SuppressCityEntry && _cityTiles.Contains(new Vector2I(col, row)))
+        if (!_cityMode && _cityTiles.Contains(new Vector2I(col, row)))
         {
             EnterCityMode();   // the home campus
         }
@@ -1861,7 +1851,7 @@ public partial class WorldAtlas3D : Node3D
         _cityHiddenMarkers.Clear();   // its nodes live in _markers, just freed above
         _settlementMarks.Clear();     // provinces 7e: so do the settlement marks'
 
-        // POIs: discovered only (or reveal), same rule as StrategicView's POI layer.
+        // POIs: discovered only (or reveal), like the tiles.
         // A7: a flattened DAB of paint on the map rather than a floating ball.
         var poiMesh = new SphereMesh { Radius = 0.34f, Height = 0.26f, RadialSegments = 10, Rings = 6 };
         // Knowledge ladder L2 (spec section 8): a place that is Sighted but not yet
@@ -2865,8 +2855,7 @@ public partial class WorldAtlas3D : Node3D
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // Lens colors: MARKED COPY of StrategicView's private color logic.
-    // See the header note: extract to a shared TileColors class if adopted.
+    // Lens colors.
     // ════════════════════════════════════════════════════════════════════════
 
     private Color TileColor(in WorldTile t, int col, int row)

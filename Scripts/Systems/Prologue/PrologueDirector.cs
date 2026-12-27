@@ -1243,13 +1243,6 @@ public static class PrologueDirector
         GD.Print($"PrologueDirector: loaded {_panels.Count} panel(s) and {_fights.Count} fight(s).");
     }
 
-    /// <summary>Testing hook: drop the loaded data so edited JSON reloads.</summary>
-    public static void ClearCache()
-    {
-        _panels = null;
-        _fights = null;
-    }
-
     // ════════════════════════════════════════════════════════════════════════
     //  Asserts (C4 item 9)
     // ════════════════════════════════════════════════════════════════════════

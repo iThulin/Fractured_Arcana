@@ -74,16 +74,6 @@ public static class ManeuverRegistry
             ? list : new List<ManeuverDefinition>();
     }
 
-    /// <summary>Force a reload (debug panel). Returns the number of maneuvers accepted.</summary>
-    public static int Reload()
-    {
-        _byId = null;
-        _byClass = null;
-        _byStance = null;
-        EnsureLoaded();
-        return _byId.Count;
-    }
-
     private static void EnsureLoaded()
     {
         if (_byId != null)

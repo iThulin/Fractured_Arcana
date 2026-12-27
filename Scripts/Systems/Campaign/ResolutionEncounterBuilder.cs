@@ -46,9 +46,6 @@ public static class ResolutionEncounterBuilder
         GD.Print($"[Resolution] Loaded {_authored.Count} authored audience(s).");
     }
 
-    /// <summary>Testing hook: drop the authored cache so edited JSON reloads.</summary>
-    public static void ClearCache() => _authored = null;
-
     /// <summary>The audience gate (Step 9 gating ruling, 2026-07-22): an
     /// audience requires (1) the archmage not already resolved, (2) having MET
     /// them, which is the dossier met flag, stamped the first time you cross
