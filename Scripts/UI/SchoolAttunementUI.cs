@@ -77,16 +77,6 @@ public partial class SchoolAttunementUI : PanelContainer
 	"RIOT: the wild surges"
 };
 
-	// ── Colors matching your card element pips ──────────────────────
-	private static Color GetElementColor(ElementTag element) => element switch
-	{
-		ElementTag.Fire => UITheme.ElementFire,
-		ElementTag.Ice => UITheme.ElementIce,
-		ElementTag.Storm => UITheme.ElementStorm,
-		ElementTag.Earth => UITheme.ElementEarth,
-		_ => UITheme.Neutral
-	};
-
 	private static readonly Dictionary<ElementTag, string> ElementNames = new()
 	{
 		{ ElementTag.Fire,  "Fire" },
@@ -338,7 +328,7 @@ public partial class SchoolAttunementUI : PanelContainer
 			ShowPercentage = false
 		};
 
-		var fillStyle = new StyleBoxFlat { BgColor = GetElementColor(element) };
+		var fillStyle = new StyleBoxFlat { BgColor = ElementColors.Get(element.ToString()) };
 		bar.Bar.AddThemeStyleboxOverride("fill", fillStyle);
 
 		row.AddChild(bar.Bar);
@@ -415,7 +405,7 @@ public partial class SchoolAttunementUI : PanelContainer
 		tween.TweenCallback(Callable.From(() =>
 		{
 			// Restore normal color
-			var restoreStyle = new StyleBoxFlat { BgColor = GetElementColor(element) };
+			var restoreStyle = new StyleBoxFlat { BgColor = ElementColors.Get(element.ToString()) };
 			bar.Bar.AddThemeStyleboxOverride("fill", restoreStyle);
 			if (_boundAttunement != null)
 				UpdateElementBar(bar, _boundAttunement.Charges[element]);

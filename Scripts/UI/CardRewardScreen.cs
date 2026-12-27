@@ -276,7 +276,7 @@ public partial class CardRewardScreen : Control
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         rarityLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
-        rarityLbl.AddThemeColorOverride("font_color", UITheme.RarityColor(bp.Rarity.ToString()));
+        rarityLbl.AddThemeColorOverride("font_color", UITheme.GetRarityColor(bp.Rarity));
         col.AddChild(rarityLbl);
 
         // Pick button

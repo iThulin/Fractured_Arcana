@@ -127,19 +127,6 @@ public partial class ImbuementOverlay : Node3D
     private TileElementType _current = TileElementType.None;
     private float _timeOffset;
 
-    // Element → tint color (used by both shaders).
-    private static readonly Dictionary<TileElementType, Color> ElementTints = new()
-    {
-        { TileElementType.Fire,      UITheme.ElementTintFire      },
-        { TileElementType.Frost,     UITheme.ElementTintFrost     },
-        { TileElementType.Lightning, UITheme.ElementTintLightning },
-        { TileElementType.Earth,     UITheme.ElementTintEarth     },
-        { TileElementType.Water,     UITheme.ElementTintWater     },
-        { TileElementType.Air,       UITheme.ElementTintAir       },
-        { TileElementType.Arcane,    UITheme.ElementTintArcane    },
-        { TileElementType.Shadow,    UITheme.ElementTintShadow    },
-    };
-
     // Element → integer ID for the shader switch.
     private static readonly Dictionary<TileElementType, int> ElementIds = new()
     {
@@ -298,9 +285,7 @@ public partial class ImbuementOverlay : Node3D
             return;
         }
 
-        Color tint = ElementTints.TryGetValue(element, out var c)
-            ? c
-            : new Color(1, 1, 1, 1);
+        Color tint = ElementColors.Get(element);   // used by both shaders
         int id = ElementIds.TryGetValue(element, out var i) ? i : 0;
 
         _auraMaterial?.SetShaderParameter("tint_color", tint);

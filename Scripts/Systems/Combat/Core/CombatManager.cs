@@ -954,22 +954,8 @@ public partial class CombatManager : Node3D
 
     private void OnEnemyRosterButtonPressed(int index)
     {
-        if (index < 0 || index >= enemyUnits.Count)
-            return;
-        var enemy = enemyUnits[index];
-        if (enemy == null || !enemy.Stats.IsAlive)
-            return;
-
-        if (inspectedEnemyUnit != null)
-            inspectedEnemyUnit.SetSelected(false);  // ← ADD THIS
-        if (selectedUnit != null)
-            selectedUnit.SetSelected(false);
-        selectedUnit = null;
-        inspectedEnemyUnit = enemy;
-        inspectedEnemyUnit.SetSelected(true);       // ← ADD THIS
-        ClearMoveTiles();
-        RefreshSelectedUnitUI();
-        RefreshPlayerUnitBar();
+        if (index >= 0 && index < enemyUnits.Count)
+            InspectEnemy(enemyUnits[index]);
     }
 
     // ═══════════════════════════════════════════════════════════════════════

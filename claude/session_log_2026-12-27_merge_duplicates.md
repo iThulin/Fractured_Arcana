@@ -273,11 +273,50 @@ separate tables that do different jobs, so there is no duplicate to merge.
 - The protected unit in that test was a companion marked as one, not a real
   protect mission.
 - Not checked: any of this played by hand.
+## Part 6: element colours, Escape on the map, the enemy list
+
+Ruled by Magos, 2026-12-27: merge all three, although a player will notice.
+
+- **One colour per element** (UI-41). `ElementColors.Get` takes a card tag or a tile's
+  element and answers with the board's own tint. Card tags, the attunement bars, the
+  tile tooltip and the reaction chart read it. The board has not changed colour.
+  - New for players: Storm is violet everywhere (it was green on cards, yellow in the
+    attunement bars). Arcane tags are pink, which keeps them apart from Storm.
+  - Storm, lightning and arcane spell effects took the same hues in `VfxLibrary`.
+  - Text on a coloured tag turns dark a little sooner (`GetTextColor`), because dark
+    reads better on the new Fire, Storm and Earth.
+  - The orange and blue of "Top Half" and "Bottom Half" were element colours by
+    accident. They have names of their own now and look the same.
+  - Rarity colours have one table. `RarityColor(string)` is for items.
+- **Escape on the map** (STRAT-UI-35) closes one thing at a time: the panel on top, then
+  the province card, then the city view. After that it opens the pause menu.
+  `StrategicView.TopMapPanelClose` is the one list of panels, and `ChronicleQuiet` reads
+  it too. An event, the Conjunction, an outcome and the finale need an answer, so
+  Escape opens the pause menu over them. In the city it used to leave the city with
+  the event or building panel still up.
+- **The enemy list** opens an enemy through `InspectEnemy`, like a click on the board, so
+  the name and health numbers over its head show too.
+
+### Checks
+
+- Build clean. `--verify-saves`, `--verify-cards`, `--verify-maps`,
+  `--verify-enemy-field`, `--verify-moments`, `verify_finale.py` and
+  `verify_content.py` pass.
+- In the real map scene, driven by a script that sends the Escape key: supply cache,
+  front, maneuvers, province card, help, building, construction, help over a building,
+  an event, the city view and the pause menu each did what is written above. The
+  visited capital's services panel was not opened by the script.
+- In the real battle scene: pictures of the cards, the reaction chart, imbued tiles and
+  an enemy picked from the list. Spell effects were not photographed.
+
+### Still to verify in the game
+
+- Storm and Arcane spell effects in their new colours.
+- Necrotic tags are a violet close to Storm's, and Spirit tags a blue close to Ice's.
+  They belong to other schools and the tags carry their names.
+
 ### Duplicates on the audit's list that are still there
 
-- Need a ruling, because the copies disagree and a player would notice:
-  - Clicking an enemy in the roster shows less than clicking it on the board.
-  - UI-41: element colours. STRAT-UI-35: which open panels Escape closes.
 - TERRAIN-29, the four scatter routines: waits until the work on grass, rocks and
   trees is finished.
 - ARCH-25 (toasts and dialogs): not started.

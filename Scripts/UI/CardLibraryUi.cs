@@ -643,13 +643,13 @@ public partial class CardLibraryUi : Control
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         topLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        topLabel.AddThemeColorOverride("font_color", UITheme.ElementFire);
+        topLabel.AddThemeColorOverride("font_color", UITheme.CardHalfTop);
         topCol.AddChild(topLabel);
 
         var topDivider = new ColorRect
         {
-            Color = new Color(UITheme.ElementFire.R, UITheme.ElementFire.G,
-                              UITheme.ElementFire.B, 0.35f),
+            Color = new Color(UITheme.CardHalfTop.R, UITheme.CardHalfTop.G,
+                              UITheme.CardHalfTop.B, 0.35f),
             CustomMinimumSize = new Vector2(0, 1),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };
@@ -686,13 +686,13 @@ public partial class CardLibraryUi : Control
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         botLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        botLabel.AddThemeColorOverride("font_color", UITheme.ElementIce);
+        botLabel.AddThemeColorOverride("font_color", UITheme.CardHalfBottom);
         botCol.AddChild(botLabel);
 
         var botDivider = new ColorRect
         {
-            Color = new Color(UITheme.ElementIce.R, UITheme.ElementIce.G,
-                              UITheme.ElementIce.B, 0.35f),
+            Color = new Color(UITheme.CardHalfBottom.R, UITheme.CardHalfBottom.G,
+                              UITheme.CardHalfBottom.B, 0.35f),
             CustomMinimumSize = new Vector2(0, 1),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };

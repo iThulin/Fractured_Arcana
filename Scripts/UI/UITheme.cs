@@ -112,14 +112,13 @@ public static class UITheme
         _ => RarityCommon,
     };
 
-    public static Color RarityColor(string rarity) => rarity switch
-    {
-        "Common" => RarityCommon,
-        "Uncommon" => RarityUncommon,
-        "Rare" => RarityRare,
-        "Legendary" => RarityLegendary,
-        _ => RarityCommon,
-    };
+    /// <summary>The same colours by name, for items, whose rarity is text in their data.</summary>
+    public static Color RarityColor(string rarity)
+        => GetRarityColor(System.Enum.TryParse(rarity, out CardRarity known) ? known : CardRarity.Common);
+
+    // The two halves of a card, where the library and the upgrade screen show them apart.
+    public static readonly Color CardHalfTop = new Color(0.88f, 0.32f, 0.05f, 1f);
+    public static readonly Color CardHalfBottom = new Color(0.35f, 0.68f, 0.90f, 1f);
 
     // ── Card face typography (CardUI.tscn + CardUi.cs) ────────────
     // Ink is the one dark on the parchment face. Keywords get a plum ink so a
@@ -337,14 +336,10 @@ public static class UITheme
     // ════════════════════════════════════════════════════════════
     // ELEMENT COLORS
     // ════════════════════════════════════════════════════════════
-    public static readonly Color ElementFire = new Color(0.88f, 0.32f, 0.05f, 1f);
-    public static readonly Color ElementIce = new Color(0.35f, 0.68f, 0.90f, 1f);
-    public static readonly Color ElementStorm = new Color(0.72f, 0.65f, 0.08f, 1f);
-    public static readonly Color ElementEarth = new Color(0.52f, 0.38f, 0.15f, 1f);
-
-    // Imbuement overlay tints. Referenced ONLY by ImbuementOverlay.cs -- these
-    // are board colours, not UI colours, and nothing in the card layer reads
-    // them. Muted for the painterly pass: the originals pinned channels at
+    // One colour per element (ruled by Magos 2026-12-27): the board's tints are also
+    // the colours of card tags, the attunement bars, tooltips and the reaction chart.
+    // Read them through ElementColors.Get, by card tag or by tile element.
+    // Muted for the painterly pass: the originals pinned channels at
     // 1.00 and 0.08, which is exactly the saturation the style guide rules
     // out, and additive blending then pushed them to white over lit grass.
     //

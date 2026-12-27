@@ -142,7 +142,7 @@ public static class CardRowHelpers
             AutowrapMode = TextServer.AutowrapMode.Off,
         };
         label.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
-        label.AddThemeColorOverride("font_color", UITheme.RarityColor((bp?.Rarity ?? CardRarity.Common).ToString()));
+        label.AddThemeColorOverride("font_color", UITheme.GetRarityColor(bp?.Rarity ?? CardRarity.Common));
         block.AddChild(label);
         AddElementTags(block, half);
     }
