@@ -24,7 +24,7 @@
 - Compiled: `tools/build-check.sh` ends in exit code 0.
 - `tools/verify_content.py`: 0 errors, 0 warnings. Both em dash greps are empty.
 - Save round trips: every assertion behind the "Assert Round-Trips" button was run headless and passed, including the one new saved field, `WorldPoi.CacheDrawn`.
-- Headless player: smoke 3 of 3 won. Quests 4 of 4 and recruitment 8 of 8 finished their plans. Expedition 2 of 3 and campaign 3 of 4 completed. In each of those two suites, one fight hit the 40-round limit (see below). No errors in any run.
+- Headless player: smoke 3 of 3 won. Quests 4 of 4 and recruitment 8 of 8 finished their plans. Expedition 2 of 3 and campaign 3 of 4 completed (one of those campaigns lost its timeline). In each of those two suites, one fight hit the 40-round limit (see below). No errors in any run.
 - Screens opened on a founded guild and photographed: deck editor, card library, card upgrades, settings, new game, campus. The deck editor's refusals and the library's selection were driven by a script.
 - Not played by hand.
 
@@ -35,9 +35,9 @@
 - `silenced`, `cursed`, `hexed`, `burning` and `vigil` have a status label but no rule reads them. That is combat work, so their descriptions are unchanged.
 - PR 5 (saves) touches `ExpeditionManager.cs` and `OverworldPartyToken.cs` in the same places. Whichever merges second needs a small conflict resolved.
 
-## A fight that cannot end
+## Fights that cannot end
 
-Expedition case 1 of the headless suite, second fight, `hollow_mire`: the marsh floods the low ground and leaves the party and one Mire Lurker on ground neither side leaves. The Lurker heals every turn and the fight runs to the round limit. On the old code the same case drew different fights and finished, so this is a stalemate the terrain can cause, not a proven regression. It needs a look from the combat side.
+Expedition case 1 of the headless suite, second fight, `hollow_mire`: the marsh floods the low ground and leaves the party and one Mire Lurker on ground neither side leaves. The Lurker heals every turn and the fight runs to the round limit. On the old code the same case drew different fights and finished, so this is a stalemate the terrain can cause, not a proven regression. Campaign case 3 ended the same way on `wetlands` against rust constructs: one enemy left, nobody moving. Both need a look from the combat side.
 
 ## To verify in the game
 
@@ -55,5 +55,4 @@ Expedition case 1 of the headless suite, second fight, `hollow_mire`: the marsh 
 2. Region tiers now follow distance from home, which moves loot, contracts and difficulty. Keep, or flatten?
 3. No archmage group sets its own strength, so all start at 1.0. Should they be stronger?
 4. Faction standing thresholds: 10 and 25 points give one and two steps on the outcome table.
-5. Whether to freeze espionage and the council, still open from the audit.
-6. Where the `convergence_finale` v2 and v3 specs are.
+5. Where the `convergence_finale` v2 and v3 specs are.
