@@ -1328,6 +1328,7 @@ public static class PrologueDirector
     private static bool _asserted;
 
     /// <summary><see cref="AssertRoundTrip"/>, once per process. The hall calls it on the way in.</summary>
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void AssertRoundTripOnce()
     {
         if (_asserted)

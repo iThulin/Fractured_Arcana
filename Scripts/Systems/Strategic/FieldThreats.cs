@@ -379,7 +379,7 @@ public static class FieldThreats
             seed = (seed * 397) ^ party.X;
             seed = (seed * 397) ^ party.Y;
             seed = (seed * 397) ^ party.TravelPhasesRemaining;
-            seed = (seed * 397) ^ (party.Id?.GetHashCode() ?? 0);
+            seed = (seed * 397) ^ (party.Id == null ? 0 : (int)GlyphCipher.Fnv1a32(party.Id));
             return new Random(seed);
         }
     }

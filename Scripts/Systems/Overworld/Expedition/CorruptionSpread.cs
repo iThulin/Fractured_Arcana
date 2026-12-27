@@ -38,8 +38,8 @@ using System.Collections.Generic;
 // See:            single_world_refactor_v2.docx §Phase 2b
 // ============================================================
 
-/// <summary>Per-lunation corruption spread. Stateless except for a cached
-/// kingdom-adjacency map derived once from the tile array.</summary>
+/// <summary>Per-lunation corruption spread. Everything that must outlive a tick is on the
+/// cycle; only the kingdom-adjacency map, derived once from the tile array, is cached here.</summary>
 public static class CorruptionSpread
 {
     // ── Tuning (set to reach: the convergence's neighbours fallen in the second
@@ -73,11 +73,10 @@ public static class CorruptionSpread
     /// which is what makes corruption visibly creep edge-to-edge.</summary>
     private const int TileFloodNeighbourBonus = 8;
 
-    // Fractional territory pressure accumulator (0–3 exposed; finer internally),
-    // keyed by kingdom id. Lives here rather than in the save: it's derived from
-    // the integer CorruptionLevels each cycle and only needs sub-lunation memory
-    // within a session. Rebuilt from the integer levels if missing.
-    private static readonly Dictionary<string, float> _pressure = new();
+    // Fractional territory pressure (0–3 exposed; finer internally), keyed by kingdom
+    // id. It is the cycle's own CorruptionPressure, taken up at the top of each tick, so
+    // the fraction survives a save. Seeded from the whole levels where it is missing.
+    private static Dictionary<string, float> _pressure = new();
 
     // Cached adjacency: kingdom id -> set of bordering kingdom ids. Derived once
     // per world from tile borders. Cleared when a new world is seen.
@@ -99,7 +98,8 @@ public static class CorruptionSpread
     // §4 cap holds the map to a bounded number of mitigations per lunation so
     // the doomsday clock is slowed for tempo, never stopped. C6 envoy
     // deflection can share this same set + cap when it lands.
-    private static readonly HashSet<string> _delayedRegions = new();
+    // Kept on the cycle (CorruptionDelays): a delay bought before a save still holds after it.
+    private static List<string> _delayedRegions = new();
 
     /// <summary>Map-wide corruption mitigations per lunation (§4). Per-region is
     /// capped at 1 by set dedupe. Severable tuning; co-tune with the corruption
@@ -111,37 +111,45 @@ public static class CorruptionSpread
     /// spent this lunation (an already-shielded region returns true as a no-op).
     /// The region key mirrors Tick's kingdom→region resolution so the shield
     /// lands on the right campaign bucket.</summary>
-    public static bool TryRequestDelay(string kingdomId, Dictionary<string, KingdomState> kingdoms)
+    public static bool TryRequestDelay(string kingdomId, CycleState cycle)
     {
-        if (string.IsNullOrEmpty(kingdomId))
+        if (string.IsNullOrEmpty(kingdomId) || cycle == null)
         {
             return false;
         }
+        cycle.CorruptionDelays ??= new List<string>();
+        List<string> delayed = cycle.CorruptionDelays;
+        Dictionary<string, KingdomState> kingdoms = cycle.Kingdoms;
         string region = kingdomId;
         if (kingdoms != null && kingdoms.TryGetValue(kingdomId, out var ks) &&
             !string.IsNullOrEmpty(ks.TemplateRegionId))
         {
             region = ks.TemplateRegionId;
         }
-        if (_delayedRegions.Contains(region))
+        if (delayed.Contains(region))
         {
             return true; // already shielded this lunation
         }
-        if (_delayedRegions.Count >= MaxDelaysPerLunation)
+        if (delayed.Count >= MaxDelaysPerLunation)
         {
             return false; // §4 cap: the clock will not be fully stopped
         }
-        _delayedRegions.Add(region);
+        delayed.Add(region);
         return true;
     }
 
     /// <summary>Run one lunation of corruption spread on the cycle's world +
     /// campaign. Call from the lunation-boundary hook (one deploy = one lunation).</summary>
-    public static void Tick(WorldData world, CampaignState campaign,
-                            Dictionary<string, KingdomState> kingdoms)
+    public static void Tick(CycleState cycle)
     {
+        WorldData world = cycle?.World;
+        CampaignState campaign = cycle?.Campaign;
+        Dictionary<string, KingdomState> kingdoms = cycle?.Kingdoms;
         if (world == null || campaign == null || world.Tiles.Length == 0)
             return;
+
+        _pressure = cycle.CorruptionPressure ??= new Dictionary<string, float>();
+        _delayedRegions = cycle.CorruptionDelays ??= new List<string>();
 
         // Refresh kingdom->region map each tick (cheap; kingdoms is small).
         _kingdomToRegion.Clear();
@@ -157,7 +165,7 @@ public static class CorruptionSpread
         // climbs per lunation and how fast the visible tile flood creeps; it does
         // NOT change the falloff geometry (which kingdoms eventually fall), only
         // the tempo.
-        float rateMult = SaveManager.ActiveSave?.Cycle?.CorruptionSpreadMult ?? 1f;
+        float rateMult = cycle.CorruptionSpreadMult;
         if (rateMult <= 0f)
             rateMult = 1f;
 
@@ -396,8 +404,8 @@ public static class CorruptionSpread
         return world.GetTile(world.ConvergenceX, world.ConvergenceY).KingdomId ?? "";
     }
 
-    // Rebuild the fractional pressure accumulator (kingdom-keyed) from the
-    // campaign's integer levels (region-keyed) if this is a fresh session.
+    // Raise the fractional pressure (kingdom-keyed) to the campaign's integer
+    // levels (region-keyed) where it is missing or behind them.
     // Each kingdom inherits its region's level.
     private static void SeedPressureFromLevels(CampaignState campaign)
     {
@@ -411,12 +419,13 @@ public static class CorruptionSpread
         }
     }
 
-    /// <summary>Clear cached adjacency + pressure (call on cycle reset / new world).</summary>
+    /// <summary>Drop the cached adjacency (a new world, or another guild). The pressure and the
+    /// delays are the cycle's own and go with it.</summary>
     public static void Reset()
     {
         _adjacency = null;
         _adjacencyWorld = null;
-        _pressure.Clear();
-        _delayedRegions.Clear();
+        _pressure = new Dictionary<string, float>();
+        _delayedRegions = new List<string>();
     }
 }

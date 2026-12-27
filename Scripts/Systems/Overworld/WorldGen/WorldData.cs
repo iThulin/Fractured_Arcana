@@ -109,10 +109,16 @@ public struct WorldTile
     public int ShardZoneIndex;
 
     // ── Terrain category predicates (route here, never compare == Water) ──
+    // Not saved: each is read from Terrain, and five extra lines a tile was most of the file.
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsOcean => TerrainClass.IsOcean(Terrain);
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsLake => TerrainClass.IsLake(Terrain);
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsWater => TerrainClass.IsWater(Terrain);
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsLand => TerrainClass.IsLand(Terrain);
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsCoast => TerrainClass.IsCoast(Terrain);
 }
 

@@ -5,7 +5,7 @@ using Godot;
 //
 // Purpose:        Pause overlay controller. Hosts Resume, Settings,
 //                 Card Library, Reaction Chart, Manage Deck and
-//                 Upgrade Cards, Return to Campus, Forfeit Combat
+//                 Upgrade Cards, Leave the Field, Forfeit Combat
 //                 (Yield, in a checklist fight), Return to Title and
 //                 Quit, under a line naming the guild in play. It
 //                 also manages an inline sub-overlay slot (Settings,
@@ -31,13 +31,13 @@ public partial class PauseMenu : Control
 
     [Export] public string SettingsScenePath = "res://Scenes/UI/SettingsMenu.tscn";
     [Export] public string CardLibraryScenePath = "res://Scenes/UI/CardLibrary.tscn";
-    [Export] public string MainMenuScenePath = "res://Scenes/Overworld/StrategicScene.tscn";
     [Export] public string OverworldScenePath = "res://Scenes/Overworld/ExpeditionScene.tscn";
 
     private Button _resumeButton;
     private Button _settingsButton;
     private Button _cardLibraryButton;
-    private Button _returnToCampusButton;
+    private Button _leaveExpeditionButton;
+    private Label _leaveBlockedLabel;
     private Button _forfeitCombatButton;
     private Button _quitButton;
     private Button _returnToTitleButton;
@@ -65,7 +65,7 @@ public partial class PauseMenu : Control
         _resumeButton = GetNode<Button>("MenuContainer/Margin/VBox/ResumeButton");
         _settingsButton = GetNode<Button>("MenuContainer/Margin/VBox/SettingsButton");
         _cardLibraryButton = GetNode<Button>("MenuContainer/Margin/VBox/CardLibraryButton");
-        _returnToCampusButton = GetNode<Button>("MenuContainer/Margin/VBox/ReturnToCampusButton");
+        _leaveExpeditionButton = GetNode<Button>("MenuContainer/Margin/VBox/LeaveExpeditionButton");
         _forfeitCombatButton = GetNode<Button>("MenuContainer/Margin/VBox/ForfeitCombatButton");
         _quitButton = GetNode<Button>("MenuContainer/Margin/VBox/QuitButton");
 
@@ -112,6 +112,20 @@ public partial class PauseMenu : Control
         menuColumn.AddChild(_guildLine);
         menuColumn.MoveChild(_guildLine, menuTitle.GetIndex() + 1);
 
+        // Why Leave the Field is greyed out, in words under it.
+        _leaveBlockedLabel = new Label
+        {
+            Name = "LeaveBlockedLabel",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(312, 0),
+            Visible = false,
+        };
+        _leaveBlockedLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        _leaveBlockedLabel.AddThemeColorOverride("font_color", UITheme.Warning);
+        menuColumn.AddChild(_leaveBlockedLabel);
+        menuColumn.MoveChild(_leaveBlockedLabel, _leaveExpeditionButton.GetIndex() + 1);
+
         // Return to Title (2026-11-05): Continue and the save slots live on the title
         // screen now, so the Menu leads back to it. Duplicated from Quit before any signal
         // is wired, like the reaction chart, and placed just above it.
@@ -126,7 +140,7 @@ public partial class PauseMenu : Control
         _resumeButton.Pressed += OnResumePressed;
         _settingsButton.Pressed += OnSettingsPressed;
         _cardLibraryButton.Pressed += OnCardLibraryPressed;
-        _returnToCampusButton.Pressed += OnReturnToCampusPressed;
+        _leaveExpeditionButton.Pressed += OnLeaveExpeditionPressed;
         _forfeitCombatButton.Pressed += OnForfeitCombatPressed;
         _quitButton.Pressed += OnQuitPressed;
 
@@ -135,14 +149,12 @@ public partial class PauseMenu : Control
         RaiseMenuContainer();
     }
 
-    /// <summary>Sets which buttons are visible based on the pause context (overworld shows Return to Campus, combat shows Forfeit Combat). Always called by <see cref="PauseManager"/> before showing the menu.</summary>
+    /// <summary>Sets which buttons are visible based on the pause context (the field map shows Leave the Field, combat shows Forfeit Combat). Always called by <see cref="PauseManager"/> before showing the menu.</summary>
     public void Configure(PauseManager.PauseContext ctx)
     {
-        bool inOverworld = ctx == PauseManager.PauseContext.Overworld;
         bool inCombat = ctx == PauseManager.PauseContext.InCombat;
 
         _cardLibraryButton.Visible = true;
-        _returnToCampusButton.Visible = inOverworld;
         _forfeitCombatButton.Visible = inCombat;
         // A checklist fight (the trial, a practical) has no round cap, so its way out is a
         // yield, which the director reads as the bell, not the floor (ruled 2026-10-27).
@@ -151,8 +163,16 @@ public partial class PauseMenu : Control
         // Return to Title: on the strategic map and the screens around it. Never in a fight
         // or mid-expedition, which have their own ways out, nor on the title itself.
         var scene = GetTree()?.CurrentScene;
-        bool aroundMap = !inCombat && scene is not TitleScreen
-            && (scene is StrategicView || ctx == PauseManager.PauseContext.MainMenu);
+        bool aroundMap = scene is not TitleScreen
+            && (ctx == PauseManager.PauseContext.Hub || ctx == PauseManager.PauseContext.MainMenu);
+        // The field map's own way home, by the field map's own rules.
+        var field = scene as ExpeditionManager;
+        string blocked = field?.LeaveBlockedReason() ?? "";
+        _leaveExpeditionButton.Visible = field != null;
+        _leaveExpeditionButton.Text = field != null && field.RunOver ? "Return to the Map" : "Leave the Field";
+        _leaveExpeditionButton.Disabled = blocked.Length > 0;
+        _leaveBlockedLabel.Text = blocked;
+        _leaveBlockedLabel.Visible = blocked.Length > 0;
         _returnToTitleButton.Visible = aroundMap;
         // Manage Deck and Upgrade Cards (B1, GB2): where Return to Title shows, with a guild
         // loaded, but not while founding one, in the prologue, or over the same screen.
@@ -213,7 +233,7 @@ public partial class PauseMenu : Control
         });
     }
 
-    /// <summary>The guild in play in one line (B4): its name, the reading, and its seat (the
+    /// <summary>The guild in play in one line (B4): its name, the timeline, and its seat (the
     /// home city and its realm). The Grand Hall's identity block it replaces also had a stats
     /// row; gold is on the HUD, and gold and runs are on the Load Game card.</summary>
     private static string GuildLine(GuildSaveData save)
@@ -249,13 +269,13 @@ public partial class PauseMenu : Control
         return city.Length > 0 ? city : region ?? "";
     }
 
-    private void OnReturnToCampusPressed()
+    /// <summary>Out through the field map, which banks the spoils, or asks first when a hunt makes it cost
+    /// something. This button used to change scene and nothing else, and the outing vanished.</summary>
+    private void OnLeaveExpeditionPressed()
     {
+        var field = GetTree().CurrentScene as ExpeditionManager;
         PauseManager.Instance?.ClosePauseMenu();
-        // The hub is the strategic city (2026-08-19): abandoning an expedition for
-        // home lands in city view, not on the retired standalone campus screen.
-        PlayerSession.StartInCityOnOpen = true;
-        GetTree().ChangeSceneToFile(MainMenuScenePath);
+        field?.LeaveFromMenu();
     }
 
     private void OnForfeitCombatPressed()
@@ -297,18 +317,21 @@ public partial class PauseMenu : Control
             && PrologueDirector.StepsFor(router.ScriptedFightId) != null;
     }
 
-    private void OnQuitPressed() => GetTree().Quit();
+    private void OnQuitPressed() => GameExit.Quit(GetTree());
 
     /// <summary>Save, close the Menu and go to the title screen, where Continue and the save
     /// slots are. The campus overlay's flags go too, or the next visit to the map would think
     /// the overlay still open and keep the HUD's bar hidden.</summary>
     private void OnReturnToTitlePressed()
     {
-        SaveManager.SaveIfDirty();
-        CampusScreen.OverlayLeaveHandler = null;
-        PlayerSession.CampusOverlayOpen = false;
-        PauseManager.Instance?.ClosePauseMenu();
-        GetTree().ChangeSceneToFile(TitleScenePath);
+        var tree = GetTree();
+        GameExit.Leave(tree, "Leave anyway", () =>
+        {
+            CampusScreen.OverlayLeaveHandler = null;
+            PlayerSession.CampusOverlayOpen = false;
+            PauseManager.Instance?.ClosePauseMenu();
+            tree.ChangeSceneToFile(TitleScenePath);
+        });
     }
 
     private void OnBackdropInput(InputEvent @event)

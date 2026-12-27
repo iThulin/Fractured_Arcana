@@ -30,8 +30,8 @@ using System.Linq;
 public static class EchoSeeder
 {
     // ── Cached substitution values for text templating ──────────────────
-    // Populated by Seed(), consumed by EncounterAssembler.ResolveSaveTokens.
-    // Cleared at the start of each Seed() call (one set per cycle).
+    // Populated by Seed() at a new timeline and by RebuildSubstitutions() on
+    // load, consumed by EncounterAssembler.ResolveSaveTokens.
     private static readonly Dictionary<string, string> _subs = new();
 
     /// <summary>Read-only view of cached substitution values. Keys are bare
@@ -50,10 +50,29 @@ public static class EchoSeeder
             return;
         }
 
+        int seeded = Walk(save, save.Cycle.WorldFlags);
+        GD.Print($"EchoSeeder: seeded {seeded} echo flag(s), cached {_subs.Count} substitution(s).");
+    }
+
+    /// <summary>Fill the substitutions again for a save read from disk, and set no flag. They are
+    /// held in memory only, so a guild loaded mid-timeline had none, and an echo's body printed
+    /// its {tokens} or the last guild's names.</summary>
+    public static void RebuildSubstitutions(GuildSaveData save)
+    {
+        _subs.Clear();
+        if (save?.Ledger != null && save.Cycle != null)
+        {
+            Walk(save, new HashSet<string>());
+        }
+    }
+
+    /// <summary>Read the records once: cache what each echo names, and add the flags of the echoes
+    /// they earn to <paramref name="flags"/>. Returns how many were added.</summary>
+    private static int Walk(GuildSaveData save, HashSet<string> flags)
+    {
         _subs.Clear();
 
         var ledger = save.Ledger;
-        var flags = save.Cycle.WorldFlags;
         var metaFlags = ledger.MetaNarrativeFlags;
         int seeded = 0;
 
@@ -280,7 +299,7 @@ public static class EchoSeeder
         _subs["cycle_number"] = (save.Cycle.CycleNumber).ToString();
         _subs["guild_name"] = ledger.GuildName ?? "the guild";
 
-        GD.Print($"EchoSeeder: seeded {seeded} echo flag(s), cached {_subs.Count} substitution(s).");
+        return seeded;
     }
 
     /// <summary>Turn a stored region ID into something that can appear in a

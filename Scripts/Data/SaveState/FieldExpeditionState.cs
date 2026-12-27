@@ -355,6 +355,13 @@ public class SortieState
     /// resumed and driven, so the clock counts neglect, not deployment.</summary>
     public int LunationsFrozen = 0;
 
+    /// <summary>Everything else the outing carries that is not in the world (docs/save_and_session_v1.md).
+    /// Additive: a slot from before it reads as an outing with none of it.</summary>
+    public SortieDetail Detail = new();
+
+    /// <summary>A fight that has ended and has not been paid out on the field map yet.</summary>
+    public SortieReturn Return = new();
+
     /// <summary>Absolute day the sortie began. The days it costs are counted
     /// from here, not from when it ends, so a run frozen for two moons and then
     /// finished does not charge its walking on top of the moons it sat.</summary>
@@ -372,6 +379,8 @@ public class SortieState
         CurrentHP = 0; MaxHP = 0;
         GoldEarned = 0; SplinterEarned = 0; MaterialEarned = 0; SuppliesEarned = 0;
         EncountersWon = 0;
+        Detail = new SortieDetail();
+        Return = new SortieReturn();
     }
 
     /// <summary>Active AND holding a run that could be resumed. A method, not a
@@ -384,6 +393,72 @@ public class SortieState
 
     public override string ToString() =>
         Active ? $"at ({X},{Y}) {StepsRemaining}/{MaxFuel} {CurrentHP}/{MaxHP}" : "not in the field";
+}
+
+/// <summary>The parts of an outing that lived only in memory until 2026-12: they came through a fight's
+/// scene change and not through closing the game. Positions are window tiles, which are stable for one
+/// staging point, written as x then y.</summary>
+public class SortieDetail
+{
+    /// <summary>The wizard's carried health between fights (PlayerSession.WizardExpeditionHP), -1 for whole.</summary>
+    public int WizardHP = -1;
+    public int WizardMaxHP = 20;
+    public bool PortentSpent = false;
+    public bool CaravanMet = false;
+    public bool PushingOnDry = false;
+
+    public List<int> PatrolTiles = new();
+    public List<int> PatrolCooldowns = new();
+    public List<string> WardedSites = new();
+    public Dictionary<string, string> PinnedNegotiations = new();
+
+    /// <summary>The far places marked as the party set out, and the ground the last Auspice marked.
+    /// These two are world columns and rows, not window tiles. Additive.</summary>
+    public List<int> LureTiles = new();
+    public List<int> AuspiceTiles = new();
+
+    /// <summary>What each system says about itself, written and read only by that system.</summary>
+    public string Weather = "";
+    public string SpellEffects = "";
+    public string WeatherAttunement = "";
+
+    /// <summary>What the party had walked into when the outing was last written, so that closing the game
+    /// is not a way out of it. One of the Pending names in ExpeditionManager.Sortie.cs, or "" for nothing.
+    /// A site is not listed: the party stands on it, and it opens again.</summary>
+    public string PendingKind = "";
+    /// <summary>The patrol's archmage, the table's encounter or the archmage being overthrown.</summary>
+    public string PendingId = "";
+    public string PendingKingdomId = "";
+    public int PendingX = 0;
+    public int PendingY = 0;
+    public int PendingTension = 0;
+    public bool PendingCompelled = false;
+}
+
+/// <summary>How the last fight ended, kept until the field map has paid it out. Written by the router as the
+/// fight ends, so closing the game on the reward screen or after a loss changes nothing.</summary>
+public class SortieReturn
+{
+    public bool Present = false;
+    public bool Won = false;
+    public bool Withdrew = false;
+    /// <summary>The card reward has not been taken or skipped yet.</summary>
+    public bool CardOwed = false;
+    public int Gold = 0;
+    public int Splinters = 0;
+    public int Materials = 0;
+    public int DamageTaken = 0;
+    /// <summary>EncounterTier as an int, like FieldParty.WorkSide.</summary>
+    public int Tier = 0;
+    public int HexX = 0;
+    public int HexY = 0;
+    public bool PatrolAmbush = false;
+    public string PatrolArchmageId = "";
+    public string ArchmageId = "";
+    public string ResolutionArchmageId = "";
+    public string GuardianKey = "";
+    public string GuardApproach = "";
+    public Dictionary<string, int> FamilyKills = new();
 }
 
 /// <summary>How a message reaches the wizard at the stone. Ruled 2026-09-23

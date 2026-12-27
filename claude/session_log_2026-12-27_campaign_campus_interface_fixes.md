@@ -33,7 +33,7 @@
 - STORY-22, STORY-17 and SPEC-STORY-06 wait for finale stages that are not built, or for the missing specs.
 - STORY-13 and the other merges of duplicated systems belong to the next round.
 - `silenced`, `cursed`, `hexed`, `burning` and `vigil` have a status label but no rule reads them. That is combat work, so their descriptions are unchanged.
-- PR 5 (saves) touches `ExpeditionManager.cs` and `OverworldPartyToken.cs` in the same places. Whichever merges second needs a small conflict resolved.
+- PR 5 (saves) merged first and its conflicts are resolved here. An open outing now also saves the far places marked at the start and the ground the last Auspice marked (`SortieDetail.LureTiles` and `AuspiceTiles`), so both survive closing the game.
 
 ## Fights that cannot end
 

@@ -13,6 +13,7 @@ root, named by date. They record what was built and what was left unverified.
 - `current_state.md`: Current state and standing rulings (written 2026-12-10)
 - `merge_runbook_v1.md`: Merge Runbook v1: integrating a second contributor's branch
 - `performance_targets_v1.md`: Performance targets v1
+- `save_and_session_v1.md`: Saving, loading and quitting (spec v1, 2026-12-27)
 - `systems_audit_2026-11-09.md`: Systems audit, 2026-11-09
 
 ## Combat overhaul and procedural combat
@@ -21,6 +22,7 @@ root, named by date. They record what was built and what was left unverified.
 - `battlefield_playtest_alpha_v1.md` covers the test circuit, comparison pairs and deadlines.
 - `balance_dashboard_v1.md` covers baseline cohorts, offline reports, paired comparisons and exclusions.
 - `headless_combat_v1.md` covers automated combat, expedition and campaign playtests, including gear, recruitment, campus investment and quests.
+- `headless_combat_addendum_v1_1_damage_and_pools.md` adds the per-card and per-enemy damage ledger and region pool cases (2026-12-25).
 - `castle_defense_v1.md`: Castle Defense v1 (mobile fortress F6)
 - `combat_c10_work_intent_v1.md`: Combat C10: the Work intent (spec v1, 2026-11-28)
 - `combat_c11_destroy_seize_v1.md`: Combat C11: destroy and seize missions (spec v1, 2026-11-28)
@@ -237,6 +239,7 @@ root, named by date. They record what was built and what was left unverified.
 
 - `element_runes_sheet.png`
 - [Meadow grass v1](meadow_grass_v1.md)
+- `meadow_grass_addendum_v1_1_marks.md`: Meadow grass v1, addendum 1.1: what the grass must not hide
 - [Painted terrain v1](painted_terrain_v1.md)
 - `painterly_style_guide.md`: Fractured Arcana: Painterly Shader Style Guide
 - `readability_style_guide_v1.md`: Readability style guide v1 (draft, 2026-11-24)

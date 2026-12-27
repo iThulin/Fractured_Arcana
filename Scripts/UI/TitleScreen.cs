@@ -31,6 +31,8 @@ public partial class TitleScreen : Control
     public override void _Ready()
     {
         SetAnchorsPreset(LayoutPreset.FullRect);
+        // Continue plays on with the guild still in memory, so nothing half finished may wait there.
+        SessionReset.Run();
 
         var bg = new ColorRect { Color = UITheme.WorldDeep };
         bg.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -106,7 +108,7 @@ public partial class TitleScreen : Control
         }
 
         var quitBtn = MakeBtn("Quit", primary: false);
-        quitBtn.Pressed += () => GetTree().Quit();
+        quitBtn.Pressed += () => GameExit.Quit(GetTree());
 
         // Footer: unobtrusive corner line, not part of the centered stack.
         var footer = new Label
@@ -130,7 +132,7 @@ public partial class TitleScreen : Control
         {
             // Files existed at build time but failed to load: the slot list says so and
             // offers the others (the founding room's job before 2026-11-05).
-            OpenSlots("The last guild could not be loaded. Pick another, or found a new one.");
+            OpenSlots("Your last guild could not be loaded. The list below says why. You can load another guild or found a new one.");
             return;
         }
         PlayerSession.StartInCityOnOpen = true;

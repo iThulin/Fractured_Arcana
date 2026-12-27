@@ -54,8 +54,8 @@ All eight schools (Adept, Elementalist, Arcanist, Enchanter, Chronomancer, Druid
 - Press **F5** in Godot to run, or use the play button in the top-right toolbar.
 - Entry scene: `res://Scenes/UI/TitleScreen.tscn`
 - Combat scene: `res://Scenes/Combat/Battlefield.tscn`
-- Save data location on Windows: `%APPDATA%\Godot\app_userdata\FracturedArcana\saves\`
-- Save data location on Mac: `~/Library/Application Support/Godot/app_userdata/FracturedArcana/saves/`
+- Save data location on Windows: `%APPDATA%\Godot\app_userdata\Fractured Arcana\saves\`
+- Save data location on Mac: `~/Library/Application Support/Godot/app_userdata/Fractured Arcana/saves/`
 
 ### Automated combat playtests
 
@@ -570,7 +570,7 @@ Attunement is read from the card half's `tags` field at cast time. A half tagged
 
 ### Save System
 
-Three save slots. Saves automatically after every run and every campus change. Add a migration case to `SaveManager.cs` when changing the shape of `GuildSaveData`. The version field is there for this purpose.
+Three save slots. The game saves as you play and on every quit, and an open expedition is part of the save. A new field with a safe default needs nothing else. When old data has to be rewritten, raise `SaveManager.CURRENT_VERSION` and add a step to `SaveMigrations.cs`. Run `godot --headless -- --verify-saves` after any save change. See `docs/save_and_session_v1.md`.
 
 ### Per-Unit Deck Management
 

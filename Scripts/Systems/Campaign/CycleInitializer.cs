@@ -192,7 +192,7 @@ public static class CycleInitializer
         // Provinces PV2a: the start kingdom's influence is spread over its provinces,
         // and every kingdom's value derived from them.
         ProvinceInfluence.Sync(cycle);
-        CorruptionSpread.Reset(); // new world, so drop cached adjacency + pressure
+        CorruptionSpread.Reset(); // new world, so drop the cached adjacency
         KingdomTickSimulation.Reset(); // new world, so drop cached kingdom adjacency
         // Seed echo-eligible flags from permanent records (quest_hooks §5, step 6).
         // Runs after world generation so echo encounters can reference the new world.

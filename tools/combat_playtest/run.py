@@ -9,6 +9,7 @@ import datetime
 import hashlib
 import itertools
 import json
+import ledger
 import os
 from pathlib import Path
 import re
@@ -57,9 +58,15 @@ def expand(blocks, repeat):
     cases = []
     for block in blocks:
         field = isinstance(block, dict) and "expedition" in block
-        settings = campaign.combinations(block) if field else [None]
+        pooled = isinstance(block, dict) and "pool" in block
+        if pooled and (field or "follow" in block or block.get("map", "pool") != "pool" or
+                       block.get("roster", "regular") != "regular"):
+            raise ValueError("Pool cases build their own encounter. Omit map, roster, follow and expedition.")
+        settings = campaign.combinations(block) if field else ledger.entries(block["pool"]) if pooled else [None]
         if field:
             block = {k: v for k, v in block.items() if k not in ("expedition", "map")}
+        if pooled:
+            block = {k: v for k, v in block.items() if k not in ("pool", "map")}
         follow = block.get("follow", []) if isinstance(block, dict) else []
         if not isinstance(follow, list):
             raise ValueError("Follow must be an ordered list.")
@@ -112,6 +119,10 @@ def expand(blocks, repeat):
                         if case["approach"] == "close" or item["shuffle"] > 2**31 - 10001:
                             raise ValueError("Use normal deployment and leave room for campaign shuffles.")
                         item.update(map="field", expedition=config)
+                    if pooled:
+                        if case["approach"] == "close":
+                            raise ValueError("Close starts require quarry_clear seed 1.")
+                        item.update(map="pool", pool=config)
                     cases.append(item)
     if any("expedition" in c for c in cases) and not all("expedition" in c for c in cases):
         raise ValueError("Keep campaigns and individual battle suites separate.")
@@ -227,7 +238,8 @@ def run_case(engine, folder, number, case, timeout, keep):
 
 
 def compact(row):
-    return {k: v for k, v in row.items() if k not in ("actions", "turns", "stages", *campaign.DETAILS)}
+    return {k: v for k, v in row.items()
+            if k not in ("actions", "turns", "stages", "sources", "enemies", *campaign.DETAILS)}
 
 
 def summarize(rows):
@@ -254,6 +266,11 @@ def export(folder, results):
     fields = ["number", *DEFAULTS, *METRICS, *ACTIONS, "reactionsFired", "freeStrikes",
               "companionActions", "seconds", "planned", "played", "lastMap"]
     field = bool(rows and "expedition" in rows[0])
+    ledger.export(folder, rows)
+    pooled = any("pool" in r for r in rows)
+    if pooled:
+        fields[1:1] = ["encounter", "encounterName", *ledger.POOL_KEYS]
+        rows = [dict(r, **r["pool"]) if "pool" in r else r for r in rows]
     if field:
         campaign.export_details(folder, rows)
         fields = ["number", *DEFAULTS, *campaign.OPTIONS, "outcome", "reason", *campaign.TOTALS,
@@ -277,10 +294,10 @@ def export(folder, results):
         writer.writeheader()
         writer.writerows(rows)
     groups = [{"group": "overall", "value": "all", **summarize(rows)}]
-    axes = (*campaign.OPTIONS, "seed") if field else ("map", "roster")
+    axes = (*campaign.OPTIONS, "seed") if field else ("map", "roster", "region", "tier") if pooled else ("map", "roster")
     for key in ("school", "companion", "approach", "difficulty", *axes):
-        for value in sorted({r[key] for r in rows}):
-            groups.append({"group": key, "value": value, **summarize([r for r in rows if r[key] == value])})
+        for value in sorted({r.get(key, "") for r in rows}, key=str):
+            groups.append({"group": key, "value": value, **summarize([r for r in rows if r.get(key, "") == value])})
     with (folder / "summary.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, groups[0].keys())
         writer.writeheader()
@@ -295,7 +312,7 @@ def fingerprint():
     built = library.stat().st_mtime_ns if library.exists() else 0
     if not built or any(p.stat().st_mtime_ns > built for p in (ROOT / "Scripts").rglob("*.cs")):
         raise ValueError("Missing or stale Debug build. Run tools/build-check.sh or tools/build-check.cmd.")
-    for path in [library, ROOT / "project.godot", Path(__file__).resolve(), HERE / "campaign.py",
+    for path in [library, ROOT / "project.godot", Path(__file__).resolve(), HERE / "campaign.py", HERE / "ledger.py",
                  *sorted((ROOT / "Data").rglob("*.json")), *sorted((ROOT / "Scenes").rglob("*.tscn"))]:
         digest.update(path.relative_to(ROOT).as_posix().encode())
         digest.update(path.read_bytes())

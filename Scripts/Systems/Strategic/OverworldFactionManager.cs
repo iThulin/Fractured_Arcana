@@ -286,7 +286,7 @@ public partial class OverworldFactionManager : Node2D
         if (HeadlessCombat.OnCampaign)
             return unchecked((int)GlyphCipher.Fnv1a32(regionId));
 #endif
-        return regionId.GetHashCode();
+        return (int)GlyphCipher.Fnv1a32(regionId);
     }
 
     private void SpawnPatrol(int index, Vector2I startCoord, int seed)

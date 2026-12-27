@@ -10,11 +10,12 @@ using System.Text.Json.Serialization;
 // Purpose:        Save / load engine for the three-tier schema.
 //                 Owns the active save (the in-memory envelope),
 //                 writes TWO files per slot:
-//                   slot_N_ledger.json: EternalLedger (tier 3,
-//                     atomic write with .bak protection; the only
-//                     permanent-loss vector in the game)
+//                   slot_N_ledger.json: EternalLedger (tier 3)
 //                   slot_N_cycle.json:  CycleState (tier 2,
 //                     replaced wholesale at cycle reset)
+//                 SaveFiles.cs does the file work: the pair is
+//                 written so a crash always leaves one readable, and
+//                 a damaged save is told apart from an empty slot.
 //                 v100 is a clean break: legacy slot_N.json saves
 //                 are not migrated and are ignored (and removed
 //                 by DeleteSlot).
@@ -24,10 +25,13 @@ using System.Text.Json.Serialization;
 //                 from disk drops what the rehearsal changed).
 // Layer:          System
 // Collaborators:  GuildSaveData.cs (envelope + shims),
+//                 SaveFiles.cs (the files), SaveMigrations.cs,
+//                 SessionReset.cs (what one guild must not hand the next),
 //                 EternalLedger.cs, CycleState.cs (the tiers),
 //                 StarterDeckLoader.cs (seeds PlayerDeck),
 //                 CompanionRoster.cs, CampusScreen.cs (callers)
-// See:            open_world_refactor_v1.docx §10, Save Schema
+// See:            open_world_refactor_v1.docx §10, Save Schema;
+//                 docs/save_and_session_v1.md (files, damage, quitting)
 // ============================================================
 
 /// <summary>
@@ -56,14 +60,14 @@ public static class SaveManager
         Math.Max(0, FoundingGold + (scenario?.StartingGold ?? 0));
 
     /// <summary>
-    /// Schema version for BOTH tier files. v100 marks the three-tier era;
-    /// anything older is a legacy save and is rejected, not migrated.
-    /// Referenced by CycleState and EternalLedger field initializers.
+    /// Schema version for BOTH tier files. v100 marks the three-tier era.
+    /// Referenced by CycleState and EternalLedger field initializers. Raise it
+    /// only with a step in SaveMigrations: a new field with a safe default
+    /// needs neither.
     /// </summary>
     // v102 (2026-08-06): + CycleState.Convergence (ConvergenceState), the finale
-    // progress block. Deliberately NO migration: dev mode starts a new game per
-    // test, so the stamp just invalidates older saves (ruling 2026-08-06). This
-    // becomes a real migration only once saves are durable.
+    // progress block. Deliberately NO migration from 101 and before (ruling
+    // 2026-08-06). From 102 on, saves are brought forward (SaveMigrations).
     public const int CURRENT_VERSION = 102;
 
     /// <summary>Canonical save serialization options, the single path every
@@ -72,7 +76,7 @@ public static class SaveManager
     /// not a stand-in that could drift from these.</summary>
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
-        WriteIndented = true,
+        WriteIndented = false,   // a cycle file is most of a whole world: indenting it more than doubled it
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         IncludeFields = true,
@@ -88,6 +92,13 @@ public static class SaveManager
     private static bool _isDirty = false;
 
     public static void MarkDirty() => _isDirty = true;
+
+    /// <summary>Something changed since the last write, or the last write failed.</summary>
+    public static bool IsDirty => _isDirty;
+
+    /// <summary>Raised just before the active save is written, so a scene that holds part of the game's
+    /// state itself (the field map's run) puts it into the save first. Unsubscribe in _ExitTree.</summary>
+    public static event Action Saving;
 
     // ── A rehearsal (PrologueDirector.RehearseSundering, J7) ─────────────
     /// <summary>The save a rehearsal plays on. While it is the active save it is never written; loading a slot
@@ -116,12 +127,14 @@ public static class SaveManager
             GD.PrintErr("SaveManager: No active save to write.");
             return false;
         }
-        _isDirty = false;
         if (Rehearsing)
         {
+            _isDirty = false;
             GD.Print($"SaveManager: A rehearsal is running, so slot {ActiveSlot} is not written.");
             return true;
         }
+
+        Saving?.Invoke();
 
         // Settle any outstanding permanent progression (SchoolMastery, Regalia)
         // BEFORE the write, so grants are persisted in the same atomic save.
@@ -132,7 +145,10 @@ public static class SaveManager
         ProgressionSweep.Run(ActiveSave);
 
         ActiveSave.Ledger.LastPlayedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        return SaveToSlot(ActiveSlot, ActiveSave);
+        bool written = SaveToSlot(ActiveSlot, ActiveSave);
+        if (written)
+            _isDirty = false;   // a failed write is still owed, and the next save tries again
+        return written;
     }
 
     public static void SaveIfDirty()
@@ -142,9 +158,8 @@ public static class SaveManager
     }
 
     /// <summary>
-    /// Write both tier files for a slot. The ledger is written atomically
-    /// with a .bak of the previous version; the cycle file is written via
-    /// temp-and-rename (no .bak; a lost cycle is recoverable by design).
+    /// Write both tier files for a slot as one save (SaveFiles.Write). On the
+    /// first write of a new moon the save it replaces is kept as the moon backup.
     /// </summary>
     public static bool SaveToSlot(int slot, GuildSaveData data)
     {
@@ -161,121 +176,61 @@ public static class SaveManager
 
         EnsureSaveDirectory();
 
-        // Keep both files stamped with the same version.
-        data.Ledger.SaveVersion = CURRENT_VERSION;
-        data.Cycle.SaveVersion = CURRENT_VERSION;
+        // Both files carry the same version and the same serial.
+        long serial = Math.Max(data.Ledger.SaveSerial, data.Cycle.SaveSerial) + 1;
+        data.Ledger.SaveVersion = data.Cycle.SaveVersion = CURRENT_VERSION;
+        data.Ledger.SaveSerial = data.Cycle.SaveSerial = serial;
 
+        SaveSlotFiles files = Files(slot);
         string ledgerJson = JsonSerializer.Serialize(data.Ledger, JsonOptions);
         string cycleJson = JsonSerializer.Serialize(data.Cycle, JsonOptions);
+        SlotInfo info = SlotInfo.Of(slot, data);
 
-        bool ledgerOk = WriteFileSafe(GetLedgerPath(slot), ledgerJson, keepBackup: true,
-                                      verify: VerifyLedgerJson);
-        bool cycleOk = WriteFileSafe(GetCyclePath(slot), cycleJson, keepBackup: false,
-                                     verify: VerifyCycleJson);
+        // Only a pair known to be whole becomes the moon backup.
+        SlotInfo before = ReadInfo(files);
+        if (before != null && before.Moon != info.Moon)
+            SaveFiles.KeepMoonBackup(files);
 
-        if (ledgerOk && cycleOk)
-            GD.Print($"SaveManager: Saved slot {slot} " +
-                     $"(ledger {ledgerJson.Length} chars, cycle {cycleJson.Length} chars)");
-        else
-            GD.PrintErr($"SaveManager: Save to slot {slot} incomplete " +
-                        $"(ledger={ledgerOk}, cycle={cycleOk})");
-
-        return ledgerOk && cycleOk;
-    }
-
-    /// <summary>
-    /// Temp-write → verify → swap. If keepBackup, the previous file is
-    /// preserved as {path}.bak before the swap. Returns true on success;
-    /// on any failure the existing file is left untouched.
-    /// </summary>
-    private static bool WriteFileSafe(string path, string contents, bool keepBackup,
-                                      Func<string, bool> verify)
-    {
-        string tmpPath = path + ".tmp";
-        string bakPath = path + ".bak";
-
-        // 1) Write the temp file.
-        try
+        if (!SaveFiles.Write(files, ledgerJson, cycleJson))
         {
-            using var file = FileAccess.Open(tmpPath, FileAccess.ModeFlags.Write);
-            if (file == null)
-            {
-                GD.PrintErr($"SaveManager: Could not open {tmpPath} for writing. " +
-                            $"Error: {FileAccess.GetOpenError()}");
-                return false;
-            }
-            file.StoreString(contents);
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"SaveManager: Temp write failed for {path}: {e.Message}");
+            GD.PrintErr($"SaveManager: Save to slot {slot} failed. The last good save still loads.");
             return false;
         }
-
-        // 2) Read the temp file back and verify it parses.
-        try
-        {
-            using var check = FileAccess.Open(tmpPath, FileAccess.ModeFlags.Read);
-            if (check == null || !verify(check.GetAsText()))
-            {
-                GD.PrintErr($"SaveManager: Verification failed for {tmpPath}. " +
-                            "Existing file left untouched.");
-                return false;
-            }
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"SaveManager: Verification failed for {tmpPath}: {e.Message}");
-            return false;
-        }
-
-        // 3) Swap: existing → .bak (or removed), tmp → final.
-        string gPath = ProjectSettings.GlobalizePath(path);
-        string gTmp = ProjectSettings.GlobalizePath(tmpPath);
-        string gBak = ProjectSettings.GlobalizePath(bakPath);
-
-        if (FileAccess.FileExists(path))
-        {
-            if (keepBackup)
-            {
-                if (FileAccess.FileExists(bakPath))
-                    DirAccess.RemoveAbsolute(gBak);
-                if (DirAccess.RenameAbsolute(gPath, gBak) != Error.Ok)
-                {
-                    GD.PrintErr($"SaveManager: Could not back up {path}; aborting swap.");
-                    return false;
-                }
-            }
-            else
-            {
-                DirAccess.RemoveAbsolute(gPath);
-            }
-        }
-
-        if (DirAccess.RenameAbsolute(gTmp, gPath) != Error.Ok)
-        {
-            GD.PrintErr($"SaveManager: Final rename failed for {path}.");
-            // Best effort: restore the backup so the slot isn't left empty.
-            if (keepBackup && FileAccess.FileExists(bakPath))
-                DirAccess.RenameAbsolute(gBak, gPath);
-            return false;
-        }
-
+        WriteInfo(files, info);
+        GD.Print($"SaveManager: Saved slot {slot} (save {serial}, " +
+                 $"ledger {ledgerJson.Length} chars, cycle {cycleJson.Length} chars)");
         return true;
     }
 
-    private static bool VerifyLedgerJson(string json)
+    // ── The slot's summary file ─────────────────────────────────────────
+    // The slot list needs six values. Without this it read and built every guild's
+    // whole world to show them.
+
+    /// <summary>The slot's summary, or null unless it was written for the very files that are there now.</summary>
+    private static SlotInfo ReadInfo(SaveSlotFiles files)
     {
+        if (!FileAccess.FileExists(files.Info))
+            return null;
         try
-        { return JsonSerializer.Deserialize<EternalLedger>(json, JsonOptions) != null; }
-        catch { return false; }
+        {
+            var info = JsonSerializer.Deserialize<SlotInfo>(SaveFiles.ReadText(files.Info), JsonOptions);
+            return info != null && info.Version == CURRENT_VERSION
+                   && info.LedgerSize == SaveFiles.Size(files.Ledger) && info.CycleSize == SaveFiles.Size(files.Cycle)
+                ? info : null;
+        }
+        catch (Exception)
+        {
+            return null;   // the summary is a copy: without it the slot's own files are read
+        }
     }
 
-    private static bool VerifyCycleJson(string json)
+    private static void WriteInfo(SaveSlotFiles files, SlotInfo info)
     {
-        try
-        { return JsonSerializer.Deserialize<CycleState>(json, JsonOptions) != null; }
-        catch { return false; }
+        info.Version = CURRENT_VERSION;
+        info.LedgerSize = SaveFiles.Size(files.Ledger);
+        info.CycleSize = SaveFiles.Size(files.Cycle);
+        using var file = FileAccess.Open(files.Info, FileAccess.ModeFlags.Write);
+        file?.StoreString(JsonSerializer.Serialize(info, JsonOptions));
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -291,9 +246,14 @@ public static class SaveManager
         if (data == null)
             return false;
 
+        // What the last guild left in memory goes first, so nothing below reads it.
+        SessionReset.Run();
+
         ActiveSave = data;
         ActiveSlot = slot;
+        _isDirty = false;
         _rehearsed = null;   // a rehearsal ends when its save is read back (or any other is loaded)
+        EchoSeeder.RebuildSubstitutions(data);
 
         // Draft-pool breadth on load. SeedUnlockedPool otherwise only runs from
         // SeedStarterDeck, i.e. on new game and on a new cycle, so a save loaded
@@ -336,7 +296,7 @@ public static class SaveManager
     public static bool AnySaveExists()
     {
         for (int i = 0; i < MAX_SLOTS; i++)
-            if (FileAccess.FileExists(GetLedgerPath(i)) || FileAccess.FileExists(GetCyclePath(i)))
+            if (SaveFiles.AnyFile(Files(i)))
                 return true;
         return false;
     }
@@ -346,7 +306,7 @@ public static class SaveManager
     /// save is already loaded; a slot the player explicitly picked always wins.</summary>
     public static bool AutoLoadLast()
     {
-        if (ActiveSave != null)
+        if (ActiveSave != null && !Rehearsing)   // a rehearsal's save is not the guild's: read it back
             return true;
 
         int best = -1;
@@ -354,8 +314,8 @@ public static class SaveManager
         for (int i = 0; i < MAX_SLOTS; i++)
         {
             ulong t = 0;
-            string ledger = GetLedgerPath(i);
-            string cycle = GetCyclePath(i);
+            string ledger = Files(i).Ledger;
+            string cycle = Files(i).Cycle;
             if (FileAccess.FileExists(ledger))
                 t = System.Math.Max(t, FileAccess.GetModifiedTime(ledger));
             if (FileAccess.FileExists(cycle))
@@ -376,35 +336,31 @@ public static class SaveManager
 
     /// <summary>
     /// Assemble a GuildSaveData envelope from a slot's two files.
-    /// The ledger is required (with .bak fallback). A missing cycle file
-    /// is a legitimate between-cycles state; a fresh CycleState is
-    /// created (school selection happens at cycle start, not here).
+    /// The ledger is required. A slot that never had a cycle file is
+    /// between cycles; a fresh CycleState is created (school selection
+    /// happens at cycle start, not here). A cycle file that is there and
+    /// cannot be read is damage, and the load fails.
     /// </summary>
     public static GuildSaveData LoadFromSlot(int slot)
     {
         if (slot < 0 || slot >= MAX_SLOTS)
             return null;
 
-        // ── Tier 3: the ledger (required) ───────────────────────────────
-        var ledger = ReadJson<EternalLedger>(GetLedgerPath(slot));
-        if (ledger == null)
+        SaveReadResult read = SaveFiles.Read(Files(slot));
+        if (read.Condition != SlotCondition.Ok)
         {
-            string bak = GetLedgerPath(slot) + ".bak";
-            ledger = ReadJson<EternalLedger>(bak);
-            if (ledger != null)
-                GD.PrintErr($"SaveManager: Ledger for slot {slot} was unreadable. " +
-                            "RECOVERED FROM BACKUP. Last session's ledger changes may be lost.");
-        }
-
-        if (ledger == null)
-            return null; // empty slot (or pre-v100 legacy, ignored by design)
-
-        if (ledger.SaveVersion != CURRENT_VERSION)
-        {
-            GD.PrintErr($"SaveManager: Slot {slot} ledger is v{ledger.SaveVersion}, " +
-                        $"expected v{CURRENT_VERSION}. Incompatible save, not loaded.");
+            if (read.Condition != SlotCondition.Empty)
+            {
+                GD.PrintErr($"SaveManager: Slot {slot} was not loaded ({read.Condition}): {read.Detail}.");
+                SaveFiles.Delete(Files(slot).Info);   // the slot list must read the files again and say so
+            }
             return null;
         }
+        if (read.Recovered)
+            GD.PrintErr($"SaveManager: Slot {slot}'s newest files did not read. Loaded {read.Detail}.");
+
+        // ── Tier 3: the ledger ──────────────────────────────────────────
+        EternalLedger ledger = read.Ledger;
 
         // ── Lazy migration: v100 saves made before CampusMap existed load with
         // an empty Tiles list (the JSON simply has no campusMap key). Treat that
@@ -454,13 +410,12 @@ public static class SaveManager
         // ── Lazy migration: saves founded before start-scenarios existed have no
         // FoundingScenario. Backfill the Standard default so difficulty reads
         // identically to shipping (all levers 1.0, no start hint). Same additive,
-        // no-version-bump pattern as the CampusMap backfill above; a version bump
-        // would REJECT the save outright (see the SaveVersion guard).
+        // no-version-bump pattern as the CampusMap backfill above.
         if (ledger.FoundingScenario == null)
             ledger.FoundingScenario = StartScenarioLoader.Default();
 
         // ── Tier 2: the cycle (optional; between-cycles is valid) ───────
-        var cycle = ReadJson<CycleState>(GetCyclePath(slot));
+        CycleState cycle = read.Cycle;
         if (cycle == null)
         {
             GD.Print($"SaveManager: Slot {slot} has no cycle file, so it is between cycles. " +
@@ -477,33 +432,8 @@ public static class SaveManager
                 SelectedSchool = DeclarationService.StartingSchool,
             };
         }
-        else if (cycle.SaveVersion != CURRENT_VERSION)
-        {
-            GD.PrintErr($"SaveManager: Slot {slot} cycle is v{cycle.SaveVersion}, " +
-                        $"expected v{CURRENT_VERSION}. Incompatible save, not loaded.");
-            return null;
-        }
 
         return new GuildSaveData { Ledger = ledger, Cycle = cycle };
-    }
-
-    private static T ReadJson<T>(string path) where T : class
-    {
-        if (!FileAccess.FileExists(path))
-            return null;
-
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null)
-                return null;
-            return JsonSerializer.Deserialize<T>(file.GetAsText(), JsonOptions);
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"SaveManager: Read failed for {path}: {e.Message}");
-            return null;
-        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -551,8 +481,13 @@ public static class SaveManager
 
         SeedDeckForSchool(data, school);
 
+        SessionReset.Run();
+        // Whatever the slot held is not this guild's: a leftover backup must never be read as its.
+        DeleteFiles(slot);
+
         ActiveSave = data;
         ActiveSlot = slot;
+        _isDirty = false;
         _rehearsed = null;
         SaveToSlot(slot, data);
 
@@ -827,25 +762,43 @@ public static class SaveManager
 
         for (int i = 0; i < MAX_SLOTS; i++)
         {
-            var info = new SlotInfo { Slot = i, IsEmpty = true };
-
-            var data = LoadFromSlot(i);
-            if (data != null)
-            {
-                info.IsEmpty = false;
-                info.GuildName = data.Ledger.GuildName;
-                info.School = data.Cycle.SelectedSchool;
-                info.Gold = data.Cycle.Gold;
-                info.TotalRuns = data.Cycle.TotalRuns;
-                info.CycleNumber = data.Cycle.CycleNumber;
-                info.LastPlayed = data.Ledger.LastPlayedAt;
-            }
-
-            slots.Add(info);
+            slots.Add(DescribeSlot(i));
         }
 
         return slots;
     }
+
+    /// <summary>One slot's line: from its summary when that still matches the files, else by reading them.</summary>
+    private static SlotInfo DescribeSlot(int slot)
+    {
+        SaveSlotFiles files = Files(slot);
+        SlotInfo info = ReadInfo(files);
+        if (info != null)
+        {
+            info.Slot = slot;
+            info.Condition = SlotCondition.Ok;
+            return info;
+        }
+        SaveReadResult read = SaveFiles.Read(files);
+        if (read.Condition != SlotCondition.Ok)
+        {
+            return new SlotInfo
+            {
+                Slot = slot,
+                Condition = read.Condition,
+                CanRestore = read.Condition == SlotCondition.Damaged && SaveFiles.HasMoonBackup(files),
+            };
+        }
+        var data = new GuildSaveData { Ledger = read.Ledger, Cycle = read.Cycle ?? new CycleState() };
+        info = SlotInfo.Of(slot, data);
+        if (!read.Recovered && read.Cycle != null)
+            WriteInfo(files, info);
+        return info;
+    }
+
+    /// <summary>Put a damaged slot's moon backup back: the last save of the moon before. The damaged
+    /// files are kept beside it until the slot is deleted.</summary>
+    public static bool RestoreMoonBackup(int slot) => SaveFiles.RestoreMoonBackup(Files(slot));
 
     /// <summary>
     /// Delete a save slot: both tier files, their backups/temps, and any
@@ -853,26 +806,13 @@ public static class SaveManager
     /// </summary>
     public static void DeleteSlot(int slot)
     {
-        string[] paths =
-        {
-            GetCyclePath(slot),
-            GetCyclePath(slot) + ".tmp",
-            GetLedgerPath(slot),
-            GetLedgerPath(slot) + ".bak",
-            GetLedgerPath(slot) + ".tmp",
-            GetLegacyPath(slot),
-        };
-
-        foreach (var path in paths)
-        {
-            if (FileAccess.FileExists(path))
-                DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
-        }
+        DeleteFiles(slot);
 
         GD.Print($"SaveManager: Deleted slot {slot}");
 
         if (ActiveSlot == slot)
         {
+            SessionReset.Run();
             ActiveSave = null;
             ActiveSlot = -1;
         }
@@ -882,9 +822,13 @@ public static class SaveManager
     // Helpers
     // ═══════════════════════════════════════════════════════════════════════
 
-    private static string GetCyclePath(int slot) => $"{SAVE_DIR}slot_{slot}_cycle.json";
-    private static string GetLedgerPath(int slot) => $"{SAVE_DIR}slot_{slot}_ledger.json";
-    private static string GetLegacyPath(int slot) => $"{SAVE_DIR}slot_{slot}.json";
+    private static SaveSlotFiles Files(int slot) => new(SAVE_DIR, slot);
+
+    private static void DeleteFiles(int slot)
+    {
+        foreach (string path in Files(slot).All())
+            SaveFiles.Delete(path);
+    }
 
     private static void EnsureSaveDirectory()
     {
@@ -896,16 +840,39 @@ public static class SaveManager
 }
 
 /// <summary>
-/// Summary info for displaying save slots in the UI.
+/// Summary info for displaying save slots in the UI. Also written beside a slot's files
+/// (slot_N_info.json) with the sizes they had, so the list need not read whole saves.
 /// </summary>
 public class SlotInfo
 {
     public int Slot;
-    public bool IsEmpty;
+    [JsonIgnore] public SlotCondition Condition = SlotCondition.Ok;
+    /// <summary>The slot is damaged and holds a moon backup that reads.</summary>
+    [JsonIgnore] public bool CanRestore;
+    [JsonIgnore] public bool IsEmpty => Condition == SlotCondition.Empty;
+
+    public int Version;
+    public long LedgerSize;
+    public long CycleSize;
+    /// <summary>The moon the save stands in, so the first save of the next one is recognised.</summary>
+    public string Moon = "";
+
     public string GuildName = "";
     public string School = "";
     public int Gold;
     public int TotalRuns;
     public int CycleNumber;
     public string LastPlayed = "";
+
+    public static SlotInfo Of(int slot, GuildSaveData data) => new()
+    {
+        Slot = slot,
+        GuildName = data.Ledger.GuildName,
+        School = data.Cycle.SelectedSchool,
+        Gold = data.Cycle.Gold,
+        TotalRuns = data.Cycle.TotalRuns,
+        CycleNumber = data.Cycle.CycleNumber,
+        LastPlayed = data.Ledger.LastPlayedAt,
+        Moon = $"{data.Cycle.CycleNumber}.{data.Cycle.CampaignYear}.{data.Cycle.Calendar?.CurrentLunation ?? 0}",
+    };
 }

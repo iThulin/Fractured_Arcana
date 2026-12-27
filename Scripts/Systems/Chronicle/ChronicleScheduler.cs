@@ -1421,6 +1421,7 @@ public static class ChronicleScheduler
     /// <summary>One-shot round trip through the REAL save options for every field the chronicle
     /// added: CycleState.ChronicleQueue (the ChronicleQueued struct), CycleState.ReadingDeeds and
     /// EternalLedger.CoConspiratorId. Mirrors GrimoireState.AssertRoundTripOnce.</summary>
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void AssertRoundTripOnce()
     {
         if (_roundTripAsserted)

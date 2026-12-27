@@ -241,6 +241,51 @@ public static class OverworldSpellEffects
         _traps.Clear();
     }
 
+    /// <summary>Everything Clear() wipes, as one value, so an outing's spells survive closing the game.</summary>
+    private class Frozen
+    {
+        public List<TimedEffect> Effects = new();
+        public List<HexBlock> PatrolBlocks = new();
+        public List<Trap> Traps = new();
+        public bool Campward, Ward, ClearSkies, Foreboding, TrueNames;
+        public float FightMult = 1f;
+        public int Veil;
+    }
+
+    /// <summary>The live effects as text for SortieDetail.SpellEffects.</summary>
+    public static string Freeze() => System.Text.Json.JsonSerializer.Serialize(new Frozen
+    {
+        Effects = _effects,
+        PatrolBlocks = _patrolBlocks,
+        Traps = _traps,
+        Campward = CampwardArmed,
+        Ward = ElementalWard,
+        ClearSkies = ClearSkiesArmed,
+        Foreboding = ForebodingVision,
+        TrueNames = TrueNamesVision,
+        FightMult = NextFightMult,
+        Veil = VeilStepsLeft,
+    }, SaveManager.JsonOptions);
+
+    /// <summary>Put back what <see cref="Freeze"/> wrote. Empty text clears.</summary>
+    public static void Thaw(string text)
+    {
+        Clear();
+        if (string.IsNullOrEmpty(text))
+            return;
+        var f = System.Text.Json.JsonSerializer.Deserialize<Frozen>(text, SaveManager.JsonOptions);
+        _effects.AddRange(f.Effects);
+        _patrolBlocks.AddRange(f.PatrolBlocks);
+        _traps.AddRange(f.Traps);
+        CampwardArmed = f.Campward;
+        ElementalWard = f.Ward;
+        ClearSkiesArmed = f.ClearSkies;
+        ForebodingVision = f.Foreboding;
+        TrueNamesVision = f.TrueNames;
+        NextFightMult = f.FightMult;
+        VeilStepsLeft = f.Veil;
+    }
+
     /// <summary>Short status line for HUD/logs; "" when nothing is active.</summary>
     public static string StatusSummary()
     {

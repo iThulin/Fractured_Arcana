@@ -114,7 +114,7 @@ public static class PlayerSession
     // Per-trigger-type "stop" toggles set from the stack strip header. This is the
     // digital-card-game full-control pattern. A set stop opens an interactive
     // priority window for that category even with no Reflex card in hand.
-    // Player-facing (NOT debug-gated); persists for the session.
+    // Player-facing (NOT debug-gated); kept in settings.cfg by SettingsManager.
     public static bool StopOnStrikes = false;
     public static bool StopOnEnemyAbilities = false;
     public static bool StopOnItemProcs = false;
