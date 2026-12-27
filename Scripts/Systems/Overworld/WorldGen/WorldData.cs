@@ -156,6 +156,11 @@ public class WorldPoi
     /// rule it stands again two moons later. Additive.</summary>
     public int BrokenOnLunation = 0;
 
+    /// <summary>A supply cache whose stores a party has already drawn rations from. Seeing the
+    /// cache marks it Discovered, so the one-time draw needs a mark of its own. Additive,
+    /// default false.</summary>
+    public bool CacheDrawn = false;
+
     /// <summary>Rival archmages R3 (Seek): this guard is a realm's garrison on a shard vault.
     /// The fragment key of the vault it holds, or empty. Beating it frees the vault.</summary>
     public string VaultKey = "";

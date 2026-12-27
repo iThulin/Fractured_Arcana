@@ -175,33 +175,6 @@ public partial class OverworldSpellManager : Node2D
             OverworldSpellEffects.Clear();
         }
 
-        // Redraw persisted beacons (survive combat round-trips + saves).
-        foreach (var mark in _grimoire.ActiveBeacons)
-        {
-            var parts = mark.Split(',');
-            if (parts.Length == 2 &&
-                int.TryParse(parts[0], out int col) && int.TryParse(parts[1], out int row))
-                _expedition.SpellDrawBeaconMarker(_expedition.WindowRef.LocalOf(col, row));
-        }
-
-        // S3: redraw waystations, and remnants when someone can use them.
-        foreach (var mark in _grimoire.ActiveWaystations)
-        {
-            var parts = mark.Split(',');
-            if (parts.Length == 2 &&
-                int.TryParse(parts[0], out int col) && int.TryParse(parts[1], out int row))
-                _expedition.SpellDrawWaystationMarker(
-                    _expedition.WindowRef.LocalOf(col, row), col, row);
-        }
-        if (HasNecromancerAccess())
-            foreach (var mark in _grimoire.ActiveRemnants)
-            {
-                var parts = mark.Split(',');
-                if (parts.Length == 2 &&
-                    int.TryParse(parts[0], out int col) && int.TryParse(parts[1], out int row))
-                    _expedition.SpellDrawRemnantMarker(_expedition.WindowRef.LocalOf(col, row));
-            }
-
         // S3: attunement vision flags, set once per scene build (Clear() on a
         // fresh deploy has already run above, so these survive it).
         var att = OverworldSpellRegistry.AttunementFor(_school);
@@ -319,7 +292,7 @@ public partial class OverworldSpellManager : Node2D
 
     /// <summary>Necromancer spells need Remnants; markers draw when anyone
     /// aboard can cast from them.</summary>
-    private bool HasNecromancerAccess()
+    public bool HasNecromancerAccess()
         => _school == "Necromancer" ||
            ActiveCompanionSchools().Contains("Necromancer") ||
            PlayerSession.DebugMode;
@@ -1040,6 +1013,8 @@ public partial class OverworldSpellManager : Node2D
             return;
         }
 
+        _expedition.SpellRefreshField();   // a mark the spell left, or one it used up
+
         int scrollsLeft = 0;
         if (scroll)
         {
@@ -1323,7 +1298,6 @@ public partial class OverworldSpellManager : Node2D
                 if (!window.TryLocalToWorld(party, out int bc, out int br))
                     return null;
                 _grimoire.ActiveBeacons.Add($"{bc},{br}");
-                _expedition.SpellDrawBeaconMarker(party);
                 return "the mark is set";
             }
 

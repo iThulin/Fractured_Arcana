@@ -112,6 +112,21 @@ public static class OverworldSpellEffects
         return 0;
     }
 
+    /// <summary>Thornwalls and set charges on the ground, for the field view.</summary>
+    public static List<(Vector2I local, string label, bool isTrap)> GroundMarks()
+    {
+        var marks = new List<(Vector2I local, string label, bool isTrap)>();
+        foreach (var b in _patrolBlocks)
+        {
+            marks.Add((b.Coord, $"Thornwall ({b.StepsLeft})", false));
+        }
+        foreach (var t in _traps)
+        {
+            marks.Add((t.Coord, "Charge", true));
+        }
+        return marks;
+    }
+
     // ── Opening effects ──────────────────────────────────────────────────
 
     /// <summary>Traversal window: cap the terrain-cost component at

@@ -751,6 +751,8 @@ public partial class ExpeditionManager : Node2D
             // every expedition-end path.
             _identifiedEncounters.Clear();
             _pinnedNegotiations.Clear();
+            _lures.Clear();
+            _auspiceTiles.Clear();
 
             // Run journal: opens run_<id>.log/.csv under user://run_logs/.
             // ONLY on a fresh deploy. Combat/negotiation returns take the
@@ -789,11 +791,10 @@ public partial class ExpeditionManager : Node2D
                 LogRun("debug_grant",
                     $"{(PlayerSession.StartWithGold ? "+5000g " : "")}{(PlayerSession.StartWithSplinters ? "+5000sp" : "")}".Trim());
 
-            _party.Initialize(_grid, _fog, _window.PartyStartLocal);
+            _party.Initialize(_grid, _fog, _window.PartyStartLocal, revealLures: true);
+            RememberLures();
             // Reveal-on-deploy: the staging tile and its vision write to World.
             WriteVisibleToWorld();
-            // The waystone's ground, applied once at the fresh deploy and named.
-            ApplyWaystoneGroundAtDeploy();
             // Field Party v1 (2026-09-24): an audience sought from the map
             // opens its table before the first step. Deferred: the rest of
             // _Ready still has to run.
@@ -819,8 +820,7 @@ public partial class ExpeditionManager : Node2D
         // readout baseline reads a valid tile.
         bool weatherFresh = !(router != null && router.HasPendingReturn &&
                               string.IsNullOrEmpty(router.ReturnSceneOverride));
-        int wSeason = (SaveManager.ActiveSave?.Cycle?.Calendar?.CurrentLunation ?? 0) % 4;
-        WeatherSystem.Configure(_grid.Hexes.Keys, TerrainAt, wSeason);
+        ConfigureWeather();
         if (weatherFresh)
         {
             ulong wSeed = ((ulong)GD.Randi() << 32) ^ GD.Randi();
@@ -829,7 +829,7 @@ public partial class ExpeditionManager : Node2D
         }
         _lastWeatherAtParty = WeatherSystem.WeatherAt(_party.CurrentCoord);
         VisionModifiers.ScryBonus = WeatherCatalog.Def(_lastWeatherAtParty).ScryDelta
-                                    + (_castle?.BonusScry ?? 0) + _crew.BonusScry;   // W2 + §4 Arcanist + §5 Lens
+                                    + _crew.BonusScry;   // W2 + §5 Lens
 
         // ── S2: overworld spellcasting (manager + Grimoire panel) ────────
         // Fresh deploys reset the Essence pool / cast counts / beacons;
@@ -906,9 +906,15 @@ public partial class ExpeditionManager : Node2D
         StampStronghold(); // warfront objective: place + reveal the besieging stronghold
         StampSighted();    // knowledge ladder L3: places on the map stand as beacons in the field
         PaintContestedGround();   // and show WHICH ground the war is over
-        ApplyScryingReveals(bonuses);   // Scrying Chambers run-start intel (scrying_chambers_spec_v1)
+        StampLures();                   // the lures of this outing, after a fight rebuilt the window
         OpenProvinceGround();           // P2: the province lies open on arrival (province_field_v1, F3)
         KnowSitesNear(_party.CurrentCoord);   // SP1: what stands beside the arrival tile is known
+        // After the province has opened, so intel names places the open ground does not.
+        if (_freshSortie)
+        {
+            ApplyWaystoneGroundAtDeploy();   // the waystone's ground, once at the fresh deploy, named
+        }
+        ApplyScryingReveals(bonuses);   // Scrying Chambers run-start intel (scrying_chambers_spec_v1)
 
         CenterCamera();
         UpdateUI();
@@ -1449,9 +1455,11 @@ public partial class ExpeditionManager : Node2D
         _window3D.FieldMark = FieldMarkAtWorld;   // P4: guards, held ground, the border
         // WG2: the table asks in world coordinates. The weather and the seep answer in local ones.
         _window3D.WeatherAtTile = w => _window != null ? WeatherSystem.WeatherAt(_window.LocalOf(w.X, w.Y)) : WeatherType.Clear;
+        _window3D.WeatherOrigin = HexCoord.OffsetRenderPosition(_window.StagingCol, _window.StagingRow, 1f);
         _window3D.SeepTile = w => _seepZone != null && _window != null && InSeep(_window.LocalOf(w.X, w.Y));
         _window3D.SiteHidden = w => !SiteKnownWorld(w.X, w.Y);   // SP1: unknown sites draw grey
         _window3D.LeadRings = LeadRingsInWorld;   // knowledge ladder L4b1 (D220)
+        _window3D.SpellMarks = SpellMarksInWorld;   // what spells and deals left on the ground
         vp.AddChild(_window3D);
         _window3D.AcceptInput = true;
         // Re-arm on hover, but never after the run has ended: ShowReturnButton
@@ -2339,7 +2347,7 @@ public partial class ExpeditionManager : Node2D
                     }
                 }
                 float seepPay = InSeep(local) ? Shardfall.SeepPayMult : 1f;   // H1
-                return $"  ·  {what} ({tier}). Enemy strength x{DifficultyMultAt(local):0.##}. "
+                return $"  ·  {what} ({tier}). {EnemyStrengthText(local)} "
                        + $"Pays {Mathf.RoundToInt(min * seepPay)} to {Mathf.RoundToInt(max * seepPay)} gold plus splinters."
                        + (seepPay > 1f ? " Seeped by the shard: stronger and richer." : "");
             }
@@ -3662,9 +3670,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 int tier = CorruptionTierAt(newCoord);
                 int ward = Mathf.Min(EquipmentLoadout.PartyCorruptionWard(), tier * 2);
                 corruptionDrain = Mathf.Max(1, corruptionDrain - ward);
-                // §4 Necromancer (Ossuary Ambulant): corruption Hull drain halved.
-                if (_castle != null && _castle.CorruptionDrainMultiplier != 1f)
-                    corruptionDrain = Mathf.Max(1, Mathf.RoundToInt(corruptionDrain * _castle.CorruptionDrainMultiplier));
                 Hull -= corruptionDrain;
                 LogRun("corruption_drain", $"tier {tier}",
                        hpDelta: -corruptionDrain, at: newCoord);
@@ -3715,14 +3720,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
             // Mobile Fortress weather (W2): the front over this tile grinds the
             // Hull, stacking on terrain/corruption. Suppressed inside a vault
-            // sanctuary (like the other tolls). Cinderhold is immune; Storm
-            // Anchors will halve it (F5). Hull-0 is a forced recall, not a loss.
+            // sanctuary (like the other tolls). Hull-0 is a forced recall, not a loss.
             var wDef = WeatherCatalog.Def(WeatherSystem.WeatherAt(newCoord));
             int weatherHull = wDef.IsWeatherHullDrain ? wDef.HullPerTile : 0;
             if (weatherHull > 0 && inVault)
                 weatherHull = 0;
-            if (weatherHull > 0 && _castle != null && _castle.WeatherHullImmune)
-                weatherHull = 0; // §4 Cinderhold (Elementalist): immune to weather Hull drain
             // 2026-11-10: the toll was set for a fortress's hull. A party on foot pays it once a
             // day under the front (every fourth tile), not on every tile.
             // Shardfall H6c: the Hearth of Storms. Nor does the weather.
@@ -3758,9 +3760,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // (Effects on fuel/Hull/scry/combat arrive in W2+; W1 is the field only.)
         WeatherSystem.Advect();
         var wNow = WeatherSystem.WeatherAt(_party.CurrentCoord);
-        // W2 weather scry penalty + §4 Arcanist + §5 crew Lens Room, summed into the
-        // shared modifier both reveal paths read.
-        VisionModifiers.ScryBonus = WeatherCatalog.Def(wNow).ScryDelta + (_castle?.BonusScry ?? 0) + _crew.BonusScry;
+        // W2 weather scry penalty + §5 crew Lens Room, summed into the shared modifier both
+        // reveal paths read. The castle's own scrying stays with the castle.
+        VisionModifiers.ScryBonus = WeatherCatalog.Def(wNow).ScryDelta + _crew.BonusScry;
         if (wNow != _lastWeatherAtParty)
         {
             _lastWeatherAtParty = wNow;
@@ -4151,10 +4153,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 // Ruling (turnaround-only Hull repair): a waystation restores
                 // Essence, not Hull. Hull mends only at the between-sortie dock.
                 _spells?.AddEssence(3, "Waystation");
-                _grid.GetNodeOrNull($"WaystationMarker_{wcol}_{wrow}")?.QueueFree();
                 SaveManager.MarkDirty();
                 ShowInfo("The waystation serves its purpose and breaks down. Essence restored.");
                 UpdateUI();
+                RefreshField3D();
             }
         }
 
@@ -4223,32 +4225,37 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 // Ruling (turnaround-only Hull repair): a refuge no longer mends the
                 // castle's Hull. It restores Essence, tops the furnace up, and mends
                 // the crew's carried COMBAT HP (a separate economy). Hull waits for
-                // the dock. S2 Campward (§8) now grants only the +2 extra Essence.
+                // the dock. S2 Campward (§8) makes the mending half as strong again and adds
+                // the Essence its data states.
                 bool campward = OverworldSpellEffects.ConsumeCampward();
-                _spells?.AddEssence(3 + (campward ? 2 : 0), campward ? "Rest + Campward" : "Rest");
+                int campEssence = campward
+                    ? (int)(OverworldSpellRegistry.Get("campward")?.Param("bonusEssence", 2) ?? 2)
+                    : 0;
+                float restHeal = campward ? 0.375f : 0.25f;
+                _spells?.AddEssence(3 + campEssence, campward ? "Rest + Campward" : "Rest");
                 ConsumeOverlayPoi(coord);
                 ConsumeWorldPoi(coord);
                 // K2.5: a rest still mends the crew's carried COMBAT HP (quarter of
                 // max each). This is combat HP, not Hull, and untouched by the ruling.
-                CompanionInjurySystem.HealExpeditionHP(SaveManager.ActiveSave, 0.25f);
+                CompanionInjurySystem.HealExpeditionHP(SaveManager.ActiveSave, restHeal);
                 if (PlayerSession.WizardExpeditionHP >= 0 && WizardWithThisForce)
                     PlayerSession.WizardExpeditionHP = Mathf.Min(
                         PlayerSession.WizardExpeditionMaxHP,
                         PlayerSession.WizardExpeditionHP +
-                        Mathf.Max(1, PlayerSession.WizardExpeditionMaxHP / 4));
+                        Mathf.Max(1, (int)(PlayerSession.WizardExpeditionMaxHP * restHeal)));
                 int restSpl = SplinterDropTable.RestSite();
                 SplinterEarned += restSpl;
                 GoldEarned += 15;
                 LogRun("rest_site", campward ? "rest (Campward)" : "rest",
                        goldDelta: +15, splinterDelta: +restSpl, at: coord);
                 // Mobile Fortress §3.2: a refuge tops the furnace up (+RestRefuel).
-                // §4 Druid (Verdant Ark) doubles rest-site refuel.
                 int restFuelBefore = StepsRemaining;
-                Refuel(RestRefuel * (_castle?.RestRefuelMultiplier ?? 1), "rest site", coord);
+                Refuel(RestRefuel, "rest site", coord);
                 int restFuelGain = StepsRemaining - restFuelBefore;
-                ShowInfo($"Rest site{(campward ? " (Campward)" : "")}. Essence restored." +
-                         $" +{restSpl} Arcane Splinters." +
-                         (restFuelGain > 0 ? $" +{restFuelGain} fuel." : ""));
+                ShowInfo($"Rest site{(campward ? " (Campward)" : "")}. +{3 + campEssence} Essence." +
+                         $" Everyone heals {(campward ? "37" : "25")}% of their health." +
+                         $" +15 gold. +{restSpl} Arcane Splinters." +
+                         (restFuelGain > 0 ? $" +{DaysText(restFuelGain)} of rations." : ""));
                 UpdateUI();
                 break;
 
@@ -4337,11 +4344,12 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                     {
                         // Mobile Fortress §3.2: a cache refuels +CacheRefuel on
                         // COLLECTION. A cache here is a persistent strategic node
-                        // (never consumed), so "collection" = the first scout, the
-                        // one-time discovery event, which keeps it un-milkable.
+                        // (never consumed), so "collection" = the first visit, which
+                        // keeps it un-milkable. Seeing it is not visiting it.
                         int cacheFuelGain = 0;
-                        if (!scPoi.Discovered)
+                        if (!scPoi.CacheDrawn)
                         {
+                            scPoi.CacheDrawn = true;
                             scPoi.Discovered = true;
                             SaveManager.MarkDirty();
                             int cacheFuelBefore = StepsRemaining;
@@ -4352,7 +4360,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                             scCycle, SupplyCacheSystem.ControllerOf(scPoi));
                         ShowInfo($"Supply cache harvested by {scCtrl} " +
                                  $"(+{SupplyCacheSystem.YieldOf(scPoi)} supplies/moon). " +
-                                 (cacheFuelGain > 0 ? $"+{cacheFuelGain} fuel drawn from the stores. " : "") +
+                                 (cacheFuelGain > 0 ? $"+{DaysText(cacheFuelGain)} of rations drawn from the stores. " : "") +
                                  "Sieges are laid from the strategic map.");
                         LogRun("supply_cache", $"scouted the cache; held by {scCtrl}", at: coord);
                         UpdateUI();
@@ -4477,13 +4485,14 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 GD.Print($"[ArchmageEncounter] POI tile kingdom-archmage='{KingdomArchmageAt(coord)}', " +
                          $"draw={(arch != null ? arch.Id : "(region pool)")}");
 
-            // 2c: archmage groups own their authored difficulty (mult 1.0). Region-tier
-            // scaling applies only to the generic region-pool fallback.
+            // 2c: archmage groups own their authored difficulty, so region and tier scaling
+            // applies only to the region pool. What the ground itself does to a fight (a guard,
+            // the seep, a waystone's ground, Bone Scout) applies to both.
             // SEAM: a future corrupted-archmage variant would swap `arch` here based on
             // the tile's corruption level before the draw: same call shape, different def.
             var archDef =
                 arch != null
-                    ? EncounterPoolLoader.PickFromArchmage(arch, regionId, tier, terrainType, CampaignEscalation.CombatDifficultyMult(SaveManager.ActiveSave?.Cycle))
+                    ? EncounterPoolLoader.PickFromArchmage(arch, regionId, tier, terrainType, ArchmageDifficultyAt(coord))
                     : null;
             encounterDef = archDef
                 ?? EncounterPoolLoader.Pick(regionId, tier, terrainType, _scaledDifficultyMult);
@@ -4596,13 +4605,12 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (_grid != null)
         {
             neighborTerrains = new string[6];
-            var (q, r) = HexCoord.OffsetToAxial(hexCoord.X, hexCoord.Y);
             for (int k = 0; k < HexCoord.AxialDirections.Length; k++)
             {
+                // Window coords are axial already.
                 var (dq, dr) = HexCoord.AxialDirections[k];
-                var (nc, nr) = HexCoord.AxialToOffset(q + dq, r + dr);
                 // Step 3: vista from the WORLD tile (loaded-guard preserved).
-                var nCoord = new Vector2I(nc, nr);
+                var nCoord = new Vector2I(hexCoord.X + dq, hexCoord.Y + dr);
                 if (_grid.Hexes.ContainsKey(nCoord) && TryTileAt(nCoord, out var nTile))
                     neighborTerrains[k] = nTile.Terrain.ToString();
             }
@@ -4711,7 +4719,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             : (arch != null ? EncounterTier.Ambush : EncounterTier.Skirmish);
         var encounterDef =
             (arch != null
-                ? EncounterPoolLoader.PickFromArchmage(arch, regionId, patrolTier, terrainType, CampaignEscalation.CombatDifficultyMult(SaveManager.ActiveSave?.Cycle))
+                ? EncounterPoolLoader.PickFromArchmage(arch, regionId, patrolTier, terrainType, ArchmageDifficultyAt(coord))
                 : null)
             ?? EncounterPoolLoader.Pick(regionId, patrolTier, terrainType, _scaledDifficultyMult);
         // Dossier: being intercepted by an archmage's patrol is crossing paths
@@ -5785,40 +5793,98 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         };
     }
 
-    /// <summary>T3 intel verb (2026-08-13): reveal the N nearest hidden,
-    /// unconsumed POI hexes as landmark BEACONS (IsLandmark set BEFORE the
-    /// fog write; the 08-08 lesson: the redraw catches the styling only in
-    /// that order). Distance from the party's current hex; ties break by
-    /// iteration order. Returns how many were actually revealed (the window
-    /// may hold fewer hidden POIs than asked).</summary>
+    /// <summary>T3 intel verb (2026-08-13): mark the N nearest places the party does not know.
+    /// A place counts when its tile is still under the fog, or when it is in sight and what
+    /// stands there is not known (the province lies open on arrival, so most are of the second
+    /// kind). Each one is named, revealed and marked with a lure. Distance is in tiles from the
+    /// party. Returns how many were marked.</summary>
     private int RevealNearestPois(int count)
     {
-        if (_grid == null || _fog == null || _party == null || count <= 0)
-            return 0;
-
-        var candidates = new List<(int dist, Vector2I coord, OverworldHex hex)>();
-        var from = _party.CurrentCoord;
-        foreach (var kvp in _grid.Hexes)
+        if (_grid == null || _fog == null || _party == null || _window == null || _world == null || count <= 0)
         {
-            var hex = kvp.Value;
-            if (hex.POI == OverworldHex.POIType.None || hex.POIConsumed)
-                continue;
-            if (hex.Fog == OverworldHex.FogState.Revealed)
-                continue;   // already known
-            candidates.Add((HexCoord.OffsetDistance(from.X, from.Y, kvp.Key.X, kvp.Key.Y),
-                            kvp.Key, hex));
+            return 0;
         }
-        candidates.Sort((a, b) => a.dist - b.dist);
+
+        var candidates = new List<(int dist, Vector2I coord)>();
+        var from = _party.CurrentCoord;
+        foreach (var coord in _grid.Hexes.Keys)
+        {
+            var ov = _overlay.OverlayAt(coord);
+            if (ov.Poi == OverworldHex.POIType.None || ov.Consumed
+                || !_window.TryLocalToWorld(coord, out int col, out int row))
+            {
+                continue;
+            }
+            if (_fog.FogAt(coord) == OverworldHex.FogState.Revealed && SiteKnownWorld(col, row))
+            {
+                continue;   // already known
+            }
+            candidates.Add((_grid.Distance(from, coord), coord));
+        }
+        candidates.Sort((a, b) => a.dist.CompareTo(b.dist));
 
         int revealed = 0;
-        foreach (var (_, coord, hex) in candidates)
+        foreach (var (_, coord) in candidates)
         {
-            if (revealed >= count) break;
-            hex.IsLandmark = true;          // beacon styling, BEFORE the fog write
+            if (revealed >= count)
+            {
+                break;
+            }
+            _window.TryLocalToWorld(coord, out int col, out int row);
+            var poi = _world.PoiAt(col, row);
+            if (poi != null)
+            {
+                poi.Known = true;
+            }
+            _lures.Add(new Vector2I(col, row));
+            MarkLure(coord);
             _fog.RevealHex(coord);
             revealed++;
         }
+        if (revealed > 0)
+        {
+            WriteVisibleToWorld();
+            SaveManager.MarkDirty();
+            RefreshField3D();
+        }
         return revealed;
+    }
+
+    /// <summary>World coords of this outing's lures: the far places shown at the start and the
+    /// ones intel marked. Static so they survive the combat scene swap, as the Identify pins
+    /// do, and cleared on a fresh deploy.</summary>
+    private static readonly HashSet<Vector2I> _lures = new();
+
+    /// <summary>Remember the lures the fog manager chose on arrival.</summary>
+    private void RememberLures()
+    {
+        foreach (var kvp in _overlay.All)
+        {
+            if (kvp.Value.Landmark && _window.TryLocalToWorld(kvp.Key, out int col, out int row))
+            {
+                _lures.Add(new Vector2I(col, row));
+            }
+        }
+    }
+
+    /// <summary>Put the remembered lures back on a window that was rebuilt or has moved.</summary>
+    private void StampLures()
+    {
+        foreach (var world in _lures)
+        {
+            MarkLure(_window.LocalOf(world.X, world.Y));
+        }
+    }
+
+    private void MarkLure(Vector2I local)
+    {
+        var ov = _overlay.OverlayAt(local);
+        if (ov.Poi == OverworldHex.POIType.None || ov.Consumed || ov.Landmark)
+        {
+            return;
+        }
+        ov.Landmark = true;
+        SetOverlay(local, ov);
     }
 
     /// <summary>Scrying Chambers run-start intelligence (scrying_chambers_spec_v1 §2).
@@ -5833,14 +5899,14 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         {
             return;   // Standing Orders O3b (D201): while the interval walks only the errand lures
         }
-        if (bonuses.RevealPoiCount > 0)
+        if (bonuses.RevealPoiCount > 0 && _freshSortie)
         {
             // Clouded Water (blighted Scrying Chambers, design §21): twice the sites.
             int want = bonuses.RevealPoiCount
                 * (BlightedForms.Active(SaveManager.ActiveSave, BlightedForms.Scrying) ? BlightedForms.CloudedWaterSites : 1);
             int marked = RevealNearestPois(want);
             if (marked > 0)
-                ShowInfo($"Scrying: {marked} site{(marked == 1 ? "" : "s")} charted.");
+                ShowInfo($"Scrying Chambers: {marked} unknown site{(marked == 1 ? "" : "s")} named and marked.");
         }
 
         // Chart around the run objective. Not every run has a discrete objective hex
@@ -5850,7 +5916,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             foreach (var kvp in _grid.Hexes)
             {
                 if (!kvp.Value.IsObjective) continue;
-                SpellChartHexRadius(kvp.Key.X, kvp.Key.Y, bonuses.ChartObjectiveRadius);
+                if (_window.TryLocalToWorld(kvp.Key, out int objCol, out int objRow))
+                {
+                    SpellChartHexRadius(objCol, objRow, bonuses.ChartObjectiveRadius);
+                }
                 break;   // a run has one objective; chart the first and stop
             }
         }
@@ -5996,7 +6065,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         var archDef = arch != null
             ? EncounterPoolLoader.PickFromArchmage(
                   arch, regionId, EncounterTier.Battle, terrainType,
-                  CampaignEscalation.CombatDifficultyMult(SaveManager.ActiveSave?.Cycle))
+                  ArchmageDifficultyAt(hexCoord))
             : null;
         var def = archDef
             ?? EncounterPoolLoader.Pick(regionId, EncounterTier.Battle,
@@ -6188,7 +6257,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         {
             int marked = RevealNearestPois(choice.RevealPois);
             if (marked > 0)
-                ShowInfo($"Intel: {marked} site{(marked == 1 ? "" : "s")} marked on the map.");
+                ShowInfo($"Intel: {marked} unknown site{(marked == 1 ? "" : "s")} named and marked on the map.");
         }
 
         if (SaveManager.ActiveSave != null && !string.IsNullOrEmpty(encounter.Id) && !choice.KeepsOpen)
@@ -7885,7 +7954,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             var wd = WeatherCatalog.Def(wt);
             // W2: name the front + its per-tile toll so the tradeoff is legible.
             var fx = new System.Collections.Generic.List<string>();
-            bool cinderImmune = _castle != null && _castle.WeatherHullImmune;
             {
                 // P7a: the party's words. Sight is not the weather's business in the field.
                 if (wd.FuelPerTile != 0) fx.Add($"each tile takes {DaysText(wd.FuelPerTile)} longer");
@@ -7911,7 +7979,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         int supplyBand = SupplyBandAt(_party.CurrentCoord);
         _windowLabel.Text = supplyBand == 0
             ? $"Supply line: {TileCount(SupplyRange - supplyDist)} to spare"
-            : $"Supply line: {TileCount(supplyDist - SupplyRange)} past it (-{supplyBand * LeashDrainPerBand} health a tile)";
+            : $"Supply line: {TileCount(supplyDist - SupplyRange)} past it (-{DaysText(supplyBand * LeashDrainPerBand * FarFlungDrainMult())} extra a tile, none on a road)";
         _windowLabel.Modulate = supplyBand == 0 ? Colors.White : UITheme.OverworldLowResourceWarning;
 
         if (_grid.Hexes.TryGetValue(_party.CurrentCoord, out var cur))
@@ -8717,12 +8785,35 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// factor from the kingdom's Tier (1→1.0, 2→1.25, 3→1.5). Per-tile (NOT
     /// staging-keyed) so a border-straddling window scales to the ground you're
     /// on. Used only for the REGION pool; archmage groups carry their own
-    /// authored difficulty (see OpenScoutReport / OnPatrolCapturedPlayer).</summary>
+    /// authored difficulty (see <see cref="ArchmageDifficultyAt"/>).</summary>
     private float DifficultyMultAt(Vector2I local)
-        => KingdomDifficultyMultAt(local) * AffixFightMult()
+        => KingdomDifficultyMultAt(local) * GroundFightMult(local);
+
+    /// <summary>The multiplier for a fight drawn from an archmage's own pool on this tile: the
+    /// campaign's escalation and what the ground does, without the region and tier base.</summary>
+    private float ArchmageDifficultyAt(Vector2I local)
+        => CampaignEscalation.CombatDifficultyMult(SaveManager.ActiveSave?.Cycle) * GroundFightMult(local);
+
+    /// <summary>What this tile and the party's own preparations do to any fight on it.</summary>
+    private float GroundFightMult(Vector2I local)
+        => AffixFightMult()
            * (IsGuardTile(local) ? ProvinceField.GuardFightMult : 1f)   // P4
            * OverworldSpellEffects.NextFightMult   // SP3: Bone Scout
            * (InSeep(local) ? Shardfall.SeepFightMult : 1f);   // H1: the seep
+
+    /// <summary>The site card's strength line. A realm's archmage may answer with their own
+    /// forces instead of the region's, so where that can happen the card states both.</summary>
+    private string EnemyStrengthText(Vector2I local)
+    {
+        float region = DifficultyMultAt(local);
+        var arch = ArchmageDefById(KingdomArchmageAt(local));
+        float own = ArchmageDifficultyAt(local);
+        if (arch == null || arch.ArchmageFactionChance <= 0f || Mathf.Abs(own - region) < 0.01f)
+        {
+            return $"Enemy strength x{region:0.##}.";
+        }
+        return $"Enemy strength x{region:0.##}, or x{own:0.##} if {arch.DisplayName}'s own forces are here.";
+    }
 
     /// <summary>Haunted, Warlords' and Ley-crossed ground each harden every fight
     /// in the window by WaystoneAffixes.FightMult. They stack: that is the price
@@ -8887,36 +8978,54 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         return true;
     }
 
-    /// <summary>Draw a Wayfarer's Beacon marker at a grid-local coord. The
-    /// marker is a direct grid child at a fixed position, so it survives
-    /// window slides (its hex node may unload; the mark remains. That is
-    /// the point of a beacon). Persistence lives in GrimoireState.</summary>
-    public void SpellDrawBeaconMarker(Vector2I local)
+    /// <summary>A spell or a deal changed something that stands on the ground: draw the field
+    /// again so its mark appears or goes.</summary>
+    public void SpellRefreshField() => RefreshField3D();
+
+    /// <summary>Everything a spell or a deal has left on the ground, in world coords, for the
+    /// field view: a tint for the tile and a word over it ("" for none). Read from the state
+    /// that holds each effect, so a mark goes when its effect does.</summary>
+    private List<(Vector2I tile, Color tint, string label)> SpellMarksInWorld()
     {
-        var marker = new Node2D { Name = "BeaconMarker", ZIndex = 6 };
-        var body = new Polygon2D
+        var marks = new List<(Vector2I tile, Color tint, string label)>();
+        if (_window == null)
         {
-            Polygon = new[]
-            {
-                new Vector2(0, -12), new Vector2(8, 0),
-                new Vector2(0, 12), new Vector2(-8, 0),
-            },
-            Color = UITheme.BeaconMark,
-        };
-        var outline = new Polygon2D
+            return marks;
+        }
+        void AddStored(List<string> stored, Color tint, string label)
         {
-            Polygon = new[]
+            foreach (var mark in stored)
             {
-                new Vector2(0, -15), new Vector2(10.5f, 0),
-                new Vector2(0, 15), new Vector2(-10.5f, 0),
-            },
-            Color = new Color(0f, 0f, 0f, 0.7f),
-            ZIndex = -1,
-        };
-        marker.AddChild(outline);
-        marker.AddChild(body);
-        marker.Position = _grid.AxialToWorld(local);
-        _grid.AddChild(marker);
+                var parts = mark.Split(',');
+                if (parts.Length == 2 && int.TryParse(parts[0], out int col) && int.TryParse(parts[1], out int row))
+                {
+                    marks.Add((new Vector2I(col, row), tint, label));
+                }
+            }
+        }
+        foreach (var tile in _auspiceTiles)
+        {
+            marks.Add((tile, UITheme.Warning, ""));
+        }
+        var grimoire = SaveManager.ActiveSave?.Cycle?.Grimoire;
+        if (grimoire != null)
+        {
+            AddStored(grimoire.ActiveBeacons, UITheme.BeaconMark, "Beacon");
+            AddStored(grimoire.ActiveWaystations, UITheme.ArcaneBlue, "Waystation");
+            AddStored(grimoire.DealAnchors, UITheme.ArcaneBlue, "Supply anchor");
+            if (_spells != null && _spells.HasNecromancerAccess())
+            {
+                AddStored(grimoire.ActiveRemnants, UITheme.TextPrimary, "Remnant");
+            }
+        }
+        foreach (var (local, label, isTrap) in OverworldSpellEffects.GroundMarks())
+        {
+            if (_window.TryLocalToWorld(local, out int col, out int row))
+            {
+                marks.Add((new Vector2I(col, row), isTrap ? UITheme.Danger : UITheme.Success, label));
+            }
+        }
+        return marks;
     }
 
     // ── S3 façade additions ──────────────────────────────────────────────
@@ -8947,44 +9056,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return false;
         grim.ActiveWaystations.Add(mark);
         SaveManager.MarkDirty();
-        SpellDrawWaystationMarker(_party.CurrentCoord, col, row);
         UpdateUI(); // supply readout may change immediately
         return true;
-    }
-
-    /// <summary>Waystation marker: a small square-on-post, named by world
-    /// coord so consumption can find and free it.</summary>
-    public void SpellDrawWaystationMarker(Vector2I local, int col, int row)
-    {
-        var marker = new Node2D { Name = $"WaystationMarker_{col}_{row}", ZIndex = 6 };
-        marker.AddChild(new Polygon2D
-        {
-            Polygon = new[] { new Vector2(-9, -9), new Vector2(9, -9),
-                              new Vector2(9, 9), new Vector2(-9, 9) },
-            Color = new Color(0f, 0f, 0f, 0.7f),
-        });
-        marker.AddChild(new Polygon2D
-        {
-            Polygon = new[] { new Vector2(-6.5f, -6.5f), new Vector2(6.5f, -6.5f),
-                              new Vector2(6.5f, 6.5f), new Vector2(-6.5f, 6.5f) },
-            Color = UITheme.ArcaneBlue,
-        });
-        marker.Position = _grid.AxialToWorld(local);
-        _grid.AddChild(marker);
-    }
-
-    /// <summary>Remnant marker (Deathsight): a pale sliver on a won-combat hex.</summary>
-    public void SpellDrawRemnantMarker(Vector2I local)
-    {
-        var marker = new Node2D { Name = "RemnantMarker", ZIndex = 6 };
-        marker.AddChild(new Polygon2D
-        {
-            Polygon = new[] { new Vector2(0, -10), new Vector2(5, 4),
-                              new Vector2(-5, 4) },
-            Color = new Color(0.85f, 0.88f, 0.80f, 0.85f),
-        });
-        marker.Position = _grid.AxialToWorld(local);
-        _grid.AddChild(marker);
     }
 
     /// <summary>Stasis Snare: freeze the patrol on a grid-local coord.</summary>
@@ -9094,7 +9167,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             var arch = RollArchmageAt(local); // same draw shape as OpenScoutReport
             encounterDef =
                 (arch != null
-                    ? EncounterPoolLoader.PickFromArchmage(arch, regionId, EncounterTier.Battle, terrainType, CampaignEscalation.CombatDifficultyMult(SaveManager.ActiveSave?.Cycle))
+                    ? EncounterPoolLoader.PickFromArchmage(arch, regionId, EncounterTier.Battle, terrainType, ArchmageDifficultyAt(local))
                     : null)
                 ?? EncounterPoolLoader.Pick(regionId, EncounterTier.Battle, terrainType, DifficultyMultAt(local));
             if (encounterDef == null)
@@ -9241,7 +9314,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         return best == null ? "" : SpellBearingTo(best.X, best.Y, "Something undiscovered lies");
     }
 
-    private readonly List<Node2D> _auspiceMarks = new();
+    /// <summary>World coords the last Auspice flagged. Static so the marks survive a fight,
+    /// cleared on a fresh deploy.</summary>
+    private static readonly HashSet<Vector2I> _auspiceTiles = new();
 
     /// <summary>Auspice (Chronomancer): preview where the corruption's tile
     /// flood presses next: loaded clean tiles adjacent to corrupted ground
@@ -9250,10 +9325,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// the next Auspice or expedition end. Returns tiles flagged.</summary>
     public int SpellAuspicePreview()
     {
-        foreach (var m in _auspiceMarks)
-            if (GodotObject.IsInstanceValid(m))
-                m.QueueFree();
-        _auspiceMarks.Clear();
+        _auspiceTiles.Clear();
 
         int flagged = 0;
         foreach (var kvp in _grid.Hexes)
@@ -9270,15 +9342,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             if (!threatened)
                 continue;
 
-            var m = new Node2D { Name = "AuspiceMark", ZIndex = 5 };
-            m.AddChild(new Polygon2D
-            {
-                Polygon = OverworldHex.MakeHexPoints(OverworldHex.GetHexSize() * 0.45f),
-                Color = new Color(0.55f, 0.20f, 0.65f, 0.35f),
-            });
-            m.Position = _grid.AxialToWorld(kvp.Key);
-            _grid.AddChild(m);
-            _auspiceMarks.Add(m);
+            _auspiceTiles.Add(new Vector2I(col, row));
             flagged++;
         }
         return flagged;
@@ -9295,6 +9359,19 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// when the shard returns: the simulation LOD is implicit.</summary>
     private void RecenterWindow(Vector2I centerLocal)
     {
+        SlideWindow(centerLocal);
+        ConfigureWeather();
+    }
+
+    /// <summary>Tell the weather which tiles the window holds now, and the season.</summary>
+    private void ConfigureWeather()
+    {
+        int season = (SaveManager.ActiveSave?.Cycle?.Calendar?.CurrentLunation ?? 0) % 4;
+        WeatherSystem.Configure(_grid.Hexes.Keys, TerrainAt, season);
+    }
+
+    private void SlideWindow(Vector2I centerLocal)
+    {
         if (!_window.TryLocalToWorld(centerLocal, out int col, out int row))
             return;
         var (added, removed) = _window.StreamTo(_grid, col, row);
@@ -9309,7 +9386,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             StampCivicPois(); // S4.2: newly streamed tiles may hold settlements
         StampStronghold();    // re-stamp the warfront objective if it (re)entered the window
         if (added > 0)
+        {
             StampSighted();   // knowledge ladder L3: sighted places that streamed in
+            StampLures();
+        }
         PaintContestedGround();   // newly streamed fringe joins (or leaves) the war zone
         if (added > 0)
             OpenProvinceGround(); // P2: more of the province streamed in
@@ -10159,14 +10239,12 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         }
 
         // 3. Settlement defended: a discovered settlement of this kingdom
-        // within 4. Square-radius check on world offset coords approximates
-        // hex distance (error <= 1 class at this radius); swap in a proper
-        // offset->cube distance if the world exposes one.
+        // within 4 tiles.
         foreach (var poi in _world.Pois)
         {
             if (poi.Kind != PoiKind.Settlement || poi.KingdomId != kid || !poi.Discovered)
                 continue;
-            if (System.Math.Max(System.Math.Abs(poi.X - col), System.Math.Abs(poi.Y - row)) <= 4)
+            if (_world.HexDistance(poi.X, poi.Y, col, row) <= 4)
             {
                 string t = CouncilEcho.EmitDeed(cycle, kid,
                     CouncilEcho.SettlementDefended, positive: true, isMajor: false);
@@ -10277,7 +10355,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             {
                 grim.DealAnchors.Add(mark);
                 SaveManager.MarkDirty();
-                SpellDrawWaystationMarker(hexCoord, wc, wr);
+                RefreshField3D();
                 notes.Add("this hex is a supply anchor for the run");
             }
         }
@@ -10337,22 +10415,18 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         return false;
     }
 
-    /// <summary>Chart Unseen tiles in a square radius (never downgrades
+    /// <summary>Chart Unseen tiles within a radius (never downgrades
     /// Charted/Explored). Returns the count charted.</summary>
     private int ChartRadius(int cx, int cy, int radius)
     {
         int charted = 0;
-        for (int dy = -radius; dy <= radius; dy++)
+        foreach (var (col, row) in _world.Disc(cx, cy, radius))
         {
-            for (int dx = -radius; dx <= radius; dx++)
+            if (_world.TryIndex(col, row, out int idx)
+                && _world.Tiles[idx].Discovery == TileDiscovery.Unseen)
             {
-                if (!_world.TryIndex(cx + dx, cy + dy, out int idx))
-                    continue;
-                if (_world.Tiles[idx].Discovery == TileDiscovery.Unseen)
-                {
-                    _world.Tiles[idx].Discovery = TileDiscovery.Charted;
-                    charted++;
-                }
+                _world.Tiles[idx].Discovery = TileDiscovery.Charted;
+                charted++;
             }
         }
         return charted;

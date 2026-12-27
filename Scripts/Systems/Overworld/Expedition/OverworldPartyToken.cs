@@ -83,7 +83,10 @@ public partial class OverworldPartyToken : Node2D
     /// <summary>
     /// Call once during run setup to place the token on the entry hex.
     /// </summary>
-    public void Initialize(OverworldHexGrid grid, FogOfWarManager fog, Vector2I startCoord)
+    /// <param name="revealLures">True only when the party first sets out. Placing it again after
+    /// a fight or a spell must not show more far places.</param>
+    public void Initialize(OverworldHexGrid grid, FogOfWarManager fog, Vector2I startCoord,
+                           bool revealLures = false)
     {
         _grid = grid;
         _fog = fog;
@@ -91,7 +94,10 @@ public partial class OverworldPartyToken : Node2D
         Position = _grid.AxialToWorld(startCoord);
 
         // Initial fog reveal
-        _fog.RevealLandmarks();
+        if (revealLures)
+        {
+            _fog.RevealLandmarks();
+        }
         _fog.UpdateVision(CurrentCoord);
 
         // Show where the player can move
