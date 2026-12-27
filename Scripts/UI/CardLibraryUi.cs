@@ -56,6 +56,8 @@ public partial class CardLibraryUi : Control
     private CardBlueprint _selectedBlueprint = null;
     /// <summary>The selection ring over each card in the grid, by blueprint.</summary>
     private readonly Dictionary<CardBlueprint, Control> _highlights = new();
+    /// <summary>Above the card, which CardUI.tscn draws at z 100.</summary>
+    private const int HighlightZ = 101;
     /// <summary>Seconds of no typing before a search rebuilds the grid.</summary>
     private const double SearchDelay = 0.2;
     private Timer _searchTimer;
@@ -603,7 +605,7 @@ public partial class CardLibraryUi : Control
         if (stage1Card != null)
         {
             _detailContent.AddChild(MakeArrow());
-            AddStageLabel(_detailContent, "Refined");
+            AddStageLabel(_detailContent, CardTierNames.ForStage(1));
             _detailContent.AddChild(MakeCardPreviewCard(bp.Id, 1, 1, cw, ch, cardScale));
         }
         else
@@ -878,6 +880,7 @@ public partial class CardLibraryUi : Control
             {
                 MouseFilter = MouseFilterEnum.Ignore,
                 Visible = bp == _selectedBlueprint,
+                ZIndex = HighlightZ,
             };
             highlight.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             highlight.AddThemeStyleboxOverride("panel", ring);
