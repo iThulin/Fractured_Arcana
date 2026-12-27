@@ -2,17 +2,15 @@
 using System;
 using System.Collections.Generic;
 using static CampusUi;   // AddSectionHeader / MakeVBox / MakeMargins / MakeButton /
-                         // MakeStubLabel / ApplyTabStyle. See CampusUi.cs
+                         // MakeStubLabel. See CampusUi.cs
 
 // ============================================================
 // CampusScreen.cs
 //
-// Purpose:        The persistent between-runs campus hub.
-//                 Tabbed UI hosting guild (save slots + school
-//                 picker + start-run), companions, buildings,
-//                 armory, training tabs. Builds every visible
-//                 widget in code (no .tscn UI), reads/writes
-//                 GuildSaveData via SaveManager.
+// Purpose:        Hosts the campus panels that need a whole screen: opened
+//                 over the map from a building in the city view, or as a
+//                 scene of its own when no save is loaded. Shows one panel
+//                 at a time (CampusPanelId) and runs campus encounters.
 // Layer:          UI
 // Collaborators:  SaveManager.cs, CompanionRoster.cs,
 //                 BuildingDatabase.cs, ItemDatabase.cs,
@@ -22,7 +20,7 @@ using static CampusUi;   // AddSectionHeader / MakeVBox / MakeMargins / MakeButt
 //                 between runs; touches almost every save field
 // ============================================================
 
-/// <summary>Persistent between-runs hub. Hosts five tabs (Guild, Companions, Buildings, Armory, Training) and the start-run button. Reads/writes the active save through <see cref="SaveManager"/>. Massive file. See the section banners inside for the tab-by-tab layout.</summary>
+/// <summary>The full-screen host for campus panels. Opened on one panel (<see cref="InitialPanel"/>) and closed back to the map.</summary>
 public partial class CampusScreen : Control
 {
     /// <summary>Set by StrategicView while the campus is open as an in-world overlay
@@ -31,23 +29,12 @@ public partial class CampusScreen : Control
     /// standalone campus scene, where leaving is a normal ChangeSceneToFile.</summary>
     public static System.Action OverlayLeaveHandler;
 
-    /// <summary>If set, the campus opens on this panel instead of the default Guild tab.
-    /// Consumed once by BuildUI. StrategicView sets it to Campus so descending into
-    /// the city lands on the grounds map, not a menu (Phase 2, Stage 3).</summary>
+    /// <summary>If set, the campus opens on this panel instead of the default Guild one.
+    /// Consumed once by BuildUI.</summary>
     public static CampusPanelId? InitialPanel;
 
-    /// <summary>Playtest switch (2026-08-19, revised same day): the STRATEGIC CITY VIEW
-    /// is the hub now. True hides the tab bar, and systems are reached by clicking buildings
-    /// in the city (StrategicView.OnHomeBuildingPicked) or on the overlay-hosted campus.
-    /// This screen survives as two rooms only: the no-save slot picker / cycle-end ritual
-    /// (standalone, lands on Guild) and the lifecycle-heavy panel host (overlay). The
-    /// floating campus map tab is no longer routed from anywhere, so it is a deletion candidate
-    /// once rotated/multi-tile siting moves to the city view. Flip to false to restore
-    /// the tab bar if the diegetic hub blocks a playtest session.</summary>
-    private static readonly bool DiegeticHubOnly = true;   // readonly, not const: const trips CS0162 in the gates below
-
-    private Button[] _tabButtons;
-    private Control[] _tabPanels;
+    /// <summary>Every panel and the scroll container it was built into.</summary>
+    private readonly Dictionary<CampusPanelId, (CampusPanel Panel, Control Root)> _panels = new();
 
     // Guild tab
     private Label _goldLabel;
@@ -55,43 +42,9 @@ public partial class CampusScreen : Control
 
     // Companions tab
     private readonly CampusCompanionsPanel _companionsPanel = new();
-    private VBoxContainer _buildingContainer;
 
-    // Campus tab (hex map)
-    /// <summary>Starting camera pitch for the campus map. -60° keeps near and far hexes
-    /// close enough in apparent size that every building label reads at once; combat's -35°
-    /// left the far half of the disc illegible.</summary>
-    private const float CampusStartPitch = -60f;
-
-    /// <summary>Y offset where tab content begins, below the title bar (60) and the tab
-    /// bar (44). The map layer, the dim backdrop and every tab panel all start here, so they
-    /// stack exactly and none of them covers the bars.</summary>
-    private const int TabContentTop = 104;
-
-    /// <summary>Width of the right-docked building list on the Campus tab. Everything left of
-    /// it stays interactive map. See the panel-construction note in BuildUI.</summary>
-    private const int CampusListWidth = 560;
-
-    /// <summary>Full-screen host for the 3D campus. Added before the panels, so it renders
-    /// behind them: the campus is the SCREEN now, not a picture inside the Campus tab.</summary>
-    private Control _mapLayer;
-
-    /// <summary>Dims the map while a panel is open. Visible for every panel except Campus,
-    /// which IS the map view. Also swallows clicks, so nothing reaches the grid through an
-    /// open panel.</summary>
-    private ColorRect _dimBackdrop;
-
-    private CampusGridManager _campusGrid;
-    private CampusInputController _campusInput;
-    private CameraController _campusCameraController;
-    private SubViewport _campusViewport;
-    private Label _campusSelectionLabel;
-    private Label _campusResourceBanner;
-
-    // Campus tab: building list collapse
-    private VBoxContainer _buildingListSection;
-    private Button _buildingListCollapseBtn;
-    private bool _buildingListCollapsed = false;
+    /// <summary>Y offset where a panel begins, below the title bar.</summary>
+    private const int PanelTop = 104;
 
     // Council tab + campus narrative host (Step 9)
     private const string CampusScenePath = "res://Scenes/Campus/CampusScene.tscn";
@@ -122,14 +75,6 @@ public partial class CampusScreen : Control
 
     // Undercroft tab (espionage, design §14)
     private readonly CampusUndercroftPanel _undercroftPanel = new();
-
-    // Expedition tab
-    private readonly CampusExpeditionPanel _expeditionPanel = new();
-    // NOTE: the Atlas and Window comparison-prototype tabs were removed once their 3D
-    // renderers (WorldAtlas3D / ExpeditionWindow3D) graduated into the real strategic
-    // scene and the live expedition overlay. The panel classes are retired with them.
-
-    /// <summary>S4: the Scriptorium's scroll-crafting rows (Expedition tab).</summary>
 
     public override void _Ready()
     {
@@ -164,19 +109,7 @@ public partial class CampusScreen : Control
         AddChild(bg);
 
         // Title bar
-      
-        // The campus map, full-screen, behind everything added after this point.
-        BuildCampusMap();
-
-        // Dimmer between the map and the panels. Added here so it sits above the map and
-        // below the bars and panels; MouseFilter.Stop is load-bearing. Without it, clicks
-        // meant for an open panel would fall through to the hex grid behind it.
-        _dimBackdrop = new ColorRect { Color = new Color(0f, 0f, 0f, 0.62f), Visible = false };
-        _dimBackdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _dimBackdrop.OffsetTop = TabContentTop;
-        _dimBackdrop.MouseFilter = MouseFilterEnum.Stop;
-        AddChild(_dimBackdrop);
-  var titleBar = new Panel();
+        var titleBar = new Panel();
         titleBar.SetAnchorsPreset(LayoutPreset.TopWide);
         titleBar.OffsetBottom = 60;
         var titleStyle = new StyleBoxFlat
@@ -256,113 +189,30 @@ public partial class CampusScreen : Control
             titleBar.AddChild(worldBtn);
         }
 
-        // Tab bar. Hidden under the diegetic hub, but the buttons still exist and SelectTab
-        // still drives their pressed state, so flipping DiegeticHubOnly back on restores
-        // the bar with zero other changes.
-        var tabBar = new HBoxContainer();
-        tabBar.SetAnchorsPreset(LayoutPreset.TopWide);
-        tabBar.OffsetTop = 60;
-        tabBar.OffsetBottom = 104;
-        tabBar.AddThemeConstantOverride("separation", 0);
-        tabBar.Visible = !DiegeticHubOnly;
-        AddChild(tabBar);
-
-        string[] tabNames = { "Disciplines", "Companions", "Campus", "Expedition", "Armory", "Training", "Records", "Quests", "Council", "Workshop", "Scribe", "Seats", "Undercroft" };
-        // CampusPanelId's values ARE these indices. The map routes by enum, the bar routes
-        // by index, and nothing else ties them together. Reordering one without the other
-        // would silently send every building on the campus to the wrong room.
-        if (tabNames.Length != Enum.GetValues(typeof(CampusPanelId)).Length)
-            GD.PrintErr($"CampusScreen: {tabNames.Length} tabs but " +
-                        $"{Enum.GetValues(typeof(CampusPanelId)).Length} CampusPanelId values. " +
-                        "The campus map's routing table is out of sync with the tab bar.");
-        _tabButtons = new Button[tabNames.Length];
-        for (int i = 0; i < tabNames.Length; i++)
-        {
-            var btn = new Button
-            {
-                Text = tabNames[i],
-                ToggleMode = true,
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                CustomMinimumSize = new Vector2(0, 44),
-            };
-            btn.AddThemeFontSizeOverride("font_size", UITheme.CampusTabFontSize);
-            ApplyTabStyle(btn, false);
-            int captured = i;
-            btn.Pressed += () => SelectTab(captured);
-            _tabButtons[i] = btn;
-            tabBar.AddChild(btn);
-        }
-
-        // Content panels
-        _tabPanels = new Control[tabNames.Length];
-        for (int i = 0; i < tabNames.Length; i++)
-        {
-            var panel = new ScrollContainer();
-            panel.SetAnchorsPreset(LayoutPreset.FullRect);
-            panel.OffsetTop = TabContentTop;
-
-            if (i == (int)CampusPanelId.Campus)
-            {
-                // RIGHT-DOCKED, and this is not cosmetic.
-                //
-                // A full-rect panel still HIT-TESTS even when its background is fully
-                // transparent. Making the Campus panel see-through therefore did not make it
-                // click-through: it sat over the whole map swallowing every mouse event
-                // before the SubViewportContainer could see one, so MouseEntered never fired
-                // and camera pan/zoom/orbit and grid clicks were all dead, on a map that
-                // looked perfectly fine. Transparency is a paint property; input is a
-                // separate axis.
-                //
-                // Docking it to a strip is the fix that also matches the design: the list
-                // floats beside the campus rather than on top of it, and the rest of the
-                // screen is LIVE map, not merely visible map.
-                panel.AnchorLeft = 1f;
-                panel.OffsetLeft = -CampusListWidth;
-            }
-            panel.Visible = false;
-            panel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            panel.SizeFlagsVertical = SizeFlags.ExpandFill;
-
-            // Opaque slate for every panel except Campus, which is the map view: its
-            // content floats over the live map instead of covering it. Everything else
-            // covers a DIMMED map (see _dimBackdrop) rather than a transparent one, because
-            // a busy 3D scene showing through a data panel is unreadable.
-            var panelBg = new StyleBoxFlat
-            {
-                BgColor = i == (int)CampusPanelId.Campus ? new Color(0f, 0f, 0f, 0f) : UITheme.BgBase,
-            };
-            panel.AddThemeStyleboxOverride("panel", panelBg);
-
-            AddChild(panel);
-            _tabPanels[i] = panel;
-        }
-
         // Step 9: campus-hosted narrative panel + quest toasts (the campus half of the
         // vignette host and the audience UI).
         //
-        // CONSTRUCTED here, before the tab bodies, so CampusContext can hand panels a
+        // CONSTRUCTED here, before the panels, so CampusContext can hand panels a
         // valid NarrativeHost/Toasts at build time, but ADDED to the tree further down,
-        // after the tab panels, because Godot draws later siblings on top and both of
-        // these must layer over the tabs. Do not collapse the two halves back together.
+        // after the panels, because Godot draws later siblings on top and both of
+        // these must layer over the panels. Do not collapse the two halves back together.
         _campusNarrativePanel = new NarrativeEncounterPanel { Visible = false };
         _campusToasts = new ToastManager { Name = "CampusQuestToasts" };
         _ctx = new CampusContext(this, _campusToasts, ShowCampusNarrative, RefreshAll,
-                                 RefreshGoldLabel, EnterStrategicMap,
+                                 RefreshGoldLabel,
                                  ShowCampusNarrativeThen);
 
-        _guildPanel.Build((ScrollContainer)_tabPanels[0], _ctx);
-        _companionsPanel.Build((ScrollContainer)_tabPanels[1], _ctx);
-        BuildCampusTab((ScrollContainer)_tabPanels[2]);
-        _expeditionPanel.Build((ScrollContainer)_tabPanels[3], _ctx);
-        _armoryPanel.Build((ScrollContainer)_tabPanels[4], _ctx);
-        _trainingPanel.Build((ScrollContainer)_tabPanels[5], _ctx);
-        _recordsPanel.Build((ScrollContainer)_tabPanels[6], _ctx);
-        _questsPanel.Build((ScrollContainer)_tabPanels[7], _ctx);
-        _councilTab.Build((ScrollContainer)_tabPanels[8], _ctx);
-        _workshopPanel.Build((ScrollContainer)_tabPanels[9], _ctx);
-        _scribePanel.Build((ScrollContainer)_tabPanels[10], _ctx);
-        _seatPanel.Build((ScrollContainer)_tabPanels[11], _ctx);
-        _undercroftPanel.Build((ScrollContainer)_tabPanels[12], _ctx);
+        BuildPanel(CampusPanelId.Guild, _guildPanel);
+        BuildPanel(CampusPanelId.Companions, _companionsPanel);
+        BuildPanel(CampusPanelId.Armory, _armoryPanel);
+        BuildPanel(CampusPanelId.Training, _trainingPanel);
+        BuildPanel(CampusPanelId.Records, _recordsPanel);
+        BuildPanel(CampusPanelId.Quests, _questsPanel);
+        BuildPanel(CampusPanelId.Council, _councilTab);
+        BuildPanel(CampusPanelId.Workshop, _workshopPanel);
+        BuildPanel(CampusPanelId.Scribe, _scribePanel);
+        BuildPanel(CampusPanelId.Seats, _seatPanel);
+        BuildPanel(CampusPanelId.Undercroft, _undercroftPanel);
 
         // Layered last. See the construction note above.
         AddChild(_campusNarrativePanel);
@@ -386,18 +236,27 @@ public partial class CampusScreen : Control
 
         RefreshAll();
         // Open on the requested panel (the overlay host always sets InitialPanel).
-        // Standalone default: the GUILD tab, always. With the strategic city as the
-        // hub, this screen is only ever entered standalone as the no-save slot picker
-        // or the cycle-end ritual (school choice + BeginNextCycle), both Guild-tab
-        // business. The floating campus map is not a landing anywhere. One-shot.
-        SelectTab(InitialPanel.HasValue ? (int)InitialPanel.Value : (int)CampusPanelId.Guild);
+        // Standalone default: the Guild panel. One-shot.
+        ShowPanel(InitialPanel ?? CampusPanelId.Guild);
         InitialPanel = null;
     }
 
-    /// <summary>THE way a campus system is opened. The tab bar and the 3D campus map are both
-    /// selectors that call this, and neither is baked into any panel, which is what makes the bar
-    /// deletable later rather than something the map has to replace.</summary>
-    public void Show(CampusPanelId id) => SelectTab((int)id);
+    /// <summary>Give a panel its own full-width scroll container under the title bar.</summary>
+    private void BuildPanel(CampusPanelId id, CampusPanel panel)
+    {
+        var scroll = new ScrollContainer
+        {
+            Visible = false,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+        };
+        scroll.SetAnchorsPreset(LayoutPreset.FullRect);
+        scroll.OffsetTop = PanelTop;
+        scroll.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = UITheme.BgBase });
+        AddChild(scroll);
+        _panels[id] = (panel, scroll);
+        panel.Build(scroll, _ctx);
+    }
 
     // ── The chronicle (C1, docs/story_wiring_v1.md): quiet moments ────────
     private double _chronicleWait = 1.0;
@@ -446,300 +305,17 @@ public partial class CampusScreen : Control
         GetViewport().SetInputAsHandled();
     }
 
-    private void SelectTab(int index)
+    /// <summary>Show one panel, refreshed, and hide the rest.</summary>
+    private void ShowPanel(CampusPanelId id)
     {
-        FirstLunation.NotePanelShown((CampusPanelId)index);   // S5: the ledger and the quest log are steps
-
-        // Campus IS the map view; every other panel covers a dimmed map.
-        bool mapMode = index == (int)CampusPanelId.Campus;
-        if (_dimBackdrop != null)
-            _dimBackdrop.Visible = !mapMode;
-        // Belt-and-braces alongside the viewport's own hover gating: with the map now
-        // full-screen it sits under every panel, and camera keys must not keep steering it
-        // while the player is reading the Armory.
-        if (!mapMode)
-        {
-            if (_campusCameraController != null) _campusCameraController.AcceptInput = false;
-            if (_campusInput != null) _campusInput.AcceptInput = false;
-        }
-        for (int i = 0; i < _tabPanels.Length; i++)
-        {
-            _tabPanels[i].Visible = (i == index);
-            _tabButtons[i].ButtonPressed = (i == index);
-            ApplyTabStyle(_tabButtons[i], i == index);
-        }
-
-        // Refresh the newly visible tab so it always shows current data
-        switch (index)
-        {
-            case 0:
-                // Guild tab. This was missing from the switch entirely, so the
-                // Disciplines section could go stale (or, before the RefreshAll
-                // fix, never render at all) when switching back to it.
-                _guildPanel.Refresh();
-                break;
-            case 3:
-                _expeditionPanel.Refresh();
-                break;
-            case 4:
-                _armoryPanel.Refresh();
-                break;
-            case 5:
-                _trainingPanel.Refresh();
-                break;
-            case 9:
-                _workshopPanel.Refresh();
-                break;
-            case 10:
-                _scribePanel.Refresh();
-                break;
-            case 11:
-                _seatPanel.Refresh();
-                break;
-            case 12:
-                _undercroftPanel.Refresh();
-                break;
-            case 6:
-                _recordsPanel.Refresh();
-                break;
-            case 7:
-                _questsPanel.Refresh();
-                break;
-            case 8:
-                _councilTab.Refresh();
-                break;
-        }
+        FirstLunation.NotePanelShown(id);   // S5: the ledger and the quest log are steps
+        foreach (var (key, entry) in _panels)
+            entry.Root.Visible = key == id;
+        if (_panels.TryGetValue(id, out var shown))
+            shown.Panel.Refresh();
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // Guild Tab
-    // ═══════════════════════════════════════════════════════════════════════
-
-    /// <summary>Builds the 3D campus map into the SHELL rather than into a tab. This is the
-    /// promotion this whole redesign was for. Same grid, camera and input controller as
-    /// before; what changed is the parent and the size.
-    ///
-    /// <para>Called from BuildUI immediately after the background and before the bars and
-    /// panels, because Godot draws later siblings on top: everything added afterwards
-    /// automatically layers over the map.</para>
-    ///
-    /// <para>The map HUD (selection line, resource banner, cancel-placement) floats top-left
-    /// over the viewport instead of stacking above it in a column, since the viewport now
-    /// fills the screen.</para></summary>
-    private void BuildCampusMap()
-    {
-        _mapLayer = new Control { Name = "CampusMapLayer" };
-        _mapLayer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _mapLayer.OffsetTop = TabContentTop;
-        // Ignore, not Stop: the SubViewportContainer beneath needs the hover events that
-        // gate camera and grid input, and a Control that swallowed them would freeze the map.
-        _mapLayer.MouseFilter = MouseFilterEnum.Ignore;
-        AddChild(_mapLayer);
-
-        // Stretch resizes the SubViewport to the container, so the 3D render follows the
-        // window instead of the old fixed 560x560 square.
-        var viewportContainer = new SubViewportContainer { Stretch = true };
-        viewportContainer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _mapLayer.AddChild(viewportContainer);
-
-        // HUD column, floating over the map rather than stacked above it.
-        var mapCol = MakeVBox(6);
-        // Anchors only, then Position. NOT SetAnchorsAndOffsetsPreset: that preset zeroes
-        // every offset, so a later OffsetLeft/OffsetTop yields a NEGATIVE size and the HUD
-        // collapses to whatever its content minimum happens to be.
-        mapCol.SetAnchorsPreset(LayoutPreset.TopLeft);
-        mapCol.Position = new Vector2(24, 16);
-        // Same trap as the Campus panel: a container defaults to MouseFilter.Stop and would
-        // punch a dead rectangle into the top-left corner of the map. The Cancel Placement
-        // button inside it keeps Stop, because it does need clicks.
-        mapCol.MouseFilter = MouseFilterEnum.Ignore;
-        _mapLayer.AddChild(mapCol);
-
-        _campusSelectionLabel = new Label { Text = "Click a building to select it." };
-        _campusSelectionLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        _campusSelectionLabel.Modulate = UITheme.CampusSubtleText;
-        mapCol.AddChild(_campusSelectionLabel);
-
-        // Gold/Materials banner, local to the viewport so it's visible while focused
-        // on placement, rather than only in the screen's top title bar.
-        var bannerPanel = new PanelContainer();
-        var bannerStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.12f, 0.11f, 0.09f, 0.85f),
-            CornerRadiusTopLeft = UITheme.CornerRadius,
-            CornerRadiusTopRight = UITheme.CornerRadius,
-            CornerRadiusBottomLeft = UITheme.CornerRadius,
-            CornerRadiusBottomRight = UITheme.CornerRadius,
-            ContentMarginLeft = 12,
-            ContentMarginRight = 12,
-            ContentMarginTop = 6,
-            ContentMarginBottom = 6,
-        };
-        bannerPanel.AddThemeStyleboxOverride("panel", bannerStyle);
-        bannerPanel.MouseFilter = MouseFilterEnum.Ignore;   // readout only; never eats a click
-        _campusResourceBanner = new Label
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        _campusResourceBanner.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildFontSize);
-        _campusResourceBanner.AddThemeColorOverride("font_color", new Color(1f, 0.9f, 0.6f));
-        bannerPanel.AddChild(_campusResourceBanner);
-        mapCol.AddChild(bannerPanel);
-
-        _campusViewport = new SubViewport
-        {
-            // project.godot sets anti_aliasing/quality/msaa_3d=2 (4x), but that applies to
-            // the ROOT viewport only. A SubViewport created in code defaults to MSAA
-            // disabled and does not inherit it. That was the jagged hex edges and the
-            // stair-stepped horizon; combat looked better partly for this one reason.
-            Msaa3D = Viewport.Msaa.Msaa4X,
-            Size = new Vector2I(560, 560),
-            TransparentBg = true,
-        };
-        viewportContainer.AddChild(_campusViewport);
-
-        // Exact values from Battlefield.tscn's DirectionalLight3D, not a guess anymore.
-        var sunBasis = new Basis(
-            new Vector3(0.7071065f, 0.49999976f, -0.49999994f),
-            new Vector3(0f, 0.7071065f, 0.7071067f),
-            new Vector3(0.7071065f, -0.49999976f, 0.49999994f)
-        );
-        var sun = new DirectionalLight3D
-        {
-            Transform = new Transform3D(sunBasis, new Vector3(0, 10, 0)),
-            LightColor = new Color(1f, 0.95f, 0.88f, 1f),
-            LightEnergy = 0.34f,
-            LightIndirectEnergy = 0.5f,
-            ShadowEnabled = true,
-        };
-        _campusViewport.AddChild(sun);
-
-        // Same environment resource combat uses, for real visual consistency rather
-        // than an unlit/default look.
-        var combatEnv = GD.Load<Godot.Environment>("res://Assets/Environments/Combat_Environment.tres");
-        if (combatEnv != null)
-            _campusViewport.AddChild(new WorldEnvironment { Environment = combatEnv });
-
-        // Reused as-is from combat: pan/zoom/orbit rig. Its left-click handling
-        // (_cardDropHandler?.TryDropCardOnTile()) no-ops safely here since no
-        // CardDropHandler exists in this scene. CampusInputController owns all
-        // actual click/drag behavior via _UnhandledInput, layered on top.
-        _campusCameraController = new CameraController();
-        var pivot = new Node3D { Name = "CameraPivot" };
-        var camera3D = new Camera3D { Name = "Camera3D" };
-        pivot.AddChild(camera3D);
-        _campusCameraController.AddChild(pivot);
-        _campusViewport.AddChild(_campusCameraController);
-
-        _campusGrid = new CampusGridManager
-        {
-            // Confirmed from Battlefield.tscn: this is the exact scene HexGridManager
-            // uses for HexTileScene3D, so campus tiles render identically to combat.
-            HexTileScene3D = GD.Load<PackedScene>("res://Scenes/Combat/HexTile.tscn"),
-            // Inherited from HexGridManager, whose defaults (1f, true) don't suit the
-            // campus. HexRadius must match combat's real value or tiles misalign;
-            // UseBlendedTerrainMesh MUST be false or ApplyVisualToTile takes the
-            // blended-mesh branch, which needs a private field this class never sets.
-            HexRadius = 1.025f,
-            UseBlendedTerrainMesh = false,
-        };
-        _campusViewport.AddChild(_campusGrid);
-
-        _campusInput = new CampusInputController();
-        // Configure BEFORE AddChild. AddChild runs _Ready synchronously, and _Ready's
-        // NodePath fallback logs two errors ("no CampusGridManager" / "no Camera3D") when
-        // it finds _grid/_camera still null, which they are if Configure comes second.
-        // The controller worked anyway (the next line filled them in), so this was pure
-        // console noise, but it buries real errors on a screen that prints ~90 lines.
-        // Configure touches no tree state, so calling it pre-parent is safe.
-        _campusInput.Configure(_campusGrid, camera3D); // code-built scene: direct wiring, not NodePath
-        _campusViewport.AddChild(_campusInput);
-        _campusInput.BuildingSelected += OnCampusBuildingSelected;
-        _campusInput.TileClicked += OnCampusTileClicked;
-        _campusInput.LandmarkClicked += OnCampusLandmarkClicked;
-        _campusInput.PlacementConfirmed += OnCampusPlacementConfirmed;
-        _campusInput.PlacementCancelled += OnCampusPlacementCancelled;
-
-        // Both CameraController and CampusInputController poll/read raw input that
-        // Godot's normal event-consumption pipeline can't scope by screen position on
-        // its own (see AcceptInput's doc comment on each), so this viewport's own
-        // hover state, tracked via the Control wrapping it, is what gates them. This
-        // is what stops mouse motion / WASD from bleeding into the building list.
-        viewportContainer.MouseEntered += () =>
-        {
-            _campusCameraController.AcceptInput = true;
-            _campusInput.AcceptInput = true;
-        };
-        viewportContainer.MouseExited += () =>
-        {
-            _campusCameraController.AcceptInput = false;
-            _campusInput.AcceptInput = false;
-        };
-        // Starts inactive: nothing has entered the viewport yet at build time.
-        _campusCameraController.AcceptInput = false;
-        _campusInput.AcceptInput = false;
-
-        var cancelPlaceBtn = MakeButton("Cancel Placement", 160, 32, UITheme.CampusBuildSmallFontSize, isPrimary: false);
-        cancelPlaceBtn.Pressed += () => _campusInput?.CancelDrag();
-        mapCol.AddChild(cancelPlaceBtn);
-    }
-
-    /// <summary>The Campus tab, reduced to the build/upgrade list now that the map it used to
-    /// sit beside is the whole screen. Its panel background is transparent (see BuildUI), so
-    /// this list reads as floating over the campus rather than replacing it. This is the one tab
-    /// where the map stays visible and undimmed.</summary>
-    private void BuildCampusTab(ScrollContainer scroll)
-    {
-        var margins = MakeMargins(32, 20);
-        scroll.AddChild(margins);
-        var layout = MakeVBox(10);
-        margins.AddChild(layout);
-
-        AddSectionHeader(layout, "Campus Buildings");
-
-        var note = new Label
-        {
-            Text = "Construct and upgrade buildings to gain permanent bonuses across all runs. " +
-                   "Built buildings must be sited on the map before their bonuses feel like a place.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
-        note.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        note.Modulate = UITheme.CampusSubtleText;
-        layout.AddChild(note);
-        layout.AddChild(new HSeparator());
-
-        var listCol = MakeVBox(6);
-        listCol.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        layout.AddChild(listCol);
-
-        _buildingListCollapseBtn = new Button
-        {
-            Text = "▼  Buildings",
-            Alignment = HorizontalAlignment.Left,
-        };
-        _buildingListCollapseBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildFontSize);
-        _buildingListCollapseBtn.Pressed += ToggleBuildingListCollapsed;
-        listCol.AddChild(_buildingListCollapseBtn);
-
-        _buildingListSection = MakeVBox(10);
-        listCol.AddChild(_buildingListSection);
-
-        _buildingContainer = MakeVBox(10);
-        _buildingListSection.AddChild(_buildingContainer);
-    }
-
-    private void ToggleBuildingListCollapsed()
-    {
-        _buildingListCollapsed = !_buildingListCollapsed;
-        _buildingListSection.Visible = !_buildingListCollapsed;
-        _buildingListCollapseBtn.Text = _buildingListCollapsed ? "▶  Buildings" : "▼  Buildings";
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Expedition Tab
-    // ═══════════════════════════════════════════════════════════════════════
-
-    /// <summary>Backs <see cref="CampusContext.EnterStrategicMap"/>.</summary>
+    /// <summary>Leave the campus for the strategic map, making the timeline's world first if it has none.</summary>
     private void EnterStrategicMap()
     {
         EnsureCycleWorld();
@@ -799,332 +375,9 @@ public partial class CampusScreen : Control
         // "Always blank" in playtest was this line, not the section's layout.
         _guildPanel.Refresh();
         _companionsPanel.Refresh();
-        RefreshBuildingList();
         _trainingPanel.Refresh();
         _armoryPanel.Refresh();
         RefreshGoldLabel();
-    }
-
-    private void RefreshBuildingList()
-    {
-        LoadCampusGrid();
-
-        if (_buildingContainer == null)
-            return;
-        foreach (var child in _buildingContainer.GetChildren())
-            child.QueueFree();
-
-        var save = SaveManager.ActiveSave;
-        if (save == null)
-        {
-            _buildingContainer.AddChild(MakeStubLabel("Select a save slot to see buildings."));
-            return;
-        }
-
-        foreach (var buildingSave in save.Buildings)
-        {
-            var template = BuildingDatabase.GetTemplate(buildingSave.Id);
-            if (template == null)
-                continue;
-
-            var card = new PanelContainer();
-            var cardStyle = new StyleBoxFlat
-            {
-                BgColor = UITheme.BuildingCardBg,
-                BorderColor = buildingSave.Tier > 0 ? UITheme.BuildingCardBorderBuilt : UITheme.BuildingCardBorderEmpty,
-                BorderWidthTop = 1,
-                BorderWidthBottom = 1,
-                BorderWidthLeft = 1,
-                BorderWidthRight = 1,
-                CornerRadiusTopLeft = UITheme.CornerRadius - 1,
-                CornerRadiusTopRight = UITheme.CornerRadius - 1,
-                CornerRadiusBottomLeft = UITheme.CornerRadius - 1,
-                CornerRadiusBottomRight = UITheme.CornerRadius - 1,
-                ContentMarginLeft = UITheme.PaddingNormal + 4,
-                ContentMarginRight = UITheme.PaddingNormal + 4,
-                ContentMarginTop = UITheme.PaddingNormal + 2,
-                ContentMarginBottom = UITheme.PaddingNormal + 2,
-            };
-            card.AddThemeStyleboxOverride("panel", cardStyle);
-
-            var cardLayout = MakeVBox(4);
-            card.AddChild(cardLayout);
-
-            var headerRow = new HBoxContainer();
-            headerRow.AddThemeConstantOverride("separation", 12);
-            cardLayout.AddChild(headerRow);
-
-            var nameCol = MakeVBox(2);
-            nameCol.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-
-            string tierText = buildingSave.Tier == 0 ? "Not Built" : $"Tier {buildingSave.Tier} / {template.MaxTier}";
-            var nameLabel = new Label { Text = $"{buildingSave.Name}  [{tierText}]" };
-            nameLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildFontSize);
-            nameLabel.AddThemeColorOverride("font_color", UITheme.TextPrimary); // ← add this
-            nameCol.AddChild(nameLabel);
-
-            var catLabel = new Label
-            {
-                // Footprint shown up front (2026-08-13): siting will carry
-                // adjacency mechanics, so the shape must be readable BEFORE
-                // buying, not discovered inside the placement tool.
-                Text = template.Category
-                       + (string.IsNullOrEmpty(template.SchoolAffinity) ? "" : $"  ·  {template.SchoolAffinity}")
-                       + $"  ·  footprint {template.Footprint.Count} hex{(template.Footprint.Count == 1 ? "" : "es")}"
-            };
-            catLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildTinyFontSize);
-            catLabel.Modulate = UITheme.BuildingCategoryText;
-            nameCol.AddChild(catLabel);
-            headerRow.AddChild(nameCol);
-
-            int nextTier = buildingSave.Tier + 1;
-            if (nextTier <= template.MaxTier)
-            {
-                var tierData = template.Tiers.Find(t => t.Tier == nextTier);
-                int goldCost = tierData?.GoldCost ?? 0;
-                int materialsCost = tierData?.EffectiveMaterialsCost ?? 0;
-                var btn = new Button
-                {
-                    Text = buildingSave.Tier == 0
-                        ? $"Build\n{goldCost}g / {materialsCost}m"
-                        : $"Upgrade\n{goldCost}g / {materialsCost}m",
-                    CustomMinimumSize = new Vector2(110, 44),
-                    // One gate for every door: cost, prerequisites, and the
-                    // school-seat gates (declaration, facets).
-                    Disabled = CampusConstruction.CannotBuildReason(save, buildingSave.Id) != null,
-                    TooltipText = CampusConstruction.CannotBuildReason(save, buildingSave.Id) ?? "",
-                };
-                btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
-                string capturedId = buildingSave.Id;
-                btn.Pressed += () => { if (TryBuildOrUpgrade(capturedId)) RefreshAll(); };
-                headerRow.AddChild(ButtonReason.Wrap(btn, CampusConstruction.CannotBuildReason(save, buildingSave.Id)));
-            }
-            else
-            {
-                var maxLabel = new Label { Text = "MAX" };
-                maxLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
-                maxLabel.AddThemeColorOverride("font_color", UITheme.BuildingMaxText);
-                headerRow.AddChild(maxLabel);
-            }
-
-            if (buildingSave.Tier > 0)
-            {
-                var cur = template.Tiers.Find(t => t.Tier == buildingSave.Tier);
-                if (cur != null)
-                {
-                    var lbl = new Label { Text = $"Active: {cur.Description}", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-                    lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
-                    lbl.AddThemeColorOverride("font_color", UITheme.BuildingActiveText);
-                    cardLayout.AddChild(lbl);
-                }
-            }
-
-            if (nextTier <= template.MaxTier)
-            {
-                var next = template.Tiers.Find(t => t.Tier == nextTier);
-                if (next != null)
-                {
-                    var lbl = new Label { Text = $"Next: {next.Description}", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-                    lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildTinyFontSize);
-                    lbl.AddThemeColorOverride("font_color", UITheme.BuildingNextText);
-                    cardLayout.AddChild(lbl);
-                }
-            }
-
-            // Doctrines (campus_building_upgrades_design_v1 §2): name both choices
-            // before the player buys the tier, and say which one is in force after.
-            var doctrineTier = Charters.DoctrineTier(template);
-            if (doctrineTier != null && buildingSave.Tier + 1 >= doctrineTier.Tier)
-            {
-                var names = new System.Collections.Generic.List<string>();
-                foreach (var d in doctrineTier.Doctrines)
-                    names.Add(d.IsBlocked ? $"{d.Name} (not yet)" : d.Name);
-                string state = "";
-                if (buildingSave.Tier >= doctrineTier.Tier)
-                {
-                    var charter = Charters.EntryFor(save, buildingSave.Id);
-                    var active = charter != null ? Charters.Doctrine(buildingSave.Id, charter.DoctrineId) : null;
-                    state = active == null ? "  No doctrine is active: choose one on the building's card in the city."
-                          : CampusBlight.IsBlighted(save, buildingSave.Id) ? $"  {active.Name} is off while the ground is blighted."
-                          : Charters.IsOverSlots(save, buildingSave.Id) ? $"  {active.Name} is off: the Grand Hall allows fewer doctrines than you have chosen."
-                          : Charters.IsRefitting(save, buildingSave.Id) ? $"  {active.Name} is active from the next moon."
-                          : $"  Active: {active.Name}.";
-                }
-                var dl = new Label
-                {
-                    Text = $"Doctrines: {string.Join(" or ", names)}.{state}",
-                    AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                };
-                dl.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildTinyFontSize);
-                dl.AddThemeColorOverride("font_color", UITheme.BuildingNextText);
-                cardLayout.AddChild(dl);
-            }
-
-            // Damaged by a portal strike: mend before it grows (TeleportSigil.cs).
-            int repairCost = CampusConstruction.RepairCost(buildingSave);
-            if (repairCost > 0)
-            {
-                var repairRow = new HBoxContainer();
-                repairRow.AddThemeConstantOverride("separation", 8);
-                var dmg = new Label
-                {
-                    Text = $"Damaged: integrity {buildingSave.CurrentIntegrity}/{buildingSave.MaxIntegrity}.",
-                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                };
-                dmg.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildTinyFontSize);
-                dmg.AddThemeColorOverride("font_color", UITheme.Danger);
-                repairRow.AddChild(dmg);
-                string repairWhy = CampusConstruction.CannotRepairReason(save, buildingSave);
-                var repairBtn = new Button
-                {
-                    Text = $"Repair ({repairCost}m)",
-                    Disabled = repairWhy != null,
-                    TooltipText = repairWhy ?? "",
-                };
-                repairBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
-                string repairId = buildingSave.Id;
-                repairBtn.Pressed += () => { if (CampusConstruction.TryRepair(SaveManager.ActiveSave, repairId)) RefreshAll(); };
-                repairRow.AddChild(ButtonReason.Wrap(repairBtn, repairWhy));
-                cardLayout.AddChild(repairRow);
-            }
-
-            // Corrupted ground and rubble (campus corruption, CampusBlight).
-            AddLandRows(cardLayout, save, buildingSave);
-
-            // Built but not yet sited on the map, so the map's hex slots are
-            // otherwise empty for this building. Placement is separate from
-            // tier progression (a building can be upgraded whether or not
-            // it's sited yet), so this is its own row/button.
-            if (buildingSave.Tier > 0 && !buildingSave.IsPlaced)
-            {
-                var placeRow = new HBoxContainer();
-                placeRow.AddThemeConstantOverride("separation", 8);
-                cardLayout.AddChild(placeRow);
-
-                var placeLbl = new Label { Text = "Not yet sited on the campus map." };
-                placeLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildTinyFontSize);
-                placeLbl.Modulate = UITheme.CampusSubtleText;
-                placeLbl.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                placeRow.AddChild(placeLbl);
-
-                string capturedId = buildingSave.Id;
-                var placeBtn = new Button { Text = "Place on Map", CustomMinimumSize = new Vector2(110, 32) };
-                placeBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
-                placeBtn.Pressed += () => BeginBuildingDrag(capturedId);
-                placeRow.AddChild(placeBtn);
-            }
-
-            _buildingContainer.AddChild(card);
-        }
-    }
-
-    // ── Campus hex map wiring ─────────────────────────────────────────────
-
-    /// <summary>(Re)loads the campus grid from the active save and reframes the camera
-    /// on it. Safe to call repeatedly, since CampusGridManager.LoadFromSave clears and
-    /// rebuilds its tiles.</summary>
-    private void LoadCampusGrid()
-    {
-        if (_campusGrid == null)
-            return;
-        var save = SaveManager.ActiveSave;
-        if (save == null)
-            return;
-
-        _campusGrid.LoadFromSave(save.Ledger.CampusMap, save.Ledger.Buildings);
-
-        // Must follow LoadFromSave, because LoadLandmarks reads the building occupancy that
-        // LoadFromSave populates, and skips any hex a building already sits on.
-        // Every RefreshAll → BuildUI path lands here, so this is also what restamps
-        // landmark states after a narrative beat advances ruined → active → restored.
-        _campusGrid.LoadLandmarks(save.HasFlag);
-
-        // Steeper than combat's default -35°: the campus is a management map read by its
-        // labels, not a tactical board read by its silhouettes. Still orbitable: this sets
-        // the STARTING angle, it does not clamp what the player can do afterwards.
-        _campusCameraController?.FrameGrid(_campusGrid.CampusGridBoundsMin, _campusGrid.CampusGridBoundsMax,
-                                           pitch: CampusStartPitch);
-    }
-
-    /// <summary>Wired to the "Place on Map" button. Starts a drag via
-    /// CampusInputController. The player then moves the mouse over the 3D viewport
-    /// (live valid/invalid preview) and clicks to drop, rather than holding the mouse
-    /// button down continuously from the button press.</summary>
-    private void BeginBuildingDrag(string buildingId)
-    {
-        _campusInput?.BeginDrag(buildingId);
-        var template = BuildingDatabase.GetTemplate(buildingId);
-        _campusSelectionLabel.Text = $"Move the mouse over the map and click to place {template?.Name ?? buildingId}. " +
-                                      "R to rotate, right-click or Escape to cancel.";
-    }
-
-    private void OnCampusBuildingSelected(string buildingId, Vector2I anchor)
-    {
-        var template = BuildingDatabase.GetTemplate(buildingId);
-        _campusSelectionLabel.Text = template != null
-            ? $"Selected: {template.Name}"
-            : $"Selected: {buildingId}";
-
-        // Diegetic navigation, step one: a building that hosts a system IS the door to it.
-        // Routing lives in CampusLocationRegistry, keyed off the building JSON's hostsSystem,
-        // so adding a door is a data edit. Buildings without a key stay inert and keep the
-        // select-and-label behaviour above. That is the majority of them.
-        var dest = CampusLocationRegistry.ForBuilding(buildingId);
-        if (!dest.IsValid)
-            return;
-
-        if (dest.Panel.HasValue)
-        {
-            Show(dest.Panel.Value);
-            GD.Print($"[Campus] '{buildingId}' → {dest.Panel.Value} panel.");
-        }
-        else
-        {
-            GD.Print($"[Campus] '{buildingId}' → {dest.ScenePath}");
-            // The hub is the strategic city (2026-08-19): a utility screen entered
-            // from here should warp back to the city view, not the world overview.
-            PlayerSession.StartInCityOnOpen = true;
-            GetTree().ChangeSceneToFile(dest.ScenePath);
-        }
-    }
-
-    private void OnCampusTileClicked(Vector2I axial)
-    {
-        // Empty-tile click while not dragging: treat as deselect.
-        _campusSelectionLabel.Text = "Click a building to select it.";
-    }
-
-    private void OnCampusPlacementConfirmed(string buildingId, Vector2I anchor, int rotation)
-    {
-        var save = SaveManager.ActiveSave;
-        if (save == null || _campusGrid == null)
-            return;
-
-        bool placed = _campusGrid.PlaceBuilding(buildingId, anchor, rotation, save.Ledger.Buildings);
-
-        if (placed)
-        {
-            SaveManager.Save();
-            _campusSelectionLabel.Text = "Click a building to select it.";
-            // RefreshAll, not RefreshBuildingList: siting is what flips IsPlaced, and
-            // BuildingEffectApplier gates every effect on IsFunctional (Tier > 0 &&
-            // IsPlaced). Refreshing only the list re-rendered the campus but left
-            // PlayerSession's feature flags computed from the pre-placement state, so
-            // a Scriptorum sited this visit read as absent until the next campus load.
-            RefreshAll(); // reloads the grid too, via RefreshBuildingList -> LoadCampusGrid
-        }
-        else
-        {
-            // The live preview already showed red for this exact spot, so reaching
-            // an invalid commit here means something changed between preview and
-            // release (e.g. two rapid inputs) rather than a normal user mistake.
-            _campusSelectionLabel.Text = "Couldn't place there. Try again.";
-        }
-    }
-
-    private void OnCampusPlacementCancelled(string buildingId)
-    {
-        _campusSelectionLabel.Text = "Click a building to select it.";
     }
 
     private void RefreshGoldLabel()
@@ -1135,101 +388,14 @@ public partial class CampusScreen : Control
         if (save == null)
         {
             _goldLabel.Text = "";
-            if (_campusResourceBanner != null)
-                _campusResourceBanner.Text = "";
             return;
         }
         _goldLabel.Text = $"Gold: {save.Gold}    Materials: {save.BuildMaterials}    ✦ {save.ArcaneSplinters} Splinters";
-        if (_campusResourceBanner != null)
-            _campusResourceBanner.Text = $"Gold: {save.Gold}     Materials: {save.BuildMaterials}";
     }
 
     // ═══════════════════════════════════════════════════════════════════════
     // Actions
     // ═══════════════════════════════════════════════════════════════════════
-
-    /// <summary>The building card's land rows (campus_building_upgrades_design_v1 §11):
-    /// the blight under a standing building with its Cleanse button, and the
-    /// rubble a destroyed one left with its Clear button.</summary>
-    private void AddLandRows(VBoxContainer cardLayout, GuildSaveData save, BuildingSaveData buildingSave)
-    {
-        if (buildingSave.Tier > 0 && buildingSave.IsPlaced && buildingSave.BlightLevel > 0)
-        {
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 8);
-            var blightTemplate = BuildingDatabase.GetTemplate(buildingSave.Id);
-            bool hasDoctrine = blightTemplate != null && Charters.DoctrineTier(blightTemplate) != null;
-            string effect = buildingSave.BlightLevel switch
-            {
-                1 => "Tainted ground: it draws off a splinter each moon.",
-                2 => "Blighted ground: " + (hasDoctrine ? "its doctrine is dark. " : "")
-                     + (BlightedForms.Describe(buildingSave.Id) ?? "it works on, uneasily.") + " It spreads.",
-                _ => "Overrun: it has stopped working. It spreads.",
-            };
-            var lbl = new Label
-            {
-                Text = effect,
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            };
-            lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildTinyFontSize);
-            lbl.AddThemeColorOverride("font_color", UITheme.CampusBlightText);
-            row.AddChild(lbl);
-            var (mats, splinters) = CampusBlight.CleanseCost(buildingSave);
-            string why = CampusBlight.CannotCleanseReason(save, buildingSave);
-            var btn = new Button
-            {
-                Text = $"Cleanse ({mats}m, {splinters}s)",
-                Disabled = why != null,
-                TooltipText = why ?? "Lift the ground under it one step.",
-            };
-            btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
-            string id = buildingSave.Id;
-            btn.Pressed += () => { if (CampusBlight.TryCleanse(SaveManager.ActiveSave, id) != null) RefreshAll(); };
-            row.AddChild(ButtonReason.Wrap(btn, why));
-            cardLayout.AddChild(row);
-        }
-
-        int rubble = CampusBlight.RubbleCost(save, buildingSave.Id);
-        if (rubble > 0)
-        {
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 8);
-            var lbl = new Label
-            {
-                Text = buildingSave.Tier == 0
-                    ? "Destroyed. Its footprint is rubble and cannot be built on until cleared."
-                    : "Where it stood before it was destroyed is still rubble, unbuildable until cleared.",
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            };
-            lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildTinyFontSize);
-            lbl.AddThemeColorOverride("font_color", UITheme.Danger);
-            row.AddChild(lbl);
-            string why = CampusBlight.CannotClearRubbleReason(save, buildingSave.Id);
-            var btn = new Button
-            {
-                Text = $"Clear rubble ({rubble}m)",
-                Disabled = why != null,
-                TooltipText = why ?? "",
-            };
-            btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
-            string id = buildingSave.Id;
-            btn.Pressed += () => { if (CampusBlight.TryClearRubble(SaveManager.ActiveSave, id)) RefreshAll(); };
-            row.AddChild(ButtonReason.Wrap(btn, why));
-            cardLayout.AddChild(row);
-        }
-    }
-
-    private bool TryBuildOrUpgrade(string buildingId)
-    {
-        // Purchase core extracted to CampusConstruction (2026-08-13) so the
-        // strategic city view can construct without this screen. Behavior
-        // identical; this wrapper keeps the tab's refresh.
-        bool ok = CampusConstruction.TryBuildOrUpgrade(SaveManager.ActiveSave, buildingId);
-        if (ok) RefreshGoldLabel();
-        return ok;
-    }
 
     // ═══════════════════════════════════════════════════════════════════════
     // Helpers
@@ -1250,10 +416,6 @@ public partial class CampusScreen : Control
     /// that already exist and gates starter seeding on an empty armory, so callers may
     /// invoke this freely.</summary>
     private void EnsureSaveSeeded() => CycleInitializer.EnsureSaveSeeded();
-
-    // ApplyTabStyle moved to CampusUi 2026-08-03, unchanged. It styles the tab-bar
-    // SELECTOR rather than any panel's content, which is exactly the piece the campus
-    // map will not need when it becomes the second selector.
 
     // ═══════════════════════════════════════════════════════════════════════
     // Records Tab: the Hall of Records (negotiation doc §7b)
@@ -1320,32 +482,6 @@ public partial class CampusScreen : Control
             OnCampusNarrativeCompleted(enc, choice);
             then?.Invoke();
         };
-    }
-
-    /// <summary>Landmark clicked on the campus hex grid → show its current
-    /// beat's narrative encounter on the campus host.</summary>
-    private void OnCampusLandmarkClicked(string landmarkId, Vector2I coord)
-    {
-        var lm = CampusLandmarkRegistry.Get(landmarkId);
-        var save = SaveManager.ActiveSave;
-        if (lm == null || save == null || _campusNarrativePanel == null) return;
-
-        // S3: while the Long Second holds, the Ceremony Hall is the frozen fight (HallStage).
-        if (lm.ChronicleHall && HallStage.Holds(save))
-        {
-            HallStage.Enter(GetTree());
-            return;
-        }
-
-        var enc = lm.GetEncounter(save.HasFlag);
-        if (enc == null)
-        {
-            _campusSelectionLabel.Text = $"{lm.DisplayName} is restored.";
-            return;
-        }
-
-        _campusSelectionLabel.Text = lm.DisplayName;
-        ShowCampusNarrative(enc);
     }
 
     /// <summary>Campus-side choice resolution: the Snapshot-Mutate-Diff-Toast

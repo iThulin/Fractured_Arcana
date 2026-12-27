@@ -33,12 +33,6 @@ public partial class OverworldHexGrid : Node2D
     // ── Hex spacing (flat-top) ──────────────────────────────────────────
     private float _hexSize;
 
-    // ── Signals ─────────────────────────────────────────────────────────
-    [Signal] public delegate void HexClickedEventHandler(Vector2I axial);
-    [Signal] public delegate void HexHoveredEventHandler(Vector2I axial);
-    [Signal] public delegate void HexUnhoveredEventHandler(Vector2I axial);
-
-
     public override void _Ready()
     {
         _hexSize = HexSize;
@@ -55,36 +49,6 @@ public partial class OverworldHexGrid : Node2D
         float x = _hexSize * 1.5f * axial.X;
         float y = _hexSize * Mathf.Sqrt(3f) * (axial.Y + axial.X / 2f);
         return new Vector2(x, y);
-    }
-
-    /// <summary>
-    /// Convert a 2D world position back to the nearest axial coordinate.
-    /// Useful for mouse picking if you ever need it.
-    /// </summary>
-    public Vector2I WorldToAxial(Vector2 world)
-    {
-        float q = (2f / 3f * world.X) / _hexSize;
-        float r = (-1f / 3f * world.X + Mathf.Sqrt(3f) / 3f * world.Y) / _hexSize;
-        return AxialRound(q, r);
-    }
-
-    private Vector2I AxialRound(float q, float r)
-    {
-        float s = -q - r;
-        int rq = Mathf.RoundToInt(q);
-        int rr = Mathf.RoundToInt(r);
-        int rs = Mathf.RoundToInt(s);
-
-        float qDiff = Mathf.Abs(rq - q);
-        float rDiff = Mathf.Abs(rr - r);
-        float sDiff = Mathf.Abs(rs - s);
-
-        if (qDiff > rDiff && qDiff > sDiff)
-            rq = -rr - rs;
-        else if (rDiff > sDiff)
-            rr = -rq - rs;
-
-        return new Vector2I(rq, rr);
     }
 
     // ── Neighbor / distance helpers ─────────────────────────────────────
@@ -134,13 +98,6 @@ public partial class OverworldHexGrid : Node2D
                 result.Add(kvp.Key);
         }
         return result;
-    }
-
-    /// <summary>Re-emit a child hex's click through the grid's own signal.
-    /// OverworldHex.HexClicked is wired to this.</summary>
-    public void RaiseHexClicked(Vector2I axial)
-    {
-        EmitSignal(SignalName.HexClicked, axial);
     }
 
     /// <summary>There is no objective; the entry IS the staging

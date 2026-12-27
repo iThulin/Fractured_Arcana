@@ -69,7 +69,6 @@ public static class UITheme
     public static readonly Color Success = new Color(0.22f, 0.72f, 0.38f, 1f); // #38B861
     public static readonly Color SuccessDim = new Color(0.14f, 0.45f, 0.24f, 1f); // #24733D
     public static readonly Color Danger = new Color(0.85f, 0.25f, 0.25f, 1f); // #D94040
-    public static readonly Color DangerDim = new Color(0.60f, 0.18f, 0.18f, 1f); // #992E2E
     public static readonly Color Warning = new Color(0.90f, 0.60f, 0.12f, 1f); // #E6991F
 
     // ── Text on ink surfaces ──────────────────────────────────────
@@ -438,30 +437,12 @@ public static class UITheme
     // ════════════════════════════════════════════════════════════
     // OVERWORLD
     // ════════════════════════════════════════════════════════════
-    public static readonly Color TerrainGrassland = new Color(0.38f, 0.65f, 0.28f, 1f);
-    public static readonly Color TerrainForest = new Color(0.12f, 0.42f, 0.15f, 1f);
-    public static readonly Color TerrainRoad = new Color(0.72f, 0.65f, 0.48f, 1f);
-    public static readonly Color TerrainRuins = new Color(0.52f, 0.44f, 0.36f, 1f);
-    public static readonly Color TerrainMountain = new Color(0.58f, 0.56f, 0.54f, 1f);
-    public static readonly Color TerrainSwamp = new Color(0.32f, 0.44f, 0.22f, 1f);
-    public static readonly Color TerrainArcaneGround = new Color(0.48f, 0.30f, 0.72f, 1f);
-    public static readonly Color TerrainVolcanic = new Color(0.70f, 0.26f, 0.10f, 1f);
     public static readonly Color TerrainWater = new Color(0.18f, 0.44f, 0.78f, 1f);
-    public static readonly Color TerrainHills = new Color(0.50f, 0.56f, 0.34f, 1f);
-    public static readonly Color TerrainCoast = new Color(0.82f, 0.76f, 0.56f, 1f);
-    public static readonly Color TerrainLake = new Color(0.30f, 0.58f, 0.82f, 1f);
-    public static readonly Color TerrainDesert = new Color(0.83f, 0.74f, 0.46f); // sandy tan
-    public static readonly Color TerrainTundra = new Color(0.62f, 0.66f, 0.60f); // cold grey-green
-    public static readonly Color TerrainSnow = new Color(0.90f, 0.93f, 0.96f); // near-white
-    public static readonly Color TerrainMarsh = new Color(0.34f, 0.46f, 0.40f); // waterlogged green (keep distinct from Swamp)
 
     public static readonly Color TerrainWaterShallow = new Color(0.17f, 0.34f, 0.50f); // muted steel shelf
     public static readonly Color TerrainWaterDeep = new Color(0.05f, 0.14f, 0.29f);    // deep navy
     public static int OceanDepthForFullDark = 36;   // wide ramp: deep mottle stays visible, only the true abyss saturates
 
-    public static readonly Color FogHidden = new Color(0.08f, 0.06f, 0.12f, 0.90f);
-    public static readonly Color FogSilhouette = new Color(0.08f, 0.06f, 0.12f, 0.48f);
-    public static readonly Color FogRevealed = new Color(0f, 0f, 0f, 0f);
 
     public static readonly Color POICombat = new Color(0.90f, 0.22f, 0.22f, 1f);
     public static readonly Color POIRest = new Color(0.25f, 0.78f, 0.90f, 1f);
@@ -470,14 +451,7 @@ public static class UITheme
     public static readonly Color POINegotiation = new Color(0.20f, 0.80f, 0.58f, 1f);
     public static readonly Color POIOutpost = new Color(0.90f, 0.60f, 0.12f, 1f);
 
-    public static readonly Color HexBorderColor = new Color(0.18f, 0.14f, 0.22f, 0.70f);
-    public const float HexBorderWidth = 1.5f;
 
-    public static readonly Color PartyTokenFill = new Color(1.00f, 0.85f, 0.20f, 1f);
-    public static readonly Color PartyTokenOutline = new Color(0.25f, 0.18f, 0.05f, 1f);
-    public const float PartyTokenRadius = 14f;
-    public const float PartyTokenOutlineRadius = 17f;
-    public const int PartyTokenSegments = 12;
 
     public static readonly Color MoveHighlightCheap = new Color(0.38f, 0.90f, 0.45f, 0.30f);
     public static readonly Color MoveHighlightModerate = new Color(0.90f, 0.80f, 0.25f, 0.30f);
@@ -668,26 +642,16 @@ public static class UITheme
     public static readonly Color CompanionCardBorderInactive = Neutral;
     public static readonly Color CompanionSubText = TextSecondary;
 
-    public static readonly Color BuildingCardBg = BgCard;
-    public static readonly Color BuildingCardBorderBuilt = GlassLine;
-    public static readonly Color BuildingCardBorderEmpty = Neutral;
-    public static readonly Color BuildingCategoryText = TextSecondary;
-    public static readonly Color BuildingActiveText = Success;
-    public static readonly Color BuildingNextText = TextSecondary;
-    public static readonly Color BuildingMaxText = Gold;
 
     // ── Font sizes ────────────────────────────────────────────────
     public const int CampusTitleFontSize = 30;
-    public const int CampusTabFontSize = 16;
     public const int CampusSectionFontSize = 20;
     public const int CampusBodyFontSize = 15;
     public const int CampusSmallFontSize = 13;
     public const int CampusTinyFontSize = 12;
     public const int CampusStubFontSize = 14;
     public const int CampusNameFontSize = 15;
-    public const int CampusBuildFontSize = 16;
     public const int CampusBuildSmallFontSize = 13;
-    public const int CampusBuildTinyFontSize = 12;
 
     // ── Card library ──────────────────────────────────────────────
     public static readonly Color LibraryTabNormal = BgBase;
@@ -748,7 +712,6 @@ public static class UITheme
     public const float Label3DPoiHeight = 1.55f;
 
     public const int OverworldUIFontSize = 18;
-    public const int OverworldCostLabelFontSize = 14;
 
     public const int AttunementPanelWidth = 252;
     public const int AttunementBarHeight = 12;

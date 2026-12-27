@@ -1626,8 +1626,7 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        // Which panel the overlay lands on: the grounds MAP for a plain descend, or the
-        // clicked building's panel when entered by clicking the world-map grounds model.
+        // Which panel the overlay lands on: the clicked building's.
         CampusScreen.InitialPanel = initial;
 
         var layer = new CanvasLayer { Name = "CampusOverlayLayer", Layer = 50 };
@@ -1709,9 +1708,7 @@ public partial class StrategicView : Node2D
         {
             // Deploy-flow streamline (2026-08-21): the Gatehouse no longer opens
             // the Expedition tab. Clicking it IS the deploy order: fly out of
-            // the city and open the deploy drawer on the last-used staging
-            // point. The old Expedition overlay remains only as the fallback
-            // for lifecycle moments (new-cycle school pick, ungenerated world).
+            // the city with the field party selected.
             if (dest.Panel.Value == CampusPanelId.Expedition)
             {
                 BeginDeployFlow();
@@ -3669,21 +3666,17 @@ public partial class StrategicView : Node2D
     }
 
     /// <summary>Deploy-flow streamline (2026-08-21): clicking the Gatehouse goes
-    /// STRAIGHT to the launch drawer. Fly out of the city, open deploy on the
-    /// last-used staging point (Home Camp on a fresh cycle). The old chain
-    /// (Expedition tab → "Open Strategic Map" → find beacon → click) collapses
-    /// to one click plus an optional beacon retarget. Lifecycle moments the
-    /// Expedition tab still owns (post-Conjunction school pick, a world not yet
-    /// woven, no staging at all) fall back to the overlay as before.</summary>
+    /// straight out to the world. A year that has ended goes to its own screen first.</summary>
     private void BeginDeployFlow()
     {
-        var cycle = SaveManager.ActiveSave?.Cycle;
-        if (PlayerSession.CycleEndedByConjunction || cycle?.World == null ||
-            cycle.World.Tiles.Length == 0 || _world == null)
+        if (PlayerSession.CycleEndedByConjunction)
         {
-            ShowCampusOverlay(CampusPanelId.Expedition);
+            RouteToTimelineEnd();
             return;
         }
+        var cycle = SaveManager.ActiveSave?.Cycle;
+        if (cycle == null)
+            return;
 
         // 2026-09-24: the Gatehouse no longer opens a drawer on a remembered
         // staging point. Expeditions are the field party's (the castle's sorties were

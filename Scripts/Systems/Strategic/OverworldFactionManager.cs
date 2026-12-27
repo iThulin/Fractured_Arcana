@@ -293,7 +293,6 @@ public partial class OverworldFactionManager : Node2D
     {
         var patrol = new PatrolToken { Name = $"Patrol_{index}" };
         patrol.TileQuery = TileQuery;   // Step 4: tokens read data, not nodes
-        patrol.FogQuery = FogQuery;
         _grid.AddChild(patrol); // child of grid so Position uses grid-space coords
         patrol.Initialize(
             _grid,
@@ -640,7 +639,6 @@ public void DisengagePatrolsAt(Vector2I coord, int cooldownSteps)
 
             var patrol = new PatrolToken { Name = $"WildsPatrol_{i}" };
             patrol.TileQuery = TileQuery;   // Step 4
-            patrol.FogQuery = FogQuery;
             _grid.AddChild(patrol);
             patrol.Initialize(
                 _grid,

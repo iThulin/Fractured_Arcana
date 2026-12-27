@@ -32,9 +32,6 @@ using System.Collections.Generic;
 public partial class PatrolToken : Node2D
 {
     // ── Constants ─────────────────────────────────────────────────────────
-    private const float BodyRadius = 11f;
-    private const float OutlineRadius = 13.5f;
-    private const float MoveSpeed = 220f; // pixels per second (slightly slower than party)
     private const int DetectionRange = 8;     // hexes within which the patrol spots you
     private const int HomeRange = 4;          // legacy wander radius (pre-detection only)
     private const int LoseInterestRange = 14; // once committed, only gives up beyond this
@@ -42,16 +39,6 @@ public partial class PatrolToken : Node2D
     // ── Public state ──────────────────────────────────────────────────────
     public Vector2I CurrentCoord { get; private set; }
     public string ArchmageId { get; private set; } = "";
-
-    // ── Visual ───────────────────────────────────────────────────────────
-    private Polygon2D _body;
-    private Polygon2D _outline;
-    private Label _indicator; // faction initial shown when visible in fog
-    private Line2D _vectorLine; // S3 Foreboding: pursuit-direction arrow
-
-    // ── Animation ────────────────────────────────────────────────────────
-    private Vector2 _visualTarget;
-    private bool _isAnimating;
 
     // ── Step 4 (convergence spec): injected queries ──────────────────────
     // Passability and fog-visibility read DATA through these, wired by
@@ -61,16 +48,12 @@ public partial class PatrolToken : Node2D
     /// <summary>World tile at a grid-local coord, or null off-world.</summary>
     public System.Func<Vector2I, WorldTile?> TileQuery;
 
-    /// <summary>Fog at a grid-local coord (the ExpeditionFogModel).</summary>
-    public System.Func<Vector2I, OverworldHex.FogState> FogQuery;
-
     // ── Patrol logic ──────────────────────────────────────────────────────
     private OverworldHexGrid _grid;
     private Vector2I _homeCoord;
     private Vector2I _prevCoord;
     private bool _committed = false;          // true once it has spotted the player
     private RandomNumberGenerator _rng;
-    private Color _factionColor;
 
     // ── S3: spell-imposed stun (Stasis Snare / Fulminant Charge) ──────────
     // Distinct from disengagement: a stunned patrol HOLDS POSITION (it does
@@ -186,142 +169,10 @@ public partial class PatrolToken : Node2D
         _homeCoord = homeCoord;
         ArchmageId = archmageId;
 
-        _factionColor = new Color(factionColorHex);
 
         _rng = new RandomNumberGenerator();
         _rng.Seed = (ulong)seed;
 
-        Position = _grid.AxialToWorld(startCoord);
-        _visualTarget = Position;
-
-        BuildVisual(archmageId);
-    }
-
-    private void BuildVisual(string archmageId)
-    {
-        // Outline: slightly larger, dark for contrast
-        _outline = new Polygon2D
-        {
-            Polygon = TrianglePoints(OutlineRadius),
-            Color = new Color(0f, 0f, 0f, 0.7f),
-            ZIndex = 6,
-        };
-        AddChild(_outline);
-
-        // Filled body in faction color
-        _body = new Polygon2D
-        {
-            Polygon = TrianglePoints(BodyRadius),
-            Color = _factionColor,
-            ZIndex = 7,
-        };
-        AddChild(_body);
-
-        // Single-character initial so the player can identify the faction at a glance
-        string initial = archmageId.Length > 0
-            ? archmageId[..1].ToUpper()
-            : "?";
-
-        _indicator = new Label
-        {
-            Text = initial,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Position = new Vector2(-5f, -9f),
-            ZIndex = 8,
-        };
-        _indicator.AddThemeFontSizeOverride("font_size", 9);
-        _indicator.AddThemeColorOverride("font_color", Colors.White);
-        AddChild(_indicator);
-
-        // S3 Foreboding: pursuit vector, hidden until the attunement + a
-        // committed hunt make it meaningful.
-        _vectorLine = new Line2D
-        {
-            Points = new[] { Vector2.Zero, new Vector2(0, -18f) },
-            Width = 3f,
-            DefaultColor = new Color(1f, 0.85f, 0.3f, 0.9f),
-            ZIndex = 8,
-            Visible = false,
-        };
-        AddChild(_vectorLine);
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Per-frame
-    // ═══════════════════════════════════════════════════════════════════════
-
-    public override void _Process(double delta)
-    {
-        // Smooth visual movement toward logical position
-        if (_isAnimating)
-        {
-            var diff = _visualTarget - Position;
-            float dist = diff.Length();
-            float step = MoveSpeed * (float)delta;
-
-            if (step >= dist)
-            {
-                Position = _visualTarget;
-                _isAnimating = false;
-            }
-            else
-            {
-                Position += diff.Normalized() * step;
-            }
-        }
-
-        // Fog-aware visibility
-        UpdateFogVisibility();
-    }
-
-    private void UpdateFogVisibility()
-    {
-        if (_grid == null || !_grid.Hexes.TryGetValue(CurrentCoord, out var hex))
-        {
-            Visible = false;
-            return;
-        }
-
-        // S3 (True Names, Enchanter attunement): the token names itself in
-        // full at sight instead of a bare initial.
-        if (_indicator != null)
-        {
-            string full = ArchmageId.Length > 0 ? ArchmageId : "?";
-            string wanted = OverworldSpellEffects.TrueNamesVision
-                ? char.ToUpper(full[0]) + full.Substring(1)
-                : full[..1].ToUpper();
-            if (_indicator.Text != wanted)
-            {
-                _indicator.Text = wanted;
-                _indicator.Position = OverworldSpellEffects.TrueNamesVision
-                    ? new Vector2(-5f - 3.5f * (wanted.Length - 1), -9f)
-                    : new Vector2(-5f, -9f);
-            }
-        }
-
-        // S3 (Foreboding, Chronomancer attunement): a committed hunter shows
-        // its pursuit vector, the direction of its current advance.
-        if (_vectorLine != null)
-            _vectorLine.Visible = OverworldSpellEffects.ForebodingVision && _committed;
-
-        // Step 4: fog from the model when wired; node mirror in isolation.
-        var fog = FogQuery != null ? FogQuery(CurrentCoord) : hex.Fog;
-        switch (fog)
-        {
-            case OverworldHex.FogState.Revealed:
-                Visible = true;
-                Modulate = Colors.White;
-                break;
-            case OverworldHex.FogState.Silhouette:
-                // Ghosted, so the player knows something is there
-                Visible = true;
-                Modulate = new Color(1f, 1f, 1f, 0.28f);
-                break;
-            case OverworldHex.FogState.Hidden:
-                Visible = false;
-                break;
-        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -477,9 +328,6 @@ public partial class PatrolToken : Node2D
     {
         CurrentCoord = coord;
         _prevCoord = coord;
-        Position = _grid.AxialToWorld(coord);
-        _visualTarget = Position;
-        _isAnimating = false;
     }
 
     public bool IsOnSameHex(Vector2I coord) => CurrentCoord == coord;
@@ -492,16 +340,6 @@ public partial class PatrolToken : Node2D
     {
         _prevCoord = CurrentCoord;
         CurrentCoord = coord;
-        _visualTarget = _grid.AxialToWorld(coord);
-        _isAnimating = true;
-
-        // S3 Foreboding: point the pursuit vector along this advance.
-        if (_vectorLine != null)
-        {
-            var dir = (_visualTarget - _grid.AxialToWorld(_prevCoord)).Normalized();
-            if (dir != Vector2.Zero)
-                _vectorLine.Points = new[] { Vector2.Zero, dir * 20f };
-        }
     }
 
     /// <summary>
@@ -619,11 +457,4 @@ public partial class PatrolToken : Node2D
     // Visual helpers
     // ═══════════════════════════════════════════════════════════════════════
 
-    /// <summary>Upward-pointing equilateral triangle centered at origin.</summary>
-    private static Vector2[] TrianglePoints(float radius) => new Vector2[]
-    {
-        new Vector2(0f, -radius),
-        new Vector2( radius * 0.866f,  radius * 0.5f),
-        new Vector2(-radius * 0.866f,  radius * 0.5f),
-    };
 }

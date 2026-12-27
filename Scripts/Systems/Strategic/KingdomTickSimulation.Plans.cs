@@ -65,7 +65,6 @@ public static partial class KingdomTickSimulation
         int answers = Ascension.Active(cycle, Ascension.Axiom) ? cycle.AscensionAnswers : 0;
         cycle.AscensionAnswers = 0;
         string convergence = ConvergenceKingdomId(cycle.World);
-        bool fronts = FrontsWalk(cycle);
         foreach (var kvp in cycle.Kingdoms)
         {
             string kid = kvp.Key;
@@ -74,7 +73,7 @@ public static partial class KingdomTickSimulation
             {
                 continue;
             }
-            if (fronts && ProvinceControl.KingdomFallen(cycle, kid))
+            if (ProvinceControl.KingdomFallen(cycle, kid))
             {
                 k.Plan = new RivalPlan();
                 continue;
@@ -97,7 +96,7 @@ public static partial class KingdomTickSimulation
                 k.Plan = new RivalPlan();
                 continue;
             }
-            var next = ChoosePlan(cycle, kid, fronts);
+            var next = ChoosePlan(cycle, kid);
             var was = k.Plan;
             bool changed = was == null || was.Kind != next.Kind
                            || was.TargetProvinceId != next.TargetProvinceId;
@@ -111,7 +110,7 @@ public static partial class KingdomTickSimulation
 
     /// <summary>The first that is true: it pushes a front, it leads a bid to annex, its court
     /// is Hostile to the guild, it holds a front, it works a supply cache.</summary>
-    private static RivalPlan ChoosePlan(CycleState cycle, string kid, bool fronts)
+    private static RivalPlan ChoosePlan(CycleState cycle, string kid)
     {
         var plan = new RivalPlan();
         if (cycle.Warfronts != null)
@@ -130,32 +129,29 @@ public static partial class KingdomTickSimulation
             }
         }
 
-        if (fronts)
+        var provinces = cycle.World.Provinces;
+        int bestBar = -1;
+        for (int i = 0; i < provinces.Count; i++)
         {
-            var provinces = cycle.World.Provinces;
-            int bestBar = -1;
-            for (int i = 0; i < provinces.Count; i++)
+            var province = provinces[i];
+            if (province == null || ProvinceControl.RulerOf(cycle, province) != ProvinceControl.Neutral)
             {
-                var province = provinces[i];
-                if (province == null || ProvinceControl.RulerOf(cycle, province) != ProvinceControl.Neutral)
+                continue;
+            }
+            foreach (var bid in AnnexBids(cycle, i))
+            {
+                if (bid.KingdomId == kid && bid.Gain > 0 && bid.Bar > bestBar)
                 {
-                    continue;
-                }
-                foreach (var bid in AnnexBids(cycle, i))
-                {
-                    if (bid.KingdomId == kid && bid.Gain > 0 && bid.Bar > bestBar)
-                    {
-                        bestBar = bid.Bar;
-                        plan.Kind = RivalPlanKind.Expand;
-                        plan.TargetProvinceId = province.Id;
-                        plan.TargetKingdomId = "";
-                    }
+                    bestBar = bid.Bar;
+                    plan.Kind = RivalPlanKind.Expand;
+                    plan.TargetProvinceId = province.Id;
+                    plan.TargetKingdomId = "";
                 }
             }
-            if (plan.Kind == RivalPlanKind.Expand)
-            {
-                return plan;
-            }
+        }
+        if (plan.Kind == RivalPlanKind.Expand)
+        {
+            return plan;
         }
 
         if (cycle.Council?.Courts != null && cycle.Council.Courts.ContainsKey(kid)

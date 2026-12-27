@@ -21,7 +21,6 @@ public enum CampusPanelId
 {
     Guild = 0,
     Companions = 1,
-    Campus = 2,
     Expedition = 3,
     Armory = 4,
     Training = 5,

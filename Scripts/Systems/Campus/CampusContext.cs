@@ -90,15 +90,9 @@ public sealed class CampusContext
     /// panels and drop the player's scroll position mid-purchase.</summary>
     public Action RefreshGold { get; }
 
-    /// <summary>Leave campus for the strategic map. Generates the cycle's world first if
-    /// it does not exist. The generation half (world, kingdoms, campaign, council, sim
-    /// resets, echo seeding, roster rotation) is cycle LIFECYCLE and stays on the shell;
-    /// a panel gets the verb, not the machinery.</summary>
-    public Action EnterStrategicMap { get; }
-
     public CampusContext(Node host, ToastManager toasts,
                          Action<NarrativeEncounterData> showNarrative, Action requestRefreshAll,
-                         Action refreshGold, Action enterStrategicMap,
+                         Action refreshGold,
                          Action<NarrativeEncounterData, Action> showNarrativeThen = null)
     {
         ShowNarrativeThen = showNarrativeThen;
@@ -107,6 +101,5 @@ public sealed class CampusContext
         ShowNarrative = showNarrative;
         RequestRefreshAll = requestRefreshAll;
         RefreshGold = refreshGold;
-        EnterStrategicMap = enterStrategicMap;
     }
 }

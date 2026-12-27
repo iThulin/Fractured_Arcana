@@ -58,21 +58,10 @@ public static partial class KingdomTickSimulation
         return rulers;
     }
 
-    /// <summary>Kingdom id to the kingdoms it borders: where provinces exist, the kingdoms whose
-    /// ruled provinces touch (read afresh, since provinces change hands); otherwise the tile
-    /// adjacency of old, cached per world.</summary>
-    private static Dictionary<string, HashSet<string>> Adjacency(CycleState cycle)
-    {
-        if (FrontsWalk(cycle))
-            return RuledAdjacency(cycle);
-        EnsureAdjacency(cycle.World);
-        return _adjacency;
-    }
-
     /// <summary>The kingdoms whose ruled provinces touch. The guild's own land, land no one
     /// rules and land no kingdom owns border no one, so no realm presses on them and they press
     /// on no realm. A realm fallen with its capital rules nothing, so it borders no one.</summary>
-    private static Dictionary<string, HashSet<string>> RuledAdjacency(CycleState cycle)
+    private static Dictionary<string, HashSet<string>> Adjacency(CycleState cycle)
     {
         var provinces = cycle.World.Provinces;
         var rulers = Rulers(cycle);
@@ -99,16 +88,13 @@ public static partial class KingdomTickSimulation
         return adjacency;
     }
 
-    /// <summary>The kingdoms <paramref name="kid"/> borders, by the provinces they rule where
-    /// the world has provinces (SupplyCacheSystem's envy pass reads it); the tile adjacency of
-    /// old otherwise.</summary>
+    /// <summary>The kingdoms <paramref name="kid"/> borders, by the provinces they rule
+    /// (SupplyCacheSystem's envy pass reads it).</summary>
     public static IEnumerable<string> NeighborsOf(CycleState cycle, string kid)
     {
         if (cycle?.World == null || string.IsNullOrEmpty(kid))
             return Array.Empty<string>();
-        if (!FrontsWalk(cycle))
-            return NeighborsOf(cycle.World, kid);
-        return RuledAdjacency(cycle).TryGetValue(kid, out var n)
+        return Adjacency(cycle).TryGetValue(kid, out var n)
             ? (IEnumerable<string>)n
             : Array.Empty<string>();
     }
@@ -255,7 +241,7 @@ public static partial class KingdomTickSimulation
         return (fc, fr, sc, sr);
     }
 
-    /// <summary>The besieging stronghold, as FindFrontAndStronghold sites it, in the ground the
+    /// <summary>The besieging stronghold, sited in the ground the
     /// aggressor rules: a tile 2 to 3 hexes from the front, reachable on foot, with no place on
     /// it preferred; else the nearest such tile.</summary>
     private static (int sc, int sr) SiteStronghold(WorldData world, string[] rulers, int x, int y, string aggressorKid)
@@ -316,7 +302,7 @@ public static partial class KingdomTickSimulation
     /// <summary>Section 7: a front opened before fronts walked gets its province, the
     /// defender's province at its focus when there is one, keeping its focus and stronghold;
     /// otherwise the one PR53 picks, sited afresh. One with no province of the defender to
-    /// contest keeps the old rules.</summary>
+    /// contest ends.</summary>
     internal static void MigrateLegacyFronts(CycleState cycle)
     {
         if (!FrontsWalk(cycle) || cycle.Warfronts == null)
@@ -331,7 +317,12 @@ public static partial class KingdomTickSimulation
             if (!atFocus)
                 at = ContestedProvince(cycle, wf.DefenderKingdomId, wf.AggressorKingdomId);
             if (at < 0)
+            {
+                wf.Closed = true;
+                wf.Resolution = "halted";
+                Report(cycle, $"The war on {Named(wf.DefenderName, wf.DefenderKingdomId)} ends: nothing of it lies within the invader's reach.");
                 continue;
+            }
             wf.ProvinceId = world.Provinces[at].Id;
             if (!atFocus)
                 Site(cycle, wf, at);
@@ -685,7 +676,7 @@ public static partial class KingdomTickSimulation
             return;
         cycle.Warfronts ??= new List<Warfront>();
         cycle.PendingSiegeReports ??= new List<string>();
-        ResolveWarfront(cycle, wf, def, fd);
+        ResolveProvinceFront(cycle, wf, def, fd);
         cycle.Warfronts.RemoveAll(w => w.Closed);
     }
 

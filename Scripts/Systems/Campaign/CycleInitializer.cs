@@ -193,7 +193,6 @@ public static class CycleInitializer
         // and every kingdom's value derived from them.
         ProvinceInfluence.Sync(cycle);
         CorruptionSpread.Reset(); // new world, so drop the cached adjacency
-        KingdomTickSimulation.Reset(); // new world, so drop cached kingdom adjacency
         // Seed echo-eligible flags from permanent records (quest_hooks §5, step 6).
         // Runs after world generation so echo encounters can reference the new world.
         EchoSeeder.Seed(SaveManager.ActiveSave);

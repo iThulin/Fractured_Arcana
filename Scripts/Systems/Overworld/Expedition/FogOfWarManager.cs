@@ -75,7 +75,6 @@ public partial class FogOfWarManager : Node2D
             return;
         Model.Set(coord, state);
         hex.Fog = state;
-        hex.RefreshVisuals();
     }
 
     /// <summary>Rebuild the model to mirror the loaded window. Called after the
@@ -166,7 +165,6 @@ public partial class FogOfWarManager : Node2D
 
             Model.Set(coord, fog);
             hex.Fog = fog;
-            hex.RefreshVisuals();
         }
     }
 
@@ -191,8 +189,6 @@ public partial class FogOfWarManager : Node2D
         {
             if (EffectiveFog(objCoord, objHex) == OverworldHex.FogState.Hidden)
                 SetFog(objCoord, OverworldHex.FogState.Silhouette);
-            else
-                objHex.RefreshVisuals();
         }
 
         RevealSecondaryLandmarks(objCoord);

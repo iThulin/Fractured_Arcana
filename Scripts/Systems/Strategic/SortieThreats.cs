@@ -295,9 +295,6 @@ public static class SortieThreats
         return 0;
     }
 
-    private static string KingdomName(CycleState cycle, string kingdomId)
-        => string.IsNullOrEmpty(kingdomId) ? "Soldiers" : ProvinceControl.RealmName(cycle, kingdomId);
-
     private static Random RngFor(CycleState cycle, SortieState slot, string forceId)
     {
         unchecked

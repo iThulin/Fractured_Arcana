@@ -79,7 +79,6 @@ public partial class OverworldSpellManager : Node2D
     private CastState _state = CastState.Idle;
     private OverworldSpellDefinition _targetingSpell;
     private readonly List<Vector2I> _validTargets = new();
-    private readonly List<OverworldHex> _highlighted = new();
 
     /// <summary>Raised whenever the targetable set changes: the tiles in local
     /// coords, or an empty list when targeting ends. The 2D grid paints its own
@@ -563,21 +562,6 @@ public partial class OverworldSpellManager : Node2D
         _targetingSpell = def;
         _state = CastState.Targeting;
 
-        foreach (var coord in _validTargets)
-        {
-            if (!_grid.Hexes.TryGetValue(coord, out var hex))
-                continue;
-            var highlight = new Polygon2D
-            {
-                Polygon = OverworldHex.MakeHexPoints(OverworldHex.GetHexSize()),
-                Color = UITheme.SpellTargetHighlight,
-                ZIndex = 4,
-                Name = "SpellTargetHighlight",
-            };
-            hex.AddChild(highlight);
-            _highlighted.Add(hex);
-        }
-
         TargetTilesChanged?.Invoke(new List<Vector2I>(_validTargets));
 
         _expedition.SpellInfo($"{def.Name}: choose a target (right-click or Esc to cancel).");
@@ -791,11 +775,6 @@ public partial class OverworldSpellManager : Node2D
 
     private void CancelTargeting(string message)
     {
-        foreach (var hex in _highlighted)
-        {
-            hex.GetNodeOrNull("SpellTargetHighlight")?.QueueFree();
-        }
-        _highlighted.Clear();
         _validTargets.Clear();
         _targetingSpell = null;
         _state = CastState.Idle;

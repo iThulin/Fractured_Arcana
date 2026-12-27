@@ -109,47 +109,6 @@ public static class OverworldMovementCost
 
     // ── Edge-adjusted step cost ──────────────────────────────────────────
 
-    /// <summary>Full step cost for moving from `fromHex` across the shared edge into
-    /// the destination terrain. fromHex may be null (e.g. window fringe); then only
-    /// terrain cost applies. `pathfinderReduction` (Q3 §7b) subtracts from the
-    /// terrain cost for a matching terrain; the final Max(1,…) keeps the floor-1
-    /// rule so Pathfinder never makes a move free ("relief is bought, immunity
-    /// does not exist"). Both callers (charge + preview) pass the same value so
-    /// the highlighted cost can't diverge from the cost paid.</summary>
-    public static int StepCost(OverworldHex.TerrainType destTerrain,
-                               OverworldHex fromHex, Vector2I from, Vector2I to,
-                               int pathfinderReduction = 0)
-    {
-        int cost = TerrainStep(destTerrain) - Mathf.Max(0, pathfinderReduction);
-
-        // S2: active traversal spells (Verdant Passage) cap the terrain
-        // component. Applied HERE, the single source of truth, so the
-        // charge path and the preview path cannot diverge (G1: reduction
-        // within a bounded window, never a refund).
-        cost = OverworldSpellEffects.AdjustTerrainStep(destTerrain, cost);
-
-        int d = EdgeDirection(from, to);
-        if (d >= 0 && fromHex != null)
-        {
-            int bit = 1 << d;
-            bool road = (fromHex.RoadEdges & bit) != 0;
-            bool river = (fromHex.RiverEdges & bit) != 0;
-            bool bridge = road && river;   // road over a river
-
-            if (road)
-                cost -= RoadDiscount;
-            if (river && !bridge)
-                cost += FordPenalty;
-        }
-
-        // Weather (W2): a front over the destination raises the burn. Applied
-        // HERE, in the single source of truth, so the preview ribbon and the
-        // charge cannot diverge (G1). WeatherAt returns Clear (0) when inactive.
-        cost += WeatherCatalog.Def(WeatherSystem.WeatherAt(to)).FuelPerTile;
-
-        return Mathf.Max(1, cost);
-    }
-
     // ── Step 3 (convergence spec): WorldTile overloads ───────────────────
     // Same math, fed by the world's tile instead of a render node. WorldTile
     // carries the identical both-sides edge masks. The node overloads remain
@@ -200,24 +159,6 @@ public static class OverworldMovementCost
             return false;
         int bit = 1 << d;
         return (fromTile.Value.RiverEdges & bit) != 0 && (fromTile.Value.RoadEdges & bit) == 0;
-    }
-
-    /// <summary>True if a road runs along the edge from `from` to `to`.</summary>
-    public static bool EdgeHasRoad(OverworldHex fromHex, Vector2I from, Vector2I to)
-    {
-        int d = EdgeDirection(from, to);
-        return d >= 0 && fromHex != null && (fromHex.RoadEdges & (1 << d)) != 0;
-    }
-
-    /// <summary>True if an UNBRIDGED river runs along the edge (a ford). A bridge
-    /// (a road on the same edge) is not a ford.</summary>
-    public static bool EdgeHasUnbridgedRiver(OverworldHex fromHex, Vector2I from, Vector2I to)
-    {
-        int d = EdgeDirection(from, to);
-        if (d < 0 || fromHex == null)
-            return false;
-        int bit = 1 << d;
-        return (fromHex.RiverEdges & bit) != 0 && (fromHex.RoadEdges & bit) == 0;
     }
 
     // ── Hex direction ────────────────────────────────────────────────────

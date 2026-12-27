@@ -40,7 +40,6 @@ public static class SessionReset
         WeatherSystem.Reset();
         VisionModifiers.Reset();
         CorruptionSpread.Reset();
-        KingdomTickSimulation.Reset();
 
         // The fight or the table, and what came of it.
         EncounterRouter.Instance?.Forget();

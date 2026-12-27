@@ -24,9 +24,6 @@ using System.Collections.Generic;
 /// resolved by ExpeditionManager, not here. Distinct amber diamond visual.</summary>
 public partial class RoamerToken : Node2D
 {
-    private const float Radius = 10f;
-    private const float OutlineRadius = 12.5f;
-    private const float MoveSpeed = 180f;
 
     public Vector2I CurrentCoord { get; private set; }
 
@@ -38,70 +35,12 @@ public partial class RoamerToken : Node2D
     public System.Func<Vector2I, WorldTile?> TileQuery;
     public System.Func<Vector2I, OverworldHex.FogState> FogQuery;
 
-    private Vector2 _visualTarget;
-    private bool _isAnimating;
-
     public void Initialize(OverworldHexGrid grid, Vector2I start, int seed)
     {
         _grid = grid;
         CurrentCoord = start;
         _prevCoord = start;
         _rng = new RandomNumberGenerator { Seed = (ulong)seed };
-        Position = _grid.AxialToWorld(start);
-        _visualTarget = Position;
-        BuildVisual();
-    }
-
-    private void BuildVisual()
-    {
-        AddChild(new Polygon2D
-        {
-            Polygon = DiamondPoints(OutlineRadius),
-            Color = new Color(0f, 0f, 0f, 0.7f),
-            ZIndex = 6,
-        });
-        AddChild(new Polygon2D
-        {
-            Polygon = DiamondPoints(Radius),
-            Color = new Color(0.92f, 0.72f, 0.30f), // caravan amber
-            ZIndex = 7,
-        });
-        AddChild(new Polygon2D
-        {
-            Polygon = DiamondPoints(Radius * 0.34f),
-            Color = new Color(0.16f, 0.12f, 0.08f),
-            ZIndex = 8,
-        });
-    }
-
-    public override void _Process(double delta)
-    {
-        if (_isAnimating)
-        {
-            var diff = _visualTarget - Position;
-            float dist = diff.Length();
-            float step = MoveSpeed * (float)delta;
-            if (step >= dist) { Position = _visualTarget; _isAnimating = false; }
-            else Position += diff.Normalized() * step;
-        }
-        UpdateFogVisibility();
-    }
-
-    private void UpdateFogVisibility()
-    {
-        if (_grid == null || !_grid.Hexes.TryGetValue(CurrentCoord, out var hex))
-        { Visible = false; return; }
-        // Step 4: fog from the model when wired; node mirror in isolation.
-        var fog = FogQuery != null ? FogQuery(CurrentCoord) : hex.Fog;
-        switch (fog)
-        {
-            case OverworldHex.FogState.Revealed:
-                Visible = true; Modulate = Colors.White; break;
-            case OverworldHex.FogState.Silhouette:
-                Visible = true; Modulate = new Color(1f, 1f, 1f, 0.30f); break;
-            default:
-                Visible = false; break;
-        }
     }
 
     /// <summary>Wander one hex per player step. Non-hostile, never hunts.</summary>
@@ -118,8 +57,6 @@ public partial class RoamerToken : Node2D
     {
         _prevCoord = CurrentCoord;
         CurrentCoord = coord;
-        _visualTarget = _grid.AxialToWorld(coord);
-        _isAnimating = true;
     }
 
     private Vector2I Wander()
@@ -151,9 +88,4 @@ public partial class RoamerToken : Node2D
         return _grid.Hexes.TryGetValue(coord, out var hex)
                && !hex.IsWater && hex.Terrain != OverworldHex.TerrainType.Mountain;
     }
-
-    private static Vector2[] DiamondPoints(float r) => new Vector2[]
-    {
-        new Vector2(0f, -r), new Vector2(r, 0f), new Vector2(0f, r), new Vector2(-r, 0f),
-    };
 }

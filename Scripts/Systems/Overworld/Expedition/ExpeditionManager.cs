@@ -237,13 +237,10 @@ public partial class ExpeditionManager : Node2D
     private OverworldFactionManager _factionManager;
     private RoamerToken _roamer;
     private bool _roamerSpent;   // carried in SortieDetail.CaravanMet: one caravan an outing
-    private Camera2D _camera;
 
-    // ── [DEBUG] 3D expedition-window overlay (Stage-2 live wiring) ────────
-    // Toggled with M in DebugMode: renders THIS run's window in 3D from the live
-    // fog/overlay/world models, and its clicks drive the REAL _party.TryMoveTo, so
-    // walking here charges cost, reveals fog, and triggers POIs exactly like the 2D
-    // map. The viewport is parented into the HUD canvas UNDER the panels (via
+    // ── 3D expedition window ──────────────────────────────────────────────
+    // Renders the run's window from the live fog, overlay and world models. Its
+    // clicks drive _party.TryMoveTo. The viewport is parented into the HUD canvas UNDER the panels (via
     // MoveChild to index 0), so encounter panels (scout/narrative/negotiation) draw
     // OVER the 3D naturally: no auto-close guessing, no panel occlusion.
     private SubViewportContainer _window3DContainer;
@@ -288,7 +285,6 @@ public partial class ExpeditionManager : Node2D
 
     private ConfirmationDialog _dryFurnaceConfirm;   // Expedition v2: the dry-furnace decision
     private bool _pushingOnDry;                      // the player chose Hull over camp this sortie
-    private const float CameraPanSpeed = 400f;
 
     private const string StrategicScenePath = "res://Scenes/Overworld/StrategicScene.tscn";
     private Label _hoverTooltip;
@@ -548,17 +544,6 @@ public partial class ExpeditionManager : Node2D
         _party.IsBlocked = local => !_grid.Hexes.ContainsKey(local)
             || (TryTileAt(local, out var bt) && bt.IsWater);
         _grid.AddChild(_party);
-
-        // Camera
-        _camera = new Camera2D
-        {
-            Name = "ExpeditionCamera",
-            Zoom = new Vector2(1.2f, 1.2f),
-            PositionSmoothingEnabled = true,
-            PositionSmoothingSpeed = 5f,
-        };
-        AddChild(_camera);
-        _camera.CallDeferred("make_current");
 
         BuildHud();
 
@@ -842,9 +827,6 @@ public partial class ExpeditionManager : Node2D
         _encounterPool = NarrativeEncounterLoader.LoadForRegion(StagingTemplateRegion());
 
         // Wire signals
-        _grid.HexClicked += OnHexClicked;
-        _grid.HexHovered += OnHexHovered;
-        _grid.HexUnhovered += OnHexUnhovered;
         _party.PartyMoved += OnPartyMoved;
         _party.PartyArrived += OnPartyArrived;
 
@@ -862,12 +844,10 @@ public partial class ExpeditionManager : Node2D
         }
         ApplyScryingReveals(bonuses);   // Scrying Chambers run-start intel (scrying_chambers_spec_v1)
 
-        CenterCamera();
         UpdateUI();
 
         // Every outing is played in the 3D view (Tier D, step 1), a resumed castle sortie
-        // included. The 2D map still runs underneath; the overlay renders it and drives
-        // the real move logic.
+        // included. It renders the window's models and drives the real move logic.
         if (_window3D == null)
             OpenWindow3D();
 
@@ -1026,7 +1006,6 @@ public partial class ExpeditionManager : Node2D
         hex.IsObjective = o.Objective;
         hex.IsLandmark = o.Landmark;
         hex.Contested = o.Contested;
-        hex.RefreshVisuals();
     }
 
     /// <summary>Mark a tile's window POI consumed (model + mirror). The companion
@@ -1341,8 +1320,7 @@ public partial class ExpeditionManager : Node2D
 
         // Parent the 3D view into the HUD canvas, then MoveChild to index 0 so it sits
         // UNDER every existing + future HUD panel: encounter panels draw over it, no
-        // occlusion, no auto-close needed. Full-rect + MouseFilter.Stop, so it blocks
-        // the 2D map's Area2D picking underneath while open.
+        // occlusion, no auto-close needed. Full-rect.
         _window3DContainer = new SubViewportContainer { Stretch = true, Name = "Window3DView" };
         _window3DContainer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         GetHudCanvas().AddChild(_window3DContainer);
@@ -1480,8 +1458,8 @@ public partial class ExpeditionManager : Node2D
         HandleTileOrder(_window.LocalOf(worldCoord.X, worldCoord.Y));
     }
 
-    /// <summary>3D-view hover → drive the same tile tooltip the 2D grid drives (world→local, then
-    /// the existing OnHexHovered/OnHexUnhovered path), AND preview the stride path to that tile.</summary>
+    /// <summary>3D-view hover: name the tile for the readout (PositionTooltip) and preview the
+    /// stride path to it.</summary>
     private void OnWindow3DHover(Vector2I worldCoord)
     {
         var local = _window.LocalOf(worldCoord.X, worldCoord.Y);
@@ -1490,7 +1468,6 @@ public partial class ExpeditionManager : Node2D
         {
             return;
         }
-        OnHexHovered(local);
         ShowStridePreview(local);
     }
 
@@ -1529,8 +1506,6 @@ public partial class ExpeditionManager : Node2D
     private void OnWindow3DUnhover()
     {
         _hover3D = null;
-        if (_hoveredCoord.HasValue)
-            OnHexUnhovered(_hoveredCoord.Value);
         _window3D?.ClearStridePath();
     }
 
@@ -3043,7 +3018,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (!ExpeditionComplete && FurnaceEffectivelyDry())
             OfferDryFurnaceChoice();
 
-        CenterCamera();
         UpdateUI();
     }
 
@@ -3129,94 +3103,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         }
     }
 
-    /// <summary>2D grid click. Refused outright while the 3D view is open.
-    ///
-    /// <para>REGRESSION (2026-09-21), and the reason this guard exists: the 2D
-    /// grid stays alive under the 3D view as the MODEL, and its Area2D hexes can
-    /// still emit clicks. That was harmless while this handler only ever called
-    /// TryMoveTo, which requires adjacency and so failed silently on a stray
-    /// click. Unifying the pipeline gave 2D stride orders as a free improvement,
-    /// and a stray click stopped failing: it became a march toward whichever hex
-    /// sat under the cursor in 2D screen space, which is a fixed direction from
-    /// the party. Clicking anywhere in the 3D view walked the castle up and left.
-    ///
-    /// <para>The lesson is not "add a third guard". It is that only the ACTIVE
-    /// view may issue orders, and a free improvement to a path nobody uses is
-    /// not free if that path is still wired up.</para></summary>
-    private void OnHexClicked(Vector2I axial)
-    {
-        if (_window3D != null)
-        {
-            return;
-        }
-        HandleTileOrder(axial);
-    }
-    private Vector2I? _hoveredCoord = null;
-
-    private void OnHexHovered(Vector2I axial)
-    {
-        _hoveredCoord = axial;
-        if (_hoverTooltip == null || !_grid.Hexes.TryGetValue(axial, out var hex))
-            return;
-
-        // Fog gate: don't reveal terrain the player hasn't explored.
-        // Step 1: gate reads the fog MODEL, not the render node.
-        var fogHere = _fog.FogAt(axial);
-        if (fogHere != OverworldHex.FogState.Revealed)
-        {
-            _hoverTooltip.Text = fogHere == OverworldHex.FogState.Silhouette
-                ? "Charted, unexplored" + (_spells?.TooltipSilhouetteExtra(axial, hex) ?? "")
-                : "Unexplored";
-        }
-        else
-        {
-            string line = TerrainDisplayName(TerrainAt(axial));   // Step 3: world read
-
-            // Hazard BEFORE the step, not a surprise after it. The tooltip is the
-            // only place the player can learn what ground costs without walking
-            // into it. Both tooltip builders carry it, because the hover path and
-            // the per-frame refresh path both reach the player.
-            var hazardTerrain = TerrainAt(axial);
-            if (OverworldMovementCost.TerrainDrainsHull(hazardTerrain))
-                line += $"  ·  {OverworldMovementCost.TerrainDrainNote(hazardTerrain)}";
-            // Step 2: POI gate + label read the overlay model, not the node.
-            var ovTip = _overlay.OverlayAt(axial);
-            if (ovTip.Poi != OverworldHex.POIType.None && !ovTip.Consumed && !SiteKnownLocal(axial))
-                line += UnknownSiteLine(axial);   // SP1, SP3
-            else if (ovTip.Poi != OverworldHex.POIType.None && !ovTip.Consumed)
-                line += $"  ·  {PoiSignal.Label(ovTip.Poi, TerrainAt(axial), SignalKey(axial))}{_spells?.TooltipPoiExtra(axial, hex) ?? ""}" +
-                        NegotiationPreread(axial) + HeldTipAt(axial) + SiteCard(axial, ovTip.Poi); // S5: True Names. O3c (D209): a held place says so.
-            // City tile: name the settlement whose greyed footprint this tile belongs to, so the
-            // player can tell they're standing in a city (not just on its terrain).
-            if (_window.TryLocalToWorld(axial, out int ccol, out int crow))
-            {
-                var cityTip = _world.SettlementAt(ccol, crow);
-                if (cityTip != null && cityTip.Tier == SettlementTier.City)
-                    line += $"  ·  {CitySettlementName(cityTip)}";
-            }
-            // Corruption readout if the underlying world tile is corrupted.
-            if (_window.TryLocalToWorld(axial, out int col, out int row) &&
-                _world.TryIndex(col, row, out int idx) && _world.Tiles[idx].Corruption >= 20)
-                line += $"  ·  corrupted ({_world.Tiles[idx].Corruption})";
-            _hoverTooltip.Text = TooltipLayout(line);
-        }
-
-        _hoverTooltip.Visible = true;
-        PositionTooltip();
-    }
-
-    private void OnHexUnhovered(Vector2I axial)
-    {
-        // Only clear if we're leaving the tile we're actually showing (enter/exit
-        // can interleave as the mouse crosses a shared edge).
-        if (_hoveredCoord == axial)
-        {
-            _hoveredCoord = null;
-            if (_hoverTooltip != null)
-                _hoverTooltip.Visible = false;
-        }
-    }
-
     // ── S4.2: tile hover must yield to UI ────────────────────────────────
 
     /// <summary>UI surfaces the tile tooltip must never print through.
@@ -3260,25 +3146,13 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return;
         }
 
-        // Resolve the tile under the cursor from the mouse position, every frame.
-        // (Area2D MouseEntered/Exited is unreliable here; InputEvent gives no exit
-        // event, so we poll, which also fixes "tooltip won't hide off-grid".)
-        Vector2I axial;
-        if (_window3D != null)
+        // The tile under the 3D view's cursor.
+        if (!_hover3D.HasValue)
         {
-            // The 2D grid is hidden under the 3D view, so its mouse maths names the wrong tile.
-            if (!_hover3D.HasValue)
-            {
-                _hoverTooltip.Visible = false;
-                return;
-            }
-            axial = _hover3D.Value;
+            _hoverTooltip.Visible = false;
+            return;
         }
-        else
-        {
-            Vector2 mouseWorld = _grid.GetGlobalMousePosition();
-            axial = _grid.WorldToAxial(_grid.ToLocal(mouseWorld));
-        }
+        Vector2I axial = _hover3D.Value;
 
         if (!_grid.Hexes.TryGetValue(axial, out var hex))
         {
@@ -3313,9 +3187,16 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             else if (ovTip.Poi != OverworldHex.POIType.None && !ovTip.Consumed)
                 line += $"  ·  {PoiSignal.Label(ovTip.Poi, TerrainAt(axial), SignalKey(axial))}{_spells?.TooltipPoiExtra(axial, hex) ?? ""}" +
                         NegotiationPreread(axial) + HeldTipAt(axial) + SiteCard(axial, ovTip.Poi); // S5: True Names. O3c (D209): a held place says so.
-            if (_window.TryLocalToWorld(axial, out int col, out int row) &&
-                _world.TryIndex(col, row, out int idx) && _world.Tiles[idx].Corruption >= 20)
-                line += $"  ·  corrupted ({_world.Tiles[idx].Corruption})";
+            if (_window.TryLocalToWorld(axial, out int col, out int row))
+            {
+                // City tile: name the settlement whose greyed footprint this tile belongs to, so the
+                // player can tell they're standing in a city (not just on its terrain).
+                var cityTip = _world.SettlementAt(col, row);
+                if (cityTip != null && cityTip.Tier == SettlementTier.City)
+                    line += $"  ·  {CitySettlementName(cityTip)}";
+                if (_world.TryIndex(col, row, out int idx) && _world.Tiles[idx].Corruption >= 20)
+                    line += $"  ·  corrupted ({_world.Tiles[idx].Corruption})";
+            }
             _hoverTooltip.Text = TooltipLayout(line);
         }
 
@@ -6723,33 +6604,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
     public override void _Process(double delta)
     {
-        if (ExpeditionComplete || _camera == null)
+        if (ExpeditionComplete)
             return;
-        HandleCameraPan((float)delta);
         PositionTooltip();
-    }
-
-    private void HandleCameraPan(float delta)
-    {
-        var dir = Vector2.Zero;
-        if (Input.IsActionPressed("ui_right") || Input.IsKeyPressed(Key.D))
-            dir.X += 1f;
-        if (Input.IsActionPressed("ui_left") || Input.IsKeyPressed(Key.A))
-            dir.X -= 1f;
-        if (Input.IsActionPressed("ui_down") || Input.IsKeyPressed(Key.S))
-            dir.Y += 1f;
-        if (Input.IsActionPressed("ui_up") || Input.IsKeyPressed(Key.W))
-            dir.Y -= 1f;
-        if (dir != Vector2.Zero)
-        {
-            _camera.Position += dir.Normalized() * CameraPanSpeed * delta / _camera.Zoom.X;
-        }
-    }
-
-    private void CenterCamera()
-    {
-        if (_camera != null)
-        { _camera.Position = _party.Position; }
     }
 
     private void UpdateUI()
@@ -7648,7 +7505,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (_grid.Hexes.TryGetValue(local, out var hexNode))
         {
             hexNode.Terrain = opened;
-            hexNode.RefreshVisuals();
         }
         SaveManager.MarkDirty();
         return true;
@@ -8014,10 +7870,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// front and storm it. Re-called on recenter (streaming rebuilds hexes from
     /// world data, which has no stronghold). No-op once the siege is broken, so it
     /// doesn't respawn. Touches only the in-window hex, never the world table.</summary>
-    /// <summary>Tint every window tile belonging to either province of the active
-    /// warfront. Cheap by construction: it only calls RefreshVisuals on tiles whose
-    /// contested state actually CHANGED, so a window slide repaints the newly
-    /// streamed fringe rather than all ~500 live hexes. A no-op (after the first
+    /// <summary>Mark every window tile belonging to either province of the active
+    /// warfront. It only writes tiles whose contested state changed. A no-op (after the first
     /// pass) on ordinary expeditions, where both kingdom ids are empty.</summary>
     private void PaintContestedGround()
     {
