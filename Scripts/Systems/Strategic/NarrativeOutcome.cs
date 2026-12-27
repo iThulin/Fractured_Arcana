@@ -112,8 +112,7 @@ public static class NarrativeOutcome
 
         if (!string.IsNullOrEmpty(choice.ReputationFactionId) && choice.ReputationAmount != 0)
         {
-            save.FactionReputation.TryGetValue(choice.ReputationFactionId, out int current);
-            save.FactionReputation[choice.ReputationFactionId] = current + choice.ReputationAmount;
+            FactionStanding.Add(save, choice.ReputationFactionId, choice.ReputationAmount);
         }
 
         if (!string.IsNullOrEmpty(choice.LoreId) && !save.UnlockedLoreEntries.Contains(choice.LoreId))

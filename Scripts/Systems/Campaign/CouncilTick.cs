@@ -944,6 +944,19 @@ public static class CouncilTick
         }
     }
 
+    /// <summary>Raise a court's exposure outside the moon's tick (a traced forgery, a secret
+    /// sold), with the same consequences at the same lines. The tick measures from where a moon
+    /// begins, so a rise between ticks has to be judged when it happens.</summary>
+    public static void RaiseExposure(CycleState cycle, CourtState court, int amount,
+        List<HeraldReport> reports)
+    {
+        int before = court.Exposure;
+        court.Exposure = Mathf.Clamp(before + amount, 0, 10);
+        CheckExposureThresholds(cycle, court, before, court.Exposure, cycle.Calendar.CurrentLunation,
+            reports, new Dictionary<string, string>());
+        SaveManager.MarkDirty();
+    }
+
     /// <summary>True if exposure moved from strictly below a threshold to at or
     /// above it this tick.</summary>
     private static bool Crossed(int before, int after, int threshold)
@@ -1081,6 +1094,8 @@ public static class CouncilTick
             return false;
         }
         var prisonPoi = cycle.World.Pois[poiIndex];
+        // A prisoner is no longer an envoy: the mission ends here and pays nothing.
+        cycle.Council.ActiveMissions.RemoveAll(m => m.CompanionId == companionId);
         cycle.Council.Imprisoned.Add(new ImprisonedEnvoy
         {
             CompanionId = companionId,

@@ -148,18 +148,23 @@ public partial class NegotiationManager : Control
         // Starting reputation: kingdom NPCs from court standing; non-kingdom
         // factions from the FactionReputation ledger.
         int factionRep = 0;
+        int holderStep = 0;
+        string holderName = "";
         var cycle = SaveManager.ActiveSave?.Cycle;
         string originKingdom = NegotiationContext.OriginKingdomId;
         if (cycle != null && !string.IsNullOrEmpty(originKingdom) &&
             cycle.Council != null && cycle.Council.Courts.ContainsKey(originKingdom))
         {
             factionRep = CouncilQueries.NegotiationReputationFor(cycle, originKingdom);
+            // The faction that holds the realm remembers what the guild did for or against it.
+            string holder = cycle.Kingdoms.TryGetValue(originKingdom, out var realm) ? realm.ControllingFactionId : "";
+            holderStep = FactionStanding.Step(SaveManager.ActiveSave, holder);
+            holderName = FactionStanding.NameOf(holder);
+            factionRep = Mathf.Clamp(factionRep + holderStep, -2, 2);
         }
-        else if (SaveManager.ActiveSave != null &&
-                 !string.IsNullOrEmpty(_data.FactionId) &&
-                 SaveManager.ActiveSave.FactionReputation.TryGetValue(_data.FactionId, out int rep))
+        else
         {
-            factionRep = rep;
+            factionRep = FactionStanding.Step(SaveManager.ActiveSave, _data.FactionId);
         }
 
         // Diplomacy Debug Launcher overrides (NegotiationDebug), live only while
@@ -237,9 +242,10 @@ public partial class NegotiationManager : Control
         // Gold owed at a table is paid from the outing's takings first, then
         // the treasury (ExpeditionManager.OnNegotiationReturned), so the
         // test is against the two together.
+        int goldAtTable = int.MaxValue;
         if (!debugTable)
         {
-            int goldOnHand = (EncounterRouter.Instance?.SavedGoldEarned ?? 0)
+            int goldOnHand = goldAtTable = (EncounterRouter.Instance?.SavedGoldEarned ?? 0)
                            + (SaveManager.ActiveSave?.Gold ?? 0);
             int strippedGold = StripClauses(c => c.GoldDelta < 0 && goldOnHand < -c.GoldDelta);
             if (strippedGold > 0)
@@ -305,7 +311,7 @@ public partial class NegotiationManager : Control
             }
         }
 
-        _state = new NegotiationState();
+        _state = new NegotiationState { GoldOnHand = goldAtTable };
         _state.OnGoodwillChanged += OnGoodwillChanged;
         _state.OnLogEntry += AppendLog;
         _state.OnReaction += r => { _pendingFx.Add(r); _lastReaction = r; };
@@ -367,6 +373,12 @@ public partial class NegotiationManager : Control
             _portrait.VoiceEnabled = NegotiationDebug.Voice;
             _showDetails = NegotiationDebug.ShowDetails;
             _detailsToggle.ButtonPressed = _showDetails;
+        }
+
+        if (holderStep != 0)
+        {
+            AppendLog($"{holderName} holds this realm. Your standing with them moves the opening goodwill " +
+                      (holderStep > 0 ? "up." : "down."), NegotiationLogKind.Detail);
         }
 
         // A live promise forbids signing here: say so before a card is played.
@@ -850,7 +862,7 @@ public partial class NegotiationManager : Control
 
         // v3.1: no credit number. Their posture is the whole read.
         _postureLabel.Text = _state.IsResolved ? "" : $"{_data.NpcName.Split(' ')[0]} is {ParleyTells.PostureWord(_state.Posture)}" +
-                             (_state.ForceArmed ? "  ·  your next ask is not a question" : "");
+                             (_state.ForceArmed ? "  ·  your next Claim card succeeds and costs goodwill" : "");
 
         _grievanceLabel.Visible = _state.HasGrievance;
         _grievanceLabel.Text = _state.HasGrievance
@@ -1132,7 +1144,7 @@ public partial class NegotiationManager : Control
                     return $"Last chance: give the {NegotiationState.ShortName(want)} now and they'll stay, or shake hands with what you have.";
                 if (want != null)
                     return $"They've named their price: the {NegotiationState.ShortName(want)}. Give it if it's cheap to you, or keep asking.";
-                return $"They've added a condition to the {name(0)}. Persuade can strike it; or ask anyway.";
+                return $"They've added a condition to the {name(0)}. Pull that term to strike the condition, or claim it and accept both.";
             }
             case ReactionKind.Probe:
             case ReactionKind.Reveal:
@@ -1421,7 +1433,7 @@ public partial class NegotiationManager : Control
         if (c.GoldDelta != 0) parts.Add($"{Signed(c.GoldDelta)} gold");
         if (c.SuppliesDelta != 0) parts.Add($"{Signed(c.SuppliesDelta)} supplies");
         if (c.FuelDelta != 0) parts.Add($"{Signed(c.FuelDelta)} fuel");
-        if (c.ReputationDelta != 0) parts.Add($"{Signed(c.ReputationDelta)} rep" + (string.IsNullOrEmpty(c.FactionId) ? "" : $" ({c.FactionId})"));
+        if (c.ReputationDelta != 0) parts.Add($"{Signed(c.ReputationDelta)} standing" + (string.IsNullOrEmpty(c.FactionId) ? "" : $" with {FactionStanding.NameOf(c.FactionId)}"));
         if (c.ChartRadius > 0) parts.Add($"charts {c.ChartRadius} hexes around here");
         foreach (var k in c.RevealPoiKinds) parts.Add($"reveals a {PoiKindWord(k)}");
         if (c.RevealsSupplyCaches) parts.Add("marks their supply caches");
@@ -1927,7 +1939,8 @@ public partial class NegotiationManager : Control
             revealPoiKinds: _state.GetRevealPoiKindsOutcome(),
             anchorHere: _state.GetAnchorOutcome(),
             safeConductSteps: _state.GetSafeConductOutcome(),
-            loreUnlocks: _state.GetLoreOutcome());
+            loreUnlocks: _state.GetLoreOutcome(),
+            otherReputation: _state.GetOtherReputationOutcome());
 
         if (PlayerSession.DebugNegotiation)
         {
@@ -2118,7 +2131,11 @@ public partial class NegotiationManager : Control
         if (_state.GetGoldOutcome() != 0) totals.Add($"{Signed(_state.GetGoldOutcome())} gold");
         if (_state.GetSuppliesOutcome() != 0) totals.Add($"{Signed(_state.GetSuppliesOutcome())} supplies");
         if (_state.GetFuelOutcome() != 0) totals.Add($"{Signed(_state.GetFuelOutcome())} fuel");
-        if (_state.GetReputationOutcome() != 0) totals.Add($"{Signed(_state.GetReputationOutcome())} rep");
+        if (_state.GetReputationOutcome() != 0) totals.Add($"{Signed(_state.GetReputationOutcome())} standing with them");
+        foreach (var other in _state.GetOtherReputationOutcome())
+        {
+            totals.Add($"{Signed(other.Value)} standing with {FactionStanding.NameOf(other.Key)}");
+        }
         if (_state.GetChartRadiusOutcome() > 0) totals.Add($"{_state.GetChartRadiusOutcome()} hexes charted");
         if (_state.GetRevealPoiKindsOutcome().Count > 0) totals.Add("sites revealed");
         if (_state.GetSupplyIntelOutcome()) totals.Add("supply lines marked");
@@ -2136,8 +2153,8 @@ public partial class NegotiationManager : Control
                      : "They Ended It";
         AddResultLine(title, UITheme.NegotiationTitleColor, UITheme.NegotiationResultFontSize);
         AddResultLine(_state.Collapsed && _state.Data.Escalates
-            ? "No deal. Their goodwill is spent, and their hand is on the hilt."
-            : "No deal. Nothing gained, nothing lost. Reputation unharmed.",
+            ? "No deal. Their goodwill is spent and they attack: a fight follows."
+            : "No deal. You gain and pay nothing. If you meet them again this timeline, goodwill opens 1 lower.",
             UITheme.NegotiationNpcColor, UITheme.NegotiationBodyFontSize);
     }
 

@@ -134,15 +134,21 @@ public static class Networks
         {
             patron.Regard = Mathf.Clamp(patron.Regard + 1, -3, 3);
         }
-        court.Exposure = Mathf.Clamp(court.Exposure + WhisperExposure, 0, 10);
-        SaveManager.MarkDirty();
+        var reports = new List<HeraldReport>();
+        CouncilTick.RaiseExposure(cycle, court, WhisperExposure, reports);
+        string scandal = "";
+        foreach (var report in reports)
+        {
+            council.Reports.Add(report);
+            scandal += $" {report.Text}";
+        }
 
         string from = CouncilTick.CourtDisplayName(cycle, kingdomId);
         string to = CouncilTick.CourtDisplayName(cycle, buyerKingdomId);
         return ShadowMarketResult.Pass(
             $"Sold {courtier.DisplayName}'s secret to {to} for {gold} gold."
             + (patron != null ? $" {patron.DisplayName} remembers the favour." : "")
-            + $" {from} grows warier (exposure {court.Exposure}).");
+            + $" {from} grows warier (exposure {court.Exposure}).{scandal}");
     }
 
     // ── Trade Routes ─────────────────────────────────────────────────────

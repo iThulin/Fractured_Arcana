@@ -6371,7 +6371,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 rep[choice.ReputationFactionId] = cur + choice.ReputationAmount;
                 SaveManager.MarkDirty();
                 t2.Add($"gain {(choice.ReputationAmount >= 0 ? "+" : "")}{choice.ReputationAmount} " +
-                       $"standing with {choice.ReputationFactionId.Replace('_', ' ')}");
+                       $"standing with {FactionStanding.NameOf(choice.ReputationFactionId)}");
             }
 
             if (!string.IsNullOrEmpty(choice.LoreId) &&
@@ -6417,9 +6417,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// standard post-negotiation restore path.</summary>
     private void TriggerPatrolNegotiation(Vector2I coord)
     {
-        string kingdomId = StagingTemplateRegion();
-        string terrain = TerrainAt(coord).ToString();   // Step 3: world read
-        var encounter = NegotiationEncounterLoader.PickForTerrain(terrain, kingdomId);
+        var encounter = NegotiationEncounterLoader.PickForRegion(TemplateRegionAt(coord));
         if (encounter == null)
         { ShowInfo("The patrol shakes off the compulsion and has nothing to say."); UpdateUI(); return; }
 
@@ -6656,12 +6654,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 string f = NegotiationContext.FactionId;
                 if (!string.IsNullOrEmpty(f))
                 {
-                    var repDict = SaveManager.ActiveSave.FactionReputation;
-                    repDict[f] = repDict.TryGetValue(f, out int cur)
-                        ? cur + NegotiationContext.ReputationDelta
-                        : NegotiationContext.ReputationDelta;
+                    FactionStanding.AddClauseSteps(SaveManager.ActiveSave, f, NegotiationContext.ReputationDelta);
                 }
             }
+            // A clause that names another faction pays that faction, wherever the table stood.
+            FactionStanding.PayDeal(SaveManager.ActiveSave, NegotiationContext.OtherReputation);
             // S4 (§11): a deal closed in the Cordial zone can carry tuition,
             // the social route to spells. NegotiationState grants only on
             // Cordial (see GetSpellOutcome); here we just learn and say so.
@@ -8732,9 +8729,18 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// region name (e.g. "frontier_wilds") that encounter/narrative pools are
     /// filed under, NOT the "kingdom_N" id. Resolves via the kingdom's
     /// TemplateRegionId set at world generation; falls back to the borderlands.</summary>
-    private string StagingTemplateRegion()
+    private string StagingTemplateRegion() => TemplateRegionOf(StagingKingdom());
+
+    /// <summary>The template region of the realm this tile lies in, so a table held across a
+    /// border seats that realm's people. The staging realm's where the tile has none.</summary>
+    private string TemplateRegionAt(Vector2I local)
     {
-        string kid = StagingKingdom();
+        string kid = KingdomIdAt(local);
+        return string.IsNullOrEmpty(kid) ? StagingTemplateRegion() : TemplateRegionOf(kid);
+    }
+
+    private string TemplateRegionOf(string kid)
+    {
         if (_world != null && SaveManager.ActiveSave?.Cycle?.Kingdoms != null &&
             SaveManager.ActiveSave.Cycle.Kingdoms.TryGetValue(kid, out var ks) &&
             !string.IsNullOrEmpty(ks.TemplateRegionId))
@@ -9276,8 +9282,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             if (cached != null)
                 return cached;
         }
-        var data = NegotiationEncounterLoader.PickForTerrain(
-            TerrainAt(local).ToString(), StagingTemplateRegion());   // Step 3
+        var data = NegotiationEncounterLoader.PickForRegion(TemplateRegionAt(local));
         if (data != null)
             _pinnedNegotiations[key] = data.Id;
         return data;
@@ -9936,8 +9941,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (f.Type == "Military" &&
             (_factionManager == null || !_factionManager.HasStandablePatrol()))
             return "No patrols in the field to stand down.";
-        if (f.Type == "Economic" && CurrentHP >= MaxHP)
-            return "The party is at full strength.";
+        if (f.Type == "Economic" && StepsRemaining >= MaxFuel)
+            return "Your rations are already full.";
         if (f.Type == "Political" &&
             !CouncilEcho.HasCancellableNegative(SaveManager.ActiveSave?.Cycle?.Council, f.KingdomId))
             return "No ill word is travelling toward this court.";
@@ -10014,13 +10019,13 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             case "Economic":
             {
                 // Ruling (turnaround-only Hull repair): the Steward's supply train
-                // brings FUEL, not hull plate, so it can't mend the castle in the field.
+                // brings rations. It does not heal.
                 int before = StepsRemaining;
                 Refuel(MaxFuel / 4, "Steward supply train");
                 int got = StepsRemaining - before;
                 return got > 0
-                    ? (true, $"The Steward's supply train reaches you. +{got} fuel.")
-                    : (true, "The Steward's supply train reaches you, but the furnace is already full.");
+                    ? (true, $"The Steward's supply train reaches you with {DaysText(got)} of rations.")
+                    : (false, "Your rations are already full.");
             }
             case "Intelligence":
             {

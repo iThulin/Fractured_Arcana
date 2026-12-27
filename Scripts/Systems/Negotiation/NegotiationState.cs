@@ -272,7 +272,7 @@ public class NegotiationState
         if (data.ResolvedDistrusts.Contains(wizardSchool.ToString()))
             Grievance = $"{data.NpcName} distrusts {wizardSchool}s";
         else if (factionReputation <= -1)
-            Grievance = "bad standing with " + (string.IsNullOrEmpty(data.FactionId) ? "their people" : data.FactionId);
+            Grievance = "bad standing with " + FactionStanding.NameOf(data.FactionId);
 
         Par = ComputePar();
         RefreshNpcCards();
@@ -463,6 +463,7 @@ public class NegotiationState
             ParleyEffect.Force => OpenTheirs.Any() && !_forceArmed,
             ParleyEffect.Bundle => OpenTheirs.Count() >= 2 && !_bundleArmed,
             ParleyEffect.Hold => !_waiting,
+            ParleyEffect.Purse => CanAffordPurse(card),
             ParleyEffect.Flip => NpcCards.Any(n => !n.Played && !n.FaceUp),
             ParleyEffect.Bluff => OpenTheirs.Any(),
             ParleyEffect.Draw => Deck.Count > 0,
@@ -547,6 +548,9 @@ public class NegotiationState
         var cands = SweepCandidates(card).ToList();
         int threshold = NegotiationTuning.ConcedeAtPosition + (card.Amount >= 2 ? 1 : 0);
         var at = cands.Where(c => c.Position <= threshold).ToList();
+        // The term they named in the final warning is always among what the card gives.
+        var named = _finalArmed ? cands.FirstOrDefault(c => c.Id == _finalTargetId) : null;
+        if (named != null && !at.Contains(named)) at.Add(named);
         if (at.Count > 0) return at;
         var top = cands.OrderByDescending(c => c.NpcValue).FirstOrDefault();
         return top != null ? new List<Clause> { top } : new List<Clause>();
@@ -654,9 +658,16 @@ public class NegotiationState
     public ReactionKind? Ask(Clause c, List<Clause> extras = null)
     {
         if (!CanAsk(c)) return null;
-        extras = (extras ?? new List<Clause>()).Where(e => e != null && e != c && CanAsk(e)).Distinct().ToList();
         if (!FinalGate(null)) return ReactionKind.Leave;
         CaptureRewindPoint();
+        return AskFor(c, extras);
+    }
+
+    /// <summary>The ask itself. The caller has passed the final gate and taken the rewind point:
+    /// a Claim card takes it before the card leaves the hand, so Rewind returns the card.</summary>
+    private ReactionKind? AskFor(Clause c, List<Clause> extras)
+    {
+        extras = (extras ?? new List<Clause>()).Where(e => e != null && e != c && CanAsk(e)).Distinct().ToList();
         Clause rider = OpenRiderOf(c);
         var extraRiders = extras.Select(OpenRiderOf).Where(r => r != null && r != rider).Distinct().ToList();
         int bonus = _showOfPowerArmed ? NegotiationTuning.ShowOfPowerCreditBonus : 0;
@@ -747,6 +758,7 @@ public class NegotiationState
                NegotiationLogKind.Dialogue);
         AddLog(NegotiationBarks.AgreeBark(Data.Archetype, 1), NegotiationLogKind.NpcLine);
         Emit(ReactionKind.Agree, 1, new[] { pc.Ask.Id, pc.Demand.Id, pc.Rider?.Id }.Concat(pc.Extras.Select(e => e.Id)).Concat(pc.ExtraRiders.Select(r => r.Id)).ToArray());
+        AnswerFinalIfGiven();
         CheckWarmReveal();
         StampDetail();
     }
@@ -781,13 +793,7 @@ public class NegotiationState
         SetExpression(c.NpcValue >= 2 ? NpcExpression.Pleased : NpcExpression.Neutral);
         AddLog(NegotiationBarks.ConcedeBark(Data.Archetype, band), NegotiationLogKind.NpcLine);
         Emit(ReactionKind.Concede, band, c.Id);
-        if (_finalArmed && c.Id == _finalTargetId)
-        {
-            _finalArmed = false;
-            _finalTargetId = "";
-            Patience += NegotiationTuning.FinalDemandPatienceRefund;
-            AddLog(NegotiationBarks.FinalSatisfied(Data.Archetype), NegotiationLogKind.NpcLine);
-        }
+        AnswerFinalIfGiven();
         SpendTurn();
         CheckWarmReveal();
         return true;
@@ -805,9 +811,9 @@ public class NegotiationState
     public bool PlayCard(ParleyCard card)
     {
         if (!CanPlay(card)) return false;
-        if (!FinalGate(null)) return false;
-        CaptureRewindPoint();
 
+        // The school move takes its own rewind point (and Rewind must find the last one), and
+        // walking away is the player's own ending, not the counterpart's.
         if (card.IsFixed)
         {
             switch (card.Effect)
@@ -817,6 +823,13 @@ public class NegotiationState
                 case ParleyEffect.Shake: return false;   // the manager runs the preview, then BeginShake
             }
         }
+
+        // After the final warning, a Concede card that gives the named term is the way to stay.
+        Clause answer = card.Effect == ParleyEffect.Concede
+            ? ConcedeTargets(card).FirstOrDefault(t => t.Id == _finalTargetId)
+            : null;
+        if (!FinalGate(answer)) return false;
+        CaptureRewindPoint();
 
         Hand.Remove(card);
         if (card.Once) Discard.Add(card); else Deck.Add(card);
@@ -835,7 +848,7 @@ public class NegotiationState
         {
             var targets = ClaimTargets(card);
             if (targets.Count == 0) { AddLog("There is nothing of theirs left to claim there."); StampDetail(); return true; }
-            Ask(targets[0], targets.Skip(1).ToList());
+            AskFor(targets[0], targets.Skip(1).ToList());
             RefreshNpcCards();
             return true;
         }
@@ -872,11 +885,10 @@ public class NegotiationState
         return true;
     }
 
-    /// <summary>Concede several terms as one turn (a Concede card).</summary>
+    /// <summary>Concede several terms as one turn (a Concede card). PlayCard has passed the
+    /// final gate and taken the rewind point.</summary>
     private void ConcedeMany(List<Clause> targets)
     {
-        if (!FinalGate(targets.FirstOrDefault(t => t.Id == _finalTargetId) ?? targets[0])) return;
-        CaptureRewindPoint();
         int totalNpc = 0;
         var ids = new List<string>();
         foreach (var c in targets)
@@ -888,13 +900,7 @@ public class NegotiationState
             ids.Add(c.Id);
             if (c.PulledByThem) ApplyGoodwill(NegotiationTuning.ConcedePulledGoodwill, "you saw what it meant to them");
             if (IsResolved) return;
-            if (_finalArmed && c.Id == _finalTargetId)
-            {
-                _finalArmed = false;
-                _finalTargetId = "";
-                Patience += NegotiationTuning.FinalDemandPatienceRefund;
-                AddLog(NegotiationBarks.FinalSatisfied(Data.Archetype), NegotiationLogKind.NpcLine);
-            }
+            AnswerFinalIfGiven();
         }
         if (ids.Count == 0) return;
         AddLog(ids.Count == 1
@@ -981,7 +987,7 @@ public class NegotiationState
         var struck = new List<Clause>();
         foreach (var c in hit)
         {
-            c.Position = Math.Min(NegotiationTuning.TrackMax, c.Position + 1);
+            c.Position = Math.Min(NegotiationTuning.TrackMax, c.Position + Math.Max(1, card.Amount));
             c.Argued = true;
             var r = OpenRiderOf(c);
             if (r != null)
@@ -1060,9 +1066,25 @@ public class NegotiationState
         Emit(ReactionKind.Card, (int)ParleyEffect.Force);
     }
 
+    /// <summary>Gold the guild can pay when the deal is signed. The manager sets it; a table
+    /// with no treasury behind it (debug, checks) has no limit.</summary>
+    public int GoldOnHand = int.MaxValue;
+
+    private static int PurseGold(ParleyCard card)
+        => card.Amount >= 10 ? card.Amount : NegotiationTuning.OfferingGold;
+
+    /// <summary>True when the guild can pay this purse on top of what it has already promised
+    /// here and any purse still lying on the table.</summary>
+    public bool CanAffordPurse(ParleyCard card)
+    {
+        long promised = Clauses.Where(c => c.GoldDelta < 0 && (c.IsAgreed || (c.IsOpen && c.Ephemeral)))
+                               .Sum(c => (long)-c.GoldDelta);
+        return PurseGold(card) + promised <= GoldOnHand;
+    }
+
     private void EffectPurse(ParleyCard card)
     {
-        int gold = card.Amount >= 10 ? card.Amount : NegotiationTuning.OfferingGold;
+        int gold = PurseGold(card);
         var c = new Clause
         {
             Id = $"purse_{TurnNumber}_{Clauses.Count}",
@@ -1471,6 +1493,17 @@ public class NegotiationState
         TheirCategoryPull(ClauseCategories.Of(y.Kind));
     }
 
+    /// <summary>The final warning is over once the named term is theirs, however it was given: a
+    /// Concede card, or a counter that asked for it.</summary>
+    private void AnswerFinalIfGiven()
+    {
+        if (!_finalArmed || Find(_finalTargetId) is not { IsAgreed: true }) return;
+        _finalArmed = false;
+        _finalTargetId = "";
+        Patience += NegotiationTuning.FinalDemandPatienceRefund;
+        AddLog(NegotiationBarks.FinalSatisfied(Data.Archetype), NegotiationLogKind.NpcLine);
+    }
+
     /// <summary>After the final warning, the only move that keeps them at
     /// the table is conceding the named clause. Returns false (and ends the
     /// table) when the attempted verb is anything else.</summary>
@@ -1861,10 +1894,22 @@ public class NegotiationState
     public int ProjectSupplies() => Agreed.Sum(c => c.SuppliesDelta);
     public int GetFuelOutcome() => Signed.Sum(c => c.FuelDelta);
     public int ProjectFuel() => Agreed.Sum(c => c.FuelDelta);
+    /// <summary>True when a clause pays standing to a faction other than the one at the table.</summary>
+    private bool PaysAnotherFaction(Clause c) =>
+        !string.IsNullOrEmpty(c.FactionId) && c.FactionId != Data.FactionId;
+
+    /// <summary>Standing the deal pays to the people at this table. A clause that names another
+    /// faction pays that faction instead (<see cref="GetOtherReputationOutcome"/>).</summary>
     public int GetReputationOutcome() =>
-        DealAccepted ? Agreed.Sum(c => c.ReputationDelta) + (SignedWarm ? NegotiationTuning.WarmRepBonus : 0) : 0;
+        DealAccepted ? Agreed.Where(c => !PaysAnotherFaction(c)).Sum(c => c.ReputationDelta)
+                       + (SignedWarm ? NegotiationTuning.WarmRepBonus : 0) : 0;
     public int ProjectReputation() =>
-        Agreed.Sum(c => c.ReputationDelta) + (Mood == NegotiationMood.Warm ? NegotiationTuning.WarmRepBonus : 0);
+        Agreed.Where(c => !PaysAnotherFaction(c)).Sum(c => c.ReputationDelta)
+        + (Mood == NegotiationMood.Warm ? NegotiationTuning.WarmRepBonus : 0);
+    public Dictionary<string, int> GetOtherReputationOutcome() =>
+        Signed.Where(c => PaysAnotherFaction(c) && c.ReputationDelta != 0)
+              .GroupBy(c => c.FactionId)
+              .ToDictionary(g => g.Key, g => g.Sum(c => c.ReputationDelta));
     public bool GetSupplyIntelOutcome() => Signed.Any(c => c.RevealsSupplyCaches);
     public string GetSpellOutcome() => Signed.FirstOrDefault(c => !string.IsNullOrEmpty(c.SpellId))?.SpellId ?? "";
     public bool HasSpellClauseOnTable() => Clauses.Any(c => (c.IsOpen || c.IsAgreed) && !string.IsNullOrEmpty(c.SpellId));

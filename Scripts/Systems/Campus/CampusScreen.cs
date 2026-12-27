@@ -1420,8 +1420,7 @@ public partial class CampusScreen : Control
 
         if (!string.IsNullOrEmpty(choice.ReputationFactionId) && choice.ReputationAmount != 0)
         {
-            save.FactionReputation.TryGetValue(choice.ReputationFactionId, out int cur);
-            save.FactionReputation[choice.ReputationFactionId] = cur + choice.ReputationAmount;
+            FactionStanding.Add(save, choice.ReputationFactionId, choice.ReputationAmount);
         }
 
         if (!string.IsNullOrEmpty(choice.LoreId) &&

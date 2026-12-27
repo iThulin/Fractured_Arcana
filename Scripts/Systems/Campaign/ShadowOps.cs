@@ -132,7 +132,6 @@ public static class ShadowOps
         if ((int)(GD.Randi() % 100) < traceChance &&
             council.Courts.TryGetValue(targetKingdomId, out var court))
         {
-            court.Exposure = Mathf.Clamp(court.Exposure + ShadowVocab.ForgeEchoExposureSpike, 0, 10);
             reports.Add(new HeraldReport
             {
                 Lunation = lun,
@@ -140,6 +139,7 @@ public static class ShadowOps
                 Text = $"Shadow: the forgery was smelled out. {CouncilTick.CourtDisplayName(cycle, targetKingdomId)} " +
                        $"grows suspicious (Exposure +{ShadowVocab.ForgeEchoExposureSpike}).",
             });
+            CouncilTick.RaiseExposure(cycle, court, ShadowVocab.ForgeEchoExposureSpike, reports);
         }
 
         string burnTail = BurnIfSpent(council, inf, reports, lun, cycle);

@@ -69,6 +69,18 @@ public static class ShadowVocab
     public const string ContractExtraction = "Extraction";
     public const string ContractAssassination = "Assassination";
 
+    /// <summary>A contract's name for the player.</summary>
+    public static string ContractName(string contractType) => contractType switch
+    {
+        ContractPlantAsset => "Planted informant",
+        ContractPurchaseIntel => "Bought intelligence",
+        ContractSabotage => "Sabotage",
+        ContractTheft => "Stolen secret",
+        ContractExtraction => "Extraction",
+        ContractAssassination => "Assassination",
+        _ => contractType,
+    };
+
     public static readonly string[] ContractTypes =
     {
         ContractPlantAsset, ContractPurchaseIntel, ContractSabotage,

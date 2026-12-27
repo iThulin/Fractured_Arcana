@@ -329,8 +329,11 @@ public sealed class CampusUndercroftPanel : CampusPanel
         {
             string target = CouncilTick.CourtDisplayName(cycle, c.TargetKingdomId);
             AddLine(c.AgainstPlayer
-                    ? $"Against the guild: the Astrologer's {c.ContractType} lands in {c.LunationsRemaining} moon(s)."
-                    : $"In flight: {c.ContractType} in {target}, {c.LunationsRemaining} moon(s).",
+                    ? $"Against the guild: in {c.LunationsRemaining} moon(s) the Astrologer "
+                      + (c.TargetId != null && c.TargetId.StartsWith(ShadowVocab.AgainstSeize)
+                          ? $"seizes your envoy at {target} and gaols them."
+                          : $"sweeps your network: every informant loses {ShadowVocab.MassBurnCover} cover.")
+                    : $"In flight: {ShadowVocab.ContractName(c.ContractType)} in {target}, {c.LunationsRemaining} moon(s).",
                 c.AgainstPlayer ? UITheme.Danger : UITheme.TextSecondary);
             if (c.AgainstPlayer)
             {
@@ -378,7 +381,10 @@ public sealed class CampusUndercroftPanel : CampusPanel
         courtierPick.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
         for (int i = 0; i < courtiers.Count; i++)
         {
-            courtierPick.AddItem($"{courtiers[i].DisplayName} ({courtiers[i].Office})", i);
+            // Until the guild has contact at a court, its people are not known by name.
+            courtierPick.AddItem(council.Courts[_pickedCourt].HasContact
+                ? $"{courtiers[i].DisplayName} ({CouncilTick.OfficeDisplay(courtiers[i].Office)})"
+                : $"A figure of the court ({i + 1})", i);
             if (courtiers[i].Id == _pickedCourtier)
             {
                 courtierPick.Select(i);
@@ -388,30 +394,61 @@ public sealed class CampusUndercroftPanel : CampusPanel
         {
             _pickedCourtier = courtiers[0].Id;
         }
-        courtierPick.ItemSelected += idx => _pickedCourtier = courtiers[(int)idx].Id;
+        courtierPick.ItemSelected += idx =>
+        {
+            _pickedCourtier = courtiers[(int)idx].Id;
+            Refresh();
+        };
         pickRow.AddChild(courtierPick);
 
-        var market = new HFlowContainer();
-        market.AddThemeConstantOverride("h_separation", 8);
-        market.AddThemeConstantOverride("v_separation", 6);
-        _container.AddChild(market);
-        market.AddChild(Verb($"Plant an asset ({ShadowVocab.FavorCostPlantAsset})", "An informant planted in the chosen court.",
-            () => ShadowMarket.CommissionPlantAsset(Ctx.Save.Cycle, _pickedCourt)));
-        market.AddChild(Verb($"Buy intelligence ({ShadowVocab.FavorCostPurchaseIntel})", "The court's ground and sites, charted for you.",
-            () => ShadowMarket.CommissionPurchaseIntel(Ctx.Save.Cycle, _pickedCourt)));
-        market.AddChild(Verb($"Sabotage a siege ({ShadowVocab.FavorCostSabotage})", "Wreck a siege pressing the chosen kingdom.",
-            () => ShadowMarket.CommissionSabotage(Ctx.Save.Cycle, _pickedCourt, ShadowVocab.SabotageSiege)));
-        market.AddChild(Verb($"Stall the blight ({ShadowVocab.FavorCostSabotage})", "Delay the chosen kingdom's corruption.",
-            () => ShadowMarket.CommissionSabotage(Ctx.Save.Cycle, _pickedCourt, ShadowVocab.SabotageCorruption)));
-        market.AddChild(Verb($"Extraction ({ShadowVocab.FavorCostExtraction})", "Get an imprisoned envoy out.",
-            () => ShadowMarket.CommissionExtraction(Ctx.Save.Cycle, _pickedCourt)));
-        market.AddChild(Verb($"Steal a secret ({ShadowVocab.FavorCostTheft})", "Take the chosen courtier's secret.",
-            () => ShadowMarket.CommissionTheft(Ctx.Save.Cycle, _pickedCourt, _pickedCourtier)));
+        AddContract($"Plant an asset ({ShadowVocab.FavorCostPlantAsset} favour)", "An informant planted in the chosen court.",
+            ShadowVocab.ContractPlantAsset, "", ShadowVocab.FavorCostPlantAsset, ConcordStandingBand.Known,
+            () => ShadowMarket.CommissionPlantAsset(Ctx.Save.Cycle, _pickedCourt));
+        AddContract($"Buy intelligence ({ShadowVocab.FavorCostPurchaseIntel} favour)", "The court's ground and sites, charted for you.",
+            ShadowVocab.ContractPurchaseIntel, "", ShadowVocab.FavorCostPurchaseIntel, ConcordStandingBand.Known,
+            () => ShadowMarket.CommissionPurchaseIntel(Ctx.Save.Cycle, _pickedCourt));
+        AddContract($"Sabotage a siege ({ShadowVocab.FavorCostSabotage} favour)", "Push back a siege pressing the chosen kingdom.",
+            ShadowVocab.ContractSabotage, ShadowVocab.SabotageSiege, ShadowVocab.FavorCostSabotage, ConcordStandingBand.Known,
+            () => ShadowMarket.CommissionSabotage(Ctx.Save.Cycle, _pickedCourt, ShadowVocab.SabotageSiege));
+        AddContract($"Stall the blight ({ShadowVocab.FavorCostSabotage} favour)", "Delay the chosen kingdom's corruption by a moon.",
+            ShadowVocab.ContractSabotage, ShadowVocab.SabotageCorruption, ShadowVocab.FavorCostSabotage, ConcordStandingBand.Known,
+            () => ShadowMarket.CommissionSabotage(Ctx.Save.Cycle, _pickedCourt, ShadowVocab.SabotageCorruption));
+        AddContract($"Extraction ({ShadowVocab.FavorCostExtraction} favour)", "Get an imprisoned envoy out.",
+            ShadowVocab.ContractExtraction, "", ShadowVocab.FavorCostExtraction, ConcordStandingBand.Trusted,
+            () => ShadowMarket.CommissionExtraction(Ctx.Save.Cycle, _pickedCourt));
+        AddContract($"Steal a secret ({ShadowVocab.FavorCostTheft} favour)", "Take the chosen courtier's secret, or another's if you hold theirs.",
+            ShadowVocab.ContractTheft, _pickedCourtier, ShadowVocab.FavorCostTheft, ConcordStandingBand.Trusted,
+            () => ShadowMarket.CommissionTheft(Ctx.Save.Cycle, _pickedCourt, _pickedCourtier));
         if (Networks.SilentFloorActive(save))
         {
-            market.AddChild(Verb($"Assassination ({ShadowVocab.FavorCostAssassination})", "The Silent Floor: remove the chosen courtier. The court will investigate its dead.",
-                () => ShadowMarket.CommissionAssassination(Ctx.Save.Cycle, _pickedCourt, _pickedCourtier)));
+            AddContract($"Assassination ({ShadowVocab.FavorCostAssassination} favour)", "The Silent Floor: remove the chosen courtier. The court will investigate its dead.",
+                ShadowVocab.ContractAssassination, _pickedCourtier, ShadowVocab.FavorCostAssassination, ConcordStandingBand.Inner,
+                () => ShadowMarket.CommissionAssassination(Ctx.Save.Cycle, _pickedCourt, _pickedCourtier));
         }
+    }
+
+    /// <summary>One contract on the market: its button, and beside it what it does, or why it
+    /// cannot be bought now.</summary>
+    private void AddContract(string text, string effect, string contractType, string targetId, int cost,
+        ConcordStandingBand minBand, System.Func<ShadowMarketResult> act)
+    {
+        string refusal = ShadowMarket.RefusalFor(Ctx.Save.Cycle, contractType, _pickedCourt, targetId, cost, minBand);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        _container.AddChild(row);
+        var button = Verb(text, effect, act);
+        button.CustomMinimumSize = new Vector2(260, 28);
+        button.Disabled = refusal != null;
+        row.AddChild(button);
+        var note = new Label
+        {
+            Text = refusal ?? effect,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        note.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        note.AddThemeColorOverride("font_color", refusal != null ? UITheme.TextDim : UITheme.TextSecondary);
+        row.AddChild(note);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

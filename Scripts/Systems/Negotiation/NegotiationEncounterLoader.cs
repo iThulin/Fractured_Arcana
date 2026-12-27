@@ -182,7 +182,7 @@ public static class NegotiationEncounterLoader
 
     /// <summary>Quiet existence probe for candidate pooling: no error spam
     /// for the (expected) region-specific files that don't exist. Returns the
-    /// PRISTINE cached instance (read-only use only; PickForTerrain re-Loads
+    /// PRISTINE cached instance (read-only use only; PickForRegion re-Loads
     /// by id so the winner is handed out as a proper clone).</summary>
     private static NegotiationEncounterData TryLoad(string id)
     {
@@ -206,7 +206,7 @@ public static class NegotiationEncounterLoader
     /// Region-specific encounters ({regionId}_{archetype}) are weighted
     /// double so authored flavor wins over the generic pool when it exists.
     /// </summary>
-    public static NegotiationEncounterData PickForTerrain(string terrain, string regionId)
+    public static NegotiationEncounterData PickForRegion(string regionId)
     {
         var available = new List<NegotiationEncounterData>();
 

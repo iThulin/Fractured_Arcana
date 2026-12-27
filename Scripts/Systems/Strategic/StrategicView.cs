@@ -6312,7 +6312,7 @@ public partial class StrategicView : Node2D
             return;
         }
         string region = cycle.Kingdoms != null && cycle.Kingdoms.TryGetValue(kid, out var ks) ? ks.TemplateRegionId : "";
-        var encounter = NegotiationEncounterLoader.PickForTerrain("", region);
+        var encounter = NegotiationEncounterLoader.PickForRegion(region);
         if (encounter == null)
         {
             ShowStrategicNotice("No audience", "No one at this court will sit with you.");

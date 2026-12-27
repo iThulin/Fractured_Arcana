@@ -198,7 +198,7 @@ public static class CouncilLedger
             {
                 Lunation = now,
                 KingdomId = favor.KingdomId,
-                Text = $"An unpaid debt festers at {favor.KingdomId}: " +
+                Text = $"An unpaid debt festers at {CouncilTick.CourtDisplayName(cycle, favor.KingdomId)}: " +
                        $"{creditor.DisplayName} the {creditor.Office} grows colder " +
                        $"(Regard {creditor.Regard}). [{favor.SourceDescription}]",
             });
