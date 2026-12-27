@@ -128,7 +128,7 @@ public partial class TooltipManager : Control
 
         // Element imbuement
         if (tile.ElementType != TileElementType.None)
-            AddColoredRow("Imbued:", tile.ElementType.ToString(), ElementColorForType(tile.ElementType));
+            AddColoredRow("Imbued:", tile.ElementType.ToString(), ElementColors.Get(tile.ElementType));
         // C4: what the element does to a unit, in plain words (tile_interaction_spec_v1 section 3).
         string elementRule = ElementRuleLine(tile.ElementType);
         // Ice terrain slides with no imbuement on it. Say so once, not twice on frosted ice.
@@ -573,17 +573,5 @@ public partial class TooltipManager : Control
         "stone_tile" => "Cards that need a Stone tile",
         "empty_tile" => "Cards that need an empty tile",
         _            => req
-    };
-
-    private static Color ElementColorForType(TileElementType e) => e switch
-    {
-        TileElementType.Fire      => UITheme.ElementFire,
-        TileElementType.Frost     => UITheme.ElementIce,
-        TileElementType.Lightning => UITheme.ElementStorm,
-        TileElementType.Earth     => UITheme.ElementEarth,
-        TileElementType.Arcane    => UITheme.ArcaneBlue,
-        TileElementType.Water     => UITheme.ArcaneBlue,
-        TileElementType.Shadow    => UITheme.VioletDim,
-        _                         => UITheme.Neutral
     };
 }

@@ -132,7 +132,7 @@ public partial class StrategicView
         {
             return;
         }
-        GetNodeOrNull<CanvasLayer>("ConjunctionUI")?.QueueFree();
+        GetNodeOrNull<CanvasLayer>(ConjunctionPanelName)?.QueueFree();
         if (conv.Phase < 1)
         {
             conv.Phase = 1;

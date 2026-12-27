@@ -41,15 +41,16 @@ public static class VfxLibrary
 
     /// <summary>Named palettes for the "style" field of a card's vfx block. These
     /// are deliberately more saturated than the UI pip colours in ElementColors:
-    /// they are read as emissive light in the world, not as ink on a card.</summary>
+    /// they are read as emissive light in the world, not as ink on a card. An element's
+    /// effect keeps the hue its tiles and tags have, only brighter.</summary>
     private static readonly Dictionary<string, Color> _styleTints = new()
     {
         ["fire"] = new Color("#FF7A2E"),
         ["ember"] = new Color("#FF4E1F"),
         ["frost"] = new Color("#9EDBFF"),
         ["ice"] = new Color("#9EDBFF"),
-        ["storm"] = new Color("#C9F06A"),
-        ["lightning"] = new Color("#FFF3A0"),
+        ["storm"] = new Color("#B98CFF"),
+        ["lightning"] = new Color("#B98CFF"),
         ["earth"] = new Color("#C58A3C"),
         ["stone"] = new Color("#B9AE9A"),
         ["void"] = new Color("#7B3FE0"),
@@ -61,7 +62,7 @@ public static class VfxLibrary
         ["growth"] = new Color("#6FE07A"),
         ["spirit"] = new Color("#A8E4FF"),
         ["temporal"] = new Color("#2EE6C8"),
-        ["arcane"] = new Color("#9D7BFF"),
+        ["arcane"] = new Color("#F08AD6"),
         ["gold"] = new Color("#FFD24A"),
         ["glyph"] = new Color("#E0C878"),
         ["oil"] = new Color("#3B2A1A"),

@@ -733,7 +733,7 @@ public partial class CardUpgradeScreen : Control
         };
         halfLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
         halfLabel.AddThemeColorOverride("font_color",
-            isTop ? UITheme.ElementFire : UITheme.ElementIce);
+            isTop ? UITheme.CardHalfTop : UITheme.CardHalfBottom);
         col.AddChild(halfLabel);
 
         var tierLabel = new Label

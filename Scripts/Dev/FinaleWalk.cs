@@ -501,7 +501,7 @@ public partial class StrategicView
     /// <summary>Answer whatever the finale is asking. True once its ending is on the screen.</summary>
     internal bool ConvergenceWalkStep(string path, string[] company)
     {
-        if (GetNodeOrNull("ConvergenceOutcomeUI") != null)
+        if (HasNode(ConvergenceOutcomePanelName))
             return true;
         ConvergenceState conv = SaveManager.ActiveSave.Cycle.Convergence;
         if (_convergencePosting != null)
@@ -558,7 +558,7 @@ public partial class StrategicView
 
     internal (string body, List<string> buttons) ConvergenceWalkEnding()
     {
-        Node ui = GetNode("ConvergenceOutcomeUI");
+        Node ui = GetNode(ConvergenceOutcomePanelName);
         return (string.Join("\n", ui.FindChildren("*", "Label", true, false).Cast<Label>().Select(l => l.Text)),
                 ui.FindChildren("*", "Button", true, false).Cast<Button>().Select(b => b.Text).ToList());
     }

@@ -3531,13 +3531,7 @@ public partial class StrategicView : Node2D
             return false;   // the finale owns the screen (StrategicView.Convergence.cs)
         if (_world == null || _atlas3D == null || !_atlas3D.AcceptInput)
             return false;   // a panel, a card or a march owns the map
-        if (_campusOverlay != null || _floatingPanel != null || _constructCard != null || _cityServices != null)
-            return false;
-        if (_warfrontUi != null || _supplyUi != null || _maneuverLayer != null)
-            return false;
-        if (_cityNarrativePanel != null && _cityNarrativePanel.Visible)
-            return false;
-        if (_helpLayer != null && _helpLayer.Visible)
+        if (_campusOverlay != null || MapPanelNeedsAnswer || TopMapPanelClose() != null)
             return false;
         if (GetTree().Paused || CouncilScreen.IsOpen || QuestLogScreen.IsOpen)
             return false;
@@ -3545,30 +3539,55 @@ public partial class StrategicView : Node2D
         {
             if (child is Window w && w.Visible)
                 return false;   // a dialog
-            if (child is CanvasLayer layer && (layer.Name == "ConjunctionUI" || layer.Name == "ConvergenceOutcomeUI"))
-                return false;
         }
         return true;
     }
 
+    /// <summary>True while something is up that only an answer puts away: an event, the
+    /// Conjunction, a fight's outcome or the finale. Escape opens the pause menu there.</summary>
+    private bool MapPanelNeedsAnswer
+        => _convergenceActive || (_cityNarrativePanel != null && _cityNarrativePanel.Visible)
+           || HasNode(ConjunctionPanelName) || HasNode(ConvergenceOutcomePanelName);
+
+    /// <summary>How to close the panel on top of the map, or null when none is open. The order
+    /// is the drawing order, top first. A new panel that the player can put away goes in here:
+    /// Escape and ChronicleQuiet both ask this. The province card is not one, because the
+    /// chronicle may speak over it.</summary>
+    private System.Action TopMapPanelClose()
+    {
+        if (_helpLayer != null)
+            return CloseHelpCard;
+        if (_constructCard != null)
+            return CloseConstructCard;
+        if (_cityServices != null)
+            return _cityServices.Close;
+        if (_floatingPanel != null)
+            return _floatingPanel.Close;
+        if (_maneuverLayer != null)
+            return CloseManeuvers;
+        if (_warfrontUi != null)
+            return CloseWarfrontIntervene;
+        if (_supplyUi != null)
+            return CloseSupplyUi;
+        return null;
+    }
+
     public override void _UnhandledInput(InputEvent e)
     {
-        // Provinces 7i (PR49): Escape shuts the province card first.
-        if (e.IsActionPressed("ui_cancel") && ProvinceCardOpen)
-        {
+        // Escape closes one thing at a time: the panel on top, then the province card, then
+        // the city view. With none of them open it reaches the pause menu (PauseManager).
+        if (!e.IsActionPressed("ui_cancel") || MapPanelNeedsAnswer)
+            return;
+        var close = TopMapPanelClose();
+        if (close != null)
+            close();
+        else if (ProvinceCardOpen)
             HideProvinceCard();
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-
-        // Escape: up from the city (2026-09-24). Only when nothing modal is up,
-        // so a dialog's own Escape still means "cancel that".
-        if (e.IsActionPressed("ui_cancel") && _atlas3D != null && _atlas3D.CityMode && _warfrontUi == null && _supplyUi == null)
-        {
+        else if (_atlas3D != null && _atlas3D.CityMode)
             _atlas3D.LeaveCityMode();
-            GetViewport().SetInputAsHandled();
+        else
             return;
-        }
+        GetViewport().SetInputAsHandled();
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -3578,6 +3597,10 @@ public partial class StrategicView : Node2D
     private CanvasLayer _deployUi;
     private const float SidebarWidth = 420f;   // deploy drawer width
     private CanvasLayer _warfrontUi;
+    private PanelContainer _warfrontPanel;   // its drawer, which slides back when it closes
+
+    private const string ConjunctionPanelName = "ConjunctionUI";
+    private const string ConvergenceOutcomePanelName = "ConvergenceOutcomeUI";
     private CanvasLayer _hud;
     private StagingPoint _pendingStaging;
 
@@ -3836,6 +3859,7 @@ public partial class StrategicView : Node2D
         };
         panel.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgBase, UITheme.Danger));
         _warfrontUi.AddChild(panel);
+        _warfrontPanel = panel;
 
         var pop = CreateTween();
         pop.SetParallel(true);
@@ -3906,13 +3930,17 @@ public partial class StrategicView : Node2D
         var cancel = new Button { Text = "Cancel", CustomMinimumSize = new Vector2(0, 40) };
         cancel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         UITheme.ApplyButtonStyle(cancel, isPrimary: false);
-        cancel.Pressed += () =>
-        {
-            var ui = _warfrontUi;
-            _warfrontUi = null;
-            CloseDrawer(panel, ui);   // slide back + swoop to overview, matching deploy
-        };
+        cancel.Pressed += CloseWarfrontIntervene;
         buttons.AddChild(cancel);
+    }
+
+    /// <summary>Put the front's drawer away without choosing a side: it slides back and the
+    /// camera returns to the overview, as the deploy drawer does.</summary>
+    private void CloseWarfrontIntervene()
+    {
+        var ui = _warfrontUi;
+        _warfrontUi = null;
+        CloseDrawer(_warfrontPanel, ui);
     }
 
     private void CommitWarfrontIntervention(Warfront wf, WarfrontSide side)
@@ -5534,9 +5562,9 @@ public partial class StrategicView : Node2D
     private void ShowConjunction()
     {
         // The finale is on stage (StrategicView.Convergence.cs): the gate has nothing to offer.
-        if (_convergenceActive || GetNodeOrNull("ConjunctionUI") != null)
+        if (_convergenceActive || HasNode(ConjunctionPanelName))
             return;
-        var panelLayer = new CanvasLayer { Name = "ConjunctionUI" };
+        var panelLayer = new CanvasLayer { Name = ConjunctionPanelName };
         AddChild(panelLayer);
 
         var vbox = ModalPanel.Open(panelLayer, new Color(0.02f, 0.0f, 0.04f, 0.92f),
@@ -5696,7 +5724,7 @@ public partial class StrategicView : Node2D
         if (departures.Length > 0)
             outcomeText += "\n\n" + departures;
 
-        var panelLayer = new CanvasLayer { Name = "ConvergenceOutcomeUI" };
+        var panelLayer = new CanvasLayer { Name = ConvergenceOutcomePanelName };
         AddChild(panelLayer);
 
         var vbox = ModalPanel.Open(panelLayer, new Color(0.02f, 0.0f, 0.04f, 0.94f),
