@@ -228,10 +228,10 @@ public static class SortieThreats
                 int hurt = Hurt(slot, AssaultHurtPercent);
                 cycle.PendingCastleAssaultKingdomId = kingdomId;
                 headline = "The castle is under assault";
-                body = $"{KingdomName(kingdomId)} moved on the fortress while you looked away. "
+                body = $"{KingdomName(cycle, kingdomId)} moved on the fortress while you looked away. "
                      + $"The opening blow cost {hurt} Hull. Soldiers are in the camp: "
                      + "the defence is owed, and the castle cannot move until it is answered.";
-                notes.Add($"{name} is ASSAULTED by {KingdomName(kingdomId)}: -{hurt} Hull, soldiers in the camp.");
+                notes.Add($"{name} is ASSAULTED by {KingdomName(cycle, kingdomId)}: -{hurt} Hull, soldiers in the camp.");
             }
             else
             {
@@ -347,8 +347,8 @@ public static class SortieThreats
         return 0;
     }
 
-    private static string KingdomName(string kingdomId)
-        => string.IsNullOrEmpty(kingdomId) ? "Soldiers" : kingdomId;
+    private static string KingdomName(CycleState cycle, string kingdomId)
+        => string.IsNullOrEmpty(kingdomId) ? "Soldiers" : ProvinceControl.RealmName(cycle, kingdomId);
 
     private static Random RngFor(CycleState cycle, SortieState slot, string forceId)
     {

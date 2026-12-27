@@ -796,8 +796,34 @@ public partial class CardUpgradeScreen : Control
             AddDynamic(refine);
         }
 
-        ShowPreview(_selectedOwned.BlueprintId,
-            _selectedOwned.TopTier, _selectedOwned.BotTier, -1, -1);
+        // "After Upgrade" shows the next top stage, or the next bottom stage once the top is
+        // done. Pointing at either upgrade button shows that one (BuildHalfTrack).
+        bool canStep = pointsRemaining > 0;
+        if (canStep && _selectedOwned.TopTier < 4)
+        {
+            ShowHalfPreview(isTop: true);
+        }
+        else if (canStep && _selectedOwned.BotTier < 4)
+        {
+            ShowHalfPreview(isTop: false);
+        }
+        else
+        {
+            ShowPreview(_selectedOwned.BlueprintId,
+                _selectedOwned.TopTier, _selectedOwned.BotTier, -1, -1);
+        }
+    }
+
+    /// <summary>Show the selected card beside itself with one half a stage higher.</summary>
+    private void ShowHalfPreview(bool isTop)
+    {
+        if (_selectedOwned == null)
+        {
+            return;
+        }
+        int top = _selectedOwned.TopTier;
+        int bot = _selectedOwned.BotTier;
+        ShowPreview(_selectedOwned.BlueprintId, top, bot, isTop ? top + 1 : top, isTop ? bot : bot + 1);
     }
 
     // Tracks which children are dynamic so we can clear only them
@@ -942,8 +968,13 @@ public partial class CardUpgradeScreen : Control
                 ? $"Requires Scriptorum Tier {nextTier}"
                 : $"Upgrade {(isTop ? "Top" : "Bottom")} → {TierLabel(nextTier)}";
 
-        col.AddChild(MakeUpgradeButton(btnText, disabled, () =>
-            OnHalfUpgradePressed(save, isTop)));
+        var upgradeBtn = MakeUpgradeButton(btnText, disabled, () =>
+            OnHalfUpgradePressed(save, isTop));
+        if (!noPoints)
+        {
+            upgradeBtn.MouseEntered += () => ShowHalfPreview(isTop);
+        }
+        col.AddChild(upgradeBtn);
 
         return col;
     }

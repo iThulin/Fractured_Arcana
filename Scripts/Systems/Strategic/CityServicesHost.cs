@@ -34,6 +34,7 @@ public sealed partial class CityServicesHost : CanvasLayer
 
     private VBoxContainer _recruitBox;   // rebuilt after each hire
     private Label _goldLabel;
+    private Label _resultLabel;
 
     /// <summary>Build a services host for a visited city. The caller adds it to the tree; the UI is
     /// built in <see cref="_Ready"/> (deferred, per Godot 4.6 compat). <paramref name="onClosed"/>
@@ -63,6 +64,8 @@ public sealed partial class CityServicesHost : CanvasLayer
         var card = new PanelContainer { Name = "ServicesCard" };
         card.SetAnchorsPreset(Control.LayoutPreset.RightWide);
         card.OffsetLeft = -CardWidth;
+        // Below the top bar, which draws over this layer (HomeBuildingPanelHost, the same fault).
+        card.OffsetTop = HudManager.BarHeight;
         card.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = UITheme.BgBase });
         catcher.AddChild(card);
 
@@ -124,6 +127,18 @@ public sealed partial class CityServicesHost : CanvasLayer
         sub.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         vbox.AddChild(sub);
 
+        _goldLabel = new Label();
+        _goldLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
+        _goldLabel.AddThemeColorOverride("font_color", UITheme.Gold);
+        vbox.AddChild(_goldLabel);
+
+        // The result of the last purchase, hire or contract, in the card itself.
+        _resultLabel = new Label { Visible = false, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _resultLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        _resultLabel.AddThemeColorOverride("font_color", UITheme.Success);
+        vbox.AddChild(_resultLabel);
+        RefreshGold();
+
         // Service sections: Market (Q4), Recruit (K3), and the contracts board
         // (Phase 3 Quests) are all LIVE. Towns are market-only: no hiring hall
         // (K3's halls are city institutions) and no contracts board.
@@ -134,6 +149,24 @@ public sealed partial class CityServicesHost : CanvasLayer
             BuildQuestsSection(vbox);
         }
     }
+
+    /// <summary>After anything that moved gold: say what happened and refill every section,
+    /// so a price the player can now meet, or no longer can, is right on all of them.</summary>
+    private void ShowResult(string text)
+    {
+        if (!string.IsNullOrEmpty(text))
+        {
+            _resultLabel.Text = text;
+            _resultLabel.Visible = true;
+        }
+        RefreshGold();
+        PopulateMarket();
+        PopulateRecruits();
+        PopulateContracts();
+    }
+
+    private void RefreshGold()
+        => _goldLabel.Text = $"You have {SaveManager.ActiveSave?.Gold ?? 0} gold.";
 
     // ── Phase 3: the contracts board (Quests service) ────────────────────
 
@@ -231,10 +264,8 @@ public sealed partial class CityServicesHost : CanvasLayer
                 btn.Pressed += () =>
                 {
                     string echo = CityContractService.TurnIn(cycle, board, c);
-                    if (echo != null) GD.Print($"[Contracts] {echo}");
                     SaveManager.Save();
-                    PopulateContracts();
-                    PopulateRecruits();   // shared gold readout stays honest
+                    ShowResult($"Contract paid: {c.GoldReward} gold. {echo}".TrimEnd());
                 };
             }
             else if (c.Accepted)
@@ -357,9 +388,7 @@ public sealed partial class CityServicesHost : CanvasLayer
             buy.Pressed += () =>
             {
                 var msg = CityMarketService.TryBuy(cycle, _city, market, capturedId);
-                if (msg != null) GD.Print($"[Market] {msg}");
-                PopulateMarket();
-                PopulateRecruits(); // shared gold readout stays honest
+                ShowResult(msg);
             };
             row.AddChild(buy);
         }
@@ -392,21 +421,9 @@ public sealed partial class CityServicesHost : CanvasLayer
         section.AddThemeConstantOverride("separation", 6);
         panel.AddChild(section);
 
-        var head = new HBoxContainer();
-        section.AddChild(head);
-
-        var title = new Label
-        {
-            Text = "Hiring Hall",
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-        };
+        var title = new Label { Text = "Hiring Hall" };
         title.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
-        head.AddChild(title);
-
-        _goldLabel = new Label();
-        _goldLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        _goldLabel.AddThemeColorOverride("font_color", UITheme.Gold);
-        head.AddChild(_goldLabel);
+        section.AddChild(title);
 
         _recruitBox = new VBoxContainer();
         _recruitBox.AddThemeConstantOverride("separation", 8);
@@ -428,7 +445,6 @@ public sealed partial class CityServicesHost : CanvasLayer
         var cycle = save?.Cycle;
         if (cycle == null) return;
 
-        _goldLabel.Text = $"{save.Gold}g";
 
         var hall = HiringHallService.GetOrRefresh(cycle, _city);
         if (hall == null || hall.Candidates.Count == 0)
@@ -452,8 +468,7 @@ public sealed partial class CityServicesHost : CanvasLayer
                 onAction: () =>
                 {
                     var toast = HiringHallService.TryHire(cycle, _city, hall, capturedId);
-                    if (toast != null) GD.Print($"[HiringHall] {toast}");
-                    PopulateRecruits();
+                    ShowResult(toast);
                 });
             _recruitBox.AddChild(card);
         }

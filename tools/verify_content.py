@@ -37,7 +37,7 @@ CHOICE_FIELDS = {"label","resultText","goldDelta","hpDelta","stepDelta","spellRe
                  "cardReward","cardCodex","setFlags","setMetaFlags","launchGuardian",
                  "requiredFlag","requiredSchool","requiredGold","requiredItem",
                  "requiredCompanion","resolutionKind","itemReward","companionUnlock",
-                 "reputationFactionId","reputationAmount","loreId","revealPois"}
+                 "reputationFactionId","reputationAmount","loreId","revealPois","keepsOpen"}
 TOK = re.compile(r"\{([a-zA-Z0-9_]+)\}")
 W = {"both":6,"terr":3,"reg":2,"any":1}
 
@@ -142,6 +142,9 @@ for fn in files:
 
 # ── 3. echo pool seals itself ───────────────────────────────────────────
 for enc in json.load(open(D+"ripples.json")):
+    # Only the echo flags seal themselves. A ripple on a quest event (qe_*) is one-shot
+    # through CompletedEvents.
+    if not enc["requiredFlag"].endswith("_eligible"): continue
     want = enc["requiredFlag"].replace("_eligible","_seen")
     for ch in enc["choices"]:
         if want not in ch.get("setMetaFlags",[]):

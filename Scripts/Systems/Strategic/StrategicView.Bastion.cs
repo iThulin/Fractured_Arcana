@@ -77,13 +77,13 @@ public partial class StrategicView
         if (plan == null)
         {
             int tiles = cycle.World.HexDistance(cycle.CastleX, cycle.CastleY, col, row);
-            return $"Send the castle {tiles} tile(s) to ({col},{row}).\n\nFuel: {cost} of {cycle.CastleFuel}.\n{camp}";
+            return $"Send the castle {tiles} tile(s).\n\nFuel: {cost} of {cycle.CastleFuel}.\n{camp}";
         }
         string dest = ProvinceControl.Name(cycle.World.Provinces[plan.ToProvince]);
         string armed = CastleManeuvers.ArmedText(cycle);
         string route = plan.Hops.Count == 0
-            ? $"Within {dest}, to ({col},{row})."
-            : $"To {dest}, ({col},{row}), in {plan.Hops.Count} hop(s):\n{CastleHops.Describe(cycle.World, plan)}";
+            ? $"Within {dest}."
+            : $"To {dest} in {plan.Hops.Count} hop(s):\n{CastleHops.Describe(cycle.World, plan)}";
         return $"{route}\n\nFuel: {cost} of {cycle.CastleFuel}."
                + (armed.Length > 0 ? $"\nArmed: {armed}." : "")
                + $"\n{camp}";

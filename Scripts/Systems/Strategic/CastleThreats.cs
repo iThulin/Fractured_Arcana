@@ -291,7 +291,7 @@ public static class CastleThreats
             ? $" Stores burned in the assault: {gold}g {spl}sp {mat}mat {sup}sup."
             : "";
 
-        result.Report = $"Soldiers of {kingdomId} fell on the camp while the waystone was open. " +
+        result.Report = $"Soldiers of {ProvinceControl.RealmName(cycle, kingdomId)} fell on the camp while the waystone was open. " +
                         $"The crews scattered and the work is undone: the resupply stands at " +
                         $"{WorldClock.ResupplyDaysLeft(cycle)} day(s).{spoils}";
         return result;

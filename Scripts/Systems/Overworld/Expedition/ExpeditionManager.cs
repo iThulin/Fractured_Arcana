@@ -5572,6 +5572,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         string flag = $"fragment_{z.FragmentKey}_collected";
         if (save?.Ledger != null && !save.Ledger.MetaNarrativeFlags.Contains(flag))
             save.Ledger.MetaNarrativeFlags.Add(flag);
+        CompleteShardTrail(save, z.FragmentKey);
 
         bool already = false;
         foreach (var sp in _world.StagingPoints)
@@ -5612,6 +5613,21 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         foreach (var qt in QuestNotifier.NotifyNew(before, save))
             _toasts?.Push(qt.Text, qt.Kind);
         UpdateUI();
+    }
+
+    /// <summary>The shard's quest follows a trail of rumour, chart and trial. Taking the shard
+    /// from its vault answers every step of it, so the quest completes by this road too.</summary>
+    private static void CompleteShardTrail(GuildSaveData save, string key)
+    {
+        if (save?.Ledger == null || string.IsNullOrEmpty(key))
+            return;
+        foreach (string step in new[] { $"{key}_rumor", $"{key}_location_known", $"{key}_trial_passed" })
+            if (!save.Ledger.MetaNarrativeFlags.Contains(step))
+                save.Ledger.MetaNarrativeFlags.Add(step);
+        // The Primal Shard's rumour is the drowned archive's lore; the others have their own entry.
+        string rumour = key == "primal" ? "sunken_concord_fate" : $"{key}_rumor_lore";
+        if (!save.UnlockedLoreEntries.Contains(rumour))
+            save.UnlockedLoreEntries.Add(rumour);
     }
 
     /// <summary>[DEBUG] V: teleport to the nearest UNFINISHED shard vault (its GATE
@@ -6175,7 +6191,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 ShowInfo($"Intel: {marked} site{(marked == 1 ? "" : "s")} marked on the map.");
         }
 
-        if (SaveManager.ActiveSave != null && !string.IsNullOrEmpty(encounter.Id))
+        if (SaveManager.ActiveSave != null && !string.IsNullOrEmpty(encounter.Id) && !choice.KeepsOpen)
             if (!SaveManager.ActiveSave.CompletedEvents.Contains(encounter.Id))
                 SaveManager.ActiveSave.CompletedEvents.Add(encounter.Id);
 
@@ -6300,7 +6316,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         string msg = learnedId != ""
             ? $"Encounter resolved. +{spl} Arcane Splinters. The site yields the secret of " +
-              $"{OverworldSpellRegistry.Get(learnedId)?.Name}, preparable at the next launch."
+              $"{OverworldSpellRegistry.Get(learnedId)?.Name}. You can prepare it when you next take the field."
             : $"Encounter resolved. +{spl} Arcane Splinters.";
         if (t2.Count > 0)
             msg += " You " + string.Join(", ", t2) + ".";

@@ -307,7 +307,7 @@ public partial class OverworldSpellManager : Node2D
         var save = SaveManager.ActiveSave;
         if (save == null)
             return result;
-        foreach (var id in save.ActivePartyCompanionIds)
+        foreach (var id in CompanionRoster.RunRosterIds(save))
         {
             var c = save.Companions.Find(x => x.Id == id && x.IsRecruited &&
                                               !x.IsPermadead && !x.IsInjured);
@@ -1192,7 +1192,7 @@ public partial class OverworldSpellManager : Node2D
                     string learned = SpellAcquisition.RollUnknownLearnable(_grimoire, terr);
                     if (learned != "" && SpellAcquisition.Learn(_grimoire, learned))
                         taught = $"; the dead also yield the working of " +
-                                 $"{OverworldSpellRegistry.Get(learned)?.Name}, preparable at the next launch";
+                                 $"{OverworldSpellRegistry.Get(learned)?.Name}. You can prepare it when you next take the field";
                 }
 
                 return $"the dead speak: {exposed} patrol(s) betrayed" +

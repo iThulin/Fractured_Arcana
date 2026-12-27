@@ -156,9 +156,18 @@ public static class CompanionArcTracker
         }
 
         // Party membership
-        var partyIds = save.Cycle?.ActivePartyCompanionIds;
-        if (partyIds != null)
-            status.IsInParty = partyIds.Contains(companionId);
+        // On an expedition, whoever is out on it. At the campus nobody is out, and the quest
+        // log asks who would be: the companions posted to a field party, since the castle
+        // crew does not go on expeditions.
+        if (PlayerSession.ExpeditionRunKind == ExpeditionRunKind.Field)
+        {
+            status.IsInParty = CompanionRoster.RunRosterIds(save).Contains(companionId);
+        }
+        else
+        {
+            var member = save.Companions?.Find(c => c != null && c.Id == companionId);
+            status.IsInParty = member != null && member.Posting == CompanionPosting.Field;
+        }
 
         // Hall anchoring
         if (!string.IsNullOrEmpty(arc.HallAnchorFlag))

@@ -112,11 +112,16 @@ public static class FieldThreats
     /// <summary>Share of what the party is carrying a patrol makes off with.</summary>
     public const int PatrolTakePercent = 35;
 
-    /// <summary>Days a patrol costs them: they scatter and regroup. Two
-    /// tiles' walking. (Was "3 phases" added to the tiles remaining, which the
-    /// day clock recomputes from distance every step, so it had stopped costing
-    /// anything.)</summary>
-    public const int PatrolDelayDays = 8;
+    /// <summary>What a patrol costs them in time: they scatter and regroup, as long as
+    /// this many tiles of the ground underfoot take to walk. Counted in tiles, because a
+    /// tile takes 1 to 3 days by its terrain (field march v2) and a flat 8 days had become
+    /// eight tiles of open road.</summary>
+    public const int PatrolDelayTiles = 2;
+
+    /// <summary>The days a tile took when TileChancePercent and its bonuses were measured.
+    /// The roll is scaled by the days the tile really took, so the danger of a day on the
+    /// road is what it was tuned to be at any pace.</summary>
+    private const int TunedDaysPerTile = FieldMarch.DaysPerTile;
 
     /// <summary>Lunations of injury a kingdom interception inflicts on one
     /// companion. Matches the infirmary's own units so recovery runs on the
@@ -183,13 +188,13 @@ public static class FieldThreats
     /// robbery on the same road would be a death spiral rather than a risk.
     ///
     /// <para>Returns the report, or null when nothing happened.</para></summary>
-    public static string RollForStep(CycleState cycle, FieldParty party)
+    public static string RollForStep(CycleState cycle, FieldParty party, int stepDays)
     {
         if (party == null || party.InterceptedThisMarch)
         {
             return null;
         }
-        var result = RollForParty(cycle, party);
+        var result = RollForParty(cycle, party, stepDays);
         if (!result.Happened)
         {
             return null;
@@ -201,7 +206,7 @@ public static class FieldThreats
 
     /// <summary>One party, one tile. Non-throwing; a partial save degrades
     /// to "nothing happened" rather than breaking the world tick.</summary>
-    public static FieldThreatResult RollForParty(CycleState cycle, FieldParty party)
+    public static FieldThreatResult RollForParty(CycleState cycle, FieldParty party, int stepDays)
     {
         var none = new FieldThreatResult();
         if (cycle?.World == null || party == null
@@ -234,7 +239,7 @@ public static class FieldThreats
         chance = Math.Clamp(chance, MinTileChancePercent, MaxTileChancePercent);
 
         var rng = RngFor(cycle, party);
-        if (rng.Next(100) >= chance)
+        if (rng.Next(100 * TunedDaysPerTile) >= chance * Math.Clamp(stepDays, 1, TunedDaysPerTile))
         {
             return none;
         }
@@ -243,7 +248,7 @@ public static class FieldThreats
                         && rng.Next(100) < KingdomSharePercent;
         return soldiers
             ? ResolveKingdomIntercept(cycle, party, kingdomId)
-            : ResolvePatrolIntercept(cycle, party, rng);
+            : ResolvePatrolIntercept(party, stepDays);
     }
 
     // ── Resolutions ──────────────────────────────────────────────────────
@@ -251,9 +256,9 @@ public static class FieldThreats
     /// <summary>Opportunists. They want what the party is carrying, they take a
     /// share of it, and they cost the party time. They do not try to kill
     /// anybody, which is what keeps this the common case.</summary>
-    private static FieldThreatResult ResolvePatrolIntercept(
-        CycleState cycle, FieldParty party, Random rng)
+    private static FieldThreatResult ResolvePatrolIntercept(FieldParty party, int stepDays)
     {
+        int delayDays = PatrolDelayTiles * Math.Max(1, stepDays);
         var carrying = party.Carrying;
         bool hadGoods = carrying != null && !carrying.IsEmpty;
 
@@ -271,16 +276,16 @@ public static class FieldThreats
             took = $"{g}g {s}sp {m}mat {u}sup";
         }
 
-        party.TravelDayAccum -= PatrolDelayDays;
+        party.TravelDayAccum -= delayDays;
 
         var result = new FieldThreatResult
         {
             Kind = FieldThreatKind.PatrolIntercept,
             Report = hadGoods
                 ? $"{party.Name} is waylaid on the road. The patrol takes {took} and rides off; "
-                  + $"the party loses {PatrolDelayDays} days regrouping."
+                  + $"the party loses {delayDays} days regrouping."
                 : $"{party.Name} is waylaid on the road. The patrol finds nothing worth taking "
-                  + $"and costs them {PatrolDelayDays} days.",
+                  + $"and costs them {delayDays} days.",
         };
         GD.Print($"[FieldThreats] {result.Report}");
         return result;
@@ -304,7 +309,7 @@ public static class FieldThreats
         party.DestY = -1;
 
         string hurt = InjureOne(cycle, party);
-        string who = string.IsNullOrEmpty(kingdomId) ? "Soldiers" : $"{kingdomId}'s soldiers";
+        string who = string.IsNullOrEmpty(kingdomId) ? "Soldiers" : $"Soldiers of {ProvinceControl.RealmName(cycle, kingdomId)}";
 
         var result = new FieldThreatResult
         {

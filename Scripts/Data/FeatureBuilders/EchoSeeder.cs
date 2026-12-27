@@ -102,7 +102,7 @@ public static class EchoSeeder
         {
             foreach (var f in metaFlags)
             {
-                if (f.StartsWith("fragment_") && f.EndsWith("_trial_passed"))
+                if (f.EndsWith("_trial_passed"))
                 {
                     if (TrySeed("echo_shape_of_scar_eligible", metaFlags, "echo_shape_of_scar_seen", flags))
                         seeded++;

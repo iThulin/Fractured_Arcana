@@ -473,6 +473,10 @@ public static class CastleManeuvers
         }
         var world = cycle.World;
         var state = cycle.Maneuvers;
+        // Every refusal comes before the cast is heard: a maneuver that does nothing must not
+        // tell the Keeper where the castle stands.
+        if (AimRefused(cycle, def, target, out line))
+            return false;
         int cost = CostFor(cycle, def);
         string name = CastleHops.Chassis(cycle)?.Name ?? "The castle";
         KeeperHunt.HearCast(cycle, def.SpellId);   // provinces PV6: a cast is loud, heard where it is cast
@@ -584,17 +588,7 @@ public static class CastleManeuvers
             {
                 var to = world.Provinces[int.Parse(target)];
                 string ruler = ProvinceControl.RulerOf(cycle, to);
-                if (!ProvinceControl.IsKingdom(ruler) || cycle.Kingdoms == null
-                    || !cycle.Kingdoms.TryGetValue(ruler, out var realm) || realm == null)
-                {
-                    line = "No realm rules that province. There is no plan there to break.";
-                    return false;
-                }
-                if (realm.HinderedMoons > 0)
-                {
-                    line = $"{ProvinceControl.RealmName(cycle, ruler)} is in discord already.";
-                    return false;
-                }
+                var realm = cycle.Kingdoms[ruler];   // AimRefused checked it
                 realm.HinderedMoons = 1;
                 realm.Plan = new RivalPlan();
                 line = $"Sow Discord: {ProvinceControl.RealmName(cycle, ruler)}'s plan falls apart. It holds no plan "
@@ -604,11 +598,6 @@ public static class CastleManeuvers
             case "castle_bombard":
             {
                 state.BombardedFronts ??= new Dictionary<string, int>();
-                if (state.BombardedFronts.ContainsKey(target))
-                {
-                    line = "That front is under the castle's engines already.";
-                    return false;
-                }
                 state.BombardedFronts[target] = 1;
                 line = "Bombardment: the engines find their range. Your next Seize at that front counts double.";
                 break;
@@ -635,6 +624,35 @@ public static class CastleManeuvers
         state.FontEssence = Math.Max(0, state.FontEssence - cost);
         GD.Print($"[CastleManeuvers] {def.Name} ({cost} Essence, {state.FontEssence} left): {line}");
         return true;
+    }
+
+    /// <summary>Would this maneuver do nothing where it is aimed? True with the reason in
+    /// the player's words.</summary>
+    private static bool AimRefused(CycleState cycle, ManeuverDef def, string target, out string why)
+    {
+        why = "";
+        if (def.SpellId == "castle_discord")
+        {
+            string ruler = ProvinceControl.RulerOf(cycle, cycle.World.Provinces[int.Parse(target)]);
+            if (!ProvinceControl.IsKingdom(ruler) || cycle.Kingdoms == null
+                || !cycle.Kingdoms.TryGetValue(ruler, out var realm) || realm == null)
+            {
+                why = "No realm rules that province. There is no plan there to break.";
+                return true;
+            }
+            if (realm.HinderedMoons > 0)
+            {
+                why = $"{ProvinceControl.RealmName(cycle, ruler)} is in discord already.";
+                return true;
+            }
+        }
+        if (def.SpellId == "castle_bombard" && cycle.Maneuvers?.BombardedFronts != null
+            && cycle.Maneuvers.BombardedFronts.ContainsKey(target))
+        {
+            why = "That front is under the castle's engines already.";
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Chart every unseen tile of a province. Returns how many.</summary>

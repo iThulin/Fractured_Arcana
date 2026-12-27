@@ -105,6 +105,21 @@ public static class FieldWork
             {
                 continue;
             }
+            // A job of N moons ends on a new moon day only if it began on one, and then the
+            // new moon tick has counted N - 1 of them: pay the last one out before it ends.
+            if (cycle.Calendar != null && cycle.Calendar.DayOfLunation == 0)
+            {
+                var lines = new System.Collections.Generic.List<string>();
+                FieldPostings.TickForce(cycle, party, lines);
+                foreach (string moonLine in lines)
+                {
+                    report = report == null ? moonLine : report + "\n" + moonLine;
+                }
+                if (party.State != FieldPartyState.Working)
+                {
+                    continue;   // driven off, or the work itself ended the posting
+                }
+            }
             string line = OnComplete(cycle, party);
             report = report == null ? line : report + "\n" + line;
         }

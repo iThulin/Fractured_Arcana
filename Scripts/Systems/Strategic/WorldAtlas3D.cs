@@ -99,15 +99,15 @@ public partial class WorldAtlas3D : Node3D
     /// grounds: Gold = fits, Danger = doesn't (off-grid hexes simply don't
     /// tint; fewer gold tiles than the footprint size IS the signal). One
     /// preview at a time; call <see cref="ClearHomeFootprintPreview"/> after.</summary>
-    public void PreviewHomeFootprint(string buildingId, Vector2I anchor)
+    public void PreviewHomeFootprint(string buildingId, Vector2I anchor, int rotation)
     {
         ClearHomeFootprintPreview();
         if (_homeGrounds == null) return;
         var template = BuildingDatabase.GetTemplate(buildingId);
         if (template == null) return;
 
-        var hexes = CampusGridManager.GetFootprintHexes(template, anchor, 0);
-        bool fits = _homeGrounds.CanPlaceBuilding(template, anchor, 0);
+        var hexes = CampusGridManager.GetFootprintHexes(template, anchor, rotation);
+        bool fits = _homeGrounds.CanPlaceBuilding(template, anchor, rotation);
         _homeGrounds.TintHexes(hexes, fits ? UITheme.Gold : UITheme.Danger);
         _footprintPreview = hexes;
     }
@@ -161,14 +161,22 @@ public partial class WorldAtlas3D : Node3D
         FlyTo(_cityCentre, _cityFitDist);
     }
 
-    /// <summary>Place a building's anchor at a grounds hex (rotation 0, the
-    /// city card's placement; rotated/multi-tile siting stays on the campus
-    /// overlay's placement tool). On success rebuilds the grounds in place.</summary>
-    public bool TryPlaceHomeBuilding(string buildingId, Vector2I coord)
+    /// <summary>Would this building's footprint fit at this hex, turned this many
+    /// 60 degree steps? Asked before any gold is spent.</summary>
+    public bool CanPlaceHomeBuilding(string buildingId, Vector2I coord, int rotation)
+    {
+        var template = BuildingDatabase.GetTemplate(buildingId);
+        return template != null && _homeGrounds != null
+               && _homeGrounds.CanPlaceBuilding(template, coord, rotation);
+    }
+
+    /// <summary>Place a building's anchor at a grounds hex, turned this many 60 degree
+    /// steps. On success rebuilds the grounds in place.</summary>
+    public bool TryPlaceHomeBuilding(string buildingId, Vector2I coord, int rotation)
     {
         var save = SaveManager.ActiveSave;
         if (save == null || _homeGrounds == null) return false;
-        if (!_homeGrounds.PlaceBuilding(buildingId, coord, 0, save.Buildings)) return false;
+        if (!_homeGrounds.PlaceBuilding(buildingId, coord, rotation, save.Buildings)) return false;
         SaveManager.Save();
         RefreshCityGrowth();
         return true;
@@ -299,20 +307,6 @@ public partial class WorldAtlas3D : Node3D
     private const float CamDistMinCity = 1.5f;
     private List<Vector2I> _warfronts = new();         // active warfront focus tiles (CYCLE state, injected)
     private readonly List<MultiMeshInstance3D> _decoLayers = new();  // stage 1: trees/peaks
-
-    // ── Expedition window preview (stage 2 seed) ────────────────────────────
-    // Clicking a staging point previews the deploy window: a boundary ring, the
-    // window's tiles lifted in brightness, and a GHOST party token that hops to
-    // any clicked tile inside, a feel test for playing expeditions on this
-    // surface. Pure WorldData: radius matches StrategicView.DeployWindowRadius's
-    // default; nothing here touches ExpeditionManager or run state.
-    private const int WindowRadius = 12;
-    private int _previewCol = -1, _previewRow = -1;
-    private Node3D _ghost;
-    private MultiMeshInstance3D _previewRing;
-    private List<(int col, int row)> _previewTiles;
-
-    public bool PreviewActive => _previewCol >= 0;
 
     // Camera rig state (position derived, not stored on nodes).
     private Vector3 _camTarget = Vector3.Zero;
@@ -1560,9 +1554,8 @@ public partial class WorldAtlas3D : Node3D
         }
     }
 
-    /// <summary>Preview routing: staging point → open a window preview there; inside
-    /// an open window → hop the ghost; outside it → dismiss. Info reporting still
-    /// happens via TilePicked regardless.</summary>
+    /// <summary>What a map click does inside the atlas: descend into a settlement or the home
+    /// city. Everything else is the host's, through TilePicked, which fires regardless.</summary>
     private void HandlePick(int col, int row)
     {
         var t = _world.GetTile(col, row);
@@ -1586,8 +1579,7 @@ public partial class WorldAtlas3D : Node3D
         }
         if (t.IsStagingPoint && discovery != TileDiscovery.Unseen)
         {
-            ShowWindowPreview(col, row);
-            return;
+            return;   // the host opens the place card from TilePicked
         }
         // Selecting the HOME city on the world map zooms into it (camera-only; the campus is
         // already there at true scale). Staging wins above for the home seat so deploy stays
@@ -1595,18 +1587,6 @@ public partial class WorldAtlas3D : Node3D
         if (!_cityMode && !SuppressCityEntry && _cityTiles.Contains(new Vector2I(col, row)))
         {
             EnterCityMode();   // the home campus
-            return;
-        }
-        if (!PreviewActive)
-            return;
-        if (HexCoord.OffsetDistance(col, row, _previewCol, _previewRow) <= WindowRadius
-            && t.IsLand)
-        {
-            MoveGhost(col, row);
-        }
-        else
-        {
-            ClearWindowPreview();
         }
     }
 
@@ -1626,8 +1606,6 @@ public partial class WorldAtlas3D : Node3D
         RebuildEdges();
         RebuildMarkers();
         RebuildDecorations();
-        if (PreviewActive)
-            ApplyWindowTint();   // fresh multimesh colors wiped the preview lift
         ApplySeepOverlay();      // the shards' seeps (shardfall H2b), under the washes below
         ApplyRangeOverlay();     // and the reach wash, for the same reason
         ApplyAimOverlay();       // and the castle's aim (C2)
@@ -1801,8 +1779,6 @@ public partial class WorldAtlas3D : Node3D
             var c = TileColor(_world.Tiles[i], col, row);
             LayerMultimesh(i).SetInstanceColor(_instanceIndexOf[i], c);
         }
-        if (PreviewActive)
-            ApplyWindowTint();
         RefreshProvinceNames();   // provinces 7d: the numbers follow the lens and the influence
         ApplySeepOverlay();    // the shards' seeps (shardfall H2b)
         ApplyRangeOverlay();   // a force's reach, if one is lit (2026-09-29)
@@ -2493,115 +2469,6 @@ public partial class WorldAtlas3D : Node3D
         var layer = new MultiMeshInstance3D { Name = name, Multimesh = mm };
         AddChild(layer);
         return layer;
-    }
-
-    // ── Expedition window preview ───────────────────────────────────────────
-
-    private void ShowWindowPreview(int col, int row)
-    {
-        ClearWindowPreview();
-        _previewCol = col;
-        _previewRow = row;
-        _previewTiles = _world.Disc(col, row, WindowRadius);
-        ApplyWindowTint();
-
-        // Boundary ring: flat violet discs on every tile at exactly the window edge.
-        var edge = new List<Transform3D>();
-        foreach (var (c2, r2) in _previewTiles)
-        {
-            if (HexCoord.OffsetDistance(c2, r2, col, row) != WindowRadius)
-                continue;
-            var p = TileOrigin(c2, r2);
-            p.Y = TileHeightAt(c2, r2) + 0.05f;
-            edge.Add(new Transform3D(Basis.Identity, p));
-        }
-        var ringMesh = new CylinderMesh
-        { TopRadius = 0.42f, BottomRadius = 0.42f, Height = 0.08f, RadialSegments = 6, Rings = 0 };
-        ringMesh.Material = new StandardMaterial3D
-        {
-            AlbedoColor = UITheme.Violet,
-            EmissionEnabled = true, Emission = UITheme.Violet, EmissionEnergyMultiplier = 0.6f,
-        };
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            Mesh = ringMesh,
-            InstanceCount = edge.Count,
-        };
-        for (int i = 0; i < edge.Count; i++)
-            mm.SetInstanceTransform(i, edge[i]);
-        _previewRing = new MultiMeshInstance3D { Name = "PreviewRing", Multimesh = mm };
-        AddChild(_previewRing);
-
-        // Ghost party token: a pawn the player can walk around the window.
-        _ghost = new Node3D { Name = "GhostParty" };
-        var body = new MeshInstance3D
-        {
-            Mesh = new CylinderMesh { TopRadius = 0.18f, BottomRadius = 0.30f, Height = 0.55f, RadialSegments = 8, Rings = 0 },
-            MaterialOverride = new StandardMaterial3D
-            {
-                AlbedoColor = new Color(0.90f, 0.86f, 0.98f),
-                EmissionEnabled = true, Emission = UITheme.Violet, EmissionEnergyMultiplier = 0.35f,
-            },
-            Position = new Vector3(0f, 0.28f, 0f),
-        };
-        var head = new MeshInstance3D
-        {
-            Mesh = new SphereMesh { Radius = 0.16f, Height = 0.32f, RadialSegments = 10, Rings = 6 },
-            MaterialOverride = new StandardMaterial3D
-            { AlbedoColor = new Color(0.90f, 0.86f, 0.98f) },
-            Position = new Vector3(0f, 0.66f, 0f),
-        };
-        var lamp = new OmniLight3D
-        { LightColor = new Color(0.75f, 0.6f, 1f), LightEnergy = 0.8f, OmniRange = 6f,
-          Position = new Vector3(0f, 1.2f, 0f) };
-        _ghost.AddChild(body);
-        _ghost.AddChild(head);
-        _ghost.AddChild(lamp);
-        _ghost.Position = GhostPos(col, row);
-        AddChild(_ghost);
-    }
-
-    private Vector3 GhostPos(int col, int row)
-    {
-        var p = TileOrigin(col, row);
-        p.Y = TileHeightAt(col, row);
-        return p;
-    }
-
-    private void MoveGhost(int col, int row)
-    {
-        if (_ghost == null)
-            return;
-        var tween = CreateTween();
-        tween.TweenProperty(_ghost, "position", GhostPos(col, row), 0.22)
-             .SetTrans(Tween.TransitionType.Sine)
-             .SetEase(Tween.EaseType.InOut);
-    }
-
-    /// <summary>Lift the window's tiles above the surrounding map so the deploy
-    /// footprint reads as a lit table under the piece.</summary>
-    private void ApplyWindowTint()
-    {
-        if (_previewTiles == null)
-            return;
-        foreach (var (c2, r2) in _previewTiles)
-        {
-            int i = r2 * _world.Width + c2;
-            var lifted = TileColor(_world.Tiles[i], c2, r2).Lightened(0.18f);
-            LayerMultimesh(i).SetInstanceColor(_instanceIndexOf[i], lifted);
-        }
-    }
-
-    private void ClearWindowPreview()
-    {
-        bool wasActive = PreviewActive;
-        _previewRing?.QueueFree(); _previewRing = null;
-        _ghost?.QueueFree(); _ghost = null;
-        _previewCol = _previewRow = -1;
-        _previewTiles = null;
-        if (wasActive)
-            RecolorTiles();   // drop the lift back to normal colors
     }
 
     /// <summary>A readable name for a settlement's map label. Settlement generation doesn't assign

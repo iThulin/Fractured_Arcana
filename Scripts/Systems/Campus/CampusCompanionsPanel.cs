@@ -41,8 +41,9 @@ public sealed class CampusCompanionsPanel : CampusPanel
 
         var note = new Label
         {
-            Text = "Manage your roster and pick the active party. Active party members " +
-                           "contribute cards to your deck and tokens to negotiations. " +
+            Text = "Manage your roster and pick the castle crew. The crew runs the castle's " +
+                           "stations and defends it when it is attacked. To send people on " +
+                           "expeditions, put them in a field party on the Forces screen. " +
                            "New people are found in the world (city hiring halls, rescues, " +
                            "and the courts), not hired from home.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
@@ -72,7 +73,7 @@ public sealed class CampusCompanionsPanel : CampusPanel
 
         var partyHeader = new Label
         {
-            Text = $"Active party: {save.ActivePartyCompanionIds.Count} / {save.MaxPartySize}",
+            Text = $"Castle crew: {save.ActivePartyCompanionIds.Count} / {save.MaxPartySize}",
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         partyHeader.AddThemeFontSizeOverride("font_size", UITheme.CampusStubFontSize);
@@ -116,6 +117,7 @@ public sealed class CampusCompanionsPanel : CampusPanel
             // that resolved inside CampusScreen does not resolve here.
             info.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             bool inParty = save.ActivePartyCompanionIds.Contains(c.Id);
+            string elsewhere = inParty ? null : WhyNotCrew(save, c);
             // K2 (§5b): the infirmary must be VISIBLE. Injured companions
             // won't field, and the player learns that here, not from a
             // missing unit in the next fight.
@@ -123,7 +125,7 @@ public sealed class CampusCompanionsPanel : CampusPanel
             // show as ABROAD (findable in the world), never as a price tag.
             string badge = c.IsInjured
                 ? $"  [INFIRMARY: {c.InjuredLunationsRemaining} moon{(c.InjuredLunationsRemaining == 1 ? "" : "s")}]"
-                : c.IsRecruited ? (inParty ? "  [PARTY]" : "  [ROSTER]") : "  [ABROAD]";
+                : c.IsRecruited ? (inParty ? "  [CASTLE CREW]" : c.Posting == CompanionPosting.Field ? "  [IN THE FIELD]" : "  [AT CAMPUS]") : "  [ABROAD]";
 
             var nameLabel = new Label { Text = $"{c.Name}{badge}" };
             nameLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusNameFontSize);
@@ -157,13 +159,13 @@ public sealed class CampusCompanionsPanel : CampusPanel
             }
             else if (inParty)
             {
-                btn.Text = "Remove";
+                btn.Text = "Remove from crew";
                 btn.Pressed += () => { CompanionRoster.RemoveFromParty(capturedId); Refresh(); };
             }
             else
             {
-                btn.Text = "Add to Party";
-                btn.Disabled = save.ActivePartyCompanionIds.Count >= save.MaxPartySize;
+                btn.Text = elsewhere ?? "Add to crew";
+                btn.Disabled = elsewhere != null;
                 btn.Pressed += () => { if (CompanionRoster.TryAddToParty(capturedId)) Refresh(); };
             }
             row.AddChild(btn);
@@ -172,5 +174,31 @@ public sealed class CampusCompanionsPanel : CampusPanel
 
         if (!anyShown)
             _container.AddChild(MakeStubLabel("No companions available yet."));
+    }
+
+    /// <summary>Why this companion cannot join the castle crew right now, short enough to
+    /// be the button's own text, or null when they can.</summary>
+    private static string WhyNotCrew(GuildSaveData save, Companion c)
+    {
+        if (c.Posting == CompanionPosting.Field)
+        {
+            string party = save.Cycle?.FieldParties?.Find(p => p != null && p.Id == c.FieldPartyId)?.Name;
+            return string.IsNullOrEmpty(party) ? "In a field party" : $"With {party}";
+        }
+        if (CouncilQueries.IsImprisoned(c.Id))
+        {
+            return "Imprisoned";
+        }
+        if (CouncilQueries.IsOnMission(c.Id))
+        {
+            return "On a court mission";
+        }
+        if (SupplyCacheSystem.IsOverseer(c.Id))
+        {
+            return "Overseeing a depot";
+        }
+        return save.ActivePartyCompanionIds.Count >= save.MaxPartySize
+            ? $"Crew is full ({save.MaxPartySize})"
+            : null;
     }
 }

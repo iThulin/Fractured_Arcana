@@ -86,7 +86,7 @@ public static class NarrativeOutcome
         if (choice.GoldDelta != 0)
             save.Gold = Mathf.Max(0, save.Gold + choice.GoldDelta);
 
-        if (enc != null && !string.IsNullOrEmpty(enc.Id)
+        if (enc != null && !string.IsNullOrEmpty(enc.Id) && !choice.KeepsOpen
             && !save.CompletedEvents.Contains(enc.Id))
             save.CompletedEvents.Add(enc.Id);
 

@@ -1396,7 +1396,7 @@ public partial class CampusScreen : Control
         if (choice.GoldDelta != 0)
             save.Gold = Mathf.Max(0, save.Gold + choice.GoldDelta);
 
-        if (!string.IsNullOrEmpty(encounter.Id) &&
+        if (!string.IsNullOrEmpty(encounter.Id) && !choice.KeepsOpen &&
             !save.CompletedEvents.Contains(encounter.Id))
             save.CompletedEvents.Add(encounter.Id);
 

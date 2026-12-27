@@ -119,6 +119,9 @@ public static class CampusConstruction
         // immediately, not on the next campus visit. It is a pure recompute,
         // safe from any caller.
         BuildingEffectApplier.ApplyCampusEffects(save);
+        // Quests and Fenna Boltwright's unlock read this. The callers show no quest toasts, so
+        // the quest log picks the change up on its next view.
+        QuestEvents.RaiseBuilding(buildingId, nextTier);
 
         SaveManager.Save();
         GD.Print($"[Construction] {buildingSave.Name} tier {nextTier}. " +

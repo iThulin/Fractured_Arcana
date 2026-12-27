@@ -28,7 +28,7 @@ public static class CycleInitializer
 {
     /// <summary>Seed everything a loaded save is expected to already contain: the
     /// companion roster, the building list, and the starter armory. Idempotent:
-    /// starter seeding gates on an empty armory, demo grants skip existing items.</summary>
+    /// starter seeding gates on an empty armory and a cycle flag.</summary>
     public static void EnsureSaveSeeded()
     {
         if (SaveManager.ActiveSave == null)
@@ -51,6 +51,9 @@ public static class CycleInitializer
         }
     }
 
+    /// <summary>Cycle flag: this timeline's starter items have been given.</summary>
+    private const string StarterArmoryFlag = "starter_armory_seeded";
+
     private static void EnsureStarterItems()
     {
         var save = SaveManager.ActiveSave;
@@ -59,35 +62,9 @@ public static class CycleInitializer
 
         ItemDatabase.LoadAll();
 
-        // Q2 (§7a) + Q3 (§4b) demo items: ensure the six exemplars exist even on
-        // an ESTABLISHED armory, so they're equippable for verification without a
-        // fresh save. Q2: trigger-bus (aegis/duelist/standard). Q3: overworld
-        // traversal-resistance (wardstone/cinderweave/trailwarden). Runs before
-        // the fresh-armory gate below.
-        bool grantedDemo = false;
-        // Edge M2: guild_crossbow joins the ensure-list so an established armory
-        // can field the Crossbow class (no crossbow item existed before 2026-09-27).
-        foreach (var id in new[] { "aegis_charm", "duelists_brand", "standard_of_the_vigil",
-                                   "wardstone_amulet", "cinderweave_cloak", "trailwardens_compass",
-                                   "guild_crossbow", "wand_of_missiles", "whetstone" })
-        {
-            if (save.Armory.OwnedItems.Exists(i => i.DefinitionId == id))
-                continue;
-            var demoDef = ItemDatabase.Get(id);
-            if (demoDef != null)
-            {
-                save.Armory.AddItem(demoDef);
-                grantedDemo = true;
-            }
-        }
-        if (grantedDemo)
-        {
-            SaveManager.Save();
-            GD.Print("[Armory] Q2/Q3 demo items granted (Aegis Charm, Duelist's Brand, Standard of the Vigil, Wardstone Amulet, Cinderweave Cloak, Trailwarden's Compass).");
-        }
-
-        // Only seed on a fresh armory
-        if (save.Armory.OwnedItems.Count > 0)
+        // Only seed on a fresh armory, and once per timeline: an armory the player has
+        // sold empty is not a fresh one.
+        if (save.Armory.OwnedItems.Count > 0 || save.HasFlag(StarterArmoryFlag))
             return;
 
         // Give one of each starter item
@@ -107,6 +84,7 @@ public static class CycleInitializer
                 save.Armory.AddItem(def);
         }
 
+        save.Cycle?.SetFlag(StarterArmoryFlag);
         SaveManager.Save();
         GD.Print($"[Armory] Seeded {save.Armory.OwnedItems.Count} starter items.");
     }
