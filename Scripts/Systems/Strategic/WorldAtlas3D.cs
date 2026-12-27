@@ -35,12 +35,9 @@ using TT = OverworldHex.TerrainType;
 public partial class WorldAtlas3D : Node3D
 {
     // ── Layout (flat-top, odd-q; must match HexCoord/WorldData) ─────────────
-    /// <summary>Hex circumradius in world units. Column spacing is 1.5R, row spacing
-    /// is √3·R with odd columns pushed HALF A TILE toward +Z, the 3D analogue of
-    /// HexCoord.OffsetRenderPosition's "odd columns nudged down".</summary>
-    private const float HexR = 1.0f;
-    private static readonly float ColSpacing = 1.5f * HexR;
-    private static readonly float RowSpacing = Mathf.Sqrt(3f) * HexR;
+    private const float HexR = HexField3D.HexR;
+    private static readonly float ColSpacing = HexField3D.ColSpacing;
+    private static readonly float RowSpacing = HexField3D.RowSpacing;
 
     /// <summary>Yaw applied to every prism so the hex cross-section sits FLAT-TOP
     /// (a corner on +X). Godot's CylinderMesh puts a corner on +Z; +30° walks it
@@ -48,7 +45,7 @@ public partial class WorldAtlas3D : Node3D
     private static readonly Basis HexYaw = new Basis(Vector3.Up, Mathf.Pi / 6f);
 
     // ── Heights ─────────────────────────────────────────────────────────────
-    private const float VoidSlabHeight = 0.06f;   // Unseen: flat canvas slab, no silhouette leak (A6: renders as unpainted parchment)
+    private const float VoidSlabHeight = HexField3D.VoidSlabHeight;   // Unseen: flat canvas slab, no silhouette leak (A6: renders as unpainted parchment)
     private const float OceanHeight = 0.08f;
     private const float LakeHeight = 0.12f;
 
@@ -264,10 +261,6 @@ public partial class WorldAtlas3D : Node3D
     // ── District growth (city view) ──────────────────────────────────────
     /// <summary>Dim tint for annexable preview flowers, so they read as not-yet-yours.</summary>
     private static readonly Color CityLockedPreview = new Color(0.34f, 0.36f, 0.44f, 1f);
-    /// <summary>Slate grey that fills a CITY's whole footprint on the strategic map, so capitals
-    /// read as regions at whole-world zoom on any lens (a lone marker was lost among the gold
-    /// staging beacons). Towns keep their lens colour.</summary>
-    private static readonly Color CityRegionTint = new Color(0.42f, 0.43f, 0.47f);
     /// <summary>Annex mode: the "about to buy a tile" state. Only while it's on are the annexable
     /// preview flowers shown, and only then does a city click resolve to a district to buy rather
     /// than to a building. Toggled by the host (StrategicView's annex button).</summary>
@@ -354,14 +347,6 @@ public partial class WorldAtlas3D : Node3D
 
     // ── City footprint (strategic tiles the city occupies) ──────────────────
 
-    /// <summary>Offset (col,row) → axial, consistent with <see cref="TileOrigin"/>'s
-    /// odd-columns-pushed-down layout.</summary>
-    private static Vector2I OffsetToAxial(int col, int row)
-        => new Vector2I(col, row - (col - (col & 1)) / 2);
-
-    private static Vector2I AxialToOffset(int q, int r)
-        => new Vector2I(q, r + (q - (q & 1)) / 2);
-
     /// <summary>Resolve which strategic tiles the city occupies (home + each UNLOCKED
     /// district at its strategic-axial offset) plus the derived camera framing. Districts
     /// are strategic tiles: CampusDistrict.Q/R are axial deltas from the home tile.</summary>
@@ -370,27 +355,34 @@ public partial class WorldAtlas3D : Node3D
         _cityTiles.Clear();
         if (_world == null || !_world.InBounds(_world.HomeX, _world.HomeY)) return;
 
-        var homeAx = OffsetToAxial(_world.HomeX, _world.HomeY);
+        var (homeQ, homeR) = HexCoord.OffsetToAxial(_world.HomeX, _world.HomeY);
         var districts = SaveManager.ActiveSave?.Ledger?.CampusMap?.Districts;
         if (districts != null)
             foreach (var d in districts)
             {
                 if (d == null || !d.Unlocked) continue;
-                var off = AxialToOffset(homeAx.X + d.Q, homeAx.Y + d.R);
-                if (_world.InBounds(off.X, off.Y))
-                    _cityTiles.Add(off);
+                var (col, row) = HexCoord.AxialToOffset(homeQ + d.Q, homeR + d.R);
+                if (_world.InBounds(col, row))
+                    _cityTiles.Add(new Vector2I(col, row));
             }
         if (_cityTiles.Count == 0)
             _cityTiles.Add(new Vector2I(_world.HomeX, _world.HomeY));
 
-        // The city IS flattened to a plateau (2026-08-19): the home tile's natural terrain
+        FrameCity(_world.HomeX, _world.HomeY);
+    }
+
+    /// <summary>The plateau height and the camera framing for the tiles in the city set,
+    /// given the city's centre tile.</summary>
+    private void FrameCity(int centerX, int centerY)
+    {
+        // The city IS flattened to a plateau (2026-08-19): the centre tile's natural terrain
         // height, applied to every city tile via the TileHeightAt override. RAW height here:
         // TileHeightAt consults _cityPlateau for city tiles, so computing it through the
         // override would read the previous city's value.
-        _cityPlateau = TileHeight(_world.GetTile(_world.HomeX, _world.HomeY));
+        _cityPlateau = TileHeight(_world.GetTile(centerX, centerY));
 
-        // Centre + framing distance for the city-view camera. Target Y sits at the home-tile
-        // height so the camera frames the city surface, not the y=0 ground plane far beneath it.
+        // Centre + framing distance for the city-view camera. Target Y sits at the plateau
+        // so the camera frames the city surface, not the y=0 ground plane far beneath it.
         Vector3 min = new(float.MaxValue, 0, float.MaxValue), max = new(float.MinValue, 0, float.MinValue);
         foreach (var ct in _cityTiles)
         {
@@ -443,30 +435,7 @@ public partial class WorldAtlas3D : Node3D
         var map = save?.Ledger?.CampusMap;
         if (map == null || map.Tiles.Count == 0) return;
 
-        var grounds = new CampusGridManager
-        {
-            Name = "CityGrounds",
-            HexTileScene3D = GD.Load<PackedScene>("res://Scenes/Combat/HexTile.tscn"),
-            HexRadius = 1.0f,
-            UseBlendedTerrainMesh = false,
-            TileVisualShrink = 1f,     // full mesh (2026-08-19): the shrink's seams read as
-                                       // chasms at the 3-way centre; the perimeter SKIRT now
-                                       // covers the exterior overhang instead, so children
-                                       // tessellate seamlessly again
-        };
-        AddChild(grounds);
-
-        // Contour-follow: set the grid's transform AND the per-child height provider BEFORE
-        // loading tiles, so both the real tiles (LoadFromSave) and the preview flowers are placed
-        // on their district's strategic tile at its terrain height. The provider's world→local
-        // height conversion reads the grid's global transform, so it must already be in place.
-        float baseY = TileHeightAt(_world.HomeX, _world.HomeY);
-        Vector3 home = TileOrigin(_world.HomeX, _world.HomeY);
-        grounds.Scale = Vector3.One / 3f;
-        grounds.Position = new Vector3(home.X, baseY + GroundsLift, home.Z);
-        var homeCenter = new Vector2I(_world.HomeX, _world.HomeY);
-        grounds.ChildTopWorldY = child => ChildDistrictTopWorldY(child, homeCenter);
-
+        var grounds = PlaceGrounds("CityGrounds", new Vector2I(_world.HomeX, _world.HomeY));
         grounds.LoadFromSave(map, save.Ledger.Buildings);
         grounds.LoadLandmarks(save.HasFlag);
         _homeGrounds = grounds;
@@ -478,6 +447,21 @@ public partial class WorldAtlas3D : Node3D
         // The annexable-district preview is built ON DEMAND when the player enters annex mode
         // (see SetAnnexMode), not here, so the "room to grow" flowers only appear when they're
         // actually about to buy a tile, and always reflect the current frontier.
+    }
+
+    /// <summary>An empty campus grid standing on a city's centre tile, ready to load. Its
+    /// transform AND the per-child height provider are in place before any tile loads, so the
+    /// real tiles (LoadFromSave) and the preview flowers both stand on their district's
+    /// strategic tile at its terrain height. The provider's world→local conversion reads the
+    /// grid's global transform, so the grid is already in the tree.</summary>
+    private CampusGridManager PlaceGrounds(string name, Vector2I center)
+    {
+        var grounds = HexField3D.CityGrounds(name);
+        AddChild(grounds);
+        Vector3 at = TileOrigin(center.X, center.Y);
+        grounds.Position = new Vector3(at.X, TileHeightAt(center.X, center.Y) + GroundsLift, at.Z);
+        grounds.ChildTopWorldY = child => ChildDistrictTopWorldY(child, center);
+        return grounds;
     }
 
     /// <summary>Enter/leave "annex mode", the state in which the annexable-district preview is
@@ -549,10 +533,10 @@ public partial class WorldAtlas3D : Node3D
     {
         int dq = Mathf.RoundToInt(child.X / 3f);
         int dr = Mathf.RoundToInt(child.Y / 3f);
-        var centerAx = OffsetToAxial(center.X, center.Y);
-        var off = AxialToOffset(centerAx.X + dq, centerAx.Y + dr);
-        float h = _world.InBounds(off.X, off.Y)
-            ? TileHeightAt(off.X, off.Y)
+        var (centerQ, centerR) = HexCoord.OffsetToAxial(center.X, center.Y);
+        var (col, row) = HexCoord.AxialToOffset(centerQ + dq, centerR + dr);
+        float h = _world.InBounds(col, row)
+            ? TileHeightAt(col, row)
             : TileHeightAt(center.X, center.Y);
         return h + GroundsLift;
     }
@@ -684,11 +668,11 @@ public partial class WorldAtlas3D : Node3D
     {
         var list = new List<Vector2I>();
         if (city == null) return list;
-        var centerAx = OffsetToAxial(city.CenterX, city.CenterY);
+        var (centerQ, centerR) = HexCoord.OffsetToAxial(city.CenterX, city.CenterY);
         foreach (var (x, y) in city.Tiles)
         {
-            var ax = OffsetToAxial(x, y);
-            list.Add(new Vector2I(ax.X - centerAx.X, ax.Y - centerAx.Y));
+            var (q, r) = HexCoord.OffsetToAxial(x, y);
+            list.Add(new Vector2I(q - centerQ, r - centerR));
         }
         return list;
     }
@@ -699,8 +683,8 @@ public partial class WorldAtlas3D : Node3D
         => new Vector2I(Mathf.RoundToInt(child.X / 3f), Mathf.RoundToInt(child.Y / 3f));
 
     /// <summary>Footprint + camera framing for a visited NPC city: its settlement tiles, centred
-    /// on its centre tile. Mirrors ComputeCityFootprint's framing but reads the settlement rather
-    /// than the campus districts.</summary>
+    /// on its centre tile. Reads the settlement where ComputeCityFootprint reads the
+    /// campus districts.</summary>
     private void ComputeNpcFootprint(WorldSettlement city)
     {
         _cityTiles.Clear();
@@ -708,20 +692,7 @@ public partial class WorldAtlas3D : Node3D
             if (_world.InBounds(x, y)) _cityTiles.Add(new Vector2I(x, y));
         if (_cityTiles.Count == 0) _cityTiles.Add(new Vector2I(city.CenterX, city.CenterY));
 
-        // RAW height, same reason as ComputeCityFootprint: the TileHeightAt override
-        // consults _cityPlateau for tiles already in the (just-refilled) city set.
-        _cityPlateau = TileHeight(_world.GetTile(city.CenterX, city.CenterY));
-        Vector3 min = new(float.MaxValue, 0, float.MaxValue), max = new(float.MinValue, 0, float.MinValue);
-        foreach (var ct in _cityTiles)
-        {
-            var p = TileOrigin(ct.X, ct.Y);
-            min.X = Mathf.Min(min.X, p.X); min.Z = Mathf.Min(min.Z, p.Z);
-            max.X = Mathf.Max(max.X, p.X); max.Z = Mathf.Max(max.Z, p.Z);
-        }
-        _cityCentre = (min + max) * 0.5f;
-        _cityCentre.Y = _cityPlateau;
-        float span = Mathf.Max(max.X - min.X, max.Z - min.Z) + 2f * HexR;
-        _cityFitDist = Mathf.Clamp(span * 1.0f / OrthoSizeFactor, CamDistMinCity, CamDistMax);
+        FrameCity(city.CenterX, city.CenterY);
     }
 
     /// <summary>A transient district layout for an NPC city: each settlement tile becomes an
@@ -733,11 +704,11 @@ public partial class WorldAtlas3D : Node3D
     public static CampusMapSaveData CityLayoutFor(WorldSettlement city)
     {
         var map = new CampusMapSaveData { LatticeVersion = 3 };
-        var centerAx = OffsetToAxial(city.CenterX, city.CenterY);
+        var (centerQ, centerR) = HexCoord.OffsetToAxial(city.CenterX, city.CenterY);
         foreach (var (x, y) in city.Tiles)
         {
-            var ax = OffsetToAxial(x, y);
-            map.Districts.Add(new CampusDistrict { Q = ax.X - centerAx.X, R = ax.Y - centerAx.Y, Unlocked = true });
+            var (q, r) = HexCoord.OffsetToAxial(x, y);
+            map.Districts.Add(new CampusDistrict { Q = q - centerQ, R = r - centerR, Unlocked = true });
         }
         map.RebuildTilesFromDistricts();
         return map;
@@ -754,21 +725,7 @@ public partial class WorldAtlas3D : Node3D
         var map = GenerateCityLayout(city);
         if (map.Tiles.Count == 0) return;
 
-        var grounds = new CampusGridManager
-        {
-            Name = "NpcCityGrounds",
-            HexTileScene3D = GD.Load<PackedScene>("res://Scenes/Combat/HexTile.tscn"),
-            HexRadius = 1.0f,
-            UseBlendedTerrainMesh = false,
-            TileVisualShrink = 1f,     // full mesh, matching the home grounds (skirt covers the edge)
-        };
-        AddChild(grounds);
-        var center = new Vector2I(city.CenterX, city.CenterY);
-        float baseY = TileHeightAt(center.X, center.Y);
-        Vector3 c = TileOrigin(center.X, center.Y);
-        grounds.Scale = Vector3.One / 3f;
-        grounds.Position = new Vector3(c.X, baseY + GroundsLift, c.Z);
-        grounds.ChildTopWorldY = child => ChildDistrictTopWorldY(child, center);
+        var grounds = PlaceGrounds("NpcCityGrounds", new Vector2I(city.CenterX, city.CenterY));
         grounds.LoadFromSave(map, new System.Collections.Generic.List<BuildingSaveData>());
         _cityGrounds = grounds;
         // Explore: fog everything but the revealed (centre) district; click districts to reveal.
@@ -1448,40 +1405,17 @@ public partial class WorldAtlas3D : Node3D
         }), 0.0f, 1.0f, 0.8).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
     }
 
-    /// <summary>Raycast the click onto the y=0 ground plane, then resolve the nearest
-    /// tile center among the 3×3 offset neighborhood, cheap and exact enough for a
-    /// hex field (the true cell is always one of the candidates).</summary>
+    /// <summary>A click on the map: a piece or beacon under the cursor first, then the tile
+    /// the pointer is over (<see cref="TryTileAt"/>).</summary>
     private void PickTile(Vector2 screenPos)
     {
         if (_world == null) return;
         // Pieces and beacons first, in screen space (WorldAtlas3D.Dispatch):
         // the ground ray lands under the cursor, not under an orb in the air.
         if (TryDispatchScreenPick(screenPos)) return;
-        Vector3 origin = _camera.ProjectRayOrigin(screenPos);
-        Vector3 dir = _camera.ProjectRayNormal(screenPos);
-        if (Mathf.Abs(dir.Y) < 0.0001f) return;
-        float t = -origin.Y / dir.Y;
-        if (t < 0) return;
-        Vector3 hit = origin + dir * t;
-
-        int col0 = Mathf.RoundToInt(hit.X / ColSpacing);
-        int row0 = Mathf.RoundToInt(hit.Z / RowSpacing);
-        int bestCol = -1, bestRow = -1;
-        float bestD = float.MaxValue;
-        for (int dc = -1; dc <= 1; dc++)
-        for (int dr = -1; dr <= 1; dr++)
-        {
-            int c = col0 + dc, r = row0 + dr;
-            if (!_world.InBounds(c, r)) continue;
-            Vector3 p = TileOrigin(c, r);
-            float d = new Vector2(p.X - hit.X, p.Z - hit.Z).LengthSquared();
-            if (d < bestD) { bestD = d; bestCol = c; bestRow = r; }
-        }
-        if (bestCol >= 0)
-        {
-            HandlePick(bestCol, bestRow);
-            TilePicked?.Invoke(bestCol, bestRow);
-        }
+        if (!TryTileAt(screenPos, out int col, out int row)) return;
+        HandlePick(col, row);
+        TilePicked?.Invoke(col, row);
     }
 
     /// <summary>What a map click does inside the atlas: descend into a settlement or the home
@@ -1523,11 +1457,7 @@ public partial class WorldAtlas3D : Node3D
     // ── Build: tiles ────────────────────────────────────────────────────────
 
     /// <summary>Ground-plane position of a tile's center (y = 0).</summary>
-    private Vector3 TileOrigin(int col, int row)
-        => new Vector3(
-            col * ColSpacing,
-            0f,
-            row * RowSpacing + (((col & 1) == 1) ? RowSpacing * 0.5f : 0f));
+    private static Vector3 TileOrigin(int col, int row) => HexField3D.TileOrigin(col, row);
 
     private void Rebuild()
     {
@@ -1738,27 +1668,8 @@ public partial class WorldAtlas3D : Node3D
         if (t.IsLake)
             return LakeHeight;
 
-        // Pass 1: TERRACED and exaggerated. Raw elevation at ~1.3× was invisible at
-        // overview zoom; quantizing into steps first turns noise into landforms
-        // (plateaus, escarpments, stepped foothills), which is most of the Civ read.
-        float terraced = Mathf.Round(Mathf.Clamp(t.Elevation, 0f, 1f) * TerraceSteps) / TerraceSteps;
-        float h = 0.22f + terraced * 2.6f;
-        switch (t.Terrain)
-        {
-            case TT.Mountain: h += 1.20f; break;
-            case TT.Volcanic: h += 0.90f; break;
-            case TT.Snow:     h += 0.60f; break;
-            case TT.Hills:    h += 0.50f; break;
-            case TT.Swamp:
-            case TT.Marsh:    h = Mathf.Min(h, 0.30f); break;
-            case TT.Coast:    h = Mathf.Min(h, 0.26f); break;
-        }
-        return h;
+        return HexField3D.LandHeight(t);
     }
-
-    /// <summary>Elevation quantization steps for the terrace look. More steps =
-    /// smoother slopes; fewer = bolder plateaus. 5 is the pass-1 pick.</summary>
-    private const float TerraceSteps = 5f;
 
     // ── Build: river/road edges ─────────────────────────────────────────────
 
@@ -1808,7 +1719,7 @@ public partial class WorldAtlas3D : Node3D
                 var (nc, nr) = HexCoord.AxialToOffset(q + dq, r + dr);
                 bool inBounds = _world.InBounds(nc, nr);
                 Vector3 nbr = inBounds ? TileOrigin(nc, nr)
-                                       : center + DirectionVector(center, col, i);
+                                       : center + HexField3D.EdgeStep(i);
                 // CONTINUITY (user report: strokes break at height steps): the
                 // shared edge midpoint sits at the AVERAGE of the two rendered
                 // heights, so both tiles' halves meet at the same point and the
@@ -1889,14 +1800,7 @@ public partial class WorldAtlas3D : Node3D
                     continue;
                 if (RulerKeyAt(t, col, row) == RulerKeyAt(n, nc, nr))
                     continue;   // provinces PV3a (PR59): the realm ink runs between rulers
-                Vector3 a = TileOrigin(col, row);
-                Vector3 b = TileOrigin(nc, nr);
-                Vector3 mid = (a + b) * 0.5f;
-                mid.Y = Mathf.Max(TileHeightAt(col, row), TileHeightAt(nc, nr)) + 0.012f;
-                Vector3 dd = (b - a).Normalized();
-                Vector3 perp = new Vector3(-dd.Z, 0f, dd.X);
-                borders.Add(new Transform3D(
-                    new Basis(Vector3.Up, Mathf.Atan2(-perp.Z, perp.X)), mid));
+                borders.Add(EdgeStroke(col, row, nc, nr, 0.012f));
                 NoteEdgeCorners(borderCorners, col, row, nc, nr, 0.012f);   // provinces 7j (fix 2)
             }
         }
@@ -1910,19 +1814,6 @@ public partial class WorldAtlas3D : Node3D
         _riverLayer.Visible = !_cityMode;
         _roadLayer.Visible = !_cityMode;
         _borderLayer.Visible = !_cityMode;
-    }
-
-    /// <summary>Fallback direction for a border edge with no in-bounds neighbor:
-    /// approximate using the axial direction in render space.</summary>
-    private Vector3 DirectionVector(Vector3 from, int col, int i)
-    {
-        var (dq, dr) = HexCoord.AxialDirections[i];
-        // Convert one axial step to render-space by round-tripping through offset
-        // from an even reference column (exact per-step shape varies by parity;
-        // border edges are rare enough that approximate is fine for a prototype).
-        float x = dq * ColSpacing;
-        float z = (dr + dq * 0.5f) * RowSpacing;
-        return new Vector3(x, 0f, z);
     }
 
     private MultiMeshInstance3D MakeEdgeLayer(string name, List<Transform3D> xfs,
@@ -2280,13 +2171,8 @@ public partial class WorldAtlas3D : Node3D
 
     // ── Stage 1: decoration layers ──────────────────────────────────────────
 
-    private static uint HashTile(int col, int row, uint salt)
-    {
-        uint h = (uint)(col * 73856093) ^ (uint)(row * 19349663) ^ (salt * 83492791u);
-        h ^= h >> 13; h *= 2654435761u; h ^= h >> 16;
-        return h;
-    }
-    private static float Hash01(uint h) => (h & 0xFFFFu) / 65535f;
+    private static uint HashTile(int col, int row, uint salt) => HexField3D.Hash(col, row, salt);
+    private static float Hash01(uint h) => HexField3D.Hash01(h);
 
     /// <summary>Trees on forests, cap-stones on mountain chains, snow spires on ice:
     /// the detail that makes close zoom worth visiting. Instanced (two MultiMeshes for
@@ -2368,35 +2254,7 @@ public partial class WorldAtlas3D : Node3D
     private MultiMeshInstance3D MakeDecoLayer(string name,
         List<(Transform3D xf, Color c)> items, Mesh mesh, float meshExtent)
     {
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            UseColors = true,
-            Mesh = mesh,
-            InstanceCount = items.Count,
-        };
-        for (int i = 0; i < items.Count; i++)
-        {
-            mm.SetInstanceTransform(i, items[i].xf);
-            mm.SetInstanceColor(i, items[i].c);
-        }
-        // Style-guide scatter law: every world-space MultiMesh needs an explicit
-        // CustomAabb (auto AABB on world-space instance transforms is unreliable;
-        // whole layers frustum-cull as one unit on a camera turn). Latent here
-        // since stage 1; fixed with the A5 refactor. Grown by mesh extent × the
-        // max scale band.
-        if (items.Count > 0)
-        {
-            Vector3 min = items[0].xf.Origin, max = min;
-            for (int i = 1; i < items.Count; i++)
-            {
-                var o = items[i].xf.Origin;
-                min = new Vector3(Mathf.Min(min.X, o.X), Mathf.Min(min.Y, o.Y), Mathf.Min(min.Z, o.Z));
-                max = new Vector3(Mathf.Max(max.X, o.X), Mathf.Max(max.Y, o.Y), Mathf.Max(max.Z, o.Z));
-            }
-            mm.CustomAabb = new Aabb(min, max - min).Grow(meshExtent);
-        }
-        var layer = new MultiMeshInstance3D { Name = name, Multimesh = mm };
+        var layer = HexField3D.DecoLayer(name, items, mesh, meshExtent);
         AddChild(layer);
         return layer;
     }
@@ -2870,26 +2728,9 @@ public partial class WorldAtlas3D : Node3D
                 continue;
             }
             float outer = (System.Math.Max(1, lead.Radius) + 0.5f) * RowSpacing;
-            AddMarker(new MeshInstance3D
-            {
-                Mesh = new TorusMesh
-                {
-                    InnerRadius = outer - LeadRingBand,
-                    OuterRadius = outer,
-                    Rings = 64,
-                    RingSegments = 4,
-                },
-                MaterialOverride = new StandardMaterial3D
-                {
-                    AlbedoColor = new Color(tint, 0.55f),
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                    NoDepthTest = true,
-                },
-                Position = MarkerPos(lead.CenterX, lead.CenterY, 0.06f),
-                Scale = new Vector3(1f, 0.2f, 1f),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            }, lead.CenterX, lead.CenterY);
+            AddMarker(HexField3D.LeadRing(MarkerPos(lead.CenterX, lead.CenterY, 0.06f),
+                                          outer - LeadRingBand, outer, new Color(tint, 0.55f)),
+                      lead.CenterX, lead.CenterY);
 
             // Knowledge ladder L4b1 (D218): the label carries the source's record under the words.
             string text = LeadService.LabelFor(cycle, lead);
@@ -3060,7 +2901,7 @@ public partial class WorldAtlas3D : Node3D
         // capital is obvious at whole-world zoom. Applied last so it stays a flat grey.
         if (t.SettlementIndex >= 0 && t.SettlementIndex < _world.Settlements.Count
             && _world.Settlements[t.SettlementIndex].Tier == SettlementTier.City)
-            c = CityRegionTint;
+            c = HexField3D.CityRegionTint;
         // Provinces 7f (PR36): the sea reads as one surface, so no per-tile wobble on it.
         return Jitter(c, col, row, t.IsWater ? 0f : Hex3DPalette.JitterAmp(t));
     }
@@ -3070,18 +2911,8 @@ public partial class WorldAtlas3D : Node3D
     /// darkening. Carries no new information: adjacency to explored ground is
     /// already visible on the map.</summary>
     private bool HasPaintedNeighbor(int col, int row)
-    {
-        var (q, r) = HexCoord.OffsetToAxial(col, row);
-        for (int i = 0; i < 6; i++)
-        {
-            var (dq, dr) = HexCoord.AxialDirections[i];
-            var (nc, nr) = HexCoord.AxialToOffset(q + dq, r + dr);
-            if (_world.InBounds(nc, nr)
-                && _world.GetTile(nc, nr).Discovery != TileDiscovery.Unseen)
-                return true;
-        }
-        return false;
-    }
+        => HexField3D.AnyNeighbor(col, row, (c, r) => _world.InBounds(c, r)
+            && _world.GetTile(c, r).Discovery != TileDiscovery.Unseen);
 
     /// <summary>Deterministic per-tile brightness wobble, ±amp around 1.0.</summary>
     private static Color Jitter(Color c, int col, int row, float amp)
@@ -3089,11 +2920,7 @@ public partial class WorldAtlas3D : Node3D
         uint h = (uint)(col * 73856093) ^ (uint)(row * 19349663);
         h ^= h >> 13; h *= 2654435761u; h ^= h >> 16;
         float k = 1f + (((h & 1023u) / 1023f) - 0.5f) * 2f * amp;
-        return new Color(
-            Mathf.Clamp(c.R * k, 0f, 1f),
-            Mathf.Clamp(c.G * k, 0f, 1f),
-            Mathf.Clamp(c.B * k, 0f, 1f),
-            c.A);
+        return HexField3D.Brighten(c, k);
     }
 
     private Color LensColor(in WorldTile t, int col, int row)

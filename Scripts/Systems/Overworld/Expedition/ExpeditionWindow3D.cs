@@ -53,13 +53,12 @@ using Fog = OverworldHex.FogState;
 public partial class ExpeditionWindow3D : Node3D
 {
     // ── Layout (flat-top, odd-q; matches WorldAtlas3D / HexCoord) ──────────
-    private const float HexR = 1.0f;
+    private const float HexR = HexField3D.HexR;
     private const float FogSlabHeight = 0.25f;   // flat height for unexplored (Hidden) fog tiles
-    private static readonly float ColSpacing = 1.5f * HexR;
-    private static readonly float RowSpacing = Mathf.Sqrt(3f) * HexR;
+    private static readonly float ColSpacing = HexField3D.ColSpacing;
+    private static readonly float RowSpacing = HexField3D.RowSpacing;
 
-    private const float VoidSlabHeight = 0.06f;
-    private const float TerraceSteps = 5f;
+    private const float VoidSlabHeight = HexField3D.VoidSlabHeight;
 
     // ── Config ──────────────────────────────────────────────────────────────
     [Export] public bool Standalone = true;
@@ -496,9 +495,7 @@ public partial class ExpeditionWindow3D : Node3D
 
     private DirectionalLight3D _sun;
 
-    private Vector3 TileOrigin(int col, int row)
-        => new Vector3(col * ColSpacing, 0f,
-                       row * RowSpacing + (((col & 1) == 1) ? RowSpacing * 0.5f : 0f));
+    private static Vector3 TileOrigin(int col, int row) => HexField3D.TileOrigin(col, row);
 
     // ── W4: weather 3D visuals ───────────────────────────────────────────────
     // Per-front CpuParticles3D emitters follow the moving fronts (W1), styled by
@@ -2111,20 +2108,12 @@ public partial class ExpeditionWindow3D : Node3D
         }
         if (map.Tiles.Count == 0) return;
 
-        var grounds = new CampusGridManager
-        {
-            Name = $"WinCityGrounds{index}",
-            HexTileScene3D = GD.Load<PackedScene>("res://Scenes/Combat/HexTile.tscn"),
-            HexRadius = 1.0f,
-            UseBlendedTerrainMesh = false,
-            TileVisualShrink = 1f,   // full mesh, matching the atlas grounds
-            ShowNameLabels = false,  // scenery here: no floating tag cloud
-        };
+        var grounds = HexField3D.CityGrounds($"WinCityGrounds{index}");
+        grounds.ShowNameLabels = false;   // scenery here: no floating tag cloud
         AddChild(grounds);
         Vector3 c = TileOrigin(s.CenterX, s.CenterY);
         // Transform + height provider BEFORE LoadFromSave (the atlas's rule:
         // the provider's world→local conversion reads the global transform).
-        grounds.Scale = Vector3.One / 3f;
         grounds.Position = new Vector3(c.X, SampleFieldHeight(c.X, c.Z) + CityGroundsLift, c.Z);
         grounds.ChildTopWorldY = child =>
         {
@@ -2620,20 +2609,7 @@ public partial class ExpeditionWindow3D : Node3D
     /// darkening (see Hex3DPalette.CanvasTone). Absent coords read Hidden, matching
     /// the fog model's contract, so the window boundary stays clean canvas.</summary>
     private bool HasPaintedNeighbor(Vector2I c)
-    {
-        // Window coords are WORLD OFFSET (col,row), so neighbor steps must round-trip
-        // through axial (offset steps are column-parity-dependent), same as the
-        // adjacency walks elsewhere in this file.
-        var (q, r) = HexCoord.OffsetToAxial(c.X, c.Y);
-        for (int i = 0; i < 6; i++)
-        {
-            var (dq, dr) = HexCoord.AxialDirections[i];
-            var (nc, nr) = HexCoord.AxialToOffset(q + dq, r + dr);
-            if (_fog.FogAt(new Vector2I(nc, nr)) != Fog.Hidden)
-                return true;
-        }
-        return false;
-    }
+        => HexField3D.AnyNeighbor(c.X, c.Y, (nc, nr) => _fog.FogAt(new Vector2I(nc, nr)) != Fog.Hidden);
 
     /// <summary>WINDOW-ONLY height compression (user ruling 2026-08-12: full
     /// strategic terracing is busy and hard to navigate at walking zoom). The
@@ -2658,18 +2634,8 @@ public partial class ExpeditionWindow3D : Node3D
         // colour heights return unchanged.
         if (t.IsOcean) return EnableWaterPlane ? 0.02f : 0.08f;
         if (t.IsLake) return EnableWaterPlane ? 0.07f : 0.12f;
-        float terraced = Mathf.Round(Mathf.Clamp(t.Elevation, 0f, 1f) * TerraceSteps) / TerraceSteps;
-        float h = 0.22f + terraced * 2.6f;
-        switch (t.Terrain)
-        {
-            case TT.Mountain: h += 1.2f; break;
-            case TT.Volcanic: h += 0.9f; break;
-            case TT.Snow: h += 0.6f; break;
-            case TT.Hills: h += 0.5f; break;
-            case TT.Swamp: case TT.Marsh: h = Mathf.Min(h, 0.30f); break;
-            case TT.Coast: h = Mathf.Min(h, 0.26f); break;
-        }
-        return 0.22f + (h - 0.22f) * HeightScale;
+        float h = HexField3D.LandHeight(t);
+        return HexField3D.LandBase + (h - HexField3D.LandBase) * HeightScale;
     }
 
     // ── Volumetric mist over undiscovered ground (2026-08-21, rev 2) ─────────
@@ -3005,7 +2971,7 @@ void fragment() {
                 var (dq, dr) = HexCoord.AxialDirections[i];
                 var (nc, nr) = HexCoord.AxialToOffset(q + dq, r + dr);
                 bool inBounds = _world.InBounds(nc, nr);
-                Vector3 nbr = inBounds ? TileOrigin(nc, nr) : center + EdgeDir(i);
+                Vector3 nbr = inBounds ? TileOrigin(nc, nr) : center + HexField3D.EdgeStep(i);
                 // CONTINUITY: edge midpoint at the AVERAGE of the two rendered
                 // heights (hidden neighbours count at the canvas slab, so a stroke
                 // dives into the fog). With welded terrain the sampler overrides
@@ -3136,13 +3102,6 @@ void fragment() {
         float x1 = (wx * c1 - wz * s1) * 0.5f, z1 = (wx * s1 + wz * c1) * 0.5f;
         float x2 = (wx * c2 - wz * s2) * 1.2f + 31.7f, z2 = (wx * s2 + wz * c2) * 1.2f;
         return ((UNoise(x1, z1) + UNoise(x2, z2) * 0.5f) - 0.75f) * UndulationAmp;
-    }
-
-    /// <summary>Approx render-space direction to a border tile's missing neighbour.</summary>
-    private static Vector3 EdgeDir(int i)
-    {
-        var (dq, dr) = HexCoord.AxialDirections[i];
-        return new Vector3(dq * ColSpacing, 0f, (dr + dq * 0.5f) * RowSpacing);
     }
 
     // ── Decorations (revealed land only) ─────────────────────────────────────
@@ -3333,28 +3292,7 @@ void fragment() {
 
     private MultiMeshInstance3D MakeDecoLayer(string name, List<(Transform3D, Color)> items, Mesh mesh, float meshExtent)
     {
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            UseColors = true, Mesh = mesh, InstanceCount = items.Count,
-        };
-        for (int i = 0; i < items.Count; i++)
-        { mm.SetInstanceTransform(i, items[i].Item1); mm.SetInstanceColor(i, items[i].Item2); }
-        // Style-guide scatter law: explicit CustomAabb over instance origins
-        // (auto AABB on world-space transforms frustum-culls the layer as one
-        // unit). Latent since stage 1; fixed with the A5 refactor.
-        if (items.Count > 0)
-        {
-            Vector3 min = items[0].Item1.Origin, max = min;
-            for (int i = 1; i < items.Count; i++)
-            {
-                var o = items[i].Item1.Origin;
-                min = new Vector3(Mathf.Min(min.X, o.X), Mathf.Min(min.Y, o.Y), Mathf.Min(min.Z, o.Z));
-                max = new Vector3(Mathf.Max(max.X, o.X), Mathf.Max(max.Y, o.Y), Mathf.Max(max.Z, o.Z));
-            }
-            mm.CustomAabb = new Aabb(min, max - min).Grow(meshExtent);
-        }
-        var node = new MultiMeshInstance3D { Name = name, Multimesh = mm };
+        var node = HexField3D.DecoLayer(name, items, mesh, meshExtent);
         AddChild(node);
         return node;
     }
@@ -3524,20 +3462,7 @@ void fragment() {
     /// drawn through the terrain.</summary>
     private void AddLeadRingMesh(Vector3 pos, float inner, float outer, Color color)
     {
-        var ring = new MeshInstance3D
-        {
-            Mesh = new TorusMesh { InnerRadius = inner, OuterRadius = outer, Rings = 64, RingSegments = 4 },
-            MaterialOverride = new StandardMaterial3D
-            {
-                AlbedoColor = color,
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                NoDepthTest = true,
-            },
-            Position = pos,
-            Scale = new Vector3(1f, 0.2f, 1f),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
+        var ring = HexField3D.LeadRing(pos, inner, outer, color);
         AddChild(ring);
         _markers.Add(ring);
     }
@@ -4282,17 +4207,8 @@ void fragment() {
     // Fog-aware color: a marked copy of WorldAtlas3D's helpers (see header)
     // ════════════════════════════════════════════════════════════════════════
 
-    private static uint Hash(Vector2I c, uint salt)
-    {
-        uint h = (uint)(c.X * 73856093) ^ (uint)(c.Y * 19349663) ^ (salt * 83492791u);
-        h ^= h >> 13; h *= 2654435761u; h ^= h >> 16; return h;
-    }
-    private static float H01(uint h) => (h & 0xFFFFu) / 65535f;
-
-    /// <summary>Slate grey filling a CITY's whole footprint (matches the strategic map's
-    /// CityRegionTint), so a capital's outskirts read on the expedition. The gold Seat marker
-    /// at its centre is how you interact with the capital itself.</summary>
-    private static readonly Color CityRegionTint = new Color(0.42f, 0.43f, 0.47f);
+    private static uint Hash(Vector2I c, uint salt) => HexField3D.Hash(c.X, c.Y, salt);
+    private static float H01(uint h) => HexField3D.Hash01(h);
 
     private Color TileColor(in WorldTile t, Vector2I c, Fog fog)
     {
@@ -4318,14 +4234,14 @@ void fragment() {
         if (!EnableCityGrounds && t.SettlementIndex >= 0 && _world != null
             && t.SettlementIndex < _world.Settlements.Count
             && _world.Settlements[t.SettlementIndex].Tier == SettlementTier.City)
-            baseCol = CityRegionTint;
+            baseCol = HexField3D.CityRegionTint;
         return Jitter(baseCol, c, Hex3DPalette.JitterAmp(t));
     }
 
     private static Color Jitter(Color c, Vector2I co, float amp)
     {
         float k = 1f + (H01(Hash(co, 999)) - 0.5f) * 2f * amp;
-        return new Color(Mathf.Clamp(c.R * k, 0f, 1f), Mathf.Clamp(c.G * k, 0f, 1f), Mathf.Clamp(c.B * k, 0f, 1f), c.A);
+        return HexField3D.Brighten(c, k);
     }
 
     private static Color PoiColor(OverworldHex.POIType k) => k switch
