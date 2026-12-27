@@ -13,11 +13,8 @@ using System.Collections.Generic;
 //
 //                 What each field feeds:
 //                   CheapTerrains/TerrainDiscount, ExtraRoadDiscount, WaiveFord
-//                     -> OverworldMovementCost.StepCost (stateless per-edge, so
-//                        preview == charge). Set as static ambient at deploy.
-//                   ChronoFlatMoves/ChronoFlatCost -> the CHARGE site
-//                     (OnPartyMoved), a per-move counter persisted on
-//                     PlayerSession so it survives combat round-trips.
+//                     -> CastleHops (strategic castle travel).
+//                   ChronoFlatMoves  -> CastleHops, the first hop of a march is flat.
 //                   BonusMaxFuel     -> MaxFuel at deploy (Adept).
 //                   RestRefuelMult   -> the rest-site Refuel (Druid).
 //                   CorruptionMult   -> the corruption Hull drain (Necromancer).
@@ -27,7 +24,7 @@ using System.Collections.Generic;
 //                   AmbushChanceMult -> F6 ambush roll (Enchanter).
 //                   FreeRevealReroll -> later (Chronomancer).
 // Layer:          Data (pure table, no nodes)
-// Collaborators:  ExpeditionManager (reads the active def), OverworldMovementCost.
+// Collaborators:  ExpeditionManager (reads the active def), CastleHops.
 // ============================================================
 
 /// <summary>One school's castle: its movement signature + operating quirk.</summary>
@@ -36,15 +33,14 @@ public sealed class CastleTypeDef
     public CardSchool School;
     public string Name = "";
 
-    // ── Movement signature (stateless per-edge; applied inside StepCost) ──
+    // ── Movement signature (applied by CastleHops) ──
     public HashSet<OverworldHex.TerrainType> CheapTerrains = new();
     public int TerrainDiscount;      // subtracted for a CheapTerrains destination
     public int ExtraRoadDiscount;    // added to the base road discount (Tinker)
     public bool WaiveFord;           // ignore the unbridged-river ford penalty (Enchanter)
 
-    // ── Chronomancer flat-move quirk (stateful; applied at the charge) ──
-    public int ChronoFlatMoves;      // first N moves of the sortie burn a flat cost
-    public int ChronoFlatCost = 1;
+    // ── Chronomancer flat-move quirk (applied by CastleHops) ──
+    public int ChronoFlatMoves;      // above 0, the first hop of a march costs a flat rate
 
     // ── Operating quirks (wired to already-built systems) ──
     public int BonusMaxFuel;                 // Adept
@@ -135,7 +131,7 @@ public static class CastleTypes
         t[CardSchool.Chronomancer] = new CastleTypeDef
         {
             School = CardSchool.Chronomancer, Name = "The Hourglass Redoubt",
-            ChronoFlatMoves = 3, ChronoFlatCost = 1,
+            ChronoFlatMoves = 3,
             FreeRevealReroll = true,     // later
             Quirk = "first 3 strides each sortie burn 1 flat",
         };

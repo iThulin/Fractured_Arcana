@@ -219,15 +219,8 @@ public static class PlayerSession
         ScryingPortentAvailable = false;
     }
 
-    /// <summary>Mobile Fortress §4 (Chronomancer / Hourglass Redoubt): moves left
-    /// this sortie that burn a flat cost. Set ONLY on a fresh deploy (from the castle
-    /// def), NOT reset on a combat return, so the quirk survives round-trips. Hence
-    /// it is deliberately NOT cleared in ClearRunState (which runs on every deploy).
-    /// Decremented at the charge site.</summary>
-    public static int ChronoFlatMovesLeft = 0;
-
     /// <summary>The Third Eye's portent was spent this sortie. Reset on a fresh
-    /// deploy only (like ChronoFlatMovesLeft), so returning from a fight does not
+    /// deploy only (never on a combat return), so returning from a fight does not
     /// re-arm it: the portent is once per expedition, as its text says.</summary>
     public static bool ScryingPortentSpentThisSortie = false;
 

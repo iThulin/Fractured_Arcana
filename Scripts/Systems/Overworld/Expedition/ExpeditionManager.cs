@@ -602,22 +602,9 @@ public partial class ExpeditionManager : Node2D
         // Expedition v2: the chassis is kept assigned on BOTH paths. It is a
         // lookup, not state, and half a dozen sites read _castle without a null
         // guard; leaving it null on a field run would trade one branch here for
-        // six crashes elsewhere. What the field run does NOT do is let the
-        // fortress's quirks reach the world, because the party is on foot.
+        // six crashes elsewhere.
         _castle = CastleTypes.For(PlayerSession.SelectedSchool);
         {
-            // No chassis under them, so no chassis signature. These are static
-            // ambients read by StepCost and they SURVIVE A SCENE CHANGE, so a
-            // field run that skipped this would silently inherit whatever the
-            // last castle sortie left behind (a Gearspire's doubled road
-            // discount, an Enchanter's waived ford) and cost the wrong fuel.
-            OverworldMovementCost.CastleCheapTerrains =
-                new System.Collections.Generic.HashSet<OverworldHex.TerrainType>();
-            OverworldMovementCost.CastleTerrainDiscount = 0;
-            OverworldMovementCost.CastleExtraRoadDiscount = 0;
-            OverworldMovementCost.CastleWaiveFord = false;
-            OverworldMovementCost.CrewFuelMultiplier = 1f;
-
             // Rations, not fuel. A flat budget plus the campus supply bonus:
             // stores are stores whichever force draws them. Deliberately not
             // scaled by party size, because a bigger party carries more AND eats
@@ -763,10 +750,6 @@ public partial class ExpeditionManager : Node2D
 
             PlayerSession.ScryingPortentSpentThisSortie = false;   // a fresh deploy: the portent is whole again
             {
-                // The Chronomancer's flat moves are a CHASSIS quirk and the
-                // counter survives the scene change, so a field run must zero it
-                // rather than inherit free steps from the last sortie.
-                PlayerSession.ChronoFlatMovesLeft = 0;
                 LogRun("field_party", $"{_fieldPartyId}: {ActiveRunCompanionIds().Count} afoot, "
                                     + $"{MaxFuel} rations, window radius {WindowRadius}");
             }
@@ -835,7 +818,7 @@ public partial class ExpeditionManager : Node2D
         // S2 in 3D: the 2D grid paints targeting onto its own hex nodes, which the
         // 3D view does not have. Mirror the set into the 3D overlay so a spell's
         // range is visible in the view the player actually uses.
-        _spells.TargetTilesChanged = (range, path) =>
+        _spells.TargetTilesChanged = range =>
         {
             // Both highlights are drawn into the same node list, so an armed
             // spell would repaint over a pending road pick and leave the pick
@@ -845,7 +828,7 @@ public partial class ExpeditionManager : Node2D
             {
                 return;
             }
-            _window3D.ShowTargetTiles(ToWorldList(range), ToWorldList(path));
+            _window3D.ShowTargetTiles(ToWorldList(range));
         };
         AddChild(_spells);
         _spells.Initialize(this, _grid, cycle.Grimoire, freshDeploy: !pendingReturn);
@@ -3443,17 +3426,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         }
         _lastInVault = inVault;
 
-        // §4 Chronomancer flat + §3.4 momentum. These are temporally disjoint (the
-        // flat covers the sortie's first 3 moves; momentum begins at stride step 4),
-        // so the flat takes priority and momentum only applies when the flat did not:
-        // "the cheaper of the two, never both" (§3.4). The flat OVERRIDES terrain +
-        // edge to a flat burn; momentum shaves 1 off the finalised cost.
-        if (PlayerSession.ChronoFlatMovesLeft > 0)
-        {
-            stepCost = Mathf.Max(1, _castle?.ChronoFlatCost ?? 1);
-            PlayerSession.ChronoFlatMovesLeft--;
-        }
-        else if (_striding && _strideConsecutive >= 3)
+        // §3.4 momentum: from stride step 4, shave 1 off the finalised cost.
+        if (_striding && _strideConsecutive >= 3)
         {
             stepCost = Mathf.Max(1, stepCost - 1);
         }

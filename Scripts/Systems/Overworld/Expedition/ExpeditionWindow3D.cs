@@ -362,12 +362,10 @@ public partial class ExpeditionWindow3D : Node3D
     // ── W4: weather VFX (per-front particle emitters + ambient tint) ─────────
     private Node3D _weatherLayer;
     private CpuParticles3D[] _weatherEmitters;
-    private MeshInstance3D[] _weatherClouds;   // visible moving cloud mass per front
     private double _wxAccum;                 // throttle accumulator
     private Color _baseAmbient;              // captured in BuildEnvironment
     private bool _haveBaseAmbient;
     private const float WeatherEmitHeight = 5.0f;   // precip fall height above the tile tops
-    private const float WeatherCloudHeight = 3.2f;  // cloud-layer height above the tile tops
     /// <summary>Colour the ground fades toward at its rim (set per style). The
     /// heightmap lerps edge vertices to this so the boundary dissolves.</summary>
     private Color _surroundEdge = new Color(0.92f, 0.89f, 0.82f);
@@ -493,29 +491,6 @@ public partial class ExpeditionWindow3D : Node3D
     };
 
     private DirectionalLight3D _sun;
-    private int _debugViz;
-
-    /// <summary>V-key diagnostic: cycles isolation modes so the layer painting
-    /// an artifact identifies itself live. No more inferring from screenshots.
-    /// 0 all on · 1 sun shadows OFF · 2 toon banding OFF (smooth light) ·
-    /// 3 grain OFF · 4 colour map OFF (vertex colours) · 5 UNSHADED albedo.
-    /// The mode at which the artifact vanishes names its source.</summary>
-    private void ApplyDebugViz()
-    {
-        string[] names = { "all on (normal)", "sun shadows OFF", "toon banding OFF (smooth light)",
-                           "grain OFF", "color map OFF (vertex colours)", "UNSHADED (flat albedo)",
-                           "CRACK TEST (uniform grey; surviving lines = mesh gaps/MSAA)" };
-        GD.Print($"[ExpeditionWindow3D] V debug {_debugViz}: {names[_debugViz]}");
-        if (_sun != null)
-            _sun.ShadowEnabled = _debugViz != 1;
-        if (_landLayer is MeshInstance3D mi && mi.MaterialOverride is ShaderMaterial m)
-        {
-            m.SetShaderParameter("debug_mode", (_debugViz == 2 || _debugViz == 5 || _debugViz == 6) ? _debugViz : 0);
-            // Mode 3 isolates the (now distance-faded) grain by zeroing it;
-            // every other mode restores the pass-3 walking-zoom value.
-            m.SetShaderParameter("grain_strength", _debugViz == 3 ? 0f : 0.05f);
-        }
-    }
 
     private Vector3 TileOrigin(int col, int row)
         => new Vector3(col * ColSpacing, 0f,
@@ -539,7 +514,6 @@ public partial class ExpeditionWindow3D : Node3D
         AddChild(_weatherLayer);
         int n = Mathf.Max(1, WeatherCatalog.FrontCount);
         _weatherEmitters = new CpuParticles3D[n];
-        _weatherClouds = new MeshInstance3D[n];
         for (int i = 0; i < n; i++)
         {
             // Precipitation emitter: quads big enough to read at map distance.
@@ -567,25 +541,10 @@ public partial class ExpeditionWindow3D : Node3D
             };
             _weatherLayer.AddChild(p);
             _weatherEmitters[i] = p;
-
-            // Cloud mass: a flat translucent plane hovering over the front, the
-            // clearly-visible "storm cloud" that drifts across the map. Horizontal
-            // (PlaneMesh lies in XZ), two-sided, no billboard so it stays a layer.
-            var cmat = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-                AlbedoColor = new Color(0.3f, 0.3f, 0.35f, 0.0f),
-            };
-            var plane = new PlaneMesh { Size = new Vector2(2f, 2f), Material = cmat };
-            var cloud = new MeshInstance3D { Name = $"WxCloud{i}", Mesh = plane, Visible = false };
-            _weatherLayer.AddChild(cloud);
-            _weatherClouds[i] = cloud;
         }
     }
 
-    /// <summary>Sync the front emitters + cloud planes to the live field and tint
+    /// <summary>Sync the front emitters to the live field and tint
     /// the ambient. Throttled: the field only advances on a committed stride, so
     /// ~6 Hz is ample and keeps the per-frame cost negligible.</summary>
     private void UpdateWeatherVfx(float dt)
@@ -602,11 +561,9 @@ public partial class ExpeditionWindow3D : Node3D
         for (int i = 0; i < _weatherEmitters.Length; i++)
         {
             var p = _weatherEmitters[i];
-            var cloud = _weatherClouds[i];
             if (i >= shown || fronts[i].Type == WeatherType.Clear)
             {
                 if (p.Emitting) p.Emitting = false;
-                if (cloud.Visible) cloud.Visible = false;
                 continue;
             }
             var f = fronts[i];
@@ -617,14 +574,6 @@ public partial class ExpeditionWindow3D : Node3D
             p.EmissionBoxExtents = new Vector3(rx, 0.3f, rx);
             StyleWeatherEmitter(p, f.Type, rx);
             if (!p.Emitting) p.Emitting = true;
-
-            // Cloud mass, sized to the front and coloured by type.
-            cloud.Position = FrontToWorld(f.Center, WeatherCloudHeight);
-            cloud.Scale = new Vector3(rx, 1f, rx);   // PlaneMesh half-size 1 → radius rx
-            StyleWeatherCloud(cloud, f.Type);
-            // WG1 (2026-11-11): the cloud plane read as a lake and hid the ground. The front is
-            // marked on the tiles instead (RefreshWeatherGround).
-            cloud.Visible = false;
         }
 
         RefreshWeatherGround();   // WG1: the front's edge, wash and label on the tiles
@@ -1044,24 +993,6 @@ public partial class ExpeditionWindow3D : Node3D
             sm.AlbedoColor = col;
     }
 
-    /// <summary>Colour + opacity of a front's cloud plane by type. Storm reads
-    /// dark and heavy; blizzard/fog pale; ashfall dim brown; gale faint.</summary>
-    private void StyleWeatherCloud(MeshInstance3D cloud, WeatherType t)
-    {
-        Color c = t switch
-        {
-            WeatherType.Storm    => new Color(0.16f, 0.18f, 0.26f, 0.62f),
-            WeatherType.Blizzard => new Color(0.88f, 0.91f, 0.97f, 0.52f),
-            WeatherType.Ashfall  => new Color(0.24f, 0.21f, 0.20f, 0.58f),
-            WeatherType.Rain     => new Color(0.34f, 0.39f, 0.47f, 0.44f),
-            WeatherType.Gale     => new Color(0.55f, 0.58f, 0.62f, 0.24f),
-            WeatherType.Fog      => new Color(0.82f, 0.84f, 0.88f, 0.44f),
-            _                    => new Color(0.5f, 0.5f, 0.5f, 0f),
-        };
-        if (cloud.Mesh is PlaneMesh pm && pm.Material is StandardMaterial3D sm)
-            sm.AlbedoColor = c;
-    }
-
     private void FrameCamera()
     {
         // Start close on the party: an expedition is walked, not surveyed. The
@@ -1415,10 +1346,6 @@ public partial class ExpeditionWindow3D : Node3D
         BuildWaterLayer();   // needs _mapCenter/_mapDiscR set by the heightmap build
         RefreshCityGrounds();   // after the field: grounds contour-sample it
         RebuildMistLayer();
-
-        // Keep the active V-key diagnostic mode across rebuilds.
-        if (_debugViz != 0)
-            ApplyDebugViz();
     }
 
     /// <summary>Populate <see cref="_field"/> with every window tile plus a few
@@ -1604,7 +1531,6 @@ public partial class ExpeditionWindow3D : Node3D
         int stride = nx + 1;
         var pos = new Vector3[stride * (nz + 1)];
         var col = new Color[stride * (nz + 1)];
-        var outside = new bool[stride * (nz + 1)];
         // Disc clip + rim fade (the "floating rectangle" fix). The field bounds
         // are a RECTANGLE, which drew a hard slab with cut corners. Clip the
         // mesh to the largest inscribed circle and fade the last few units of
@@ -1628,8 +1554,8 @@ public partial class ExpeditionWindow3D : Node3D
                 // vertices beyond the disc are pulled RADIALLY onto the circle:
                 // the mesh boundary IS the circle now. There is no sawtooth to
                 // hide. Outer quads compress to thin slivers along the arc
-                // (zero-area ones render nothing); `outside` stays false so no
-                // quad is ever dropped.
+                // (zero-area ones render nothing), so no quad is ever
+                // dropped.
                 if (rad > discR)
                 {
                     float k = discR / rad;
@@ -1688,7 +1614,6 @@ public partial class ExpeditionWindow3D : Node3D
             for (int i = 0; i < nx; i++)
             {
                 int a = j * stride + i, b = a + 1, c = a + stride, d = c + 1;
-                if (outside[a] && outside[b] && outside[c] && outside[d]) continue;   // beyond the disc
                 AddTri(a, c, b);
                 AddTri(b, c, d);
             }
@@ -4032,12 +3957,10 @@ void fragment() {
     ///
     /// <para>Without this the 3D view showed no range at all, which made every
     /// tile-targeted Grimoire spell a guess.</para></summary>
-    public void ShowTargetTiles(List<Vector2I> worldTiles, List<Vector2I> worldPath = null)
+    public void ShowTargetTiles(List<Vector2I> worldTiles)
     {
         ClearTargetTiles();
         AddTargetDiscs(worldTiles, 0.45f);
-        // A drawn path reads brighter than the candidates around it.
-        AddTargetDiscs(worldPath, 0.85f);
     }
 
     private void AddTargetDiscs(List<Vector2I> worldTiles, float alpha)
