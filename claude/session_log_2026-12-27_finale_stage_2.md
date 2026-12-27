@@ -19,6 +19,9 @@ The finale was run by `tools/verify_finale.py`, not played by hand.
   beside him would have been picked by health and given half as much again.
 - `tools/verify_finale.py` runs its two halves side by side. The new half opens each of
   Kassian's battlefields, brings him to half health and plays the enemies' turn.
+- The unit definition check (Assert Units in the debug tools) failed on the gate door, the
+  building foundation and the castle heart, which have no routine by design. It accepts
+  structures now, and the finale check runs it.
 
 ## Changed from the spec
 

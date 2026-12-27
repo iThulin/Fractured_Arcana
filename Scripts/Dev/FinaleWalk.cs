@@ -118,6 +118,11 @@ internal static class FinaleWalk
             }
             Active = false;
             Engine.TimeScale = 7;   // the battlefields below play their animations faster
+            if (!panels)
+            {
+                _case = new Case { Name = "Units" };
+                Check("every unit definition is valid", UnitRegistry.AssertParityAndRoundTrip());
+            }
             foreach (bool annotated in panels ? Array.Empty<bool>() : new[] { false, true })
             {
                 _case = new Case { Name = annotated ? "Fracture, annotated" : "Fracture, not annotated" };
