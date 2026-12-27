@@ -167,6 +167,10 @@ public class EternalLedger
 {
     // ── Meta (the guild is eternal) ──────────────────────────────────────
     public int SaveVersion = SaveManager.CURRENT_VERSION;
+
+    /// <summary>Goes up by one with every write and is the same in both files of a save, so a
+    /// crash between the two is noticed on load (SaveFiles). A save from before it reads 0.</summary>
+    public long SaveSerial = 0;
     public string GuildName = "New Guild";
     public string CreatedAt = "";
     public string LastPlayedAt = "";

@@ -239,7 +239,7 @@ public partial class CampusScreen : Control
         };
         quitBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
         UITheme.ApplyButtonStyle(quitBtn, isPrimary: false);
-        quitBtn.Pressed += () => GetTree().Quit();
+        quitBtn.Pressed += () => GameExit.Quit(GetTree());
         titleBar.AddChild(quitBtn);
 
         // Standing Orders O1a fix (2026-11-02): the standalone campus (then the title screen's

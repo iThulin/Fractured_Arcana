@@ -305,6 +305,13 @@ public partial class StrategicView : Node2D
                     CallDeferred(nameof(RouteToCampusFallback));
                     return;
                 }
+                // A guild saved out in the field goes back there, not to a map its party has left
+                // (docs/save_and_session_v1.md).
+                if (SortieResume.PlayingParty(cycle) != null)
+                {
+                    CallDeferred(nameof(RouteToOpenExpedition));
+                    return;
+                }
                 _world = cycle.World;
                 _kingdoms = cycle.Kingdoms;
                 _debugReveal = PlayerSession.DebugMode && PlayerSession.DebugRevealStrategicMap;
@@ -483,21 +490,24 @@ public partial class StrategicView : Node2D
     {
         if (cycle == null || string.IsNullOrEmpty(cycle.PendingWarfrontId))
             return;
-        if (!RunResultData.HasResults)
+        if (!RunResultData.HasResults && cycle.PendingWarfrontRun == 0)
         {
             // No expedition result to read (map reopened without a sortie). Leave the
             // pending marker so the intervention resolves on the real return.
             return;
         }
+        // The game was closed between the outing's end and this map: the save says how it ended.
+        bool cameHome = RunResultData.HasResults ? RunResultData.ReachedObjective : cycle.PendingWarfrontRun == 1;
 
         // Success = broke the besieging stronghold AND extracted alive. Fleeing
         // without breaking the siege, or dying at the front, is a failed intervention.
-        bool success = RunResultData.ReachedObjective && cycle.WarfrontStrongholdCleared;
+        bool success = cameHome && cycle.WarfrontStrongholdCleared;
         KingdomTickSimulation.ApplyIntervention(
             cycle, cycle.PendingWarfrontId, cycle.PendingWarfrontSide, success, FactionDisplay);
 
         cycle.PendingWarfrontId = "";
         cycle.PendingWarfrontProvinceId = "";
+        cycle.PendingWarfrontRun = 0;
         cycle.WarfrontStrongholdCleared = false;
         RunResultData.Clear();
         SaveManager.MarkDirty();
@@ -514,6 +524,16 @@ public partial class StrategicView : Node2D
 
     /// <summary>A reading that has ended goes to its ending (TE1). Deferred, as the fallback is.</summary>
     private void RouteToTimelineEnd() => GetTree().ChangeSceneToFile(TimelineEndScreen.ScenePath);
+
+    /// <summary>Back into the outing the save was closed on.</summary>
+    private void RouteToOpenExpedition()
+    {
+        if (EncounterRouter.Instance == null)
+        {
+            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
+        }
+        GetTree().ChangeSceneToFile(SortieResume.Route(SaveManager.ActiveSave.Cycle));
+    }
 
     /// <summary>C4: back to the examination hall (PrologueDirector.NeedsHall).</summary>
     private void RouteToPrologue() => GetTree().ChangeSceneToFile(PrologueDirector.ScenePath);
@@ -6797,7 +6817,7 @@ public partial class StrategicView : Node2D
         }
 
         CouncilTick.Tick(cycle);
-        CorruptionSpread.Tick(cycle.World, cycle.Campaign, cycle.Kingdoms);
+        CorruptionSpread.Tick(cycle);
         // Provinces (docs/provinces_v1.md section 7b, PV2a): the castle's presence
         // raises the guild's influence in its province and the ones beside it, it
         // fades where the castle is not, and provinces cross into or out of the

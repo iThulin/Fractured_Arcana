@@ -30,6 +30,7 @@ public static class NegotiationTelemetry
         "turns,goodwillEnd,patienceLeft,grievance,squeezeOffered,squeezeHeld,squeezeBlinked," +
         "schoolMoveUsed,charm,persuade,connections,intimidate,demonstration,offering,insight,patience";
 
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void Record(DealRecord record, NegotiationState state)
     {
         try

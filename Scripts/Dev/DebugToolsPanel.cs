@@ -625,6 +625,7 @@ public partial class DebugToolsPanel : VBoxContainer
         var verify = Section("VERIFICATION", "Save-adjacent round-trip assertions; results print to the log.");
         Act(verify, "Assert Round-Trips", () =>
         {
+            SaveFileAssert.AssertAll();     // the files, crashes, an open outing
             CouncilSaveAssert.AssertAll();
             ProgressionSaveAssert.AssertAll();
             ArmorySaveAssert.AssertAll();   // Edge M6: belts, charges, bindings

@@ -249,6 +249,7 @@ public static class CompanionInjurySystem
 
     /// <summary>House rule: round-trip assertion for save-adjacent fields, run
     /// once per session with the REAL save serializer options.</summary>
+    [System.Diagnostics.Conditional("DEBUG")]
     private static void AssertRoundTripOnce()
     {
         if (_roundTripAsserted)

@@ -102,11 +102,11 @@ custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Card Library"
 
-[node name="ReturnToCampusButton" type="Button" parent="MenuContainer/Margin/VBox" unique_id=173109917]
+[node name="LeaveExpeditionButton" type="Button" parent="MenuContainer/Margin/VBox" unique_id=173109917]
 visible = false
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Return to Campus (forfeit run)"
+text = "Leave the Field"
 
 [node name="ForfeitCombatButton" type="Button" parent="MenuContainer/Margin/VBox" unique_id=685151718]
 visible = false
