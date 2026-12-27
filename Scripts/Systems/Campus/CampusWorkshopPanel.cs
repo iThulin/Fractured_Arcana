@@ -13,7 +13,7 @@ using static CampusUi;
 // Layer:          UI (campus)
 // Collaborators:  WorkshopEnchants (catalog + verbs),
 //                 ItemInstance (slot + blight fields),
-//                 CouncilQueries.BuildingTier (the tier gate),
+//                 CampusBuildings.WorkingTier (the tier gate),
 //                 CampusPanel / CampusScreen (hosting).
 // ============================================================
 

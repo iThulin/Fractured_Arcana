@@ -21,7 +21,7 @@ using System.Linq;
 //                 accumulator as innates), CampusWorkshopPanel
 //                 (UI), ExpeditionManager (blight roll at the
 //                 corrupted-ground drop site),
-//                 CouncilQueries.BuildingTier (tier gate).
+//                 CampusBuildings.WorkingTier (tier gate).
 // Rules held:     one enchant slot; slot identity; two-effect
 //                 ceiling by construction (innate + 1 enchant);
 //                 sealed slots refuse enchants until Cleansed;

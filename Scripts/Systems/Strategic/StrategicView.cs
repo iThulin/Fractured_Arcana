@@ -3068,8 +3068,8 @@ public partial class StrategicView : Node2D
 
     /// <summary>The non-expedition narrative outcome, shared by city district
     /// events and floated campus panels (2026-08-13 CampusScreen extraction,
-    /// session one). Mirrors CampusScreen.OnCampusNarrativeCompleted's save
-    /// mutations, including the item/companion/reputation/lore/arc verbs the
+    /// session one). Shares the save mutations with the campus and the
+    /// field, including the item/companion/reputation/lore/arc verbs the
     /// city path had deferred. HP/steps don't apply off-expedition;
     /// ResolutionKind/LaunchGuardian encounters must NOT route here (the
     /// Council panel stays on the campus overlay until session two).
