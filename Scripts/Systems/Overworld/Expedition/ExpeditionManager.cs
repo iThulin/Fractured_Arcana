@@ -1140,26 +1140,7 @@ public partial class ExpeditionManager : Node2D
             PoiKind.Seat => "Secured Seat",
             _ => "Staging Point",
         };
-        _world.StagingPoints.Add(new StagingPoint
-        {
-            X = col,
-            Y = row,
-            Name = name,
-            Source = "Secured",
-            Available = true,
-        });
-        if (_world.TryIndex(col, row, out int idx))
-        {
-            _world.Tiles[idx].IsStagingPoint = true;
-
-            // Reach ratchet: securing a site grows the guild's influence in its
-            // province (docs/provinces_v1.md section 7b; the host kingdom's influence
-            // is derived from its provinces), so the strategic Reach lens changes
-            // because you played. A province that crosses the hold line says so.
-            string heldNews = ProvinceInfluence.Add(SaveManager.ActiveSave?.Cycle, col, row, StagingInfluenceGain);
-            if (!string.IsNullOrEmpty(heldNews))
-                _toasts?.Push(heldNews, QuestToastKind.Complete);
-        }
+        SecureStaging(col, row, name, "Secured");
 
         SaveManager.MarkDirty();
         RunEventLog.Event("staging_point", $"{name} secured", 0, 0, 0, 0,
@@ -1819,10 +1800,7 @@ public partial class ExpeditionManager : Node2D
         string result;
         if (poi == OverworldHex.POIType.Stash)
         {
-            int gold = (int)(GD.RandRange(12, 24) * (InSeep(local) ? Shardfall.SeepPayMult : 1f));   // H1
-            int spl = SplinterDropTable.RestSite();
-            GoldEarned += gold;
-            SplinterEarned += spl;
+            var (gold, spl) = TakeStash(local);
             LogRun("stash", "stash (skimmer)", goldDelta: +gold, splinterDelta: +spl, at: local);
             result = $"the skimmer returns with {gold} gold and {spl} Arcane Splinters";
         }
@@ -1837,6 +1815,16 @@ public partial class ExpeditionManager : Node2D
         UpdateUI();
         RefreshField3D();
         return result;
+    }
+
+    /// <summary>Rolls what a stash holds and adds it to the spoils. A seep pays more.</summary>
+    private (int gold, int splinters) TakeStash(Vector2I at)
+    {
+        int gold = (int)(GD.RandRange(12, 24) * (InSeep(at) ? Shardfall.SeepPayMult : 1f));   // H1
+        int splinters = SplinterDropTable.RestSite();
+        GoldEarned += gold;
+        SplinterEarned += splinters;
+        return (gold, splinters);
     }
 
     public bool SpellWardSite(Vector2I local)
@@ -2593,6 +2581,21 @@ public partial class ExpeditionManager : Node2D
         ShowInfo("[DEBUG] Narrative chain + Tranche 2 demos reset.");
     }
 
+    /// <summary>A site the party has taken becomes a launch location, and the guild's influence
+    /// grows in its province (docs/provinces_v1.md section 7b; the host kingdom's influence is
+    /// derived from its provinces), so the strategic Reach lens changes because you played.
+    /// A province that crosses the hold line says so.</summary>
+    private void SecureStaging(int col, int row, string name, string source)
+    {
+        _world.AddStagingPoint(col, row, name, source);
+        if (!_world.TryIndex(col, row, out int idx))
+            return;
+        _world.Tiles[idx].IsStagingPoint = true;
+        string heldNews = ProvinceInfluence.Add(SaveManager.ActiveSave?.Cycle, col, row, StagingInfluenceGain);
+        if (!string.IsNullOrEmpty(heldNews))
+            _toasts?.Push(heldNews, QuestToastKind.Complete);
+    }
+
     private void DebugGrantStagingHere()
     {
         var local = _party.CurrentCoord;
@@ -2605,14 +2608,7 @@ public partial class ExpeditionManager : Node2D
             if (sp.X == col && sp.Y == row)
             { ShowInfo("[DEBUG] Already a staging point here."); return; }
 
-        _world.StagingPoints.Add(new StagingPoint
-        {
-            X = col,
-            Y = row,
-            Name = "Debug Staging",
-            Source = "Debug",
-            Available = true,
-        });
+        _world.AddStagingPoint(col, row, "Debug Staging", "Debug");
         if (_world.TryIndex(col, row, out int idx))
             _world.Tiles[idx].IsStagingPoint = true;
 
@@ -3347,10 +3343,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             case OverworldHex.POIType.Stash:
             {
                 // P3: taken in one click. Gold and splinters, no window.
-                int stashGold = (int)(GD.RandRange(12, 24) * (InSeep(coord) ? Shardfall.SeepPayMult : 1f));   // H1
-                int stashSpl = SplinterDropTable.RestSite();
-                GoldEarned += stashGold;
-                SplinterEarned += stashSpl;
+                var (stashGold, stashSpl) = TakeStash(coord);
                 ConsumeOverlayPoi(coord);
                 ConsumeWorldPoi(coord);
                 LogRun("stash", "stash", goldDelta: +stashGold, splinterDelta: +stashSpl, at: coord);
@@ -4608,24 +4601,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         foreach (var sp in _world.StagingPoints)
             if (sp.X == z.CenterX && sp.Y == z.CenterY) { already = true; break; }
         if (!already)
-        {
-            _world.StagingPoints.Add(new StagingPoint
-            {
-                X = z.CenterX,
-                Y = z.CenterY,
-                Name = z.Name,
-                Source = "Shard",
-                Available = true,
-            });
-            if (_world.TryIndex(z.CenterX, z.CenterY, out int cidx))
-            {
-                _world.Tiles[cidx].IsStagingPoint = true;
-                // The vault's province gains, as a secured site's does (provinces PV2a).
-                string vaultNews = ProvinceInfluence.Add(SaveManager.ActiveSave?.Cycle, z.CenterX, z.CenterY, StagingInfluenceGain);
-                if (!string.IsNullOrEmpty(vaultNews))
-                    _toasts?.Push(vaultNews, QuestToastKind.Complete);
-            }
-        }
+            SecureStaging(z.CenterX, z.CenterY, z.Name, "Shard");
 
         SaveManager.MarkDirty();
         LogRun("shard_collected", $"{z.Name} ({z.FragmentKey}); vault becomes staging point");
@@ -5612,17 +5588,12 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _emergencyConfirm?.PopupCentered();
     }
 
-    /// <summary>W3 emergency extraction: the party abandons the field and
-    /// straggles home. Costs: +1 lunation (CycleState.PendingStraggleLunations,
-    /// advanced with the full world tick by StrategicView on return) and one
-    /// §5b roll per companion at the tier-2 band (15% death, Sworn −10; the
-    /// rest injured 1–2 lunations). AMENDS K2.5's "no death risk outside
-    /// losing fights": this is the price of extraction beyond the line.
-    /// Spoils and discoveries ARE kept: the cost is time and bodies, not loot.</summary>
-    private void EmergencyExtract(string reason = null)
+    /// <summary>What every end of an expedition does first, whichever way it ends. False when
+    /// this one is already over.</summary>
+    private bool CloseExpedition()
     {
         if (ExpeditionComplete)
-            return;
+            return false;
         if (_striding) EndStride(null);   // a run-end cancels any march
 
         RecordCastleWorldPosition(_stagingCol, _stagingRow);
@@ -5642,6 +5613,20 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         VisionModifiers.Reset();       // W2: clear the weather scry penalty
         _identifiedEncounters.Clear(); // S4: Identify pins end with it too
         _pinnedNegotiations.Clear();   // S5: True Names pre-reads likewise
+        return true;
+    }
+
+    /// <summary>W3 emergency extraction: the party abandons the field and
+    /// straggles home. Costs: +1 lunation (CycleState.PendingStraggleLunations,
+    /// advanced with the full world tick by StrategicView on return) and one
+    /// §5b roll per companion at the tier-2 band (15% death, Sworn −10; the
+    /// rest injured 1–2 lunations). AMENDS K2.5's "no death risk outside
+    /// losing fights": this is the price of extraction beyond the line.
+    /// Spoils and discoveries ARE kept: the cost is time and bodies, not loot.</summary>
+    private void EmergencyExtract(string reason = null)
+    {
+        if (!CloseExpedition())
+            return;
 
         _casualtyNote = CompanionInjurySystem.ApplyWipe(SaveManager.ActiveSave,
             territoryTier: 2, bossContext: false, "emergency extraction");
@@ -5770,27 +5755,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
     private void Extract()
     {
-        if (ExpeditionComplete)
+        if (!CloseExpedition())
             return;
-        if (_striding) EndStride(null);   // a run-end cancels any march
-
-        RecordCastleWorldPosition(_stagingCol, _stagingRow);
-        ExpeditionComplete = true;
-        PlayerSession.IsOnExpedition = false;
-        ChargeSortieDays();
-        EndSortieSlot();   // came home: no longer a force the table can command
-
-        if (EncounterRouter.Instance != null)
-        {
-            EncounterRouter.Instance.HasSavedSeed = false;
-            EncounterRouter.Instance.HasPendingReturn = false;
-        }
-
-        OverworldSpellEffects.Clear(); // S2: timed spell windows end with the expedition
-        WeatherSystem.Reset();         // W1: weather fronts end with the expedition
-        VisionModifiers.Reset();       // W2: clear the weather scry penalty
-        _identifiedEncounters.Clear(); // S4: Identify pins end with it too
-        _pinnedNegotiations.Clear();   // S5: True Names pre-reads likewise
 
         // K4: loyalty homecoming (+1 fielded, +2 heroism for the stabilized)
         // BEFORE the extraction check: ApplyExtractionCheck resets
@@ -5826,15 +5792,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
     private void FailExpedition(string reason, bool injuriesAlreadyRolled = false)
     {
-        if (ExpeditionComplete)
+        if (!CloseExpedition())
             return;
-        if (_striding) EndStride(null);   // a run-end cancels any march
-
-        RecordCastleWorldPosition(_stagingCol, _stagingRow);
-        ExpeditionComplete = true;
-        PlayerSession.IsOnExpedition = false;
-        ChargeSortieDays();
-        EndSortieSlot();   // came home: no longer a force the table can command
 
         // K2 (§5b): the pool hit 0, an expedition wipe. One roll per fielded
         // companion at the territory tier under the party's feet. Skipped when
@@ -5847,18 +5806,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // K2.5: expedition over. The wipe rolls above are the injury
         // accounting on this path; carried HP just clears.
         CompanionInjurySystem.ResetExpeditionHP(SaveManager.ActiveSave);
-        OverworldSpellEffects.Clear(); // S2: timed spell windows end with the expedition
-        WeatherSystem.Reset();         // W1: weather fronts end with the expedition
-        VisionModifiers.Reset();       // W2: clear the weather scry penalty
-        _identifiedEncounters.Clear(); // S4: Identify pins end with it too
-        _pinnedNegotiations.Clear();   // S5: True Names pre-reads likewise
-
-        if (EncounterRouter.Instance != null)
-        {
-            EncounterRouter.Instance.HasSavedSeed = false;
-            EncounterRouter.Instance.HasPendingReturn = false;
-        }
-
         // Failure still banks DISCOVERY (it's in World) but forfeits unbanked gold.
         BankResources(extracted: false);
         // The casualty note makes the human cost part of the banner: WHO was

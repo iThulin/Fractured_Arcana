@@ -53,15 +53,7 @@ public partial class OverworldHexGrid : Node2D
 
     // ── Neighbor / distance helpers ─────────────────────────────────────
 
-    public static readonly Vector2I[] HexDirs =
-    {
-        new Vector2I(1, 0),
-        new Vector2I(1, -1),
-        new Vector2I(0, -1),
-        new Vector2I(-1, 0),
-        new Vector2I(-1, 1),
-        new Vector2I(0, 1)
-    };
+    public static readonly Vector2I[] HexDirs = HexDirection.All;
 
     public List<Vector2I> GetNeighbors(Vector2I axial)
     {
@@ -79,11 +71,7 @@ public partial class OverworldHexGrid : Node2D
     /// Hex distance (same formula as HexGridManager.Distance).
     /// </summary>
     public int Distance(Vector2I a, Vector2I b)
-    {
-        int ax = a.X, az = a.Y, ay = -ax - az;
-        int bx = b.X, bz = b.Y, by = -bx - bz;
-        return (Math.Abs(ax - bx) + Math.Abs(ay - by) + Math.Abs(az - bz)) / 2;
-    }
+        => HexCoord.Distance(a.X, a.Y, b.X, b.Y);
 
     /// <summary>
     /// Get all hex coords within a radius of a center coord.

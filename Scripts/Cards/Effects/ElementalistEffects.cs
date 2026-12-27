@@ -632,11 +632,7 @@ public class MaelstromEffect : PersistentEffect
     // Track rotation direction (0-5, one of the 6 hex directions)
     private int _rotationStep = 0;
 
-    private static readonly Vector2I[] HexDirs =
-    {
-        new Vector2I(1, 0),  new Vector2I(1, -1), new Vector2I(0, -1),
-        new Vector2I(-1, 0), new Vector2I(-1, 1), new Vector2I(0, 1)
-    };
+    private static readonly Vector2I[] HexDirs = HexDirection.All;
 
     public MaelstromEffect(Vector2I center, int radius, int damage,
         int turns, Entity owner, bool freezes = false)

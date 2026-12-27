@@ -33,11 +33,7 @@ public sealed class GlyphManager
     private GameState _state;
     private int _nextLinkId = 1;
 
-    private static readonly Vector2I[] HexDirs =
-    {
-        new Vector2I(1, 0),  new Vector2I(1, -1), new Vector2I(0, -1),
-        new Vector2I(-1, 0), new Vector2I(-1, 1), new Vector2I(0, 1)
-    };
+    private static readonly Vector2I[] HexDirs = HexDirection.All;
 
     public event Action<TileData> OnGlyphPlaced;
     public event Action<TileData> OnGlyphRemoved;

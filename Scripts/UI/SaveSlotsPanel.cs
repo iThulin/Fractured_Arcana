@@ -347,8 +347,6 @@ public partial class SaveSlotsPanel : Control
             ShowNote("");
             RefreshSlots();
         };
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(this, dlg);
     }
 }

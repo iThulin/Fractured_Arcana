@@ -57,10 +57,7 @@ public static class ReactionChart
             Exclusive = true,
         };
         dlg.AddChild(BuildPanel());
-        dlg.Confirmed += () => dlg.QueueFree();
-        dlg.Canceled += () => dlg.QueueFree();
-        host.AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(host, dlg);
     }
 
     /// <summary>The chart as a standalone control: the grid, then the key.</summary>

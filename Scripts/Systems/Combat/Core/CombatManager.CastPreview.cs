@@ -225,7 +225,9 @@ public partial class CombatManager
     }
 
     /// <summary>Why <paramref name="attacker"/> cannot strike <paramref name="target"/>
-    /// from where it stands, or null when it can. Same rules as TryMartialAttack.</summary>
+    /// from where it stands, or null when it can. The one rule: the preview shows it and
+    /// TryMartialAttack obeys it. Melee reaches where feet reach, so nobody swings across a
+    /// cliff edge, and a shot past the next tile is a bolt, which full cover stops.</summary>
     private string MartialBlockReason(Unit attacker, Unit target)
     {
         int reach = MartialReach(attacker, target);
@@ -233,18 +235,25 @@ public partial class CombatManager
         var b = target.CurrentTile.Axial;
         int dist = grid.Distance(a, b);
         if (!IsRangedWeapon(attacker) && Math.Abs(attacker.CurrentTile.Height - target.CurrentTile.Height) > grid.CliffHeightThreshold)
-            return "too high";
+            return TooHigh;
         if (dist > reach)
-            return "out of range";
-        if (dist > 1)
-        {
-            if (!grid.HasLineOfSight(a, b))
-                return "no sight";
-            if (grid.CoverBetween(b, a) == CoverKind.High)
-                return "full cover";
-        }
-        return null;
+            return OutOfRange;
+        return dist > 1 ? ShotBlockReason(a, b) : null;
     }
+
+    private const string TooHigh = "too high";
+    private const string OutOfRange = "out of range";
+    private const string NoSight = "no sight";
+    private const string FullCover = "full cover";
+
+    /// <summary>What stops a bolt between two tiles, or null when nothing does.</summary>
+    private string ShotBlockReason(Vector2I from, Vector2I target)
+        => !grid.HasLineOfSight(from, target) ? NoSight
+            : grid.CoverBetween(target, from) == CoverKind.High ? FullCover : null;
+
+    /// <summary>A bolt from <paramref name="from"/> lands on <paramref name="target"/>:
+    /// sight is clear and the target's facing side holds no High cover.</summary>
+    private bool HasClearShot(Vector2I from, Vector2I target) => ShotBlockReason(from, target) == null;
 
     private static readonly Color StationEnvelopeColor = new(0.55f, 0.95f, 1.0f, 0.95f);
 
@@ -264,7 +273,7 @@ public partial class CombatManager
             int r = reach + (crew.CurrentTile.Height > kv.Value.Height ? 1 : 0);
             if (grid.Distance(center, kv.Key) > r)
                 continue;
-            if (!grid.HasLineOfSight(center, kv.Key) || grid.CoverBetween(kv.Key, center) == CoverKind.High)
+            if (!HasClearShot(center, kv.Key))
                 continue;
             envelope.Add(kv.Key);
         }
@@ -329,7 +338,7 @@ public partial class CombatManager
         {
             if (kv.Key == center || grid.Distance(center, kv.Key) > reach)
                 continue;
-            if (ranged && (!grid.HasLineOfSight(center, kv.Key) || grid.CoverBetween(kv.Key, center) == CoverKind.High))
+            if (ranged && !HasClearShot(center, kv.Key))
                 continue;
             if (!ranged && Math.Abs(kv.Value.Height - attacker.CurrentTile.Height) > grid.CliffHeightThreshold)
                 continue;
@@ -516,11 +525,11 @@ public partial class CombatManager
             if (t is SelectUnitTarget)
             {
                 if (dist > range)
-                    reason = dist <= range + 2 ? "out of range" : null;
+                    reason = dist <= range + 2 ? OutOfRange : null;
                 else if (bolt && grid.CoverBetween(at, center) == CoverKind.High)
-                    reason = "full cover";
+                    reason = FullCover;
                 else if (needsSight && !grid.HasLineOfSight(center, at))
-                    reason = "no sight";
+                    reason = NoSight;
             }
             else if (dist <= 2)
             {

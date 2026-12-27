@@ -29,9 +29,7 @@ public partial class MovementZoneRenderer : Node3D
     /// threat walls (0.6): present, not looming.</summary>
     [Export] public float ObjectiveWallHeight = 0.28f;
 
-    private ImmediateMesh _objectiveMesh;
-    private MeshInstance3D _objectiveInstance;
-    private StandardMaterial3D _objectiveMaterial;
+    private TileBorder _objectiveBorder;
 
     /// <summary>Draws the persistent border around the objective tiles.
     /// Static geometry, built once per call; safe to re-call. Creates its
@@ -45,79 +43,14 @@ public partial class MovementZoneRenderer : Node3D
         _canopyObjective.Clear();
         _canopyObjective.UnionWith(tiles);
 
-        if (_objectiveMesh == null)
-        {
-            _objectiveMesh = new ImmediateMesh();
-            _objectiveMaterial = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                NoDepthTest = true,
-                VertexColorUseAsAlbedo = true,
-                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-            };
-            _objectiveInstance = new MeshInstance3D
-            {
-                Mesh = _objectiveMesh,
-                Name = "ObjectiveZoneMesh",
-            };
-            AddChild(_objectiveInstance);
-        }
-
-        _objectiveMesh.ClearSurfaces();
-        _objectiveMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles, _objectiveMaterial);
-
-        var bottomCol = new Color(ObjectiveColor.R, ObjectiveColor.G, ObjectiveColor.B,
-                                  ObjectiveColor.A);
-        var topCol = new Color(ObjectiveColor.R, ObjectiveColor.G, ObjectiveColor.B, 0.10f);
-
-        foreach (var coord in tiles)
-        {
-            float tileY = 0.02f;
-            var td = grid.GetTile(coord);
-            if (td != null)
-                tileY = td.Height * HexTile.HeightStep + 0.02f;
-
-            var center2D = AxialToWorld2D(coord);
-
-            for (int d = 0; d < 6; d++)
-            {
-                if (tiles.Contains(coord + HexDirs[d]))
-                    continue;   // interior edge, no border here
-
-                int edge = EdgeForDir[d];
-                var cA = center2D + HexCorner(edge);
-                var cB = center2D + HexCorner((edge + 1) % 6);
-
-                var a0 = new Vector3(cA.X, tileY, cA.Y);
-                var b0 = new Vector3(cB.X, tileY, cB.Y);
-                var a1 = new Vector3(cA.X, tileY + ObjectiveWallHeight, cA.Y);
-                var b1 = new Vector3(cB.X, tileY + ObjectiveWallHeight, cB.Y);
-
-                // solid quad, bright base fading upward
-                _objectiveMesh.SurfaceSetColor(bottomCol);
-                _objectiveMesh.SurfaceAddVertex(a0);
-                _objectiveMesh.SurfaceSetColor(bottomCol);
-                _objectiveMesh.SurfaceAddVertex(b0);
-                _objectiveMesh.SurfaceSetColor(topCol);
-                _objectiveMesh.SurfaceAddVertex(a1);
-
-                _objectiveMesh.SurfaceSetColor(topCol);
-                _objectiveMesh.SurfaceAddVertex(a1);
-                _objectiveMesh.SurfaceSetColor(bottomCol);
-                _objectiveMesh.SurfaceAddVertex(b0);
-                _objectiveMesh.SurfaceSetColor(topCol);
-                _objectiveMesh.SurfaceAddVertex(b1);
-            }
-        }
-
-        _objectiveMesh.SurfaceEnd();
+        _objectiveBorder ??= new TileBorder(this, "ObjectiveZoneMesh");
+        _objectiveBorder.Draw(tiles, ObjectiveColor, 0.10f, ObjectiveWallHeight);
     }
 
     /// <summary>Removes the objective overlay (combat teardown / next fight).</summary>
     public void ClearObjectiveZone()
     {
         _canopyObjective.Clear();
-        _objectiveMesh?.ClearSurfaces();
+        _objectiveBorder?.Clear();
     }
 }

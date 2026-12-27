@@ -218,23 +218,11 @@ public partial class CombatManager
     {
         if (DummyUnitScene == null || tile == null)
             return null;
-        var unit = DummyUnitScene.Instantiate<Unit>();
-        unit.IsPlayerControlled = false;   // the lines answer to orders, not to the hand
-        unit.TeamId = 0;
-        unit.StartMaxHealth = stats.MaxHp;
-        unit.StartHealth = stats.Hp;
-        unit.StartBaseSpeed = 0;           // no move the player could spend
-        unit.StartMaxMana = 0;
-        unit.StartMana = 0;
-        unit.StartArmor = stats.Armor;
-        unit.StartShield = 0;
-
-        AddChild(unit);
-        unit.OnDied += HandleUnitDeath;
-        unit.OnStruck += HandleUnitStruck;
-        unit.OnAttacked += HandleUnitAttacked;
-        unit.OnMoved += HandleUnitMoved;
-        unit.PlaceOnTile(tile);
+        // The lines answer to orders, not to the hand, and have no move the player could spend.
+        var unit = FieldUnit(DummyUnitScene, tile, teamId: 0, playerControlled: false, new StartingStats
+        {
+            MaxHealth = stats.MaxHp, Health = stats.Hp, Armor = stats.Armor,
+        });
         unit.IsStructure = true;           // no deck, no selection, not a survivor in the defeat scan
         unit.MoveRange = Math.Max(1, stats.Move);
         unit.MaxActionPoints = 0;          // its own turn lends it the one move it takes

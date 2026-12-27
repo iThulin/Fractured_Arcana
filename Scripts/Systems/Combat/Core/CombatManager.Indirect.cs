@@ -200,15 +200,7 @@ public partial class CombatManager
             return null;
         int spark = Math.Max(1, (enemy.AttackDamage > 0 ? enemy.AttackDamage : 4) / 2);
         var tile = nearest.CurrentTile.Axial;
-        return new EnemyIntent
-        {
-            Kind = IntentKind.RangedAttack,
-            TargetUnit = nearest,
-            TargetTile = tile,
-            ThreatTiles = { tile },
-            Value = spark,
-            BaseValue = spark
-        };
+        return EnemyIntent.AtTile(IntentKind.RangedAttack, nearest, tile, spark);
     }
 
     /// <summary>After a blast has landed on its centre: the tiles around it. Each takes the

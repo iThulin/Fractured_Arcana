@@ -345,7 +345,7 @@ public partial class CombatManager : Node3D
         CallDeferred(nameof(DeferWireAttunement));
 
         if (playerUnit != null)
-            State.Mana[Me] = playerUnit.Stats.Mana;
+            State.SyncMana(Me, playerUnit);
 
         State.Bus.OnEvent += OnGameEvent;
 
@@ -438,38 +438,10 @@ public partial class CombatManager : Node3D
             return;
         }
 
-        // ── Guard: viewport and world may not be ready on first frames ──
-        var viewport = GetViewport();
-        if (viewport == null)
+        // The viewport and world may not be ready on the first frames.
+        if (GetViewport()?.GetCamera3D() == null || GetWorld3D()?.DirectSpaceState == null)
             return;
-
-        var camera = viewport.GetCamera3D();
-        if (camera == null)
-            return;
-
-        var world = GetWorld3D();
-        if (world?.DirectSpaceState == null)
-            return;
-        // ───────────────────────────────────────────────────────────────
-
-        Vector2 mousePos = viewport.GetMousePosition();
-        Vector3 from = camera.ProjectRayOrigin(mousePos);
-        Vector3 to = from + camera.ProjectRayNormal(mousePos) * 1000f;
-
-        var result = world.DirectSpaceState
-            .IntersectRay(PhysicsRayQueryParameters3D.Create(from, to));
-
-        Unit hitUnit = null;
-        if (result.Count > 0 && result.TryGetValue("collider", out var cv))
-        {
-            Node current = cv.AsGodotObject() as Node;
-            while (current != null)
-            {
-                if (current is Unit u)
-                { hitUnit = u; break; }
-                current = current.GetParent();
-            }
-        }
+        Unit hitUnit = UnderMouse<Unit>();
 
         // Fix (2026-07-09): a unit killed WHILE hovered gets freed by the prune,
         // leaving _hoveredUnit as a disposed wrapper. Touching it threw every
@@ -923,8 +895,7 @@ public partial class CombatManager : Node3D
             : (selectedUnit ?? inspectedEnemyUnit);
 
         int mana = selectedUnit?.Stats.Mana ?? 0;
-        if (State.Mana.ContainsKey(Me))
-            State.Mana[Me] = mana;
+        State.SyncMana(Me, selectedUnit);
 
         int manaToShow = (unitToShow != null && !unitToShow.IsPlayerControlled) ? 0 : mana;
 
@@ -1146,26 +1117,7 @@ public partial class CombatManager : Node3D
             return;
         }
 
-        var camera = GetViewport().GetCamera3D();
-        if (camera == null)
-        { GD.PrintErr("No active camera."); return; }
-
-        Vector2 mousePos = GetViewport().GetMousePosition();
-        Vector3 from = camera.ProjectRayOrigin(mousePos);
-        Vector3 to = from + camera.ProjectRayNormal(mousePos) * 1000f;
-
-        var spaceState = GetWorld3D().DirectSpaceState;
-        var result = spaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(from, to));
-        if (result.Count == 0)
-            return;
-        if (!result.TryGetValue("collider", out var colliderVar))
-            return;
-
-        var collider = colliderVar.AsGodotObject() as Node;
-        if (collider == null)
-            return;
-
-        Node current = collider;
+        Node current = ColliderUnderMouse();
         while (current != null)
         {
             if (current is Unit unit)
@@ -1243,7 +1195,7 @@ public partial class CombatManager : Node3D
         _draggedUnit = null;
 
         // Check if pressing on a player unit, a potential drag start
-        var hitUnit = GetUnitUnderMouse();
+        var hitUnit = UnderMouse<Unit>();
         if (hitUnit != null && hitUnit.IsPlayerControlled && hitUnit.Stats.IsAlive)
         {
             _draggedUnit = hitUnit;
@@ -1264,7 +1216,7 @@ public partial class CombatManager : Node3D
             // responder (selection only, since movement/attacks stay phase-gated).
             if (_priorityWindowOpen)
             {
-                var clicked = GetUnitUnderMouse();
+                var clicked = UnderMouse<Unit>();
                 if (clicked != null && clicked.IsPlayerControlled && clicked.Stats.IsAlive)
                 {
                     GD.Print($"[Priority] responder switched to {clicked.Name}.");
@@ -1281,7 +1233,7 @@ public partial class CombatManager : Node3D
         if (wasDrag && _draggedUnit != null)
         {
             // Released after drag, so try to move to tile under mouse
-            var tileView = GetTileViewUnderMouse();
+            var tileView = UnderMouse<HexTile>();
             if (tileView != null)
                 TryMoveSelectedUnit(tileView);
         }
@@ -1295,7 +1247,9 @@ public partial class CombatManager : Node3D
         _draggedUnit = null;
     }
 
-    private Unit GetUnitUnderMouse()
+    /// <summary>What the pointer rests on in the 3D world, or null: the nearest collider under
+    /// it, whichever part of a unit or a tile that is.</summary>
+    private Node ColliderUnderMouse()
     {
         var camera = GetViewport().GetCamera3D();
         if (camera == null)
@@ -1304,47 +1258,19 @@ public partial class CombatManager : Node3D
         Vector2 mousePos = GetViewport().GetMousePosition();
         Vector3 from = camera.ProjectRayOrigin(mousePos);
         Vector3 to = from + camera.ProjectRayNormal(mousePos) * 1000f;
-
         var result = GetWorld3D().DirectSpaceState
             .IntersectRay(PhysicsRayQueryParameters3D.Create(from, to));
-        if (result.Count == 0)
-            return null;
-        if (!result.TryGetValue("collider", out var cv))
-            return null;
-
-        Node current = cv.AsGodotObject() as Node;
-        while (current != null)
-        {
-            if (current is Unit u)
-                return u;
-            current = current.GetParent();
-        }
-        return null;
+        return result.TryGetValue("collider", out var collider) ? collider.AsGodotObject() as Node : null;
     }
 
-    private HexTile GetTileViewUnderMouse()
+    /// <summary>The unit or the tile view the pointer rests on, or null when it is on something
+    /// else. A unit hides the tile it stands on.</summary>
+    private T UnderMouse<T>() where T : Node
     {
-        var camera = GetViewport().GetCamera3D();
-        if (camera == null)
-            return null;
-
-        Vector2 mousePos = GetViewport().GetMousePosition();
-        Vector3 from = camera.ProjectRayOrigin(mousePos);
-        Vector3 to = from + camera.ProjectRayNormal(mousePos) * 1000f;
-
-        var result = GetWorld3D().DirectSpaceState
-            .IntersectRay(PhysicsRayQueryParameters3D.Create(from, to));
-        if (result.Count == 0)
-            return null;
-        if (!result.TryGetValue("collider", out var cv))
-            return null;
-
-        Node current = cv.AsGodotObject() as Node;
-        while (current != null)
+        for (Node node = ColliderUnderMouse(); node != null; node = node.GetParent())
         {
-            if (current is HexTile tile)
-                return tile;
-            current = current.GetParent();
+            if (node is T found)
+                return found;
         }
         return null;
     }
@@ -1512,8 +1438,7 @@ public partial class CombatManager : Node3D
                     next.Add(n);   // the ring keeps growing past a wall; only the HIT is gated
 
                     bool shot = radius > 1 && r > 0;      // ring 2+ of a ranged footprint
-                    if (shot && (!grid.HasLineOfSight(center, n)
-                                 || grid.CoverBetween(n, center) == CoverKind.High))
+                    if (shot && !HasClearShot(center, n))
                         continue;
 
                     if (!level.TryGetValue(n, out var prev) || attacks > prev)
@@ -1549,60 +1474,12 @@ public partial class CombatManager : Node3D
     }
 
     /// <summary>Returns the axial coord of the tile currently under the mouse, or null.</summary>
-    private Vector2I? GetHoveredTile()
-    {
-        var camera = GetViewport().GetCamera3D();
-        if (camera == null)
-            return null;
-
-        Vector2 mousePos = GetViewport().GetMousePosition();
-        Vector3 from = camera.ProjectRayOrigin(mousePos);
-        Vector3 to = from + camera.ProjectRayNormal(mousePos) * 1000f;
-
-        var result = GetWorld3D().DirectSpaceState
-            .IntersectRay(PhysicsRayQueryParameters3D.Create(from, to));
-        if (result.Count == 0)
-            return null;
-        if (!result.TryGetValue("collider", out var cv))
-            return null;
-
-        Node current = cv.AsGodotObject() as Node;
-        while (current != null)
-        {
-            if (current is HexTile tile)
-                return tile.Axial;
-            current = current.GetParent();
-        }
-        return null;
-    }
+    private Vector2I? GetHoveredTile() => UnderMouse<HexTile>()?.Axial;
 
     private void TryInspectClick()
     {
-        var camera = GetViewport().GetCamera3D();
-        if (camera == null)
-            return;
-
-        Vector2 mousePos = GetViewport().GetMousePosition();
-        Vector3 from = camera.ProjectRayOrigin(mousePos);
-        Vector3 to = from + camera.ProjectRayNormal(mousePos) * 1000f;
-
-        var result = GetWorld3D().DirectSpaceState
-            .IntersectRay(PhysicsRayQueryParameters3D.Create(from, to));
-        if (result.Count == 0)
-            return;
-        if (!result.TryGetValue("collider", out var cv))
-            return;
-
-        Node current = cv.AsGodotObject() as Node;
-        while (current != null)
-        {
-            if (current is Unit unit && !unit.IsPlayerControlled)
-            {
-                InspectEnemy(unit);
-                return;
-            }
-            current = current.GetParent();
-        }
+        if (UnderMouse<Unit>() is { IsPlayerControlled: false } unit)
+            InspectEnemy(unit);
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -1827,8 +1704,7 @@ public partial class CombatManager : Node3D
         schoolAttunementUI?.ShowForUnit(selectedUnit);
 
         // ── Sync mana for this unit ──
-        if (State.Mana.ContainsKey(Me))
-            State.Mana[Me] = unit.Stats.Mana;
+        State.SyncMana(Me, unit);
 
         RefreshSelectedUnitUI();
         RefreshPlayerUnitBar();
@@ -2178,54 +2054,22 @@ public partial class CombatManager : Node3D
             return;
         }
 
-        int effectiveRange = attacker.AttackRange + attacker.StationRangeBonus;
-        if (attacker.ActiveStance != null)
-            effectiveRange += attacker.ActiveStance.AttackRangeBonus;
-        // Whether this is a shot or a swing is the WEAPON's call, read before any stance
-        // or Honed reach: a Duelist's sword and a Honed polearm thrust 2 tiles at melee price.
-        bool isRangedWeapon = IsRangedWeapon(attacker);
-        effectiveRange += HonedRangeBonus(attacker, effectiveRange);   // Edge M2 (spec §4b)
-
-        // Height rules (2026-08-11 ruling), symmetric with the enemy AI:
-        // melee reaches where feet reach, so no swording across a cliff edge;
-        // ranged shots from above reach +1 (the rampart's payoff).
-        int heightDiff = attacker.CurrentTile.Height - target.CurrentTile.Height;
-        if (!isRangedWeapon && Math.Abs(heightDiff) > grid.CliffHeightThreshold)
+        string blocked = MartialBlockReason(attacker, target);
+        if (blocked != null)
         {
-            combatUI?.AppendActionLog(
-                $"{attacker.Name} cannot strike across so great a height.");
-            return;
-        }
-        if (isRangedWeapon && heightDiff > 0)   // a Honed polearm is still a swing, not a shot
-            effectiveRange += 1;
-
-        int dist = grid.Distance(attacker.CurrentTile, target.CurrentTile);
-        if (dist > effectiveRange)
-        {
-            combatUI?.AppendActionLog(
-                $"{attacker.Name}: target out of range (dist={dist} range={effectiveRange}).");
-            return;
-        }
-
-        // After the range check, before AP cost:
-        if (effectiveRange > 1)  // only ranged attacks need LOS
-        {
-            if (!grid.HasLineOfSight(attacker.CurrentTile.Axial, target.CurrentTile.Axial))
+            combatUI?.AppendActionLog(blocked switch
             {
-                combatUI?.AppendActionLog($"{attacker.Name} has no line of sight!");
-                return;
-            }
-            // A martial shot is a Bolt: full cover on the defender's facing side
-            // stops it even when the hex line squeaks past the blocker's corner.
-            if (dist > 1 && grid.CoverBetween(target.CurrentTile.Axial, attacker.CurrentTile.Axial) == CoverKind.High)
-            {
-                combatUI?.AppendActionLog($"{attacker.Name}: {target.Name} is behind full cover from here. Flank it.");
-                return;
-            }
+                TooHigh => $"{attacker.Name} cannot strike across so great a height.",
+                OutOfRange => $"{attacker.Name}: target out of range "
+                    + $"(dist={grid.Distance(attacker.CurrentTile, target.CurrentTile)} range={MartialReach(attacker, target)}).",
+                NoSight => $"{attacker.Name} has no line of sight!",
+                _ => $"{attacker.Name}: {target.Name} is behind full cover from here. Flank it.",
+            });
+            return;
         }
 
         // ── AP cost ───────────────────────────────────────────────────────
-        bool isRanged = isRangedWeapon;
+        bool isRanged = IsRangedWeapon(attacker);
         int apCost = isRanged ? MartialAPCosts.AttackRanged : MartialAPCosts.AttackMelee;
 
         if (!attacker.TrySpendAP(apCost))
@@ -2347,7 +2191,7 @@ public partial class CombatManager : Node3D
         int reach = Math.Max(dist, MartialReach(attacker, target));
         for (int k = 1; k <= reach && dist > 0; k++)
         {
-            var at = RoundAxial(from.X + (float)step.X * k / dist, from.Y + (float)step.Y * k / dist);
+            var at = HexCoord.Round(from.X + (float)step.X * k / dist, from.Y + (float)step.Y * k / dist);
             if (grid.GetTile(at) == null || !grid.HasLineOfSight(from, at))
                 break;
             var occ = grid.GetTile(at).Occupant;
@@ -2356,18 +2200,6 @@ public partial class CombatManager : Node3D
                 hit.Add(occ);
         }
         return hit;
-    }
-
-    private static Vector2I RoundAxial(float q, float r)
-    {
-        float s = -q - r;
-        int rq = Mathf.RoundToInt(q), rr = Mathf.RoundToInt(r), rs = Mathf.RoundToInt(s);
-        float dq = Mathf.Abs(rq - q), dr = Mathf.Abs(rr - r), ds = Mathf.Abs(rs - s);
-        if (dq > dr && dq > ds)
-            rq = -rr - rs;
-        else if (dr > ds)
-            rr = -rq - rs;
-        return new Vector2I(rq, rr);
     }
 
     /// <summary>Guardian: the struck enemy turns on its taunter. Its plan is locked before
@@ -2386,9 +2218,7 @@ public partial class CombatManager : Node3D
 
         // Cover keys off how the blow travels: adjacent is a Melee swing (past the
         // wall), anything further is a Bolt that Low cover can soak.
-        var delivery = attacker.CurrentTile != null && target.CurrentTile != null
-            && grid.Distance(attacker.CurrentTile, target.CurrentTile) > 1
-            ? Delivery.Bolt : Delivery.Melee;
+        var delivery = StrikeDelivery(attacker, target);
 
         // ── Compute base damage ───────────────────────────────────────────
         int damage = attacker.AttackDamage;
@@ -2489,14 +2319,7 @@ public partial class CombatManager : Node3D
         RefreshOpeningsMarkers(attacker, edgeTargets);   // Opportunist (M5)
 
         // Marked target bonus
-        int markedBonus = 0;
-        if (target.HasStatus("marked"))
-        {
-            markedBonus = target.MarkBonus;
-            target.RemoveStatus("marked");
-            combatUI?.AppendActionLog($"[Mark] {target.Name} was marked, for +{markedBonus} damage!");
-        }
-
+        int markedBonus = SpendMark(target);
         damage = Math.Max(1, damage + markedBonus);
 
         // ── Log and apply damage ──────────────────────────────────────────
@@ -2805,6 +2628,12 @@ public partial class CombatManager : Node3D
                     unit.RewindWard = null;   // it ran out: nothing broke it
             }
 
+        // What the party has done "this turn" is counted once for all of them.
+        State.SpellsCastThisTurn = 0;
+        State.CastsThisTurn.Clear();
+        State.EnemiesKilledThisTurn = 0;
+        State.ActionsNegatedThisTurn = 0;
+
         foreach (var unit in playerUnits)
         {
             if (unit == null || !IsInstanceValid(unit) || !unit.Stats.IsAlive)
@@ -2842,10 +2671,6 @@ public partial class CombatManager : Node3D
                 CombatTelemetry.RecordMartialTurn(unit.Name, roundNumber);   // M5 measurement denominator
 
             unit.Attunement?.Decay();
-            State.SpellsCastThisTurn = 0;
-            State.CastsThisTurn.Clear();
-            State.EnemiesKilledThisTurn = 0;
-            State.ActionsNegatedThisTurn = 0;
             unit.RetaliateDamage = 0;   // Riposte lasts through the enemy turn only
 
             int wildHeal = State.Growth?.GetUpkeepHeal(unit) ?? 0;
@@ -3433,7 +3258,7 @@ public partial class CombatManager : Node3D
         if (!TwoStepPending)
             return false;
 
-        var view = GetTileViewUnderMouse();
+        var view = UnderMouse<HexTile>();
         var td = view != null ? grid.GetTile(view.Axial) : null;
         if (td == null)
         {
@@ -4489,37 +4314,7 @@ public partial class CombatManager : Node3D
         RegisterManager.Fire("combat.victory");
         CombatTelemetry.EndFight(true, roundNumber);
 
-        // K2.5 (ruled 2026-07-09): unit HP is the fights, so surviving
-        // companions carry their remaining HP into the next fight of
-        // this expedition. (Downed companions were stabilized at 0 in
-        // HandleUnitDeath; the wizard's stand-in is the party pool.)
-        if (PlayerSession.IsOnExpedition && SaveManager.ActiveSave != null)
-        {
-            foreach (var u in playerUnits)
-            {
-                if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive)
-                    continue;
-                if (string.IsNullOrEmpty(u.CompanionId))
-                    continue;
-                if (u.CompanionId == "wizard")
-                {
-                    // K2.5 symmetry (2026-07-29 playtest): the wizard's
-                    // fight HP carries between battles exactly like the
-                    // companions' does. It was resetting to full each fight.
-                    PlayerSession.WizardExpeditionHP = u.Stats.Health;
-                    PlayerSession.WizardExpeditionMaxHP = u.Stats.MaxHealth;
-                    GD.Print($"[ExpeditionHP] {u.DisplayName} leaves the fight at " +
-                             $"{u.Stats.Health}/{u.Stats.MaxHealth}, carried to the next one.");
-                    continue;
-                }
-                var comp = SaveManager.ActiveSave.Companions?.Find(c => c.Id == u.CompanionId);
-                if (comp == null)
-                    continue;
-                comp.ExpeditionHP = u.Stats.Health;
-                GD.Print($"[ExpeditionHP] {comp.Name} leaves the fight at " +
-                         $"{u.Stats.Health}/{u.Stats.MaxHealth}, carried to the next one.");
-            }
-        }
+        CarryPartyHealthOut();
 
         // School seats: the Crucible's Standing Weather carries into the next fight.
         SchoolSeats.RecordVictory(playerUnits, LoadoutKeyFor);
@@ -4667,22 +4462,7 @@ public partial class CombatManager : Node3D
 
     private void TryHandleDeploymentClick()
     {
-        var camera = GetViewport().GetCamera3D();
-        if (camera == null)
-            return;
-
-        Vector2 mousePos = GetViewport().GetMousePosition();
-        Vector3 from = camera.ProjectRayOrigin(mousePos);
-        Vector3 to = from + camera.ProjectRayNormal(mousePos) * 1000f;
-
-        var result = GetWorld3D().DirectSpaceState
-            .IntersectRay(PhysicsRayQueryParameters3D.Create(from, to));
-        if (result.Count == 0)
-            return;
-        if (!result.TryGetValue("collider", out var cv))
-            return;
-
-        Node current = cv.AsGodotObject() as Node;
+        Node current = ColliderUnderMouse();
         while (current != null)
         {
             if (current is Unit unit)
@@ -5908,57 +5688,18 @@ public partial class CombatManager : Node3D
             var tile = availableTiles[i];
             claimed.Add(tile.Axial); // ← mark claimed locally instead of writing IsOccupied
 
-            var unit = DummyUnitScene.Instantiate<Unit>();
-            unit.IsPlayerControlled = false;
-            unit.TeamId = 1;
-            unit.StartMaxHealth = p.MaxHealth;
-            unit.StartHealth = p.Health;
-            unit.StartBaseSpeed = p.BaseSpeed;
-            unit.StartMaxMana = 0;
-            unit.StartMana = 0;
-            unit.StartArmor = p.Armor;
-            unit.StartShield = 0;
+            var unit = FieldUnit(DummyUnitScene, tile, teamId: 1, playerControlled: false, new StartingStats
+            {
+                MaxHealth = p.MaxHealth, Health = p.Health, Speed = p.BaseSpeed, Armor = p.Armor,
+            });
 
-            AddChild(unit);
-            unit.OnDied += HandleUnitDeath;
-            unit.OnStruck += HandleUnitStruck;   // U3b
-            unit.OnAttacked += HandleUnitAttacked;   // Edge: Defensive / Guardian
-            unit.OnMoved += HandleUnitMoved;     // U3e: binding_geas
-            unit.PlaceOnTile(tile);
-
-            unit.Name = $"{p.NamePrefix}_{i + 1}";
             int sameTypeCount = sorted.Count(s => s.Def.Id == p.Def.Id);
             unit.Name = sameTypeCount > 1
                 ? $"{p.NamePrefix}_{sorted.Take(i + 1).Count(s => s.Def.Id == p.Def.Id)}"
                 : p.NamePrefix;
-            unit.DisplayName = unit.Name;
-            unit.DefinitionId = p.Def.Id;
-            unit.Readiness = p.Readiness ?? p.Def.Readiness;   // the encounter's value wins
-            unit.MinimumRange = p.Def.MinimumRange;
-            unit.AreaRadius = p.Def.AreaRadius;
-            unit.BehaviorKey = p.Def.BehaviorKey;
-            unit.BehaviorTags = new List<string>(p.Def.BehaviorTags);
-            unit.ImbueOnHit = MapRecipe.ParseElement(p.Def.ImbueOnHit);
-            unit.IntentCycle = new List<string>(p.Def.IntentCycle);
-            unit.CycleLoops = p.Def.CycleLoops;
-            SetEnemyAbilities(unit, p.Def, initial: true);
-            unit.Role = p.Def.Role;
-            unit.MaxPoise = unit.Poise = p.Def.ResolvedPoise;   // spec §2a (R5)
-            unit.FactionId = p.Def.FactionId;
-            unit.AttackRange = p.AttackRange;
-            unit.AttackDamage = p.AttackDamage;
-            unit.FieldDamageScale = p.DamageScale > 0f ? p.DamageScale : 1f;
-            // Tier-2 AP economy (2026-07-27): AP = movement budget (BaseSpeed move
-            // actions) PLUS the cost of one attack, so a unit that advances at full
-            // speed can still afford to strike. Sizing it as BaseSpeed alone would
-            // disarm every AP-1 caster and every AP-0 turret the moment attacks
-            // started costing AP (ranged costs 2), or 22% of authored pool slots.
-            unit.MaxActionPoints = p.BaseSpeed + MartialAPCosts.AttackCost(p.AttackRange);
-            unit.CurrentActionPoints = unit.MaxActionPoints;
-            unit.SetBodyColor(p.BodyColor);
-            unit.RefreshNameLabel();
-            unit.RecacheSelfAuras();        // U3c: chitin/veil are read inline, not queued
-            FireEnemySpawnTriggers(unit);   // U3b: after the def is fully applied
+            ApplyDefinition(unit, p.Def, p.BaseSpeed, p.AttackRange, p.AttackDamage,
+                            p.DamageScale > 0f ? p.DamageScale : 1f, p.BodyColor,
+                            p.Readiness ?? p.Def.Readiness);   // the encounter's value wins
             enemyUnits.Add(unit);
             TrackPracticeGuard(unit, enemyUnits);
         }
@@ -6025,28 +5766,11 @@ public partial class CombatManager : Node3D
         if (tile == null)
         { GD.PrintErr($"Spawn slot had no valid tile for side: {side}"); return null; }
 
-        var unit = scene.Instantiate<Unit>();
-
-        // ── Set ALL exported properties BEFORE AddChild ───────────────────
-        // _Ready() fires during AddChild in Godot 4, so exports must be set first
-        unit.IsPlayerControlled = isPlayerControlled;
-        unit.TeamId = teamId;
-        unit.StartMaxHealth = maxHealth;
-        unit.StartHealth = health;
-        unit.StartBaseSpeed = baseSpeed;
-        unit.StartMaxMana = maxMana;
-        unit.StartMana = mana;
-        unit.StartArmor = armor;
-        unit.StartShield = shield;
-
-        // ── Now add to scene, where _Ready() fires ────────────────────────
-        AddChild(unit);
-
-        unit.OnDied += HandleUnitDeath;
-        unit.OnStruck += HandleUnitStruck;   // U3b
-        unit.OnAttacked += HandleUnitAttacked;   // Edge: Defensive / Guardian
-        unit.OnMoved += HandleUnitMoved;     // U3e: binding_geas
-        unit.PlaceOnTile(tile);
+        var unit = FieldUnit(scene, tile, teamId, isPlayerControlled, new StartingStats
+        {
+            MaxHealth = maxHealth, Health = health, Speed = baseSpeed,
+            MaxMana = maxMana, Mana = mana, Armor = armor, Shield = shield,
+        });
 
         if (side == HexGridManager.SpawnSide.Player)
             originalDeployCoords[unit] = tile.Axial;
@@ -6314,30 +6038,11 @@ public partial class CombatManager : Node3D
             if (scene == null)
                 return null;
 
-            var unit = scene.Instantiate<Unit>();
-            unit.IsPlayerControlled = isPlayerControlled;
-            unit.TeamId = teamId;
-            unit.StartMaxHealth = hp;
-            unit.StartHealth = hp;
-            unit.StartBaseSpeed = speed;
-            unit.StartMaxMana = 0;
-            unit.StartMana = 0;
-            unit.StartArmor = armor;
-            unit.StartShield = 0;
-
-            AddChild(unit);
-            // U3e: binding_geas must tax a summoned spirit or a bonded beast exactly
-            // as it taxes a companion. A player-side unit that walks and is not
-            // charged reads as a bug, not as a rule.
-            //
-            // Wired like every other spawn site (2026-12-27). A summon's death leaves no
-            // memorial unless a card says so (HandleUnitDeath, IsCardSummon).
-            unit.IsCardSummon = true;
-            unit.OnMoved += HandleUnitMoved;     // U3e: binding_geas
-            unit.OnDied += HandleUnitDeath;
-            unit.OnStruck += HandleUnitStruck;
-            unit.OnAttacked += HandleUnitAttacked;
-            unit.PlaceOnTile(tile);
+            // A summon's death leaves no memorial unless a card says so (HandleUnitDeath).
+            var unit = FieldUnit(scene, tile, teamId, isPlayerControlled, new StartingStats
+            {
+                MaxHealth = hp, Health = hp, Speed = speed, Armor = armor,
+            }, summon => summon.IsCardSummon = true);
             unit.MaxActionPoints = unit.Stats.BaseSpeed
                                  + MartialAPCosts.AttackCost(unit.AttackRange);
             unit.CurrentActionPoints = unit.MaxActionPoints;
@@ -6426,9 +6131,8 @@ public partial class CombatManager : Node3D
     }
 
     /// <summary>U3: spawns a fully definition-driven unit through the summon seam
-    /// (Deathburst, Fabricate, future ability keys). Mirrors SpawnAndPlaceEnemies'
-    /// config exactly (behavior key, tags, abilities, colour, death wiring), so
-    /// risen units fight identically to deployed ones. Base stats only: the
+    /// (Deathburst, Fabricate, future ability keys). It takes its definition the way a
+    /// deployed unit does (ApplyDefinition), so the two fight identically. Base stats only: the
     /// difficulty mult applies at encounter spawn, not to mid-fight summons
     /// (they're an ability's output, not an encounter slot; ruling logged).</summary>
     private Unit SpawnRegistryUnit(string unitId, TileData tile, int teamId,
@@ -6449,27 +6153,10 @@ public partial class CombatManager : Node3D
             mult *= ScenarioEnemyMult();
         int spawnHp = Mathf.RoundToInt(def.MaxHealth * Mathf.Sqrt(mult));
 
-        var unit = DummyUnitScene.Instantiate<Unit>();
-        unit.IsPlayerControlled = (teamId == 0);
-        unit.TeamId = teamId;
-        unit.StartMaxHealth = spawnHp;
-        unit.StartHealth = spawnHp;
-        unit.StartBaseSpeed = def.BaseSpeed;
-        unit.StartMaxMana = 0;
-        unit.StartMana = 0;
-        unit.StartArmor = def.Armor;
-        unit.StartShield = 0;
-
-        AddChild(unit);
-        unit.OnDied += HandleUnitDeath;
-        unit.OnStruck += HandleUnitStruck;   // U3b
-        unit.OnAttacked += HandleUnitAttacked;   // Edge: Defensive / Guardian
-        unit.OnMoved += HandleUnitMoved;     // U3e: binding_geas
-        unit.PlaceOnTile(tile);
-        // Same tier-2 budget as SpawnAndPlaceEnemies, so risen/summoned units fight
-        // identically to deployed ones.
-        unit.MaxActionPoints = def.BaseSpeed + MartialAPCosts.AttackCost(def.AttackRange);
-        unit.CurrentActionPoints = unit.MaxActionPoints;
+        var unit = FieldUnit(DummyUnitScene, tile, teamId, playerControlled: teamId == 0, new StartingStats
+        {
+            MaxHealth = spawnHp, Health = spawnHp, Speed = def.BaseSpeed, Armor = def.Armor,
+        });
 
         int sameKind = 1;
         foreach (var u in enemyUnits)
@@ -6480,34 +6167,9 @@ public partial class CombatManager : Node3D
                 sameKind++;
 
         unit.Name = sameKind > 1 ? $"{def.ThreatLabel}_{sameKind}" : def.ThreatLabel;
-        unit.DisplayName = unit.Name;
-        unit.DefinitionId = def.Id;
-        unit.Readiness = def.Readiness;
-        unit.MinimumRange = def.MinimumRange;
-        unit.AreaRadius = def.AreaRadius;
         unit.IsMidFightSummon = isMidFightSummon;   // Marginalia: summon-seam kills never count
-        unit.BehaviorKey = def.BehaviorKey;
-        unit.BehaviorTags = new List<string>(def.BehaviorTags);
-        unit.ImbueOnHit = MapRecipe.ParseElement(def.ImbueOnHit);
-        unit.IntentCycle = new List<string>(def.IntentCycle);
-        unit.CycleLoops = def.CycleLoops;
-        SetEnemyAbilities(unit, def, initial: false);
-        if (risen)
-        {
-            // The Tally keeps its attack and intent pattern. Its abilities stay buried.
-            unit.IsRisen = true;
-            unit.Abilities = new List<UnitAbilityDef>();
-        }
-        unit.Role = def.Role;
-        unit.MaxPoise = unit.Poise = def.ResolvedPoise;   // spec §2a (R5)
-        unit.FactionId = def.FactionId;
-        unit.AttackRange = def.AttackRange;
-        unit.AttackDamage = Mathf.RoundToInt(def.AttackDamage * mult);
-        unit.FieldDamageScale = mult;
-        unit.SetBodyColor(def.BodyColor);
-        unit.RefreshNameLabel();
-        unit.RecacheSelfAuras();        // U3c
-        FireEnemySpawnTriggers(unit);   // U3b
+        ApplyDefinition(unit, def, def.BaseSpeed, def.AttackRange, Mathf.RoundToInt(def.AttackDamage * mult),
+                        mult, def.BodyColor, def.Readiness, risen);
 
         if (teamId == 0)
             playerUnits.Add(unit);
@@ -7590,7 +7252,7 @@ public partial class CombatManager : Node3D
             if (resolvedHalf != half)
             {
                 selectedUnit.TrySpendMana(ChannelResolver.ChannelManaCost);
-                State.Mana[Me] = selectedUnit.Stats.Mana;
+                State.SyncMana(Me, selectedUnit);
                 combatUI?.AppendActionLog($"[Channel] {half.Name} → {resolvedHalf.Name}");
             }
             combatUI?.AppendActionLog($"Cast: {resolvedHalf.Name}.");

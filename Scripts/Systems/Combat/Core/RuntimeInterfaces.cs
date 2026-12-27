@@ -154,8 +154,7 @@ public sealed class ManaCost : ICost
             }
 
             // keep the dict in sync for any legacy reads
-            if (s.Mana.ContainsKey(caster))
-                s.Mana[caster] = u.Stats.Mana;
+            s.SyncMana(caster, u);
         }
         else if (s.Mana.ContainsKey(caster))
         {

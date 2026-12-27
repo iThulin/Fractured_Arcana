@@ -221,11 +221,7 @@ public static class ConduitLinkSystem
     private static (double x, double y, double z) Cube(Vector2I a) => (a.X, -a.X - a.Y, a.Y);
 
     private static int HexDistance(Vector2I a, Vector2I b)
-    {
-        var (ax, ay, az) = Cube(a);
-        var (bx, by, bz) = Cube(b);
-        return (int)((Math.Abs(ax - bx) + Math.Abs(ay - by) + Math.Abs(az - bz)) / 2);
-    }
+        => HexCoord.Distance(a.X, a.Y, b.X, b.Y);
 
     private static Vector2I RoundCube(double x, double y, double z)
     {

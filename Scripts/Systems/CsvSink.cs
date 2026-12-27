@@ -11,7 +11,8 @@ using System.Text;
 //                 dashboard in tools/combat_playtest reads these files,
 //                 so column names stay as they are.
 // Layer:          System (write-only; nothing in play reads it)
-// Collaborators:  CombatTelemetry, RunEventLog, NegotiationTelemetry
+// Collaborators:  CombatTelemetry, RunEventLog, NegotiationTelemetry,
+//                 CombatManager.EnemyActions
 // ============================================================
 
 public static class CsvSink

@@ -21,9 +21,9 @@ public static partial class CardScriptRegistry
         // NECROMANCER EFFECTS
         // ═══════════════════════════════════════════════════════════
 
-        // Alias: gain_mana -> ManaGainEffect (cards use "gain_mana", registry has "mana_gain")
+        // "gain_mana" is an older spelling of "mana_gain". Cards use both.
         RegisterEffect("gain_mana", n =>
-            new GainManaEffect(n.GetProperty("amount").GetInt32()).WithTag("Mana"));
+            new ManaGainEffect(n.GetProperty("amount").GetInt32()).WithTag("Mana"));
 
         // { "type": "draw_if_memorial_passed", "count": n }: once, on walking through or onto one
         RegisterEffect("draw_if_memorial_passed", n =>

@@ -100,15 +100,7 @@ public partial class MovementZoneRenderer : Node3D
     private float _animOffset = 0f;
 
     // The 6 axial neighbor directions (same order as HexGridManager.HexDirs)
-    private static readonly Vector2I[] HexDirs =
-    {
-        new Vector2I( 1,  0),
-        new Vector2I( 1, -1),
-        new Vector2I( 0, -1),
-        new Vector2I(-1,  0),
-        new Vector2I(-1,  1),
-        new Vector2I( 0,  1),
-    };
+    private static readonly Vector2I[] HexDirs = HexDirection.All;
 
     // Neighbor in direction HexDirs[d] shares edge EdgeForDir[d].
     // HexDirs runs CW, corners/edges run CCW → reflection (6 - d) % 6.

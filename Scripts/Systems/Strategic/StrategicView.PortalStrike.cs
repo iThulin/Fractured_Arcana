@@ -202,9 +202,7 @@ public partial class StrategicView
             SelectPiece(partyId);
             TryMovePartyTo(dock.x, dock.y);
         };
-        dialog.Canceled += () => dialog.QueueFree();
-        AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.PopupOnce(this, dialog);
         return true;
     }
 

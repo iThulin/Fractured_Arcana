@@ -832,14 +832,7 @@ public static class WorldGenerator
         t.Discovery = TileDiscovery.Explored; // the start is known
         world.SetTile(start.x, start.y, t);
 
-        world.StagingPoints.Add(new StagingPoint
-        {
-            X = start.x,
-            Y = start.y,
-            Name = "Home Camp",
-            Source = "Start",
-            Available = true,
-        });
+        world.AddStagingPoint(start.x, start.y, "Home Camp", "Start");
 
         string startKingdom = world.GetTile(start.x, start.y).KingdomId ?? "";
         // The Distant (foreign) outpost is the anti-softlock guarantee: always

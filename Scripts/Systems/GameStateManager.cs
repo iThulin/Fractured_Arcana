@@ -359,6 +359,14 @@ public sealed class GameState
 
     public Dictionary<Entity, int> Mana = new();
 
+    /// <summary>Copies a unit's mana into <see cref="Mana"/>. The unit's own pool is the real
+    /// one; this copy only prices a cast that names no caster. No unit counts as 0.</summary>
+    public void SyncMana(Entity side, Unit unit)
+    {
+        if (side != null && Mana.ContainsKey(side))
+            Mana[side] = unit?.Stats.Mana ?? 0;
+    }
+
     public List<Action> OnTurnEndCleanups = new();
 
     public GameState()

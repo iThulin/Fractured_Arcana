@@ -1129,9 +1129,7 @@ public partial class StrategicView : Node2D
             dlg.QueueFree();
             PassTime(cycle, days);
         };
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(this, dlg);
     }
 
     /// <summary>Forces with nothing to do this lunation, named. The warning is
@@ -1517,10 +1515,7 @@ public partial class StrategicView : Node2D
         // dialog past the screen's edges (StyleNewDialog gives it the HUD's colours).
         var dlg = new AcceptDialog { Title = title };
         dlg.AddChild(DialogFit.Wrap(new Label { Text = body }, NoticeTextWidth));
-        dlg.Confirmed += () => dlg.QueueFree();
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(this, dlg);
     }
 
     private void OnAtlas3DTilePicked(int col, int row)
@@ -2260,31 +2255,8 @@ public partial class StrategicView : Node2D
         _helpLayer = new CanvasLayer { Name = "HubHelpLayer", Layer = 95 };   // above HUD (90), below pause (100)
         AddChild(_helpLayer);
 
-        var dim = new ColorRect { Color = new Color(0f, 0f, 0f, 0.55f) };
-        dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        dim.MouseFilter = Control.MouseFilterEnum.Stop;
-        _helpLayer.AddChild(dim);
-
-        var panel = new PanelContainer
-        {
-            AnchorLeft = 0.5f, AnchorTop = 0.5f, AnchorRight = 0.5f, AnchorBottom = 0.5f,
-            GrowHorizontal = Control.GrowDirection.Both,
-            GrowVertical = Control.GrowDirection.Both,
-            CustomMinimumSize = new Vector2(680, 0),
-        };
-        panel.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgRaised, UITheme.Gold));
-        _helpLayer.AddChild(panel);
-
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 24);
-        margin.AddThemeConstantOverride("margin_right", 24);
-        margin.AddThemeConstantOverride("margin_top", 18);
-        margin.AddThemeConstantOverride("margin_bottom", 18);
-        panel.AddChild(margin);
-
-        var vbox = new VBoxContainer();
-        vbox.AddThemeConstantOverride("separation", 10);
-        margin.AddChild(vbox);
+        var vbox = ModalPanel.Open(_helpLayer, new Color(0f, 0f, 0f, 0.55f),
+            UITheme.MakePanelStyle(UITheme.BgRaised, UITheme.Gold), new Vector2(680, 0), 24, 18, separation: 10);
 
         var title = new Label { Text = "Your Guild Seat" };
         title.AddThemeFontSizeOverride("font_size", UITheme.CampusTitleFontSize);
@@ -2604,10 +2576,7 @@ public partial class StrategicView : Node2D
         // defers: the assault stays owed and is offered again on the next map
         // load, which is the harmless reading of "the player did not answer".
         dialog.GetCancelButton().Pressed += () => WithdrawFromCastleAssault(kingdomId);
-        dialog.Canceled += () => dialog.QueueFree();
-
-        AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.PopupOnce(this, dialog);
     }
 
     /// <summary>Break camp under fire. The assault already took its pound of
@@ -2808,9 +2777,7 @@ public partial class StrategicView : Node2D
             SaveManager.SaveIfDirty();
             RefreshPieceChrome();
         };
-        dialog.Canceled += () => dialog.QueueFree();
-        AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.PopupOnce(this, dialog);
     }
 
     private void ClearOwedPostingForce(CycleState cycle)
@@ -3110,10 +3077,7 @@ public partial class StrategicView : Node2D
             _atlas3D?.RefreshCityGrowth();          // rebuild + snap back into city (clears annex mode)
             if (_annexButton != null) _annexButton.ButtonPressed = false;
         };
-        dialog.Canceled += () => dialog.QueueFree();
-        dialog.Confirmed += () => dialog.QueueFree();
-        AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.PopupOnce(this, dialog);
     }
 
     /// <summary>One button in the right-docked HUD stack. Visibility is state-driven
@@ -3673,30 +3637,9 @@ public partial class StrategicView : Node2D
         _supplyUi = new CanvasLayer { Name = "SupplyCacheUI" };
         AddChild(_supplyUi);
 
-        var backdrop = new ColorRect { Color = new Color(0.02f, 0.0f, 0.02f, 0.72f) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _supplyUi.AddChild(backdrop);
-
-        var panel = new PanelContainer
-        {
-            AnchorLeft = 0.5f, AnchorTop = 0.5f, AnchorRight = 0.5f, AnchorBottom = 0.5f,
-            GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Both,
-            OffsetLeft = -280, OffsetRight = 280, OffsetTop = -200, OffsetBottom = 200,
-        };
-        panel.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgRaised,
-            guildOwned ? UITheme.Success : UITheme.Gold));
-        _supplyUi.AddChild(panel);
-
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 22);
-        margin.AddThemeConstantOverride("margin_right", 22);
-        margin.AddThemeConstantOverride("margin_top", 18);
-        margin.AddThemeConstantOverride("margin_bottom", 18);
-        panel.AddChild(margin);
-
-        var vbox = new VBoxContainer();
-        vbox.AddThemeConstantOverride("separation", 10);
-        margin.AddChild(vbox);
+        var vbox = ModalPanel.Open(_supplyUi, new Color(0.02f, 0.0f, 0.02f, 0.72f),
+            UITheme.MakePanelStyle(UITheme.BgRaised, guildOwned ? UITheme.Success : UITheme.Gold),
+            new Vector2(560, 400), 22, 18, separation: 10);
 
         var title = new Label
         {
@@ -4716,10 +4659,7 @@ public partial class StrategicView : Node2D
                 ShowPlaceCard(sp);
             }
         };
-        dlg.Confirmed += () => dlg.QueueFree();
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(this, dlg);
     }
 
     /// <summary>The Forces screen (2026-09-24): every force, its members,
@@ -5135,9 +5075,7 @@ public partial class StrategicView : Node2D
             RefreshPieceChrome();
             ShowStrategicNotice("The party sets out", line);
         };
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(this, dlg);
     }
 
     /// <summary>March-mode click: confirm the cost, then go. Refusals are shown
@@ -5164,9 +5102,7 @@ public partial class StrategicView : Node2D
             DialogText = MarchConfirmText(cycle, col, row),   // provinces PV4: the route hop by hop
         };
         dlg.Confirmed += () => { dlg.QueueFree(); ExecuteCastleMarch(col, row, null); };
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(this, dlg);
     }
 
     /// <summary>Order the march and report it. The camp at the far end is the
@@ -5603,36 +5539,8 @@ public partial class StrategicView : Node2D
         var panelLayer = new CanvasLayer { Name = "ConjunctionUI" };
         AddChild(panelLayer);
 
-        var backdrop = new ColorRect { Color = new Color(0.02f, 0.0f, 0.04f, 0.92f) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        panelLayer.AddChild(backdrop);
-
-        var panel = new PanelContainer
-        {
-            AnchorLeft = 0.5f,
-            AnchorTop = 0.5f,
-            AnchorRight = 0.5f,
-            AnchorBottom = 0.5f,
-            GrowHorizontal = Control.GrowDirection.Both,
-            GrowVertical = Control.GrowDirection.Both,
-            OffsetLeft = -300,
-            OffsetRight = 300,
-            OffsetTop = -210,
-            OffsetBottom = 210,
-        };
-        panel.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgBase, UITheme.Gold));
-        panelLayer.AddChild(panel);
-
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 28);
-        margin.AddThemeConstantOverride("margin_right", 28);
-        margin.AddThemeConstantOverride("margin_top", 24);
-        margin.AddThemeConstantOverride("margin_bottom", 24);
-        panel.AddChild(margin);
-
-        var vbox = new VBoxContainer();
-        vbox.AddThemeConstantOverride("separation", 14);
-        margin.AddChild(vbox);
+        var vbox = ModalPanel.Open(panelLayer, new Color(0.02f, 0.0f, 0.04f, 0.92f),
+            UITheme.MakePanelStyle(UITheme.BgBase, UITheme.Gold), new Vector2(600, 420), 28, 24, separation: 14);
 
         // ── The gate (R-F2 hybrid; convergence_finale_spec_v1 §3) ────────
         // Three states, and only the middle one is what shipped before v102:
@@ -5791,37 +5699,9 @@ public partial class StrategicView : Node2D
         var panelLayer = new CanvasLayer { Name = "ConvergenceOutcomeUI" };
         AddChild(panelLayer);
 
-        var backdrop = new ColorRect { Color = new Color(0.02f, 0.0f, 0.04f, 0.94f) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        panelLayer.AddChild(backdrop);
-
-        var panel = new PanelContainer
-        {
-            AnchorLeft = 0.5f,
-            AnchorTop = 0.5f,
-            AnchorRight = 0.5f,
-            AnchorBottom = 0.5f,
-            GrowHorizontal = Control.GrowDirection.Both,
-            GrowVertical = Control.GrowDirection.Both,
-            OffsetLeft = -300,
-            OffsetRight = 300,
-            OffsetTop = -200,
-            OffsetBottom = 200,
-        };
-        panel.AddThemeStyleboxOverride("panel",
-            UITheme.MakePanelStyle(UITheme.BgBase, won ? UITheme.Gold : UITheme.Danger));
-        panelLayer.AddChild(panel);
-
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 28);
-        margin.AddThemeConstantOverride("margin_right", 28);
-        margin.AddThemeConstantOverride("margin_top", 24);
-        margin.AddThemeConstantOverride("margin_bottom", 24);
-        panel.AddChild(margin);
-
-        var vbox = new VBoxContainer();
-        vbox.AddThemeConstantOverride("separation", 14);
-        margin.AddChild(vbox);
+        var vbox = ModalPanel.Open(panelLayer, new Color(0.02f, 0.0f, 0.04f, 0.94f),
+            UITheme.MakePanelStyle(UITheme.BgBase, won ? UITheme.Gold : UITheme.Danger),
+            new Vector2(600, 400), 28, 24, separation: 14);
 
         var title = new Label { Text = won ? "Victory at the Convergence" : "Defeat at the Convergence" };
         title.AddThemeFontSizeOverride("font_size", UITheme.FontSizeLarge);

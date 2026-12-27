@@ -430,19 +430,11 @@ public static class ExpeditionAnchors
 
         // A real StagingPoint, so the deploy drawer, the map markers and the
         // supply-anchor rules pick it up without a parallel system.
-        cycle.World.StagingPoints ??= new List<StagingPoint>();
         // A story place or a stranger has no phrase that reads as a location.
         string what = poi.Kind == PoiKind.Narrative || poi.Kind == PoiKind.Companion
             ? "a curious site"
             : CampSight.KindPhrase(cycle.World, poi.Kind, x, y);
-        cycle.World.StagingPoints.Add(new StagingPoint
-        {
-            X = x,
-            Y = y,
-            Name = $"Waystone at {what}",
-            Source = WaypointStagingSource,
-            Available = true,
-        });
+        cycle.World.AddStagingPoint(x, y, $"Waystone at {what}", WaypointStagingSource);
 
         // The ground reads itself into the stone (ruled 2026-09-28: read,
         // then temper). The letters go onto the staging point's name.
@@ -790,16 +782,9 @@ public static class ExpeditionAnchors
 
         if (!tileAlreadyStages)
         {
-            cycle.World.StagingPoints.Add(new StagingPoint
-            {
-                X = x,
-                Y = y,
-                Name = name,
-                Source = CastleStagingSource,
-                // Unavailable while the crews work: a castle mid-resupply cannot
-                // launch a sortie, which is what makes the repair bill bite.
-                Available = cycle.CastleRepairLunations <= 0,
-            });
+            // Unavailable while the crews work: a castle mid-resupply cannot
+            // launch a sortie, which is what makes the repair bill bite.
+            cycle.World.AddStagingPoint(x, y, name, CastleStagingSource, available: cycle.CastleRepairLunations <= 0);
         }
 
         GD.Print($"[ExpeditionAnchors] {name} parks at ({x},{y}) on moon {cycle.CastleParkedLunation}, "

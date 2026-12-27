@@ -430,9 +430,7 @@ public partial class CombatManager
                         continue;
                     if (dist > 1)
                     {
-                        if (!grid.HasLineOfSight(origin, kv.Key))
-                            continue;
-                        if (grid.CoverBetween(kv.Key, origin) == CoverKind.High)
+                        if (!HasClearShot(origin, kv.Key))
                             continue;
                     }
                     else if (Math.Abs(u.CurrentTile.Height - kv.Value.Height) > grid.CliffHeightThreshold)
@@ -762,6 +760,24 @@ public partial class CombatManager
         _pruneNeeded = true;
     }
 
+    /// <summary>How a martial blow travels. Adjacent is a swing, already past the wall.
+    /// Anything further is a bolt that low cover can soak.</summary>
+    private Delivery StrikeDelivery(Unit attacker, Unit target)
+        => attacker.CurrentTile != null && target.CurrentTile != null
+            && grid.Distance(attacker.CurrentTile, target.CurrentTile) > 1
+            ? Delivery.Bolt : Delivery.Melee;
+
+    /// <summary>A martial blow uses up the target's Marked. Returns the damage it adds.</summary>
+    private int SpendMark(Unit target)
+    {
+        if (!target.HasStatus("marked"))
+            return 0;
+        int bonus = target.MarkBonus;
+        target.RemoveStatus("marked");
+        combatUI?.AppendActionLog($"[Mark] {target.Name} was marked, for +{bonus} damage!");
+        return bonus;
+    }
+
     /// <summary>One damaging hit from a maneuver. Shares the basic attack's
     /// Marked bonus, item onAttack procs and presenter strike (D2: a damaging
     /// maneuver is an attack) but not the stance's basic-attack riders, which the
@@ -769,18 +785,8 @@ public partial class CombatManager
     private void ManeuverStrike(Unit attacker, Unit target, int damage, bool ignoreArmor, bool ignoreChitin,
                                 ManeuverDefinition m)
     {
-        var delivery = attacker.CurrentTile != null && target.CurrentTile != null
-            && grid.Distance(attacker.CurrentTile, target.CurrentTile) > 1
-            ? Delivery.Bolt : Delivery.Melee;
-
-        int markedBonus = 0;
-        if (target.HasStatus("marked"))
-        {
-            markedBonus = target.MarkBonus;
-            target.RemoveStatus("marked");
-            combatUI?.AppendActionLog($"[Mark] {target.Name} was marked, for +{markedBonus} damage!");
-        }
-        damage = Math.Max(1, damage + markedBonus);
+        var delivery = StrikeDelivery(attacker, target);
+        damage = Math.Max(1, damage + SpendMark(target));
 
         string msg = $"[{m.DisplayName}] {attacker.Name} hits {target.Name} for {damage} damage.";
         GD.Print(msg);

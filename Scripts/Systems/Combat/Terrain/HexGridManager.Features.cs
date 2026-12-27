@@ -253,7 +253,7 @@ public partial class HexGridManager : Node3D
             tile.MoveCost = 1;
 
             if (tNorm > 0.8f && _rng.Randf() < 0.3f)
-                MakeRockObstacle(tile);
+                ApplyObstacle(tile, "rock");
         }
     }
 
@@ -312,7 +312,7 @@ public partial class HexGridManager : Node3D
             tile.Height = Math.Max(tile.Height, 1 + Mathf.RoundToInt(t * 2));
 
             if (t > 0.6f && _rng.Randf() < 0.5f)
-                MakeRockObstacle(tile);
+                ApplyObstacle(tile, "rock");
         });
     }
 }

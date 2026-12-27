@@ -281,7 +281,7 @@ public sealed class HarvestGrowthEffect : EffectBase
 		if (ManaPer > 0)
 		{
 			manaGained = Math.Min(ManaPer * harvested, ManaCap);
-			new GainManaEffect(manaGained).Resolve(s, caster, targets, snap);
+			new ManaGainEffect(manaGained).Resolve(s, caster, targets, snap);
 		}
 
 		s.Log($"[HarvestGrowth] Harvested {harvested} tile(s): +{HealPer * harvested} heal, " +

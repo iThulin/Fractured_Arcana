@@ -60,6 +60,34 @@ public static class HexCoord
         return (Mathf.Abs(ax - bx) + Mathf.Abs(ay - by) + Mathf.Abs(az - bz)) / 2;
     }
 
+    /// <summary>The axial tile a fractional axial point falls on (cube rounding). A point
+    /// exactly between two tiles keeps its rounded r when s and r are equally far off.</summary>
+    public static Vector2I Round(float q, float r)
+    {
+        float s = -q - r;
+        int rq = Mathf.RoundToInt(q), rr = Mathf.RoundToInt(r), rs = Mathf.RoundToInt(s);
+        float dq = Mathf.Abs(rq - q), dr = Mathf.Abs(rr - r), ds = Mathf.Abs(rs - s);
+        if (dq > dr && dq > ds)
+            rq = -rr - rs;
+        else if (dr > ds)
+            rr = -rq - rs;
+        return new Vector2I(rq, rr);
+    }
+
+    /// <summary>The same for a point of a sight line, whose s was measured along the line
+    /// too. It settles a tie the other way, by correcting r. About one tile in 150 on a line
+    /// differs from <see cref="Round"/>, so swapping the two changes who is seen or hit.</summary>
+    public static Vector2I RoundOnLine(float q, float s, float r)
+    {
+        int rq = Mathf.RoundToInt(q), rs = Mathf.RoundToInt(s), rr = Mathf.RoundToInt(r);
+        float dq = Mathf.Abs(rq - q), ds = Mathf.Abs(rs - s), dr = Mathf.Abs(rr - r);
+        if (dq > ds && dq > dr)
+            rq = -rs - rr;
+        else if (ds <= dr)
+            rr = -rq - rs;
+        return new Vector2I(rq, rr);
+    }
+
     /// <summary>Hex distance between two OFFSET coords (the common case).</summary>
     public static int OffsetDistance(int col1, int row1, int col2, int row2)
     {

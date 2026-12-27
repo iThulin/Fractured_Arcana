@@ -218,28 +218,12 @@ public partial class CombatManager
         var tile = target.CurrentTile.Axial;
         if (grid.Distance(enemy.CurrentTile.Axial, tile) <= RitualRange)
         {
-            return new EnemyIntent
-            {
-                Kind = IntentKind.Channel,
-                TargetUnit = target,
-                TargetTile = tile,
-                ThreatTiles = { tile },
-                Value = 0,
-                BaseValue = 0,
-            };
+            return EnemyIntent.AtTile(IntentKind.Channel, target, tile, 0);
         }
 
         // Out of reach: go to it (and strike it on arrival, which is razing too).
         int dmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 4;
-        return new EnemyIntent
-        {
-            Kind = IntentKind.Attack,
-            TargetUnit = target,
-            TargetTile = tile,
-            ThreatTiles = { tile },
-            Value = dmg,
-            BaseValue = dmg,
-        };
+        return EnemyIntent.AtTile(IntentKind.Attack, target, tile, dmg);
     }
 
     // ── Ritualist executors ──────────────────────────────────────────────

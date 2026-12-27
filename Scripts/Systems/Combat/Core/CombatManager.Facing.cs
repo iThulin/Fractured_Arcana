@@ -45,19 +45,9 @@ using System.Text;
 
 public partial class CombatManager
 {
-    private static readonly Vector2I[] FacingDirs =
-    {
-        new Vector2I(1, 0),
-        new Vector2I(1, -1),
-        new Vector2I(0, -1),
-        new Vector2I(-1, 0),
-        new Vector2I(-1, 1),
-        new Vector2I(0, 1)
-    };
+    private static readonly Vector2I[] FacingDirs = HexDirection.All;
 
-    private MeshInstance3D _facingArrows;
-    private ImmediateMesh _facingMesh;
-    [NotSaved] private string _facingSignature;
+    private BoardOverlay _facingArrows;
 
     private const float FacingLift = 0.14f;
     private const float FacingStart = 0.42f;      // along the way to the next tile's centre
@@ -161,25 +151,7 @@ public partial class CombatManager
     {
         if (_facingArrows != null && IsInstanceValid(_facingArrows))
             return;
-        _facingMesh = new ImmediateMesh();
-        var mat = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            VertexColorUseAsAlbedo = true,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            NoDepthTest = true,
-            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-            RenderPriority = 1,
-        };
-        _facingArrows = new MeshInstance3D
-        {
-            Name = "IntentFacingArrows",
-            Mesh = _facingMesh,
-            MaterialOverride = mat,
-            TopLevel = true,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Visible = false,
-        };
+        _facingArrows = new BoardOverlay("IntentFacingArrows");
         AddChild(_facingArrows);
     }
 
@@ -189,8 +161,8 @@ public partial class CombatManager
     {
         if (grid == null || enemyUnits == null || _facingArrows == null || !IsInstanceValid(_facingArrows))
             return;
-        if (DragPayloadManager.IsDragging || GetViewport().GuiIsDragging())
-            return;   // never touch the scene mid-drag; the signature catches up after
+        if (!_facingArrows.MayRedraw())
+            return;
 
         var sig = new StringBuilder();
         foreach (var enemy in enemyUnits)
@@ -204,20 +176,8 @@ public partial class CombatManager
                .Append((int)intent.Lance).Append((int)intent.Brute).Append(';');
         }
 
-        string s = sig.ToString();
-        if (s == _facingSignature)
+        if (!_facingArrows.Begin(sig.ToString()))
             return;
-        _facingSignature = s;
-
-        _facingMesh.ClearSurfaces();
-        if (s.Length == 0)
-        {
-            _facingArrows.Visible = false;
-            return;
-        }
-
-        _facingArrows.Visible = true;
-        _facingMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);
         foreach (var enemy in enemyUnits)
         {
             if (!FacingShown(enemy, out var facing))
@@ -251,7 +211,7 @@ public partial class CombatManager
                 AddFacingArrow(enemy.CurrentTile.Axial, FacingDirs[(i + 5) % 6], side, FacingSideScale);
             }
         }
-        _facingMesh.SurfaceEnd();
+        _facingArrows.End();
     }
 
     /// <summary>Whether this enemy draws an arrow now, and which way. The way is read
@@ -312,9 +272,9 @@ public partial class CombatManager
         Vector3 shaft = side * (FacingShaftHalf * scale);
         Vector3 head = side * (FacingHeadHalf * scale);
 
-        FacingTri(a - shaft, a + shaft, b + shaft, color);
-        FacingTri(a - shaft, b + shaft, b - shaft, color);
-        FacingTri(b - head, b + head, c, color);
+        _facingArrows.Triangle(a - shaft, a + shaft, b + shaft, color);
+        _facingArrows.Triangle(a - shaft, b + shaft, b - shaft, color);
+        _facingArrows.Triangle(b - head, b + head, c, color);
     }
 
     /// <summary>Two flat chevrons on the ground, one behind the other, pointing from the enemy's
@@ -341,17 +301,10 @@ public partial class CombatManager
             Vector3 backR = origin + step * (tip - depth) + wing;
             Vector3 backLi = origin + step * (tip - depth - thick) - wing;
             Vector3 backRi = origin + step * (tip - depth - thick) + wing;
-            FacingTri(front, backL, backLi, color);
-            FacingTri(front, backLi, inner, color);
-            FacingTri(front, inner, backRi, color);
-            FacingTri(front, backRi, backR, color);
+            _facingArrows.Triangle(front, backL, backLi, color);
+            _facingArrows.Triangle(front, backLi, inner, color);
+            _facingArrows.Triangle(front, inner, backRi, color);
+            _facingArrows.Triangle(front, backRi, backR, color);
         }
-    }
-
-    private void FacingTri(Vector3 p0, Vector3 p1, Vector3 p2, Color color)
-    {
-        _facingMesh.SurfaceSetColor(color); _facingMesh.SurfaceAddVertex(p0);
-        _facingMesh.SurfaceSetColor(color); _facingMesh.SurfaceAddVertex(p1);
-        _facingMesh.SurfaceSetColor(color); _facingMesh.SurfaceAddVertex(p2);
     }
 }

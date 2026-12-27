@@ -444,14 +444,7 @@ public static class Interval
 
         world.StagingPoints ??= new List<StagingPoint>();
         world.StagingPoints.RemoveAll(sp => sp != null && sp.Source == ExpeditionAnchors.CastleStagingSource);
-        world.StagingPoints.Add(new StagingPoint
-        {
-            X = x,
-            Y = y,
-            Name = name,
-            Source = ExpeditionAnchors.CastleStagingSource,
-            Available = true,
-        });
+        world.AddStagingPoint(x, y, name, ExpeditionAnchors.CastleStagingSource);
 
         int charted = 0;
         foreach (var (cx, cy) in world.Disc(x, y, ChartRadius))

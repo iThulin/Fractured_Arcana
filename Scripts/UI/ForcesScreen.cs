@@ -523,7 +523,7 @@ public partial class ForcesScreen : Control
         AddLine(summary, "", UITheme.TextDim);
         AddStat(summary, "Loyalty", $"{c.Loyalty}  ({c.GetLoyaltyTier()})");
         AddStat(summary, "Arc", c.ArcStage >= 4 ? "complete" : c.ArcStage == 0 ? "not begun" : $"stage {c.ArcStage} of 4");
-        AddStat(summary, "Perk", PerkLine(c));
+        AddStat(summary, "Perk", CompanionPerks.Describe(c));
         AddStat(summary, "Vocation", VocationLine(c));
         AddLine(summary, "", UITheme.TextDim);
         if (c.UnitClass == "Arcane")
@@ -547,8 +547,8 @@ public partial class ForcesScreen : Control
         }
         if (c.TrainedStanceIds != null && c.TrainedStanceIds.Count > 0)
         {
-            AddStat(summary, "Stances", string.Join(", ", c.TrainedStanceIds)
-                + (string.IsNullOrEmpty(c.SignatureStanceId) ? "" : $"  (signature: {c.SignatureStanceId})"));
+            AddStat(summary, "Stances", string.Join(", ", c.TrainedStanceIds.ConvertAll(StanceName))
+                + (string.IsNullOrEmpty(c.SignatureStanceId) ? "" : $"  (signature: {StanceName(c.SignatureStanceId)})"));
         }
         if (c.ContributedCardIds != null && c.ContributedCardIds.Count > 0)
         {
@@ -1005,6 +1005,8 @@ public partial class ForcesScreen : Control
     }
 
 
+    private static string StanceName(string id) => StanceRegistry.Get(id)?.DisplayName ?? id;
+
     /// <summary>"Journeyman Scout, 6 moons worked, Master at 10: what they do".</summary>
     private static string VocationLine(Companion c)
     {
@@ -1019,24 +1021,6 @@ public partial class ForcesScreen : Control
         string kind = Vocations.PostingKindOf(c.Vocation);
         string effect = Vocations.EffectLine(c.Vocation, r, string.IsNullOrEmpty(kind) ? FieldPostings.Garrison : kind);
         return $"{Vocations.Describe(c)}, {c.VocationMoons} moon(s) worked{next}. {effect}.";
-    }
-
-    private static string PerkLine(Companion c)
-    {
-        string name = c.PersonalityTrait switch
-        {
-            "Stoic" => "Unshakeable (+1 Armor)",
-            "Reckless" => "First Blood (+1 Damage)",
-            "Curious" => "Pathfinder's Eye (+1 Move)",
-            "Loyal" => "Shoulder to Shoulder (+2 party pool)",
-            "Cunning" => "Finder's Fee (+10 gold at extraction)",
-            _ => "none",
-        };
-        if (name == "none")
-        {
-            return name;
-        }
-        return CompanionPerks.PerkActive(c) ? $"{name}, active" : $"{name}, needs Trusted";
     }
 
     // ── Moves ──────────────────────────────────────────────────────────────

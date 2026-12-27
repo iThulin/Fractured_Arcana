@@ -114,6 +114,21 @@ public partial class StrategicView
         ConvergencePostingRebuild();
     }
 
+    /// <summary>A full sheet over the finale for the two pages before a fight, and its column.</summary>
+    private VBoxContainer OpenConvergencePostingPage()
+    {
+        _convergencePosting = new CanvasLayer { Name = ConvergencePostingName, Layer = ConvergencePostingLayer };
+        AddChild(_convergencePosting);
+        var sheet = new ColorRect { Color = UITheme.BgDeep, MouseFilter = Control.MouseFilterEnum.Stop };
+        sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _convergencePosting.AddChild(sheet);
+
+        var (margin, page) = ModalPanel.PaddedColumn(ConvergencePostingMargin, ConvergencePostingMargin, ConvergencePostingGap);
+        margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _convergencePosting.AddChild(margin);
+        return page;
+    }
+
     private void ConvergencePostingClose()
     {
         if (_convergencePosting != null && IsInstanceValid(_convergencePosting))
@@ -184,23 +199,7 @@ public partial class StrategicView
             everyPlaceFull &= conv.Postings[place].Count >= cap;
         }
 
-        _convergencePosting = new CanvasLayer { Name = ConvergencePostingName, Layer = ConvergencePostingLayer };
-        AddChild(_convergencePosting);
-        var sheet = new ColorRect { Color = UITheme.BgDeep, MouseFilter = Control.MouseFilterEnum.Stop };
-        sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _convergencePosting.AddChild(sheet);
-
-        var margin = new MarginContainer();
-        margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        foreach (string side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" })
-        {
-            margin.AddThemeConstantOverride(side, ConvergencePostingMargin);
-        }
-        _convergencePosting.AddChild(margin);
-
-        var page = new VBoxContainer();
-        page.AddThemeConstantOverride("separation", ConvergencePostingGap);
-        margin.AddChild(page);
+        VBoxContainer page = OpenConvergencePostingPage();
 
         Label title = ConvergencePostingLabel("The Posting", UITheme.CampusTitleFontSize, UITheme.GlassTitle, wrap: false);
         title.AddThemeFontOverride("font", UITheme.GlassDisplayFont);
@@ -579,22 +578,7 @@ public partial class StrategicView
         int cap = Math.Max(1, save.MaxPartySize);
         List<string> hall = conv.Postings[ConvergenceState.HallPosting];
 
-        _convergencePosting = new CanvasLayer { Name = ConvergencePostingName, Layer = ConvergencePostingLayer };
-        AddChild(_convergencePosting);
-        var sheet = new ColorRect { Color = UITheme.BgDeep, MouseFilter = Control.MouseFilterEnum.Stop };
-        sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _convergencePosting.AddChild(sheet);
-
-        var margin = new MarginContainer();
-        margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        foreach (string side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" })
-        {
-            margin.AddThemeConstantOverride(side, ConvergencePostingMargin);
-        }
-        _convergencePosting.AddChild(margin);
-        var page = new VBoxContainer();
-        page.AddThemeConstantOverride("separation", ConvergencePostingGap);
-        margin.AddChild(page);
+        VBoxContainer page = OpenConvergencePostingPage();
 
         Label title = ConvergencePostingLabel("The Muster", UITheme.CampusTitleFontSize, UITheme.GlassTitle, wrap: false);
         title.AddThemeFontOverride("font", UITheme.GlassDisplayFont);

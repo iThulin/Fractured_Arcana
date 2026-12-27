@@ -114,7 +114,7 @@ public partial class CombatManager
 
     // Both initial enemies and reinforcements need their authored spell.
     // Keep the pre-overhaul profiles in the scripted hall and finale battles.
-    private void SetEnemyAbilities(Unit unit, UnitDefinition def, bool initial)
+    private void SetEnemyAbilities(Unit unit, UnitDefinition def)
     {
         bool scripted = SunderingArmed || ConvergenceFightState() != null;
         unit.FieldProfile = scripted || unit.TeamId == 0 ? "" : def.Id;

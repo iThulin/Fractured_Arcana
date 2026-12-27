@@ -149,8 +149,7 @@ public partial class CombatManager
             int dist = grid.Distance(here, there);
             if (ranged)
             {
-                if (dist > enemy.AttackRange + 1 || !grid.HasLineOfSight(here, there)
-                    || grid.CoverBetween(there, here) == CoverKind.High)
+                if (dist > enemy.AttackRange + 1 || !HasClearShot(here, there))
                     continue;
             }
             else if (dist > pickDist + SpreadMeleeExtraTiles)

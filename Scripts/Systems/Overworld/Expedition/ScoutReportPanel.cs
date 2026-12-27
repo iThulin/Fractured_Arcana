@@ -41,8 +41,6 @@ public partial class ScoutReportPanel : Control
     public Action OnAlternate;
 
     // ── Layout nodes ────────────────────────────────────────────────────
-    private Panel _backdrop;
-    private Panel _panel;
     private Label _titleLabel;
     private Label _terrainLabel;
     private Label _tierLabel;
@@ -55,59 +53,9 @@ public partial class ScoutReportPanel : Control
 
     public override void _Ready()
     {
-        AnchorRight = 1f;
-        AnchorBottom = 1f;
-        MouseFilter = MouseFilterEnum.Stop; // swallow clicks behind the panel
         Visible = false;
-
-        // ── Dim backdrop ────────────────────────────────────────────────
-        _backdrop = new Panel { AnchorRight = 1f, AnchorBottom = 1f };
-        var backdropStyle = new StyleBoxFlat { BgColor = UITheme.NarrativeBackdrop };
-        _backdrop.AddThemeStyleboxOverride("panel", backdropStyle);
-        AddChild(_backdrop);
-
-        // ── Main panel ──────────────────────────────────────────────────
-        _panel = new Panel
-        {
-            AnchorLeft = 0.5f,
-            AnchorTop = 0.5f,
-            AnchorRight = 0.5f,
-            AnchorBottom = 0.5f,
-            GrowHorizontal = GrowDirection.Both,
-            GrowVertical = GrowDirection.Both,
-            OffsetLeft = -280,
-            OffsetTop = -250,
-            OffsetRight = 280,
-            OffsetBottom = 250,
-        };
-        var panelStyle = new StyleBoxFlat
-        {
-            BgColor = UITheme.NarrativePanelBg,
-            BorderColor = UITheme.POICombat,   // red border signals danger
-            BorderWidthTop = UITheme.BorderWidth + 1,
-            BorderWidthBottom = UITheme.BorderWidth + 1,
-            BorderWidthLeft = UITheme.BorderWidth + 1,
-            BorderWidthRight = UITheme.BorderWidth + 1,
-            CornerRadiusTopLeft = UITheme.NarrativePanelCorner,
-            CornerRadiusTopRight = UITheme.NarrativePanelCorner,
-            CornerRadiusBottomLeft = UITheme.NarrativePanelCorner,
-            CornerRadiusBottomRight = UITheme.NarrativePanelCorner,
-        };
-        _panel.AddThemeStyleboxOverride("panel", panelStyle);
-        AddChild(_panel);
-
-        // ── Inner layout ────────────────────────────────────────────────
-        var layout = new VBoxContainer
-        {
-            AnchorRight = 1f,
-            AnchorBottom = 1f,
-            OffsetLeft = 24,
-            OffsetTop = 24,
-            OffsetRight = -24,
-            OffsetBottom = -24,
-        };
-        layout.AddThemeConstantOverride("separation", 10);
-        _panel.AddChild(layout);
+        VBoxContainer layout = ModalPanel.OpenStory(this, new Vector2(560, 500),
+            UITheme.POICombat, UITheme.BorderWidth + 1, separation: 10);   // red border signals danger
 
         // Title: "SCOUTING REPORT"
         _titleLabel = new Label

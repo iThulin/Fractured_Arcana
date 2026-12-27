@@ -72,18 +72,12 @@ public static class CityBattlemapCompiler
     // is what caps the playable window, and the remainder becomes backdrop.
 
     // Clockwise from east. MUST match HexDirection.All / HexGridManager.HexDirs.
-    private static readonly (int q, int r)[] Dirs =
-    {
-        (1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1),
-    };
+    private static readonly (int q, int r)[] Dirs = HexCoord.AxialDirections;
 
     // ── Hex helpers ─────────────────────────────────────────────────────────
 
     private static int HexDist((int q, int r) a, (int q, int r) b)
-    {
-        int dq = a.q - b.q, dr = a.r - b.r;
-        return (Math.Abs(dq) + Math.Abs(dr) + Math.Abs(dq + dr)) / 2;
-    }
+        => HexCoord.Distance(a.q, a.r, b.q, b.r);
 
     private static IEnumerable<(int q, int r)> Disk((int q, int r) c, int radius)
     {

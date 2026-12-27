@@ -214,30 +214,17 @@ public partial class CombatManager
 
     private static void AppendEnemyActionLine(string line)
     {
-        DirAccess.MakeDirRecursiveAbsolute(EnemyActionsDir);
-        bool exists = FileAccess.FileExists(EnemyActionsPath);
-        if (exists && !_enemyActionsHeaderChecked)
+        if (!_enemyActionsHeaderChecked && FileAccess.FileExists(EnemyActionsPath))
         {
             // A file from before the two note columns: set it aside, start a new one.
             string first;
             using (var probe = FileAccess.Open(EnemyActionsPath, FileAccess.ModeFlags.Read))
                 first = probe?.GetLine() ?? "";
             if (first != EnemyActionsHeader)
-            {
                 DirAccess.RenameAbsolute(EnemyActionsPath,
                     $"{EnemyActionsDir}/enemy_actions_before_{(long)Time.GetUnixTimeFromSystem()}.csv");
-                exists = false;
-            }
         }
         _enemyActionsHeaderChecked = true;
-        using var file = FileAccess.Open(EnemyActionsPath,
-            exists ? FileAccess.ModeFlags.ReadWrite : FileAccess.ModeFlags.Write);
-        if (file == null)
-            return;   // measurement never stops a fight
-        if (exists)
-            file.SeekEnd();
-        else
-            file.StoreLine(EnemyActionsHeader);
-        file.StoreLine(line);
+        CsvSink.AppendLine(EnemyActionsPath, EnemyActionsHeader, line, "EnemyActions");
     }
 }

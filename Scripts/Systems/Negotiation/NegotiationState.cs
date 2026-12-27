@@ -1059,18 +1059,22 @@ public class NegotiationState
         Emit(ReactionKind.Offer, 0, c.Id);
     }
 
+    /// <summary>Tinker's device on your side of the table, worth the same to every other side.
+    /// Made by the Fabricate card and by the school move.</summary>
+    private Clause FabricatedDevice() => new()
+    {
+        Id = $"fabricated_{Clauses.Count}",
+        Text = "A fabricated device", ShortName = "device",
+        Side = ClauseSide.Yours, Kind = ClauseKind.Goods,
+        Value = NegotiationTuning.FabricateValue, NpcValue = NegotiationTuning.FabricateNpcValue,
+        Ephemeral = true, Revealed = true,
+    };
+
     private void EffectDisplay(ParleyCard card)
     {
         bool device = card.Amount >= 3;   // Tinker's Fabricate: a device, worth 3 to anyone
         var c = device
-            ? new Clause
-            {
-                Id = $"fabricated_{Clauses.Count}",
-                Text = "A fabricated device", ShortName = "device",
-                Side = ClauseSide.Yours, Kind = ClauseKind.Goods,
-                Value = NegotiationTuning.FabricateValue, NpcValue = NegotiationTuning.FabricateNpcValue,
-                Ephemeral = true, Revealed = true,
-            }
+            ? FabricatedDevice()
             : new Clause
             {
                 Id = $"demo_{TurnNumber}_{Clauses.Count}",
@@ -1722,14 +1726,7 @@ public class NegotiationState
             case CardSchool.Tinker:
             {
                 SchoolMoveUsed = true;
-                var c = new Clause
-                {
-                    Id = $"fabricated_{Clauses.Count}",
-                    Text = "A fabricated device", ShortName = "device",
-                    Side = ClauseSide.Yours, Kind = ClauseKind.Goods,
-                    Value = NegotiationTuning.FabricateValue, NpcValue = NegotiationTuning.FabricateNpcValue,
-                    Ephemeral = true, Revealed = true,
-                };
+                var c = FabricatedDevice();
                 Clauses.Add(c);
                 Emit(ReactionKind.SchoolMove, 0, c.Id);
                 return true;

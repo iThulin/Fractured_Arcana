@@ -68,14 +68,7 @@ public partial class HexGridManager
     {
         float q = local.X / (HexRadius * 1.5f);
         float r = local.Z / (HexRadius * Mathf.Sqrt(3f)) - q * 0.5f;
-        float x = q, z = r, y = -x - z;
-        int rx = Mathf.RoundToInt(x), ry = Mathf.RoundToInt(y), rz = Mathf.RoundToInt(z);
-        float dx = Mathf.Abs(rx - x), dy = Mathf.Abs(ry - y), dz = Mathf.Abs(rz - z);
-        if (dx > dy && dx > dz)
-            rx = -ry - rz;
-        else if (dy <= dz)
-            rz = -rx - ry;
-        return new Vector2I(rx, rz);
+        return HexCoord.RoundOnLine(q, -q - r, r);   // ties as buildings have always settled them
     }
 
     // ── Features ────────────────────────────────────────────────────────────
