@@ -152,15 +152,8 @@ public sealed class DispelEffect : EffectBase
 			var u = ResolveTargetUnit(s, o);
 			if (u?.Stats?.StatusEffects == null)
 				continue;
-			var buffs = u.Stats.StatusEffects.Where(kv => !InterfaceHelpers.Debuffs.Contains(kv.Key))
-											 .Select(kv => (kv.Key, kv.Value)).Take(Count).ToList();
-			foreach (var (name, dur) in buffs)
-			{
-				u.RemoveStatus(name);
-				if (Steal && c != null)
-					c.ApplyStatus(name, dur);
-			}
-			s.Log($"[Dispel] removed {buffs.Count} buff(s) from {u.Name}" + (Steal ? " (stolen)." : "."));
+			int removed = Strip(u, c, Count, Steal);
+			s.Log($"[Dispel] removed {removed} buff(s) from {u.Name}" + (Steal ? " (stolen)." : "."));
 		}
 	}
 }

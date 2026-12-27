@@ -121,18 +121,35 @@ public partial class HexGridManager
     public Dictionary<Vector2I, int> GetReachableTilesWithCost(Unit unit)
     {
         var result = new Dictionary<Vector2I, int>();
+        if (unit?.CurrentTile != null)
+            AddReachableTiles(result, unit, unit.EffectiveMoveRange);   // MoveRange, adjusted for movement statuses
+        return result;
+    }
+
+    /// <summary>Cost map like <see cref="GetReachableTilesWithCost"/> but with an explicit
+    /// move-cost budget (tiered threat overlay: AP x EffectiveMoveRange for multi-move reach).
+    /// Includes the start tile at cost 0. Does NOT gate on current AP, since it is a
+    /// hypothetical next-turn reach.</summary>
+    public Dictionary<Vector2I, int> GetReachableTilesWithBudget(Unit unit, int budget)
+    {
+        var result = new Dictionary<Vector2I, int>();
         if (unit?.CurrentTile == null)
             return result;
+        result[unit.CurrentTile.Axial] = 0;
+        AddReachableTiles(result, unit, budget);
+        return result;
+    }
 
+    /// <summary>Adds every tile the unit can end on within a move-cost budget, cheapest way
+    /// first. The tile it stands on is not added.</summary>
+    private void AddReachableTiles(Dictionary<Vector2I, int> result, Unit unit, int budget)
+    {
         var start = unit.CurrentTile.Axial;
-        int maxMove = unit.EffectiveMoveRange;   // MoveRange, adjusted for movement statuses
 
         // Priority queue: (coord, costSoFar) ordered by lowest cost first
         var frontier = new PriorityQueue<Vector2I, int>();
-        var bestCost = new Dictionary<Vector2I, int>();
-
+        var bestCost = new Dictionary<Vector2I, int> { [start] = 0 };
         frontier.Enqueue(start, 0);
-        bestCost[start] = 0;
 
         while (frontier.Count > 0)
         {
@@ -153,59 +170,6 @@ public partial class HexGridManager
 
                 int stepCost = Mathf.Max(1, tile.MoveCost) + HazardPenalty(unit, tile);
                 int newCost = costSoFar + stepCost;
-
-                if (newCost > maxMove)
-                    continue;
-
-                if (bestCost.TryGetValue(neighbor, out int old) && old <= newCost)
-                    continue;
-
-                bestCost[neighbor] = newCost;
-                frontier.Enqueue(neighbor, newCost);
-
-                if (neighbor != start && tile.CanEnter(unit))
-                    result[neighbor] = newCost;
-            }
-        }
-
-        return result;
-    }
-
-    /// <summary>Cost map like <see cref="GetReachableTilesWithCost"/> but with an explicit
-    /// move-cost budget (tiered threat overlay: AP x EffectiveMoveRange for multi-move reach).
-    /// Includes the start tile at cost 0. Does NOT gate on current AP, since it is a
-    /// hypothetical next-turn reach.</summary>
-    public Dictionary<Vector2I, int> GetReachableTilesWithBudget(Unit unit, int budget)
-    {
-        var result = new Dictionary<Vector2I, int>();
-        if (unit?.CurrentTile == null)
-            return result;
-
-        var start = unit.CurrentTile.Axial;
-        result[start] = 0;
-
-        var frontier = new PriorityQueue<Vector2I, int>();
-        var bestCost = new Dictionary<Vector2I, int> { [start] = 0 };
-        frontier.Enqueue(start, 0);
-
-        while (frontier.Count > 0)
-        {
-            var current = frontier.Dequeue();
-            int costSoFar = bestCost[current];
-
-            foreach (var neighbor in GetNeighbors(current))
-            {
-                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
-                    continue;
-                bool traversable = unit.IsPhasing
-                    || (tile.IsWalkable && !tile.IsBlocked
-                        && StepAllowed(current, neighbor)
-                        && (!tile.IsOccupied || neighbor == start));
-                if (!traversable)
-                    continue;
-
-                int stepCost = Mathf.Max(1, tile.MoveCost) + HazardPenalty(unit, tile);
-                int newCost = costSoFar + stepCost;
                 if (newCost > budget)
                     continue;
                 if (bestCost.TryGetValue(neighbor, out int old) && old <= newCost)
@@ -213,12 +177,11 @@ public partial class HexGridManager
 
                 bestCost[neighbor] = newCost;
                 frontier.Enqueue(neighbor, newCost);
+
                 if (neighbor != start && tile.CanEnter(unit))
                     result[neighbor] = newCost;
             }
         }
-
-        return result;
     }
 
     /// <summary>
@@ -386,12 +349,7 @@ public partial class HexGridManager
         float ax = from.X, az = from.Y, ay = -ax - az;
         float bx = to.X, bz = to.Y, by = -bx - bz;
         float lx = ax + (bx - ax) * t, ly = ay + (by - ay) * t, lz = az + (bz - az) * t;
-        int rx = Mathf.RoundToInt(lx), ry = Mathf.RoundToInt(ly), rz = Mathf.RoundToInt(lz);
-        float dx = Mathf.Abs(rx - lx), dy = Mathf.Abs(ry - ly), dz = Mathf.Abs(rz - lz);
-        if (dx > dy && dx > dz) rx = -ry - rz;
-        else if (dy > dz) ry = -rx - rz;
-        else rz = -rx - ry;
-        return Tiles.TryGetValue(new Vector2I(rx, rz), out var tile) ? tile : null;
+        return Tiles.TryGetValue(HexCoord.RoundOnLine(lx, ly, lz), out var tile) ? tile : null;
     }
 
     /// <summary>Same trace as HasLineOfSight, but returns the first tile that

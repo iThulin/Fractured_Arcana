@@ -1213,8 +1213,7 @@ public sealed class ManaGainEffect : EffectBase
 		{
 			casterUnit.GainMana(Amount);
 			// Keep GameState.Mana in sync for cost checking
-			if (s.Mana.ContainsKey(caster))
-				s.Mana[caster] = casterUnit.Stats.Mana;
+			s.SyncMana(caster, casterUnit);
 			s.Log($"[ManaGain] {casterUnit.Name} gains {Amount} mana (now {casterUnit.Stats.Mana}/{casterUnit.Stats.MaxMana}).");
 		}
 	}
@@ -1268,8 +1267,7 @@ public sealed class ManaPerNearbyElementEffect : EffectBase
 		}
 
 		casterUnit.GainMana(manaGained);
-		if (s.Mana.ContainsKey(caster))
-			s.Mana[caster] = casterUnit.Stats.Mana;
+		s.SyncMana(caster, casterUnit);
 
 		var elementNames = string.Join(", ", uniqueElements);
 		s.Log($"[ManaPerNearbyElement] {casterUnit.Name} gains {manaGained} mana " +
@@ -1790,8 +1788,7 @@ public sealed class ManaPerKillEffect : EffectBase
 		if (mana > 0)
 		{
 			casterUnit.GainMana(mana);
-			if (s.Mana.ContainsKey(caster))
-				s.Mana[caster] = casterUnit.Stats.Mana;
+			s.SyncMana(caster, casterUnit);
 		}
 		s.Log($"[ManaPerKill] {kills} kill(s) × {AmountPer} = {mana} mana.");
 	}

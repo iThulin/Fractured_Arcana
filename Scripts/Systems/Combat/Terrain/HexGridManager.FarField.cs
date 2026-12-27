@@ -646,22 +646,7 @@ public partial class HexGridManager : Node3D
     {
         float q = worldXZ.X / (1.5f * HexRadius);
         float r = worldXZ.Y / (Mathf.Sqrt(3f) * HexRadius) - q * 0.5f;
-        float y = -q - r;
-
-        int rq = Mathf.RoundToInt(q);
-        int rr = Mathf.RoundToInt(r);
-        int ry = Mathf.RoundToInt(y);
-
-        float dq = Mathf.Abs(rq - q);
-        float dr = Mathf.Abs(rr - r);
-        float dy = Mathf.Abs(ry - y);
-
-        if (dq > dr && dq > dy)
-            rq = -rr - ry;
-        else if (dr > dy)
-            rr = -rq - ry;
-
-        return new Vector2I(rq, rr);
+        return HexCoord.Round(q, r);
     }
 
     private static float SmoothStep01(float x)

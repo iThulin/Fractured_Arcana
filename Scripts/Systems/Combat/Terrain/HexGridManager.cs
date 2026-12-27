@@ -313,15 +313,7 @@ public partial class HexGridManager : Node3D
         return new Vector3(x, 0f, z);
     }
 
-    private static readonly Vector2I[] HexDirs =
-    {
-        new Vector2I(1, 0),
-        new Vector2I(1, -1),
-        new Vector2I(0, -1),
-        new Vector2I(-1, 0),
-        new Vector2I(-1, 1),
-        new Vector2I(0, 1)
-    };
+    private static readonly Vector2I[] HexDirs = HexDirection.All;
 
     public List<Vector2I> GetNeighbors(Vector2I coord)
     {
@@ -359,12 +351,7 @@ public partial class HexGridManager : Node3D
     /// reference (Unit's damage path, for the veil aura) share this exact formula
     /// rather than re-deriving it. Same no-parallel-formula rule as MitigateCore.</summary>
     public static int AxialDistance(Vector2I a, Vector2I b)
-    {
-        int ax = a.X, az = a.Y, ay = -ax - az;
-        int bx = b.X, bz = b.Y, by = -bx - bz;
-
-        return (Math.Abs(ax - bx) + Math.Abs(ay - by) + Math.Abs(az - bz)) / 2;
-    }
+        => HexCoord.Distance(a.X, a.Y, b.X, b.Y);
 
     public int Distance(Vector2I a, Vector2I b) => AxialDistance(a, b);
 
@@ -588,15 +575,8 @@ public partial class HexGridManager : Node3D
 
     public List<Vector2I> GetNeighborCoords(Vector2I coord)
     {
-        // Axial hex directions
-        var dirs = new Vector2I[]
-        {
-            new(1, 0), new(1, -1), new(0, -1),
-            new(-1, 0), new(-1, 1), new(0, 1)
-        };
-
         var result = new List<Vector2I>();
-        foreach (var d in dirs)
+        foreach (var d in HexDirs)
             result.Add(coord + d);
         return result;
     }

@@ -498,27 +498,6 @@ public sealed class HealFractionOfDamageEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// Alias registered as "gain_mana". Delegates to existing ManaGainEffect logic.
-/// JSON: { "type": "gain_mana", "amount": n }
-/// </summary>
-public sealed class GainManaEffect : EffectBase
-{
-	public int Amount;
-	public GainManaEffect(int amount) { Amount = amount; }
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = s.ActiveCasterUnit;
-		if (casterUnit == null)
-			return;
-		casterUnit.GainMana(Amount);
-		if (s.Mana.ContainsKey(caster))
-			s.Mana[caster] = casterUnit.Stats.Mana;
-		s.Log($"[GainMana] {casterUnit.Name} gains {Amount} mana (now {casterUnit.Stats.Mana}/{casterUnit.Stats.MaxMana}).");
-	}
-}
-
 /// <summary>Every enemy within <see cref="Range"/> of one of your spirits or of a memorial takes
 /// damage, and is Haunted or pushed away from the nearest of them when the card says so. With
 /// <see cref="Global"/> it reaches every enemy on the board.</summary>
@@ -825,8 +804,7 @@ public sealed class ConsumeAllMemorialsEffect : EffectBase
 			return;
 
 		casterUnit.GainMana(consumed * ManaPer);
-		if (s.Mana.ContainsKey(caster))
-			s.Mana[caster] = casterUnit.Stats.Mana;
+		s.SyncMana(caster, casterUnit);
 		if (DrawPer > 0 && casterUnit.DeckData != null)
 		{
 			casterUnit.DeckData.Draw(consumed * DrawPer);

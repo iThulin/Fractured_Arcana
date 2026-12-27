@@ -429,8 +429,7 @@ public static class Rules
                 {
                     refundUnit.Stats.Mana = Math.Min(refundUnit.Stats.Mana + refund,
                                                      refundUnit.Stats.MaxMana);
-                    if (s.Mana.ContainsKey(caster))
-                        s.Mana[caster] = refundUnit.Stats.Mana;
+                    s.SyncMana(caster, refundUnit);
                     s.Log($"[CostReduction] Refunded {refund} mana (discount applied).");
                 }
             }

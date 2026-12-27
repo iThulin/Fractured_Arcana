@@ -345,7 +345,7 @@ public partial class CombatManager : Node3D
         CallDeferred(nameof(DeferWireAttunement));
 
         if (playerUnit != null)
-            State.Mana[Me] = playerUnit.Stats.Mana;
+            State.SyncMana(Me, playerUnit);
 
         State.Bus.OnEvent += OnGameEvent;
 
@@ -895,8 +895,7 @@ public partial class CombatManager : Node3D
             : (selectedUnit ?? inspectedEnemyUnit);
 
         int mana = selectedUnit?.Stats.Mana ?? 0;
-        if (State.Mana.ContainsKey(Me))
-            State.Mana[Me] = mana;
+        State.SyncMana(Me, selectedUnit);
 
         int manaToShow = (unitToShow != null && !unitToShow.IsPlayerControlled) ? 0 : mana;
 
@@ -1706,8 +1705,7 @@ public partial class CombatManager : Node3D
         schoolAttunementUI?.ShowForUnit(selectedUnit);
 
         // ── Sync mana for this unit ──
-        if (State.Mana.ContainsKey(Me))
-            State.Mana[Me] = unit.Stats.Mana;
+        State.SyncMana(Me, unit);
 
         RefreshSelectedUnitUI();
         RefreshPlayerUnitBar();
@@ -2226,7 +2224,7 @@ public partial class CombatManager : Node3D
         int reach = Math.Max(dist, MartialReach(attacker, target));
         for (int k = 1; k <= reach && dist > 0; k++)
         {
-            var at = RoundAxial(from.X + (float)step.X * k / dist, from.Y + (float)step.Y * k / dist);
+            var at = HexCoord.Round(from.X + (float)step.X * k / dist, from.Y + (float)step.Y * k / dist);
             if (grid.GetTile(at) == null || !grid.HasLineOfSight(from, at))
                 break;
             var occ = grid.GetTile(at).Occupant;
@@ -2235,18 +2233,6 @@ public partial class CombatManager : Node3D
                 hit.Add(occ);
         }
         return hit;
-    }
-
-    private static Vector2I RoundAxial(float q, float r)
-    {
-        float s = -q - r;
-        int rq = Mathf.RoundToInt(q), rr = Mathf.RoundToInt(r), rs = Mathf.RoundToInt(s);
-        float dq = Mathf.Abs(rq - q), dr = Mathf.Abs(rr - r), ds = Mathf.Abs(rs - s);
-        if (dq > dr && dq > ds)
-            rq = -rr - rs;
-        else if (dr > ds)
-            rr = -rq - rs;
-        return new Vector2I(rq, rr);
     }
 
     /// <summary>Guardian: the struck enemy turns on its taunter. Its plan is locked before
@@ -2684,6 +2670,12 @@ public partial class CombatManager : Node3D
                     unit.RewindWard = null;   // it ran out: nothing broke it
             }
 
+        // What the party has done "this turn" is counted once for all of them.
+        State.SpellsCastThisTurn = 0;
+        State.CastsThisTurn.Clear();
+        State.EnemiesKilledThisTurn = 0;
+        State.ActionsNegatedThisTurn = 0;
+
         foreach (var unit in playerUnits)
         {
             if (unit == null || !IsInstanceValid(unit) || !unit.Stats.IsAlive)
@@ -2721,10 +2713,6 @@ public partial class CombatManager : Node3D
                 CombatTelemetry.RecordMartialTurn(unit.Name, roundNumber);   // M5 measurement denominator
 
             unit.Attunement?.Decay();
-            State.SpellsCastThisTurn = 0;
-            State.CastsThisTurn.Clear();
-            State.EnemiesKilledThisTurn = 0;
-            State.ActionsNegatedThisTurn = 0;
             unit.RetaliateDamage = 0;   // Riposte lasts through the enemy turn only
 
             int wildHeal = State.Growth?.GetUpkeepHeal(unit) ?? 0;
@@ -7306,7 +7294,7 @@ public partial class CombatManager : Node3D
             if (resolvedHalf != half)
             {
                 selectedUnit.TrySpendMana(ChannelResolver.ChannelManaCost);
-                State.Mana[Me] = selectedUnit.Stats.Mana;
+                State.SyncMana(Me, selectedUnit);
                 combatUI?.AppendActionLog($"[Channel] {half.Name} → {resolvedHalf.Name}");
             }
             combatUI?.AppendActionLog($"Cast: {resolvedHalf.Name}.");

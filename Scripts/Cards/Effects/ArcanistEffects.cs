@@ -235,8 +235,7 @@ public sealed class StealManaEffect : EffectBase
 		if (stolen > 0)
 		{
 			casterUnit.GainMana(stolen);
-			if (s.Mana.ContainsKey(caster))
-				s.Mana[caster] = casterUnit.Stats.Mana;
+			s.SyncMana(caster, casterUnit);
 		}
 
 		s.Log($"[StealMana] Drained {stolen} mana to {casterUnit.Name}.");
@@ -944,8 +943,7 @@ public sealed class QueuedSpellModifier : PersistentEffect
             s.Log($"[Bind] {other.Name} costs {due} mana and is not cast.");
             return;
         }
-        if (s.Mana.ContainsKey(Owner))
-            s.Mana[Owner] = caster.Stats.Mana;
+        s.SyncMana(Owner, caster);
         var aim = _firstTarget != null && GodotObject.IsInstanceValid(_firstTarget) ? _firstTarget : null;
         s.Log(s.FreeCast(caster, other, aim, 1f)
             ? $"[Bind] {other.Name} is cast as well."
@@ -990,8 +988,7 @@ public sealed class OmniscienceEffect : PersistentEffect
         if (manaCost <= 0)
             return;
         casterUnit.GainMana(manaCost);
-        if (s.Mana.ContainsKey(Owner))
-            s.Mana[Owner] = casterUnit.Stats.Mana;
+        s.SyncMana(Owner, casterUnit);
         s.Log($"[Omniscience] Refunded {manaCost} mana. The spell was free.");
     }
 

@@ -551,15 +551,7 @@ public static class CastleManeuvers
                 var to = world.Provinces[int.Parse(target)];
                 RemoveWaystation(cycle);
                 var (x, y) = CastleHops.CampTile(world, to);
-                world.StagingPoints ??= new List<StagingPoint>();
-                world.StagingPoints.Add(new StagingPoint
-                {
-                    X = x,
-                    Y = y,
-                    Name = $"Waystation, {ProvinceControl.Name(to)}",
-                    Source = WaystationSource,
-                    Available = true,
-                });
+                world.AddStagingPoint(x, y, $"Waystation, {ProvinceControl.Name(to)}", WaystationSource);
                 state.WaystationX = x;
                 state.WaystationY = y;
                 state.WaystationProvinceId = to.Id;

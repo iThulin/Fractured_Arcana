@@ -28,11 +28,7 @@ public enum MapShape
 
 public static class MapShapeBuilder
 {
-    private static readonly Vector2I[] Dirs =
-    {
-        new Vector2I(1, 0), new Vector2I(1, -1), new Vector2I(0, -1),
-        new Vector2I(-1, 0), new Vector2I(-1, 1), new Vector2I(0, 1)
-    };
+    private static readonly Vector2I[] Dirs = HexDirection.All;
 
     /// <summary>Builds the axial coordinate set for the requested shape.</summary>
     public static List<Vector2I> Build(MapShape shape, int width, int height, int radius, float erosion, RandomNumberGenerator rng)
@@ -114,7 +110,7 @@ public static class MapShapeBuilder
         var toRemove = new List<Vector2I>();
         foreach (var coord in set)
         {
-            int ring = CubeDistanceFromOrigin(coord);
+            int ring = HexCoord.Distance(coord.X, coord.Y, 0, 0);
             if (ring < radius - 1)
                 continue; // protect the interior
 
@@ -130,12 +126,6 @@ public static class MapShapeBuilder
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private static int CubeDistanceFromOrigin(Vector2I axial)
-    {
-        // axial (q,r) → cube (x=q, z=r, y=-q-r); distance to origin
-        return (Math.Abs(axial.X) + Math.Abs(axial.Y) + Math.Abs(axial.X + axial.Y)) / 2;
-    }
 
     private static List<Vector2I> KeepLargestComponent(HashSet<Vector2I> set)
     {

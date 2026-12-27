@@ -34,11 +34,7 @@ using System.Threading.Tasks;
 
 public partial class CombatManager
 {
-    private static readonly Vector2I[] HexDirs6 =
-    {
-        new(1, 0), new(1, -1), new(0, -1),
-        new(-1, 0), new(-1, 1), new(0, 1)
-    };
+    private static readonly Vector2I[] HexDirs6 = HexDirection.All;
 
     // ── Per-kind stat table ─────────────────────────────────────────
 

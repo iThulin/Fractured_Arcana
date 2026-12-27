@@ -2896,12 +2896,8 @@ void fragment() {
     {
         float qf = wx / ColSpacing;
         float rf = wz / RowSpacing - qf * 0.5f;
-        float yf = -qf - rf;
-        int rq = Mathf.RoundToInt(qf), ry = Mathf.RoundToInt(yf), rr = Mathf.RoundToInt(rf);
-        float dq = Mathf.Abs(rq - qf), dy = Mathf.Abs(ry - yf), dr = Mathf.Abs(rr - rf);
-        if (dq > dy && dq > dr) rq = -ry - rr;
-        else if (dr > dy) rr = -rq - ry;
-        return HexCoord.AxialToOffset(rq, rr);
+        Vector2I at = HexCoord.Round(qf, rf);
+        return HexCoord.AxialToOffset(at.X, at.Y);
     }
 
     /// <summary>The true rendered ground height at a world point inside (or just

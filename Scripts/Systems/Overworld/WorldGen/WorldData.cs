@@ -347,6 +347,14 @@ public class WorldData
 
     public List<WorldPoi> Pois = new();
     public List<StagingPoint> StagingPoints = new();
+
+    /// <summary>Adds a launch location. It does not look for one already there: whether a
+    /// second one may stand on a tile is the caller's rule.</summary>
+    public void AddStagingPoint(int x, int y, string name, string source, bool available = true)
+    {
+        StagingPoints ??= new List<StagingPoint>();
+        StagingPoints.Add(new StagingPoint { X = x, Y = y, Name = name, Source = source, Available = available });
+    }
     public List<WorldSettlement> Settlements = new();
     public List<ShardZone> ShardZones = new();
 
