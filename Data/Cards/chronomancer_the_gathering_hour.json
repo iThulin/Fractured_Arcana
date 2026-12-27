@@ -8,14 +8,15 @@
 		"name": "The Gathering Hour",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Defer the attacks of every enemy within 2 of the target point.",
+		"rules_text": "Defer the attacks of every enemy within 2 of a tile you choose within 6.",
 		"tags": [
 			"temporal"
 		],
 		"targeting": {
 			"type": "aoe",
 			"radius": 2,
-			"enemies_only": true
+			"enemies_only": true,
+			"aim_range": 6
 		},
 		"effect": {
 			"type": "defer_intent"
@@ -64,7 +65,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Defer the attacks of every enemy within 2 of the target point. Gain 1 Foresight."
+					"value": "Defer the attacks of every enemy within 2 of a tile you choose within 6. Gain 1 Foresight."
 				},
 				{
 					"half": "bottom",
@@ -115,7 +116,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Defer the attacks of every enemy within 3 of the target point. Gain 1 Foresight."
+					"value": "Defer the attacks of every enemy within 3 of a tile you choose within 6. Gain 1 Foresight."
 				},
 				{
 					"half": "top",
@@ -123,7 +124,8 @@
 					"value": {
 						"type": "aoe",
 						"radius": 3,
-						"enemies_only": true
+						"enemies_only": true,
+						"aim_range": 6
 					}
 				}
 			]
@@ -183,16 +185,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Defer the attacks of every enemy within 3 of the target point. Gain 2 Foresight."
-				},
-				{
-					"half": "top",
-					"field": "targeting",
-					"value": {
-						"type": "aoe",
-						"radius": 3,
-						"enemies_only": true
-					}
+					"value": "Defer the attacks of every enemy within 3 of a tile you choose within 6. Gain 2 Foresight."
 				}
 			]
 		},
@@ -251,16 +244,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Defer the attacks of every enemy within 3 of the target point. Gain 2 Foresight."
-				},
-				{
-					"half": "top",
-					"field": "targeting",
-					"value": {
-						"type": "aoe",
-						"radius": 3,
-						"enemies_only": true
-					}
+					"value": "Defer the attacks of every enemy within 3 of a tile you choose within 6. Gain 2 Foresight."
 				},
 				{
 					"half": "top",

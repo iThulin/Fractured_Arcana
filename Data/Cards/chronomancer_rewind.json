@@ -14,7 +14,8 @@
 		],
 		"targeting": {
 			"type": "unit",
-			"range": 6
+			"range": 6,
+			"friendlies_only": true
 		},
 		"effect": {
 			"type": "return_to_round_start",
@@ -27,7 +28,7 @@
 		"name": "Temporal Shield",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Gain 7 shield. When it breaks, restore your HP to its value at cast.",
+		"rules_text": "Gain 7 shield. If a hit breaks it, your HP returns to its value now.",
 		"tags": [
 			"temporal"
 		],
@@ -35,7 +36,7 @@
 			"type": "self"
 		},
 		"effect": {
-			"type": "shield",
+			"type": "rewind_ward",
 			"amount": 7
 		}
 	},
@@ -63,13 +64,16 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 10
+					"field": "effect",
+					"value": {
+						"type": "rewind_ward",
+						"amount": 10
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 10 shield. On break, restore HP to its value at cast."
+					"value": "Gain 10 shield. If a hit breaks it, your HP returns to its value now."
 				}
 			]
 		},
@@ -112,8 +116,17 @@
 			"changes": [
 				{
 					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "rewind_ward",
+						"amount": 10,
+						"foresight": 2
+					}
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 10 shield. On break: restore HP, +2 Foresight."
+					"value": "Gain 10 shield. If a hit breaks it, your HP returns to its value now and you gain 2 Foresight."
 				}
 			]
 		},
@@ -155,13 +168,18 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 12
+					"field": "effect",
+					"value": {
+						"type": "rewind_ward",
+						"amount": 12,
+						"foresight": 2,
+						"reshield": 12
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 12 shield. First break: restore HP and re-apply 12."
+					"value": "Gain 12 shield. If a hit breaks it, your HP returns to its value now, you gain 2 Foresight and 12 more shield. This happens once."
 				}
 			]
 		},
@@ -171,13 +189,6 @@
 			"top_name": "Eternal Return",
 			"description": "The whole party, cheaper, and a card back.",
 			"changes": [
-				{
-					"half": "top",
-					"field": "targeting",
-					"value": {
-						"type": "self"
-					}
-				},
 				{
 					"half": "top",
 					"field": "mana",
@@ -216,13 +227,19 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 15
+					"field": "effect",
+					"value": {
+						"type": "rewind_ward",
+						"amount": 15,
+						"foresight": 2,
+						"hold_hp": true,
+						"restore_mana": true
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 15 shield. While it holds, HP can't fall below its value at cast. On break: restore HP, mana, +2 Foresight."
+					"value": "Gain 15 shield. While it holds, your HP cannot drop below its value now. If a hit breaks it, your HP returns to its value now, your mana returns too, and you gain 2 Foresight."
 				}
 			]
 		}

@@ -350,7 +350,8 @@ public sealed class TempBuffEffect : EffectBase
 
 		foreach (var obj in targets.Items)
 		{
-			var unit = ResolveTargetUnit(s, obj);
+			// A self-targeted cast carries the caster's Entity, not its Unit.
+			var unit = obj is Entity ent ? FindCasterUnit(s, ent) : ResolveTargetUnit(s, obj);
 			if (unit == null)
 				continue;
 
@@ -423,6 +424,8 @@ public sealed class CostModifyEffect : EffectBase
 	public string Scope;
 	public int Count = 1;
 	public int Foresight;
+	/// <summary>Share of its damage at which each spell repeats on its own target.</summary>
+	public float Echo;
 
 	public CostModifyEffect(int amount, string scope)
 	{
@@ -438,7 +441,7 @@ public sealed class CostModifyEffect : EffectBase
 				if (CombatSim.Active)
 					break;
 				(s.ActiveEffects ??= new List<PersistentEffect>()).Add(
-					new QueuedSpellModifier(0, 0, Count, null, 0, caster, FindCasterUnit(s, caster)) { ManaOff = Amount, Foresight = Foresight });
+					new QueuedSpellModifier(0, 0, Count, null, 0, caster, FindCasterUnit(s, caster)) { ManaOff = Amount, Foresight = Foresight, EchoFraction = Echo });
 				s.Log($"[CostModify] The next {Count} spell(s) cost {Amount} less.");
 				break;
 
@@ -533,16 +536,26 @@ public sealed class PostponeEffect : EffectBase
 /// All living enemies skip their next <see cref="Turns"/> turns.
 /// Uses the same PostponedTurns mechanism as PostponeEffect but applies
 /// to every enemy simultaneously.
-/// JSON: { "type": "skip_enemy_turn", "turns": n }
+/// JSON: { "type": "skip_enemy_turn", "turns": n, "target_only": bool, "with_status": s,
+/// "cancel_attack": bool }
 /// </summary>
 public sealed class SkipEnemyTurnEffect : EffectBase
 {
 	public int Turns;
+	/// <summary>Only the enemies in the target set.</summary>
+	public bool TargetOnly;
+	/// <summary>Only enemies that still carry this status when the effect resolves.</summary>
+	public string WithStatus;
+	/// <summary>The attack each one already planned is cancelled too, not only held back.</summary>
+	public bool CancelAttack;
 	public SkipEnemyTurnEffect(int turns) { Turns = turns; }
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		var casterUnit = s.ActiveCasterUnit;
+		var only = TargetOnly && targets?.Items != null
+			? targets.Items.Select(o => ResolveTargetUnit(s, o)).Where(u => u != null).ToHashSet()
+			: null;
 
 		foreach (var unit in s.UnitsInPlay)
 		{
@@ -550,6 +563,12 @@ public sealed class SkipEnemyTurnEffect : EffectBase
 				continue;
 			if (casterUnit != null && unit.TeamId == casterUnit.TeamId)
 				continue;
+			if (only != null && !only.Contains(unit))
+				continue;
+			if (!string.IsNullOrEmpty(WithStatus) && !unit.HasStatus(WithStatus))
+				continue;
+			if (CancelAttack && !CombatSim.Active)
+				unit.CurrentIntent = null;
 
 			// Same cap as PostponeEffect (#18): already-Delayed units are already
 			// losing their turn; banking a second on top is the chain-stun loop.
@@ -570,6 +589,8 @@ public sealed class ScheduleLeafEffect : EffectBase
 {
 	public int Turns;
 	public IEffect Child;
+	/// <summary>Above 0, it can be fast-forwarded for this much Foresight.</summary>
+	public int HurryCost;
 
 	public ScheduleLeafEffect(int turns, IEffect child)
 	{
@@ -588,6 +609,7 @@ public sealed class ScheduleLeafEffect : EffectBase
 			Targets = targets,
 			Snapshot = snap,
 			CasterUnit = s.ActiveCasterUnit,   // fires as this unit, with maturity (§2c)
+			HurryCost = HurryCost,
 			// The card's own name, not the effect class: this is what the Almanac
 			// list and the tile marker show the player.
 			Label = !string.IsNullOrEmpty(s.ResolvingAbilityName) ? s.ResolvingAbilityName : "Scheduled spell"
@@ -1023,6 +1045,9 @@ public sealed class RewindLastEffect : EffectBase
 /// </summary>
 public sealed class ReverseStackEffect : EffectBase
 {
+	/// <summary>Your own spells and triggers on the stack resolve twice.</summary>
+	public bool DoubleOwn;
+
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		if (s.StackCount() == 0)
@@ -1032,6 +1057,8 @@ public sealed class ReverseStackEffect : EffectBase
 		}
 
 		s.Stack.Reverse();
+		if (DoubleOwn)
+			s.Stack.Double(i => i.Caster == caster);
 		s.Log($"[ReverseStack] Stack reversed ({s.StackCount()} item(s)).");
 	}
 }
@@ -1039,74 +1066,66 @@ public sealed class ReverseStackEffect : EffectBase
 /// <summary>
 /// Retargets the top enemy spell on the stack.
 ///   "random_enemy" : picks a random enemy other than the original target.
-///   "chosen"       : uses the targets passed into this effect (costs 1 Foresight).
+///   "chosen"       : uses the target the card was aimed at.
 ///   "decoy"        : redirects to the nearest live decoy.
 ///
 /// Requires GameStack.PeekTop() (see wiring doc §11).
-/// JSON: { "type": "redirect", "to": "random_enemy"|"chosen"|"decoy" }
+/// JSON: { "type": "redirect", "to": "random_enemy"|"chosen"|"decoy", "all": bool }
 /// </summary>
 public sealed class RedirectEffect : EffectBase
 {
 	public string To;
+	/// <summary>Every enemy attack on the stack, not only the top one.</summary>
+	public bool All;
 	private static readonly Random _rng = new();
 
 	public RedirectEffect(string to) { To = to; }
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		var top = s.Stack.PeekTop();
-		if (top == null)
+		var hostile = s.Stack.Items.Where(i => i.Caster != caster).ToList();
+		if (hostile.Count == 0)
 		{
-			s.Log("[Redirect] Stack is empty. No-op.");
+			s.Log("[Redirect] No enemy attack is on the stack. No-op.");
 			return;
 		}
+		if (!All)
+			hostile = hostile.GetRange(0, 1);
 
-		var casterUnit = s.ActiveCasterUnit;
+		foreach (var item in hostile)
+		{
+			var newTarget = PickTarget(s, item, targets);
+			if (newTarget == null)
+			{
+				s.Log($"[Redirect] No valid redirect target found (to={To}).");
+				continue;
+			}
+			item.Targets = new TargetSet { Items = new List<object> { newTarget } };
+			s.Log($"[Redirect] '{item.Ability?.Name}' redirected to {newTarget.Name}.");
+		}
+	}
 
-		Unit newTarget = null;
-
+	private Unit PickTarget(GameState s, StackItem item, TargetSet chosen)
+	{
 		switch (To)
 		{
 			case "random_enemy":
 				{
-					var originalItems = top.Targets?.Items ?? new List<object>();
-					var candidates = s.UnitsInPlay
-						.Where(u => u != null && u.Stats.IsAlive
-								 && (casterUnit == null || u.TeamId != casterUnit.TeamId)
-								 && !originalItems.Contains(u))
-						.ToList();
-					if (candidates.Count == 0)
-						candidates = s.UnitsInPlay.Where(u => u != null && u.Stats.IsAlive
-								 && (casterUnit == null || u.TeamId != casterUnit.TeamId)).ToList();
-					if (candidates.Count > 0)
-						newTarget = candidates[_rng.Next(candidates.Count)];
-					break;
+					var casterUnit = s.ActiveCasterUnit;
+					var original = item.Targets?.Items ?? new List<object>();
+					var foes = s.UnitsInPlay.Where(u => u != null && u.Stats.IsAlive
+						&& (casterUnit == null || u.TeamId != casterUnit.TeamId)).ToList();
+					var others = foes.Where(u => !original.Contains(u)).ToList();
+					var pool = others.Count > 0 ? others : foes;
+					return pool.Count > 0 ? pool[_rng.Next(pool.Count)] : null;
 				}
-
 			case "chosen":
-				{
-					newTarget = targets?.Items?.OfType<Unit>().FirstOrDefault();
-					// Spend 1 Foresight for chosen redirect
-					if (casterUnit?.Attunement is FateAttunement fate)
-						fate.SpendCharges(1);
-					break;
-				}
-
+				return chosen?.Items?.Select(o => ResolveTargetUnit(s, o)).FirstOrDefault(u => u != null);
 			case "decoy":
-				{
-					newTarget = s.UnitsInPlay.FirstOrDefault(u => u != null && u.IsDecoy && u.Stats.IsAlive);
-					break;
-				}
+				return s.UnitsInPlay.FirstOrDefault(u => u != null && u.IsDecoy && u.Stats.IsAlive);
+			default:
+				return null;
 		}
-
-		if (newTarget == null)
-		{
-			s.Log($"[Redirect] No valid redirect target found (to={To}).");
-			return;
-		}
-
-		top.Targets = new TargetSet { Items = new List<object> { newTarget } };
-		s.Log($"[Redirect] Spell '{top.Ability?.Name}' redirected to {newTarget.Name}.");
 	}
 }
 
@@ -1187,6 +1206,9 @@ public sealed class ExtraTurnLeafEffect : EffectBase
 {
 	public int Mana;
 	public int Draw;
+	public int Foresight;
+	/// <summary>One extra turn, right after this one, instead of one every round.</summary>
+	public bool Once;
 
 	public ExtraTurnLeafEffect(int mana, int draw)
 	{
@@ -1197,14 +1219,14 @@ public sealed class ExtraTurnLeafEffect : EffectBase
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		// Only one extra-turn effect at a time
-		if (s.HasActiveEffect<ExtraTurnPersistentEffect>(caster))
+		if (!Once && s.ActiveEffects != null && s.ActiveEffects.OfType<ExtraTurnPersistentEffect>().Any(e => e.Owner == caster && !e.Once))
 		{
 			s.Log("[ExtraTurn] Already active. No-op.");
 			return;
 		}
 
 		s.ActiveEffects ??= new List<PersistentEffect>();
-		s.ActiveEffects.Add(new ExtraTurnPersistentEffect(Mana, Draw, caster));
+		s.ActiveEffects.Add(new ExtraTurnPersistentEffect(Mana, Draw, caster) { Foresight = Foresight, Once = Once });
 		s.Log($"[ExtraTurn] Granted: {Mana} mana, draw {Draw} per extra turn.");
 	}
 }
@@ -1346,12 +1368,18 @@ public sealed class RedirectAuraLeafEffect : EffectBase
 
 /// <summary>
 /// Spawns a <see cref="TemporalDecayFieldPersistentEffect"/> on GameState.ActiveEffects.
-/// JSON: { "type": "temporal_decay_field", "damage": n, "scaling": n }
+/// JSON: { "type": "temporal_decay_field", "damage": n, "scaling": n, "enemies_only": bool,
+/// "ignore_shield": bool, "ramp": n }
 /// </summary>
 public sealed class TemporalDecayFieldLeafEffect : EffectBase
 {
 	public int Damage;
 	public int Scaling;
+	public bool EnemiesOnly;
+	/// <summary>Takes HP directly: shield and armor do not stop it.</summary>
+	public bool IgnoreShield;
+	/// <summary>Added to the decay itself after each turn.</summary>
+	public int Ramp;
 
 	public TemporalDecayFieldLeafEffect(int damage, int scaling)
 	{
@@ -1369,9 +1397,11 @@ public sealed class TemporalDecayFieldLeafEffect : EffectBase
 		}
 
 		var casterUnit = s.ActiveCasterUnit;
-		bool enemiesOnly = false; // default: everyone decays. Upgrade to enemies-only handled by card upgrade.
-
-		var effect = new TemporalDecayFieldPersistentEffect(Damage, Scaling, caster, enemiesOnly);
+		var effect = new TemporalDecayFieldPersistentEffect(Damage, Scaling, caster, EnemiesOnly)
+		{
+			IgnoreShield = IgnoreShield,
+			Ramp = Ramp,
+		};
 		effect.SetOwnerTeamId(casterUnit?.TeamId ?? 0);
 
 		s.ActiveEffects ??= new List<PersistentEffect>();
@@ -1381,16 +1411,22 @@ public sealed class TemporalDecayFieldLeafEffect : EffectBase
 }
 
 /// <summary>
-/// Spawns an <see cref="EventControlPersistentEffect"/> that at the start of each
-/// player turn automatically fast-forwards the nearest Almanac entry (or rewinds
-/// the last resolved spell if no Almanac entries exist).
-///
-/// The "player chooses which event" UI will be a future upgrade. For now,
-/// the logic auto-resolves the most beneficial action deterministically.
-/// JSON: { "type": "event_control" }
+/// For the rest of the fight, each of your turns opens by moving time along: your soonest
+/// scheduled spells resolve at once, or, with nothing scheduled, your last spell resolves again.
+/// JSON: { "type": "event_control", "events": n, "foresight": n, "retarget": bool,
+/// "enemy_turn": bool }
 /// </summary>
 public sealed class EventControlLeafEffect : EffectBase
 {
+	/// <summary>Scheduled spells brought forward each time.</summary>
+	public int Events = 1;
+	/// <summary>Foresight for each event moved.</summary>
+	public int Foresight;
+	/// <summary>A repeated spell whose target is gone picks a new one.</summary>
+	public bool Retarget;
+	/// <summary>Also happens as each enemy turn starts.</summary>
+	public bool EnemyTurn;
+
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		if (s.HasActiveEffect<EventControlPersistentEffect>(caster))
@@ -1400,45 +1436,88 @@ public sealed class EventControlLeafEffect : EffectBase
 		}
 
 		s.ActiveEffects ??= new List<PersistentEffect>();
-		s.ActiveEffects.Add(new EventControlPersistentEffect(caster));
+		s.ActiveEffects.Add(new EventControlPersistentEffect(caster, FindCasterUnit(s, caster))
+		{
+			Events = Math.Max(1, Events),
+			Foresight = Foresight,
+			Retarget = Retarget,
+			EnemyTurn = EnemyTurn,
+		});
 		s.Log("[EventControl] Permanent event control granted.");
 	}
 }
 
-/// <summary>
-/// Permanent PersistentEffect. Each player turn: if the Almanac has entries,
-/// fast-forward the soonest one. Otherwise, echo the last resolved spell.
-/// </summary>
+/// <summary>The running half of <see cref="EventControlLeafEffect"/>.</summary>
 public class EventControlPersistentEffect : PersistentEffect
 {
-	public int EventsPerTurn = 1;
+	public int Events = 1;
+	public int Foresight;
+	public bool Retarget, EnemyTurn;
+	public Unit OwnerUnit;
+	private StackItem _last;
 
-	public EventControlPersistentEffect(Entity owner)
+	public EventControlPersistentEffect(Entity owner, Unit ownerUnit)
 	{
 		TurnsRemaining = 999;
 		Owner = owner;
+		OwnerUnit = ownerUnit;
 	}
 
-	public override void Tick(GameState s)
+	/// <summary>Remembers the owner's last spell. The shared last-resolved item can be an
+	/// enemy's or an ally's.</summary>
+	public override void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets)
 	{
-		for (int i = 0; i < EventsPerTurn; i++)
+		var item = s.LastResolvedItem;
+		if (casterUnit == OwnerUnit && item?.Ability is CardHalf half
+			&& !half.Effects.Any(e => e is EventControlLeafEffect))
+			_last = item;
+	}
+
+	public override void Tick(GameState s) => Run(s);
+
+	public void OnEnemyTurnStart(GameState s)
+	{
+		if (EnemyTurn)
+			Run(s);
+	}
+
+	private void Run(GameState s)
+	{
+		if (OwnerUnit == null || !GodotObject.IsInstanceValid(OwnerUnit) || !OwnerUnit.Stats.IsAlive)
+			return;
+		int moved = 0;
+		while (moved < Events)
 		{
-			if (s.Almanac != null && s.Almanac.Count > 0)
-			{
-				var entry = s.Almanac.OrderBy(e => e.TurnsRemaining).First();
-				s.Log($"[EventControl] Fast-forwarding '{entry.Label}'.");
-				s.Almanac.Remove(entry);
-				entry.Fire(s);
-			}
-			else if (s.LastResolvedItem != null)
-			{
-				s.Log($"[EventControl] Echoing last spell '{s.LastResolvedItem.Ability?.Name}'.");
-				foreach (var eff in s.LastResolvedItem.Ability.Effects)
-					eff.Resolve(s, s.LastResolvedItem.Caster,
-								s.LastResolvedItem.Targets, s.LastResolvedItem.Snapshot);
-			}
+			var entry = Schedules.Mine(s, Owner).FirstOrDefault();
+			if (entry == null)
+				break;
+			s.Log($"[EventControl] Fast-forwarding '{entry.Label}'.");
+			s.Almanac.Remove(entry);
+			entry.Fire(s);
+			moved++;
 		}
-		// Never expire. Permanent for the fight
+		if (moved == 0 && _last?.Ability is CardHalf half)
+		{
+			var victim = _last.Targets?.Items?.OfType<Unit>().FirstOrDefault();
+			bool gone = victim != null && (!GodotObject.IsInstanceValid(victim) || !victim.Stats.IsAlive);
+			var again = s.LastResolvedItem;
+			if (gone && Retarget)
+				moved = s.FreeCast != null && s.FreeCast(OwnerUnit, half, null, 1f) ? 1 : 0;
+			else if (!gone)
+			{
+				var prev = s.ActiveCasterUnit;
+				s.ActiveCasterUnit = OwnerUnit;
+				foreach (var eff in half.Effects)
+					eff.Resolve(s, _last.Caster, _last.Targets, _last.Snapshot);
+				s.ActiveCasterUnit = prev;
+				moved = 1;
+			}
+			s.LastResolvedItem = again;
+			if (moved > 0)
+				s.Log($"[EventControl] '{half.Name}' resolves again.");
+		}
+		if (moved > 0 && Foresight > 0 && OwnerUnit.Attunement is FateAttunement fate)
+			fate.GainCharges(Foresight * moved);
 	}
 }
 
@@ -1458,6 +1537,8 @@ public class TemporalDecayFieldPersistentEffect : PersistentEffect
     public int DamagePerTick;
     public int ScalingPerTick;
     public bool EnemiesOnly;
+    public bool IgnoreShield;
+    public int Ramp;
 
     /// <summary>Running total added to all caster spell damage.</summary>
     public int CurrentScalingBonus = 0;
@@ -1488,9 +1569,13 @@ public class TemporalDecayFieldPersistentEffect : PersistentEffect
             if (EnemiesOnly && _ownerTeamId >= 0 && unit.TeamId == _ownerTeamId)
                 continue;
 
-            unit.ApplyDamage(DamagePerTick);
+            if (IgnoreShield)
+                unit.LoseHealth(DamagePerTick);
+            else
+                unit.ApplyDamage(DamagePerTick);
             s.Log($"[TemporalDecay] {unit.Name} takes {DamagePerTick}.");
         }
+        DamagePerTick += Ramp;
 
         CurrentScalingBonus += ScalingPerTick;
         s.Log($"[TemporalDecay] Spell scaling now +{CurrentScalingBonus}.");
@@ -1517,6 +1602,8 @@ public class ExtraTurnPersistentEffect : PersistentEffect
 {
     public int ExtraMana;
     public int ExtraDraw;
+    public int Foresight;
+    public bool Once;
 
     /// <summary>True during the extra-turn window so CombatManager doesn't loop.</summary>
     public bool ExtraTurnFiredThisRound = false;

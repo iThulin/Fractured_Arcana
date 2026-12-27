@@ -573,6 +573,9 @@ public partial class Unit : Node3D
     /// the unit leaves it at 1 HP and snaps it home. Spent on use.</summary>
     public bool AnchorLethalSave;
 
+    /// <summary>A shield that rewinds HP when a hit breaks it (rewind_ward).</summary>
+    public RewindWard RewindWard;
+
     /// <summary>Round in which Snap Back / Phase Step was last used (once per turn each).</summary>
     public int AnchorSnapUsedRound = -1;
     public int PhaseStepUsedRound = -1;
@@ -993,6 +996,8 @@ public partial class Unit : Node3D
         {
             TickStatuses();
             TickSpiritBuffs();
+            if (HasStatus("hasted"))
+                CurrentActionPoints += 1;   // still Hasted this turn
         }
 
         // Action lockouts: frozen/stunned/bound zero AP so the unit can neither
@@ -1592,6 +1597,24 @@ public partial class Unit : Node3D
         }
         Stats.Armor -= armorLoss;
         Stats.Health = Math.Max(0, Stats.Health - hpLoss);
+        if (RewindWard is { } ward)
+        {
+            if (Stats.Shield > 0)
+            {
+                if (ward.HoldHp)
+                    Stats.Health = Math.Max(Stats.Health, Math.Min(ward.Hp, Stats.MaxHealth));
+            }
+            else if (shieldLoss > 0)
+            {
+                RewindWard = null;   // the first break only
+                Stats.Health = Math.Max(Stats.Health, Math.Min(ward.Hp, Stats.MaxHealth));
+                Stats.Shield += ward.Reshield;
+                Stats.Mana = Math.Max(Stats.Mana, ward.Mana);
+                if (ward.Foresight > 0 && Attunement is FateAttunement bank)
+                    bank.GainCharges(ward.Foresight);
+                GD.Print($"[RewindWard] {Name}'s shield breaks: HP returns to {Stats.Health}.");
+            }
+        }
         if (Stats.Health <= 0 && !IsDeathQueued)
             TryRiseAgain();
         if (Stats.Health <= 0 && AnchorLethalSave && AnchorCoord != null && !IsDeathQueued)
@@ -1649,6 +1672,18 @@ public partial class Unit : Node3D
         // Disable any input/physics so it can't be clicked or interacted with
         SetProcessInput(false);
         SetProcessUnhandledInput(false);
+    }
+
+    /// <summary>Takes HP away without a hit: shield, armor and on-hit rules do not apply.</summary>
+    public void LoseHealth(int amount)
+    {
+        if (amount <= 0 || !Stats.IsAlive || IsDeathQueued)
+            return;
+        Stats.Health -= amount;
+        if (Stats.Health <= 0)
+            KillFromEffect();
+        else
+            RefreshHealthBar();
     }
 
     /// <summary>

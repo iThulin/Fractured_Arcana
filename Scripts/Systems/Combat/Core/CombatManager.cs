@@ -2796,6 +2796,8 @@ public partial class CombatManager : Node3D
                 // gained on your own turn met the enemy's. Round 1 keeps opening shields.
                 if (!extraTurn && roundNumber > 1)
                     unit.Stats.Shield = 0;
+                if (unit.Stats.Shield <= 0)
+                    unit.RewindWard = null;   // it ran out: nothing broke it
             }
 
         foreach (var unit in playerUnits)
@@ -3151,6 +3153,10 @@ public partial class CombatManager : Node3D
         if (extraTurn != null)
         {
             extraTurn.ExtraTurnFiredThisRound = true;
+            if (extraTurn.Once)
+                State.ActiveEffects.Remove(extraTurn);
+            if (extraTurn.Foresight > 0 && playerUnits.Find(u => u != null && IsInstanceValid(u) && u.Name == extraTurn.Owner?.Name)?.Attunement is FateAttunement bank)
+                bank.GainCharges(extraTurn.Foresight);
             _isExtraTurn = true;
             _extraTurnMana = extraTurn.ExtraMana;   // StartPlayerTurn hands these out
             _extraTurnDraw = extraTurn.ExtraDraw;
@@ -3759,6 +3765,9 @@ public partial class CombatManager : Node3D
                 }
             }
         }
+
+        foreach (var control in State.ActiveEffects?.OfType<EventControlPersistentEffect>().ToList() ?? new())
+            control.OnEnemyTurnStart(State);
 
         PruneDeadUnits();
 
@@ -6785,9 +6794,34 @@ public partial class CombatManager : Node3D
         return need;
     }
 
+    /// <summary>Foresight the half's text says to spend.</summary>
+    private static int ForesightNeeded(CardHalf half)
+    {
+        int need = 0;
+        void Walk(IEffect e)
+        {
+            if (e is SpendForesightEffect spend)
+                need += spend.Amount;
+            else if (e is ReturnToRoundStartEffect back)
+                need += back.ForesightCost;
+            else if (e is SequenceEffect seq)
+                foreach (var step in seq.Steps ?? Array.Empty<IEffect>())
+                    Walk(step);
+        }
+        foreach (var e in half.Effects ?? Array.Empty<IEffect>())
+            Walk(e);
+        return need;
+    }
+
     private bool CheckCastRequirements(CardHalf half, TargetSet targets, out string failReason)
     {
         failReason = null;
+        int foresight = ForesightNeeded(half);
+        if (foresight > 0 && selectedUnit?.Attunement is FateAttunement bank && bank.Charges < foresight)
+        {
+            failReason = $"needs {foresight} Foresight. You have {bank.Charges}.";
+            return false;
+        }
         int charge = ChargeNeeded(half);
         if (charge > 0 && selectedUnit?.Attunement is ArcaneAttunement reserve && !reserve.CanSpend(charge))
         {

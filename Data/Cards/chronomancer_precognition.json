@@ -26,7 +26,7 @@
 		"name": "Haste",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Target ally gains +2 movement this turn.",
+		"rules_text": "You or an ally gain 2 movement this turn.",
 		"tags": [
 			"temporal"
 		],
@@ -34,7 +34,7 @@
 			"type": "unit",
 			"range": 6,
 			"los": false,
-			"enemies_only": false
+			"friendlies_only": true
 		},
 		"effect": {
 			"type": "temp_buff",
@@ -69,7 +69,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target ally gains +3 movement this turn."
+					"value": "You or an ally gain 3 movement this turn."
 				}
 			]
 		},
@@ -120,7 +120,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target ally gains +3 movement and +1 action this turn."
+					"value": "You or an ally gain 3 movement and 1 action this turn."
 				}
 			]
 		},
@@ -164,17 +164,57 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "targeting",
+					"field": "effect",
 					"value": {
-						"type": "aoe",
-						"radius": 6,
-						"enemies_only": false
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "sequence",
+								"steps": [
+									{
+										"type": "temp_buff",
+										"stat": "movement",
+										"amount": 3,
+										"turns": 1
+									},
+									{
+										"type": "apply_status",
+										"status": "hasted",
+										"duration": 1
+									}
+								]
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "nearest_to_target",
+									"range": 6,
+									"friendlies_only": true
+								},
+								"do": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "temp_buff",
+											"stat": "movement",
+											"amount": 3,
+											"turns": 1
+										},
+										{
+											"type": "apply_status",
+											"status": "hasted",
+											"duration": 1
+										}
+									]
+								}
+							}
+						]
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Two allies gain +3 movement and +1 action this turn."
+					"value": "You or an ally, and the nearest other friendly unit within 6 of it, gain 3 movement and 1 action this turn."
 				}
 			]
 		},
@@ -222,7 +262,7 @@
 					"value": {
 						"type": "aoe",
 						"radius": 99,
-						"enemies_only": false
+						"friendlies_only": true
 					}
 				},
 				{
@@ -248,7 +288,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "All allies gain +3 movement and +1 action this turn."
+					"value": "You and all allies gain 3 movement and 1 action this turn."
 				}
 			]
 		}

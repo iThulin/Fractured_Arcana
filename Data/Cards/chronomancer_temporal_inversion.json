@@ -7,8 +7,8 @@
 	"top": {
 		"name": "Temporal Inversion",
 		"mana": 3,
-		"speed": "Studied",
-		"rules_text": "Reverse the order of all spells on the stack. The last to resolve now resolves first.",
+		"speed": "Reflex",
+		"rules_text": "Reverse the order of everything on the stack. What would resolve last resolves first.",
 		"tags": [
 			"temporal"
 		],
@@ -64,7 +64,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Reverse the stack order. Gain 1 Foresight."
+					"value": "Reverse the order of everything on the stack. Gain 1 Foresight."
 				},
 				{
 					"half": "bottom",
@@ -90,8 +90,29 @@
 			"changes": [
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "redirect",
+								"to": "random_enemy",
+								"all": true
+							},
+							{
+								"type": "reverse_stack"
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Reverse the stack. Enemy spells must re-pick targets. Gain 1 Foresight."
+					"value": "Each enemy attack on the stack hits a random enemy instead. Reverse the order of the stack. Gain 1 Foresight."
 				}
 			]
 		},
@@ -145,8 +166,17 @@
 				},
 				{
 					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "unit",
+						"range": 99,
+						"los": false
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Redirect the top enemy spell to a target you choose, then reverse the rest. Gain 1 Foresight."
+					"value": "The next enemy attack on the stack hits the target you choose instead. Reverse the order of the rest. Gain 1 Foresight."
 				}
 			]
 		},
@@ -180,8 +210,29 @@
 			"changes": [
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "redirect",
+								"to": "chosen"
+							},
+							{
+								"type": "reverse_stack",
+								"double_own": true
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Redirect the top enemy spell. Reverse the rest. Your spells on the stack resolve twice. Gain 1 Foresight."
+					"value": "The next enemy attack on the stack hits the target you choose instead. Reverse the order of the rest, and your own spells there resolve twice. Gain 1 Foresight."
 				}
 			]
 		},

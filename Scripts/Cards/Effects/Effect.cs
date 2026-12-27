@@ -140,6 +140,9 @@ public class AlmanacEntry
 	/// <summary>Display name shown in the Almanac list and on the target tile.</summary>
 	public string Label;
 
+	/// <summary>Above 0, the caster may resolve this now for that much Foresight (action bar).</summary>
+	public int HurryCost;
+
 	/// <summary>Bookkeeping timers (a decoy's expiry) that are not spells the player
 	/// scheduled. Kept out of the Almanac view.</summary>
 	public bool Hidden;
@@ -1598,7 +1601,9 @@ public sealed class ApplyStatusEffect : EffectBase
 					victim.ArcaneMarkBonus = Amount > 0 ? Amount : 3;
 				if (StatusName == "mana_taxed" && !CombatSim.Active)
 					victim.ManaTax = Math.Max(1, Amount);
-				victim.ApplyStatus(StatusName, Duration);
+				// An extra action is no use in the enemy's turn: it arrives with your next one.
+				bool offTurn = StatusName == "hasted" && s.EnemyPhaseContext && victim.IsPlayerControlled;
+				victim.ApplyStatus(StatusName, offTurn ? Duration + 1 : Duration);
 				s.Log($"[Status] {victim.Name} is {StatusName} for {Duration} turn(s).");
 			}
 		}

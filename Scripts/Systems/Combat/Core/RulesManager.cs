@@ -87,6 +87,23 @@ public sealed class GameStack
 
         GD.Print($"[GameStack] Reversed. Top item is now '{_stack.Peek()?.Ability?.Name}'.");
     }
+
+    /// <summary>Every item that matches resolves twice: a copy goes in beside it.</summary>
+    public void Double(Predicate<StackItem> match)
+    {
+        var items = new List<StackItem>(_stack);   // top first
+        _stack.Clear();
+        for (int i = items.Count - 1; i >= 0; i--)
+        {
+            _stack.Push(items[i]);
+            if (match(items[i]))
+                _stack.Push(new StackItem
+                {
+                    Ability = items[i].Ability, Caster = items[i].Caster, CasterUnit = items[i].CasterUnit,
+                    Targets = items[i].Targets, Snapshot = items[i].Snapshot,
+                });
+        }
+    }
 }
 
 public sealed class PriorityManager

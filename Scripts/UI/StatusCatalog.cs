@@ -112,7 +112,7 @@ public static class StatusCatalog
         { "rooted",        new("Rooted",       "ROOT", StatusTone.Debuff, "Cannot move. Can still act.") },
         { "anchored",      new("Anchored",     "ANCH", StatusTone.Trait,  "Forced movement can't move it: no push, pull or slide.") },
         { "slowed",        new("Slowed",       "SLOW", StatusTone.Debuff, "Movement is halved.") },
-        { "temporal_drag", new("Time Drag",    "DRAG", StatusTone.Debuff, "Movement is halved, and its spells land 1 turn later.") },
+        { "temporal_drag", new("Temporal Drag",   "DRAG", StatusTone.Debuff, "Movement is halved, and its spells land 1 turn later.") },
         { "delayed",       new("Delayed",      "DLY",  StatusTone.Debuff, "Its turn has been postponed. Cannot be postponed again until it acts.") },
         { "dominated",     new("Dominated",    "DOM",  StatusTone.Debuff, "Fights for the other side, attacking its own allies.") },
         { "stagger",       new("Staggered",    "STG",  StatusTone.Debuff, "Its next action is cancelled.") },

@@ -27,14 +27,15 @@
 		"name": "Linger",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Each buff on target ally lasts 1 more turn.",
+		"rules_text": "Each buff on you or an ally lasts 1 more turn.",
 		"tags": [
 			"temporal"
 		],
 		"targeting": {
 			"type": "unit",
 			"range": 6,
-			"los": false
+			"los": false,
+			"friendlies_only": true
 		},
 		"effect": {
 			"type": "extend_buffs",
@@ -91,7 +92,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each buff on target ally lasts 1 more turn. Gain 1 Foresight."
+					"value": "Each buff on you or an ally lasts 1 more turn. Gain 1 Foresight."
 				}
 			]
 		},
@@ -142,7 +143,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each buff on target ally lasts 2 more turns."
+					"value": "Each buff on you or an ally lasts 2 more turns."
 				}
 			]
 		},
@@ -202,7 +203,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each buff on target ally lasts 2 more turns. Gain 1 Foresight."
+					"value": "Each buff on you or an ally lasts 2 more turns. Gain 1 Foresight."
 				}
 			]
 		},
@@ -267,7 +268,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each buff on target ally lasts 2 more turns. Gain 1 Foresight."
+					"value": "Each buff on you or an ally lasts 2 more turns. Gain 1 Foresight."
 				},
 				{
 					"half": "bottom",
