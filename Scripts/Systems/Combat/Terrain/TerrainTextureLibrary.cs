@@ -26,6 +26,13 @@ public static class TerrainTextureLibrary
     private static Texture2DArray _cachedAlbedo;
     private static Texture2DArray _cachedNormal;
 
+    // Which layers are only a solid colour, one bit per layer, and those colours. The
+    // shader takes them from here instead of looking up a texture that says the same
+    // thing at every pixel. 16 = the size of layer_colors in the shader.
+    private static int _flatAlbedoLayers;
+    private static int _flatNormalLayers;
+    private static readonly Color[] _layerColors = new Color[16];
+
     /// <summary>Drops both cached arrays so the next build repacks (e.g. after swapping a texture in the inspector at runtime).</summary>
     public static void Invalidate()
     {
@@ -56,9 +63,19 @@ public static class TerrainTextureLibrary
         return _cachedNormal;
     }
 
+    /// <summary>Tells a terrain material which layers it can colour without a lookup. Call after the arrays are built.</summary>
+    public static void ApplyFlatLayers(ShaderMaterial terrain)
+    {
+        terrain.SetShaderParameter("flat_albedo_layers", _flatAlbedoLayers);
+        terrain.SetShaderParameter("flat_normal_layers", _flatNormalLayers);
+        terrain.SetShaderParameter("layer_colors", _layerColors);
+    }
+
     private static void BuildArrays(HexGridManager grid, int size)
     {
         size = Mathf.Clamp(size, 64, 2048);
+        _flatAlbedoLayers = 0;
+        _flatNormalLayers = 0;
 
         var albedoImages = new Godot.Collections.Array<Image>();
         var normalImages = new Godot.Collections.Array<Image>();
@@ -70,7 +87,10 @@ public static class TerrainTextureLibrary
             Image alb = albSrc?.GetImage();
             if (alb == null)
             {
-                alb = SolidLayer(HexMeshBuilder.TerrainColor(grid, terrain), size);
+                Color color = HexMeshBuilder.TerrainColor(grid, terrain);
+                alb = SolidLayer(color, size);
+                _flatAlbedoLayers |= 1 << (int)terrain;
+                _layerColors[(int)terrain] = color;
             }
             else
             {
@@ -85,6 +105,7 @@ public static class TerrainTextureLibrary
             if (nrm == null)
             {
                 nrm = FlatNormalLayer(size);
+                _flatNormalLayers |= 1 << (int)terrain;
             }
             else
             {

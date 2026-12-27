@@ -359,7 +359,7 @@ public static class SortieThreats
             seed = (seed * 397) ^ slot.X;
             seed = (seed * 397) ^ slot.Y;
             seed = (seed * 397) ^ slot.LunationsFrozen;
-            seed = (seed * 397) ^ (forceId?.GetHashCode() ?? 17);
+            seed = (seed * 397) ^ (forceId == null ? 17 : (int)GlyphCipher.Fnv1a32(forceId));
             return new Random(seed);
         }
     }

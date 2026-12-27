@@ -257,7 +257,7 @@ public partial class ExpeditionManager : Node2D
     private OverworldPartyToken _party;
     private OverworldFactionManager _factionManager;
     private RoamerToken _roamer;
-    private bool _roamerSpent;
+    private bool _roamerSpent;   // carried in SortieDetail.CaravanMet: one caravan an outing
     private Camera2D _camera;
 
     // ── [DEBUG] 3D expedition-window overlay (Stage-2 live wiring) ────────
@@ -451,10 +451,31 @@ public partial class ExpeditionManager : Node2D
         // disc. Build the initial window around where they'll actually be
         // placed, instead of 469 tiles at staging that the restore recenter
         // would immediately free. (Fresh deploys build at staging.)
-        bool pendingReturn = router != null && router.HasPendingReturn;
-        Vector2I initialCenter = pendingReturn
-            ? GridLocalOf(router.SavedPartyCoord)
-            : _window.PartyStartLocal;
+        // Decided once, here, and read everywhere below: is this run coming back from a fight or a
+        // table, is it one already in the field, or is it setting out? The guard on ReturnSceneOverride
+        // keeps a campus-pending return from being mis-consumed as an expedition's (Step 9 hardening).
+        var tableSlot = ActiveSortieSlot();
+        bool resumable = SlotIsResumable(tableSlot);
+        bool pendingReturn = router != null && router.HasPendingReturn &&
+                             string.IsNullOrEmpty(router.ReturnSceneOverride);
+        // The game was closed with this outing open: what a scene change carries in memory comes
+        // from the slot instead (docs/save_and_session_v1.md).
+        bool reopened = resumable && !pendingReturn;
+        if (reopened)
+        {
+            ThawDetail(tableSlot);
+            if (tableSlot.Return.Present && router != null)
+            {
+                SortieResume.Restore(router, tableSlot);
+                router.SavedPartyCoord = _window.LocalOf(tableSlot.X, tableSlot.Y);
+                router.HasPendingReturn = true;
+                pendingReturn = true;
+            }
+        }
+        bool settingOut = !pendingReturn && !resumable;
+        Vector2I initialCenter = settingOut
+            ? _window.PartyStartLocal
+            : pendingReturn ? GridLocalOf(router.SavedPartyCoord) : _window.LocalOf(tableSlot.X, tableSlot.Y);
         _window.Build(_grid, initialCenter);
         _windowCenterLocal = initialCenter;
         // Step 2: seed the overlay model from the freshly built window (hexes carry
@@ -526,7 +547,7 @@ public partial class ExpeditionManager : Node2D
             _factionManager.Initialize(_grid, StagingTemplateRegion(), cycle.Campaign);
         }
         _factionManager.PatrolCapturedPlayer += OnPatrolCapturedPlayer;
-        if (!(router != null && router.HasPendingReturn))
+        if (settingOut)
         {
             _wardedSites.Clear();   // SP3: a beacon lasts one outing
             // H3 (S4): the descent is fought in one outing. Leaving lets the wards close again.
@@ -542,7 +563,7 @@ public partial class ExpeditionManager : Node2D
             }
         }
         // R2: say on arrival what the ruler's plan means here. Not on a return from a fight.
-        if (planNote.Length > 0 && !(router != null && router.HasPendingReturn))
+        if (planNote.Length > 0 && settingOut)
         {
             GD.Print($"[Field] {planNote}");
             PostScryMessage(ScryChannel.Note, "Patrols in this province", planNote,
@@ -657,21 +678,16 @@ public partial class ExpeditionManager : Node2D
             SplinterEarned += 5000;
 
         // ── Place party / restore from combat ────────────────────────────
-        // Guard on ReturnSceneOverride too: a campus-pending return must never
-        // be mis-consumed as an expedition return (Step 9 hardening).
         // Not gated on _tableSwitch. A force whose sortie is Active is IN THE
         // FIELD however this scene was reached: through the stone, back from the
         // strategic map, or after a crash mid-sortie. Starting it fresh would
         // overwrite a live run with full fuel and zero earnings, which is the one
         // outcome worse than any of the ways of getting here.
-        var tableSlot = ActiveSortieSlot();
-
-        if (router != null && router.HasPendingReturn &&
-            string.IsNullOrEmpty(router.ReturnSceneOverride))
+        if (pendingReturn)
         {
             RestoreFromCombat(router);
         }
-        else if (SlotIsResumable(tableSlot))
+        else if (resumable)
         {
             // The table came back to a force that was already in the field.
             // Takes the SAME branch shape as a combat return, and for the same
@@ -761,6 +777,7 @@ public partial class ExpeditionManager : Node2D
                     $"{(PlayerSession.StartWithGold ? "+5000g " : "")}{(PlayerSession.StartWithSplinters ? "+5000sp" : "")}".Trim());
 
             _party.Initialize(_grid, _fog, _window.PartyStartLocal);
+            _fog.RevealLandmarks();   // the lures are drawn once, as the party sets out
             // Reveal-on-deploy: the staging tile and its vision write to World.
             WriteVisibleToWorld();
             // The waystone's ground, applied once at the fresh deploy and named.
@@ -776,7 +793,7 @@ public partial class ExpeditionManager : Node2D
             // with more precision (side, stakes, distance), so a second line here
             // just said the same thing twice, two inches apart.
             if (!_isWarfront)
-                ShowInfo("The castle strides out. Explore the region; recall before the fuel runs out.");
+                ShowInfo("Your party is in the field. Explore the province, and leave before its days run out.");
 
             if (PlayerSession.DebugMode && PlayerSession.NoFog)
                 RevealAllFog();
@@ -788,8 +805,7 @@ public partial class ExpeditionManager : Node2D
         // fronts it left with); reseed fronts only on a fresh deploy. Season is
         // the lunation mod 4. Party is placed by both branches above, so the
         // readout baseline reads a valid tile.
-        bool weatherFresh = !(router != null && router.HasPendingReturn &&
-                              string.IsNullOrEmpty(router.ReturnSceneOverride));
+        bool weatherFresh = settingOut || !WeatherSystem.Active;
         int wSeason = (SaveManager.ActiveSave?.Cycle?.Calendar?.CurrentLunation ?? 0) % 4;
         WeatherSystem.Configure(_grid.Hexes.Keys, TerrainAt, wSeason);
         if (weatherFresh)
@@ -831,7 +847,7 @@ public partial class ExpeditionManager : Node2D
             _window3D.ShowTargetTiles(ToWorldList(range));
         };
         AddChild(_spells);
-        _spells.Initialize(this, _grid, cycle.Grimoire, freshDeploy: !pendingReturn);
+        _spells.Initialize(this, _grid, cycle.Grimoire, freshDeploy: settingOut);
         // Clouded Water (blighted Scrying Chambers, design §21): the murk drinks
         // Essence once, at the start of a fresh expedition, after the pool fills.
         if (_freshSortie && BlightedForms.Active(SaveManager.ActiveSave, BlightedForms.Scrying)
@@ -889,6 +905,8 @@ public partial class ExpeditionManager : Node2D
         // the real move logic.
         if (_window3D == null)
             OpenWindow3D();
+
+        BeginKeepingSortie(reopened, tableSlot);
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -1645,11 +1663,9 @@ public partial class ExpeditionManager : Node2D
         }
         if (_fieldProvince < 0)
         {
-            if (!_window.TryLocalToWorld(_party.CurrentCoord, out int pc, out int pr))
-            {
-                return;
-            }
-            _fieldProvince = _world.ProvinceIndexAt(pc, pr);
+            // The staging tile, not the party's: after a fight over the border this read the
+            // neighbour's province, opened it and shut the party's own.
+            _fieldProvince = _world.ProvinceIndexAt(_stagingCol, _stagingRow);
             if (_fieldProvince < 0)
             {
                 return;
@@ -2223,6 +2239,7 @@ public partial class ExpeditionManager : Node2D
 
     public override void _ExitTree()
     {
+        SaveManager.Saving -= CaptureSortie;
         // P4: the ford's field price must not leak into worldgen or a castle run.
         OverworldMovementCost.FordPenalty = OverworldMovementCost.DefaultFordPenalty;
     }
@@ -4068,6 +4085,14 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             _hasMarch = false;
         }
 
+        // A narrative site is spent as its page opens. Written before that, so a game closed on the
+        // page comes back to the site unspent and opens it again.
+        if (poiType == OverworldHex.POIType.Narrative)
+        {
+            SaveManager.MarkDirty();
+            SaveManager.SaveIfDirty();
+        }
+
         switch (poiType)
         {
             case OverworldHex.POIType.Combat:
@@ -4379,7 +4404,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         OfferGuardApproaches(coord);   // C2b: an archmage's own guard post can be forced or slipped past
     }
 
-    private void CommitCombat(Vector2I hexCoord, EncounterDefinition encounterDef, string terrainType, string guardianKey = "")
+    private void CommitCombat(Vector2I hexCoord, EncounterDefinition encounterDef, string terrainType, string guardianKey = "",
+                              string pendingKind = "", string pendingId = "")
     {
         var router = EncounterRouter.Instance;
         if (router == null)
@@ -4393,16 +4419,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                (string.IsNullOrEmpty(guardianKey) ? "" : $" [guardian:{guardianKey}]"),
                at: hexCoord);
 
-        // Save only the RESOURCE state: the world (and thus the map) is resident.
-        router.SavedStepsRemaining = StepsRemaining;
-        router.SavedCurrentHP = CurrentHP;
-        router.SavedGoldEarned = GoldEarned;
-        router.SavedSplinterEarned = SplinterEarned;
-        router.SavedMaterialEarned = MaterialEarned;
-        router.SavedSuppliesEarned = SuppliesEarned;
-        router.SavedEncountersWon = EncountersWon;
-        router.SavedPartyCoord = _party.CurrentCoord;
-        router.SavedCombatHexCoord = hexCoord;
+        // Before anything the fight uses up is spent: a game closed during it comes back to this.
+        LeaveForEncounter(router, hexCoord, pendingKind, pendingId);
         // W3: carry the weather over the combat tile into the fight; the
         // battlefield injects a matching weather_turns hazard (§combat).
         router.SavedWeather = WeatherSystem.WeatherAt(hexCoord);
@@ -4430,15 +4448,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         router.SavedCombatArchmageId = "";
         router.SavedResolutionArchmageId = ""; // Step 9: set AFTER this call by resolution launchers
         router.ReturnSceneOverride = "";       // expedition launches always return to the overworld
-
-        if (_factionManager != null)
-        {
-            router.SavedPatrolPositions = _factionManager.GetPatrolPositions();
-            router.SavedPatrolCooldowns = _factionManager.GetPatrolCooldowns();
-        }
-
-        // Persist discovery so far before leaving the scene.
-        SaveManager.SaveIfDirty();
 
         // Vista world-adjacency (combat_environments §5): capture what surrounds
         // this fight on the overworld, per hex direction. HexCoord.AxialDirections
@@ -4580,7 +4589,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // Wardroom / Waystone Focus). Warfront sieges keep their own routing.
         // P2a: only the castle fights at its own gate. A field party caught in the open
         // has no Castle Heart to defend, so its fight is the plain one.
-        CommitCombat(coord, encounterDef, terrainType);
+        CommitCombat(coord, encounterDef, terrainType, pendingKind: PendingAmbush, pendingId: archmageId);
         // Mark AFTER CommitCombat (which resets the flag): this combat is a
         // patrol ambush, and whose soldiers they are (C4 deed emission).
         EncounterRouter.Instance.SavedCombatWasPatrolAmbush = true;
@@ -4640,14 +4649,13 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         return null;
     }
 
-    /// <summary>Freeze this run so the other force can be driven. Called when
-    /// the table is aimed away, and NOT on any ending path: extract, park and
-    /// dock clear the slot instead, because a force that came home is not in the
-    /// field any more.</summary>
+    /// <summary>Write this run into its slot. Called with every save while the map is open and when the
+    /// table is aimed away, and NOT on any ending path: extract, park and dock clear the slot instead,
+    /// because a force that came home is not in the field any more.</summary>
     private void CaptureSortie()
     {
         var slot = ActiveSortieSlot();
-        if (slot == null || _party == null || _window == null)
+        if (slot == null || _party == null || _window == null || ExpeditionComplete || _leftForEncounter)
         {
             return;
         }
@@ -4671,8 +4679,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         slot.MaterialEarned = MaterialEarned;
         slot.SuppliesEarned = SuppliesEarned;
         slot.EncountersWon = EncountersWon;
-        SaveManager.MarkDirty();
-        GD.Print($"[Sortie] Frozen {_fieldPartyId}: {slot}");
+        slot.Return = new SortieReturn();   // whatever came back is in the numbers above
+        slot.Detail = FreezeDetail();
+        SaveManager.ActiveSave.Cycle.PlayingPartyId = _fieldPartyId;
     }
 
     /// <summary>The day clock (2026-09-23): a sortie costs days in proportion
@@ -4733,6 +4742,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return;
         }
         slot.Clear();
+        SaveManager.ActiveSave.Cycle.PlayingPartyId = "";
         // Edge M6 (spec §11b): wand charges are per expedition and refill at
         // campus. Every end path (extract, park, emergency, fail) comes through here.
         // Only wands at home refill: a field party's members keep theirs spent
@@ -4791,7 +4801,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         return true;
     }
 
-    /// <summary>Thaw a run the table is returning to. Deliberately narrower
+    /// <summary>Thaw a run the table is returning to, or one the game was closed on. Narrower
     /// than RestoreFromCombat: there is no combat result to apply, no spoils
     /// card and no negotiation return, only the run's own numbers and where the
     /// token stood.</summary>
@@ -4832,6 +4842,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _party.Initialize(_grid, _fog, local);
         _lastSupplyBand = SupplyBandAt(local);
         WriteVisibleToWorld();
+        RestoreResumedPatrols();
 
         // Somebody is watching again. The neglect clock counts moons UNWATCHED,
         // so it resets on resume, not on the next tick: a force the wizard
@@ -4865,6 +4876,18 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         WriteVisibleToWorld();
 
         var resultHex = router.SavedCombatHexCoord;
+
+        // The patrols go back before the result is read: a table that breaks into a fight leaves
+        // again from inside it, and froze freshly rolled patrols until this came first.
+        if (_factionManager != null && router.SavedPatrolPositions.Count > 0)
+        {
+            _factionManager.RestorePatrolPositions(router.SavedPatrolPositions);
+            _factionManager.RestorePatrolCooldowns(router.SavedPatrolCooldowns);
+            _factionManager.DisengagePatrolsAt(router.SavedCombatHexCoord,
+                router.CombatWon ? PatrolRecoverySteps : PatrolShakeSteps);
+            router.SavedPatrolPositions.Clear();
+            router.SavedPatrolCooldowns.Clear();
+        }
 
         // Spoils card (2026-08-13): victory rewards collect here and show as
         // ONE card instead of scattering into toasts. Defeat has no card;
@@ -5214,18 +5237,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // archmage id armed on the scene-persistent router (the win branch
         // clears it when it applies Overthrown).
         router.SavedResolutionArchmageId = "";
-
-        if (_factionManager != null && router.SavedPatrolPositions.Count > 0)
-        {
-            _factionManager.RestorePatrolPositions(router.SavedPatrolPositions);
-            _factionManager.RestorePatrolCooldowns(router.SavedPatrolCooldowns);
-            _factionManager.DisengagePatrolsAt(router.SavedCombatHexCoord,
-                router.CombatWon ? PatrolRecoverySteps : PatrolShakeSteps);
-            router.SavedPatrolPositions.Clear();
-            router.SavedPatrolCooldowns.Clear();
-        }
-
-        SaveManager.SaveIfDirty();
+        // Written at the end of _Ready (BeginKeepingSortie), once the run holds what the fight paid.
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -5852,7 +5864,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         LogRun("negotiation_escalated", $"{escalatedFrom} → {def.Id}", at: hexCoord);
         ShowInfo("The table breaks. Steel comes out.");
-        CommitCombat(hexCoord, def, terrainType);
+        CommitCombat(hexCoord, def, terrainType, pendingKind: PendingEscalation, pendingId: escalatedFrom);
     }
 
     /// <summary>A themed Boss-tier composition per fragment (archetypes resolved
@@ -5963,7 +5975,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (_grid != null && _party != null &&
             _grid.Hexes.ContainsKey(_party.CurrentCoord))
             terrain = TerrainAt(_party.CurrentCoord).ToString();   // Step 3
-        CommitCombat(_party.CurrentCoord, def, terrain);
+        CommitCombat(_party.CurrentCoord, def, terrain, pendingKind: PendingOverthrow, pendingId: archmageId);
         router.SavedResolutionArchmageId = archmageId; // after CommitCombat, per the patrol pattern
     }
 
@@ -6183,39 +6195,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (encounter == null)
         { ShowInfo("The patrol shakes off the compulsion and has nothing to say."); UpdateUI(); return; }
 
-        NegotiationContext.Clear();
-        NegotiationContext.EncounterId = encounter.Id;
-        NegotiationContext.NpcArchetype = encounter.Archetype.ToString();
-        NegotiationContext.OriginKingdomId = KingdomIdAt(coord);
-        NegotiationContext.FromCompulsion = true; // S5: sole caller is the Parley path
-        ConsumeBeguileIfArmed();
-
-        var router = EncounterRouter.Instance;
-        if (router != null)
-        {
-            router.SavedStepsRemaining = StepsRemaining;
-            router.SavedCurrentHP = CurrentHP;
-            router.SavedGoldEarned = GoldEarned;
-            router.SavedSplinterEarned = SplinterEarned;
-            router.SavedMaterialEarned = MaterialEarned;
-            router.SavedSuppliesEarned = SuppliesEarned;
-            router.SavedEncountersWon = EncountersWon;
-            router.SavedPartyCoord = _party.CurrentCoord;
-            router.SavedCombatHexCoord = coord;
-            router.SavedCombatWasPatrolAmbush = false;
-            router.SavedCombatPatrolArchmageId = "";
-            router.HasPendingReturn = true;
-            if (_factionManager != null)
-            {
-                router.SavedPatrolPositions = _factionManager.GetPatrolPositions();
-                router.SavedPatrolCooldowns = _factionManager.GetPatrolCooldowns();
-            }
-        }
-        SaveManager.SaveIfDirty();
-        LogRun("negotiation_start",
-               $"{encounter.Id} ({encounter.Archetype}) [patrol parley]", at: coord);
-        ShowInfo($"Negotiation: {encounter.Title}");
-        GetTree().ChangeSceneToFile("res://Scenes/Negotiation/NegotiationScene.tscn");
+        // S5: the one table entered by compulsion.
+        LaunchNegotiationAt(encounter, coord, KingdomIdAt(coord), compelled: true);
     }
 
     /// <summary>S3 (Beguile): consume an armed charm into the tension shift
@@ -6271,9 +6252,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     }
 
     /// <summary>The table itself: fill the context, freeze the run into the
-    /// router, change scene. Shared by the Negotiation POI path and the
-    /// audience path so they cannot drift.</summary>
-    private void LaunchNegotiationAt(NegotiationEncounterData encounter, Vector2I coord, string originKingdomId)
+    /// router, change scene. Shared by the Negotiation POI, patrol parley and
+    /// audience paths, and by a table reopened after the game was closed on it.</summary>
+    private void LaunchNegotiationAt(NegotiationEncounterData encounter, Vector2I coord, string originKingdomId,
+                                     bool compelled = false, int tensionShift = 0)
     {
         NegotiationContext.Clear();
         NegotiationContext.EncounterId = encounter.Id;
@@ -6281,26 +6263,21 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // Kingdom of the tile we're standing on: drives court-standing
         // starting tension and the deal-deed echo route. "" for wilds.
         NegotiationContext.OriginKingdomId = originKingdomId ?? "";
+        NegotiationContext.FromCompulsion = compelled;
+        NegotiationContext.TensionShift = tensionShift;
         ConsumeBeguileIfArmed(); // S3
 
         var router = EncounterRouter.Instance;
         if (router != null)
         {
-            router.SavedStepsRemaining = StepsRemaining;
-            router.SavedCurrentHP = CurrentHP;
-            router.SavedGoldEarned = GoldEarned;
-            router.SavedSplinterEarned = SplinterEarned;
-            router.SavedMaterialEarned = MaterialEarned;
-            router.SavedSuppliesEarned = SuppliesEarned;
-            router.SavedEncountersWon = EncountersWon;
-            router.SavedPartyCoord = _party.CurrentCoord;
-            router.SavedCombatHexCoord = coord;
+            router.ReturnSceneOverride = "";
             router.SavedCombatWasPatrolAmbush = false;
             router.SavedCombatPatrolArchmageId = "";
+            LeaveForEncounter(router, coord, PendingTable, encounter.Id);
             router.HasPendingReturn = true;
         }
-        SaveManager.SaveIfDirty();
-        LogRun("negotiation_start", $"{encounter.Id} ({encounter.Archetype})", at: coord);
+        LogRun("negotiation_start",
+               $"{encounter.Id} ({encounter.Archetype}){(compelled ? " [patrol parley]" : "")}", at: coord);
         ShowInfo($"Negotiation: {encounter.Title}");
         GetTree().ChangeSceneToFile("res://Scenes/Negotiation/NegotiationScene.tscn");
     }
@@ -6958,6 +6935,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             save.RunsLost++;
         }
 
+        if (!string.IsNullOrEmpty(save.Cycle.PendingWarfrontId))
+        {
+            save.Cycle.PendingWarfrontRun = extracted ? 1 : 2;
+        }
         RunResultData.Set(extracted, GoldEarned, EncountersWon, CurrentHP, SplinterEarned);
         SaveManager.Save();
     }

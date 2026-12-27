@@ -33,6 +33,10 @@ public class CycleState
     /// <summary>Schema version of the cycle file. Must match SaveManager.CURRENT_VERSION.</summary>
     public int SaveVersion = SaveManager.CURRENT_VERSION;
 
+    /// <summary>Goes up by one with every write and is the same in both files of a save, so a
+    /// crash between the two is noticed on load (SaveFiles). A save from before it reads 0.</summary>
+    public long SaveSerial = 0;
+
     /// <summary>1-based index of this cycle within the guild's loop history.</summary>
     public int CycleNumber = 1;
 
@@ -109,6 +113,17 @@ public class CycleState
     /// copied from the founding scenario. 1.0 = baseline. Consumed by
     /// CorruptionSpread.Tick; legacy cycles default to 1.0.</summary>
     public float CorruptionSpreadMult = 1f;
+
+    // ── Corruption between moons (CorruptionSpread) ──────────────────────
+    /// <summary>How far each kingdom's corruption has climbed, 0 to 3 in fractions, by kingdom
+    /// id. The levels in Campaign.CorruptionLevels are its whole part. A moon adds about half a
+    /// level, so a guild that was saved and closed every moon lost the fraction and corruption
+    /// never advanced. Additive: a save from before it starts from the whole levels.</summary>
+    public Dictionary<string, float> CorruptionPressure = new();
+
+    /// <summary>Regions whose next corruption advance is held for one moon (sabotage). Emptied by
+    /// the tick. Additive.</summary>
+    public List<string> CorruptionDelays = new();
 
     // ── Timeline economy ─────────────────────────────────────────────────
     public int Gold = 0;
@@ -253,6 +268,10 @@ public class CycleState
     /// combat-scene round-trips within the expedition.</summary>
     public bool WarfrontStrongholdCleared = false;
 
+    /// <summary>How the intervention's outing ended, for a guild closed before the map read it: 1 came
+    /// home, 2 did not, 0 not ended. The live hand-off is RunResultData, which is memory only. Additive.</summary>
+    public int PendingWarfrontRun = 0;
+
     // ── Run stats (this cycle only) ──────────────────────────────────────
     // Lifetime totals are derived from EternalLedger.LoopHistory + this.
     public int TotalRuns = 0;
@@ -387,6 +406,10 @@ public class CycleState
     /// another party is a data change rather than a refactor.</summary>
     public List<FieldParty> FieldParties = new();
 
+    /// <summary>The party whose outing the player is in, or "" on the strategic map. A load with this set
+    /// goes back to the field instead of the map (SortieResume). Additive.</summary>
+    public string PlayingPartyId = "";
+
     /// <summary>How many field parties may be fielded at once. Baseline 1;
     /// the Grand Hall raises it (BuildingEffectApplier).</summary>
     public int MaxFieldParties = 1;
@@ -426,6 +449,11 @@ public class CycleState
     /// named relics that can be essence-anchored into the ledger.)
     /// </summary>
     public ArmoryData Armory = new();
+
+    /// <summary>castle_defense_v1 (mobile fortress F5/F6): installed castle module ids in station
+    /// order. Backfilled by CastleLoadout when empty. Additive: until 2026-12 it sat on the
+    /// envelope, which is never written, so a chosen loadout was lost on every load.</summary>
+    public List<string> CastleModules = new();
 
     // ── Constructed deck (in-cycle power) ────────────────────────────────
     /// <summary>

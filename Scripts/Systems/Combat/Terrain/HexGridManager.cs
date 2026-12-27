@@ -299,6 +299,7 @@ public partial class HexGridManager : Node3D
     public override void _ExitTree()
     {
         ClearGrassTracks();
+        ClearGrassMarks();
         if (_previousCanvasMsaa is Viewport.Msaa previous && GetViewport() is Window window)
         {
             if (window.Msaa2D == Viewport.Msaa.Disabled)

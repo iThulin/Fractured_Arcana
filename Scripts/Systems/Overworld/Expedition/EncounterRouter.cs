@@ -161,6 +161,43 @@ public partial class EncounterRouter : Node
         ProcessMode = ProcessModeEnum.Always;
     }
 
+    /// <summary>Drop everything one guild's fights left here (SessionReset). The router outlives scenes, so
+    /// the next guild loaded would otherwise be handed the last one's return.</summary>
+    public void Forget()
+    {
+        ClearReturn();
+        ReturnSceneOverride = "";
+        CombatWon = false;
+        LastOutcome = null;
+        SavedPatrolPositions.Clear();
+        SavedPatrolCooldowns.Clear();
+        SavedWeather = WeatherType.Clear;
+        SavedGoldMult = 1f;
+        HasSavedSeed = false;
+        SuppressRewards = false;
+        ScriptedFightId = "";
+        ScriptedReturnTitle = "";
+        ScriptedFightYielded = false;
+        EndOnUnitFall = "";
+        ExamFitting = null;
+        FallenEnemyUnitIds.Clear();
+        LastWizardHealth = LastWizardMaxHealth = -1;
+        WizardFieldedThisFight = false;
+    }
+
+    /// <summary>No return is waiting, and no archmage, guardian or patrol is attributed to one.</summary>
+    private void ClearReturn()
+    {
+        HasPendingReturn = false;
+        SavedCombatWasPatrolAmbush = false;
+        SavedCombatPatrolArchmageId = "";
+        SavedCombatGuardianKey = "";
+        SavedCombatArchmageId = "";
+        SavedResolutionArchmageId = "";
+        SavedCombatFamilyKills.Clear();
+        GuardApproach = "";
+    }
+
     /// <summary>
     /// Called by GameRunner (via signal) when combat ends.
     /// Stores the result and swaps back to the overworld.
@@ -171,6 +208,13 @@ public partial class EncounterRouter : Node
         {
             // Rehearse the Sundering (J7): whatever the outcome, nothing is kept and no host reads a return.
             PrologueDirector.EndSunderingRehearsal(GetTree());
+            return;
+        }
+        if (HasPendingReturn)
+        {
+            // The fight has already ended and its way back is on a timer. The pause menu's forfeit
+            // in that moment would turn a win into a loss, or end the fight twice.
+            GD.Print("EncounterRouter: The fight has already ended. A second result is ignored.");
             return;
         }
         EncounterContextCarrier.Clear();
@@ -202,11 +246,11 @@ public partial class EncounterRouter : Node
         GD.Print($"EncounterRouter: Combat finished. Won: {playerWon}. " +
                 $"Gold: {GoldReward}, Splinters: {SplinterReward}, Materials: {MaterialReward}.");
 
-        // Flush any mid-run state changes (cast counts, etc.) to disk
-        SaveManager.SaveIfDirty();
-
+        // Every way out below writes the mid-run state (cast counts, etc.) and, on an expedition, the
+        // result itself, once its rewards are final (SortieResume.Record).
         if (SuppressRewards)
         {
+            SaveManager.SaveIfDirty();
             // C4: a scripted fight has no reward screen, and a loss is not a defeat
             // (noDefeat): either way it goes back to its host, which reads the outcome.
             string title = ScriptedReturnTitle ?? "";
@@ -221,6 +265,8 @@ public partial class EncounterRouter : Node
             GoldReward = 0;
             SplinterReward = 0;
             MaterialReward = 0;
+            SortieResume.Record(this, withdrew: false, cardOwed: false);
+            SaveManager.SaveIfDirty();
             GetTree().CreateTimer(2.0f).Timeout += () =>
                 SceneTransition.Go(GetTree(), ReturnScenePath, "Past the guard",
                     "You got past the guard. No rewards. No standing lost.");
@@ -238,6 +284,8 @@ public partial class EncounterRouter : Node
                 && schoolForReward == CardSchool.Adept)
             {
                 SplinterReward *= 2;
+                SortieResume.Record(this, withdrew: false, cardOwed: false);
+                SaveManager.SaveIfDirty();
                 GD.Print($"EncounterRouter: Adept stipend. No draft, splinters doubled to {SplinterReward}.");
                 GetTree().CreateTimer(2.0f).Timeout += () =>
                     SceneTransition.Go(GetTree(), ReturnScenePath, "Victory",
@@ -245,6 +293,8 @@ public partial class EncounterRouter : Node
             }
             else
             {
+                SortieResume.Record(this, withdrew: false, cardOwed: true);
+                SaveManager.SaveIfDirty();
                 // Show card reward screen. It routes to ReturnScenePath when done.
                 SceneTransition.Go(GetTree(), "res://Scenes/UI/CardRewardScreen.tscn", "Victory",
                     $"You gain {GoldReward} gold and {SplinterReward} Arcane Splinters. Choose a card to add to your deck.");
@@ -264,8 +314,10 @@ public partial class EncounterRouter : Node
                 && !Interval.Walking(lossSave?.Cycle))
             {
                 unmade = TimelineAnchors.SpendOnDefeat(lossSave, out lossLine);
-                SaveManager.SaveIfDirty();
             }
+            if (!unmade)
+                SortieResume.Record(this, withdrew, cardOwed: false);
+            SaveManager.SaveIfDirty();
             if (unmade)
             {
                 // The end-of-timeline screen is the only way on, as after the Conjunction.

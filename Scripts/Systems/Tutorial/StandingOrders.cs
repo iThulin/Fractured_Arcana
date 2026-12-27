@@ -411,6 +411,7 @@ public static class StandingOrders
 
     /// <summary><see cref="AssertFailures"/>, once per process, printed as [Standing Orders Assert] lines.
     /// The hub calls it on the way in; Assert Round-Trips runs the same checks.</summary>
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void AssertOnce()
     {
         if (_asserted)

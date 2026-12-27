@@ -482,7 +482,9 @@ public partial class HexGridManager : Node3D
         {
             SyncGrassLighting();
             InitGrassTracks(grass);
+            InitGrassMarks(grass);
         }
+        Transform3D toGrid = GlobalTransform.AffineInverse();
 
         // One MultiMeshInstance3D per non-empty (chunk, variant) pair. All share
         // the single grass material so wind + mass tint stay in phase everywhere.
@@ -551,7 +553,10 @@ public partial class HexGridManager : Node3D
                     if (useColors)
                         mm.SetInstanceColor(i, instanceColor);
                     if (writeHeights)
+                    {
+                        customHeight.A = GrassMarkNumber(toGrid * list[i].Origin);
                         mm.SetInstanceCustomData(i, customHeight);
+                    }
                 }
 
                 // --- Explicit visibility AABB (per chunk) ---
@@ -612,6 +617,7 @@ public partial class HexGridManager : Node3D
     private void ClearPainterlyGrass()
     {
         ClearGrassTracks();
+        ClearGrassMarks();
         Node parent = PropParent ?? this;
         foreach (Node child in parent.GetChildren())
         {

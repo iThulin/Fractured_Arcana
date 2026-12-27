@@ -378,6 +378,7 @@ public partial class CardRewardScreen : Control
         if (save != null)
         {
             var owned = PlayerDeckService.AddCardToCollection(save, bp.Id);
+            SortieResume.CardSettled(save);
             SaveManager.Save();
             GD.Print($"[CardReward] Added '{bp.Id}' to collection " +
                      $"(instance: {owned?.InstanceId[..8]}…)");
@@ -396,6 +397,8 @@ public partial class CardRewardScreen : Control
             return;
         _chosen = true;
 
+        SortieResume.CardSettled(SaveManager.ActiveSave);
+        SaveManager.SaveIfDirty();
         GD.Print("[CardReward] Player skipped card reward.");
         DisableAllButtons();
         ReturnToOverworld();
@@ -421,6 +424,6 @@ public partial class CardRewardScreen : Control
         // campus-launched fight routes home, not to the expedition map.
         string target = EncounterRouter.Instance?.ReturnScenePath
             ?? "res://Scenes/Overworld/ExpeditionScene.tscn";
-        SceneTransition.Go(GetTree(), target, "Onward", "The castle strides on.");
+        SceneTransition.Go(GetTree(), target, "Onward", "Back to the map.");
     }
 }

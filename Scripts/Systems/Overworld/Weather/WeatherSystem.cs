@@ -126,6 +126,21 @@ public static class WeatherSystem
         _active = true;
     }
 
+    /// <summary>The fronts as text for SortieDetail.Weather, "" when none are up.</summary>
+    public static string Freeze() =>
+        _active ? System.Text.Json.JsonSerializer.Serialize(_fronts, SaveManager.JsonOptions) : "";
+
+    /// <summary>Put back the fronts <see cref="Freeze"/> wrote. Call before Configure. Empty text leaves the
+    /// field inactive, and the caller seeds it as on a fresh deploy.</summary>
+    public static void Thaw(string text)
+    {
+        Reset();
+        if (string.IsNullOrEmpty(text))
+            return;
+        _fronts.AddRange(System.Text.Json.JsonSerializer.Deserialize<List<Front>>(text, SaveManager.JsonOptions));
+        _active = _fronts.Count > 0;
+    }
+
     /// <summary>Advance every front one wind-step. Call once per COMMITTED
     /// stride (not per preview), so the field only moves when the world does.
     /// A front that leaves the window re-enters from the upwind edge carrying

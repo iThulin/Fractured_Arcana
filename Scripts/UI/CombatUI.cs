@@ -958,17 +958,17 @@ public partial class CombatUI : CanvasLayer
 		parent.AddChild(MakeLabel("stop:", UITheme.FontSizeSmall - 1, UITheme.TextDim));
 		MakeStopToggle(parent, "Strikes",
 			"Always open a window before an enemy strike resolves",
-			() => PlayerSession.StopOnStrikes, v => PlayerSession.StopOnStrikes = v);
+			() => PlayerSession.StopOnStrikes, v => SettingsManager.SetStackStop(() => PlayerSession.StopOnStrikes = v));
 		MakeStopToggle(parent, "Abilities",
 			"Always open a window before an enemy triggered ability resolves",
-			() => PlayerSession.StopOnEnemyAbilities, v => PlayerSession.StopOnEnemyAbilities = v);
+			() => PlayerSession.StopOnEnemyAbilities, v => SettingsManager.SetStackStop(() => PlayerSession.StopOnEnemyAbilities = v));
 		MakeStopToggle(parent, "Items",
 			"Always open a window before an item proc resolves",
-			() => PlayerSession.StopOnItemProcs, v => PlayerSession.StopOnItemProcs = v);
+			() => PlayerSession.StopOnItemProcs, v => SettingsManager.SetStackStop(() => PlayerSession.StopOnItemProcs = v));
 	}
 
 	/// <summary>One §7c stop toggle: small CheckBox writing straight to its
-	/// PlayerSession flag so the setting survives across fights this session.</summary>
+	/// PlayerSession flag, and kept with the player's settings (SetStackStop).</summary>
 	private void MakeStopToggle(HBoxContainer parent, string text, string tooltip,
 		System.Func<bool> read, System.Action<bool> write)
 	{

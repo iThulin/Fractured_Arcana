@@ -89,8 +89,8 @@ public partial class OverworldPartyToken : Node2D
         CurrentCoord = startCoord;
         Position = _grid.AxialToWorld(startCoord);
 
-        // Initial fog reveal
-        _fog.RevealLandmarks();
+        // Initial fog reveal. The distant lures (RevealLandmarks) are the caller's, on setting out only:
+        // drawn here, every fight's return opened two or three more of them.
         _fog.UpdateVision(CurrentCoord);
 
         // Show where the player can move

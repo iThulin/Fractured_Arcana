@@ -116,6 +116,7 @@ public class GrimoireState
     //    silently, so probe once per session with the REAL options) ───────
     private static bool _roundTripAsserted = false;
 
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void AssertRoundTripOnce()
     {
         if (_roundTripAsserted)

@@ -1,6 +1,7 @@
 #if DEBUG
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -11,7 +12,8 @@ using System.Text.Json;
 // Purpose:        Run one isolated case through Battlefield Playtest.
 // Layer:          Debug tools
 // Collaborators:  GameBootstrap, CombatDebugLauncher, tools/combat_playtest
-// See:            docs/headless_combat_v1.md
+// See:            docs/headless_combat_v1.md,
+//                 docs/headless_combat_addendum_v1_1_damage_and_pools.md
 // ============================================================
 
 internal sealed class CombatCase
@@ -29,6 +31,17 @@ internal sealed class CombatCase
     public ExpeditionOptions Expedition { get; set; }
     public int WizardStart { get; set; } = -1;
     public int CompanionStart { get; set; } = -1;
+    public PoolCase Pool { get; set; }
+}
+
+// One composition from a region's encounter pools
+// (docs/headless_combat_addendum_v1_1_damage_and_pools.md).
+internal sealed class PoolCase
+{
+    public string Region { get; set; }
+    public string Tier { get; set; }
+    public int Entry { get; set; }
+    public string Terrain { get; set; } = "Grassland";
 }
 
 internal static partial class HeadlessCombat
@@ -37,6 +50,7 @@ internal static partial class HeadlessCombat
     internal static bool Active => Case != null;
     internal static CombatOutcome Result { get; set; }
     internal static int Completions { get; set; }
+    internal static string PoolEncounterId { get; private set; }
     private static string _directory;
 
     internal static void Initialize()
@@ -59,7 +73,10 @@ internal static partial class HeadlessCombat
         if (Case == null || Case.Seed == 0 || Case.Shuffle <= 0 || Case.RoundLimit is < 1 or > 200 ||
             !(Case.Difficulty >= 0.5f && Case.Difficulty <= 3f) ||
             !Enum.GetNames<CardSchool>().Contains(Case.School) ||
-            (Case.Approach == "close" && (Case.Map != "quarry_clear" || Case.Seed != 1)))
+            (Case.Approach == "close" && (Case.Map != "quarry_clear" || Case.Seed != 1)) ||
+            (Case.Pool != null && (Case.Map != "pool" || Case.Approach == "close" || Case.Attrition ||
+                Case.Expedition != null || !Enum.TryParse<EncounterTier>(Case.Pool.Tier, true, out _) ||
+                !Enum.TryParse<OverworldHex.TerrainType>(Case.Pool.Terrain, false, out _))))
             throw new InvalidDataException("Invalid playtest configuration.");
 
         GD.Seed((ulong)Case.Shuffle);
@@ -73,6 +90,23 @@ internal static partial class HeadlessCombat
             Companion saved = SaveManager.ActiveSave.Companions.Single(c => c.Id == Case.Companion);
             saved.ExpeditionHP = Case.CompanionStart;
         }
+    }
+
+    // Build the encounter the way the strategic map does: the region's pool
+    // entry at the region's enemy multiplier, with its own recipe, objective and waves.
+    internal static EncounterDefinition BuildPoolEncounter(PoolCase pool)
+    {
+        EncounterTier tier = Enum.Parse<EncounterTier>(pool.Tier, true);
+        List<CompositionData> list = EncounterPoolLoader.GetTierList(EncounterPoolLoader.Load(pool.Region), tier);
+        RegionDefinition region = RegionLoader.Load(pool.Region);
+        if (list == null || region == null || pool.Entry < 0 || pool.Entry >= list.Count)
+            throw new InvalidDataException($"No {pool.Tier} pool entry {pool.Entry} in region {pool.Region}.");
+        EncounterDefinition def = EncounterPoolLoader.BuildDefinition(list[pool.Entry], tier, pool.Region,
+            pool.Terrain, region.EnemyDifficultyMult);
+        if (def.Enemies.Count != list[pool.Entry].Enemies.Count)
+            throw new InvalidDataException($"Unresolved enemies in pool entry {def.Id}.");
+        PoolEncounterId = def.Id;
+        return def;
     }
 
     internal static void Finish(SceneTree tree, object report)
@@ -121,7 +155,8 @@ public partial class CombatDebugLauncher
 
     private void LaunchHeadless(CombatCase test)
     {
-        if (EncounterDirector.DebugTemplate(test.Map) == null ||
+        EncounterDefinition pool = test.Pool == null ? null : HeadlessCombat.BuildPoolEncounter(test.Pool);
+        if ((pool == null && EncounterDirector.DebugTemplate(test.Map) == null) ||
             !_allyChecks.Any(entry => entry.comp.Id == test.Companion))
             throw new InvalidDataException("Unknown combat template or companion.");
 
@@ -132,7 +167,14 @@ public partial class CombatDebugLauncher
         _skipDeployChk.ButtonPressed = true;
         if (test.Attrition)
             _allyChecks.Single(entry => entry.comp.Id == test.Companion).comp.ExpeditionHP = test.CompanionStart;
-        LaunchTemplate(test.Map, test.Seed);
+        LaunchTemplate(pool == null ? test.Map : EncounterDirector.DebugNone, test.Seed);
+        // The launcher has set the session and started the scene change. A pool case
+        // swaps in the region's own encounter before the battlefield reads it.
+        if (pool != null && _instance == null)
+        {
+            EncounterContextCarrier.Set(pool);
+            EncounterContextCarrier.SetContext(test.Pool.Terrain, pool.Tier);
+        }
         // NewGame seeded this isolated guild with the requested starter deck.
         // The debug editor infers a different school from an Adept's ally cards.
         PlayerDeckSave.UseDebugDeck = false;

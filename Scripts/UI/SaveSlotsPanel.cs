@@ -12,6 +12,8 @@ using static CampusUi;
 //                 loads (into the city, as Continue does), starts a new
 //                 guild when empty (the New Game screen), or is deleted
 //                 after a confirmation (the Guild tab deleted at once).
+//                 A damaged slot, or one from another version of the game,
+//                 says so. It is never offered as an empty one.
 // Layer:          UI
 // Collaborators:  TitleScreen.cs (opens it), SaveManager (slots, load,
 //                 delete), PlayerSession (PendingNewGameSlot,
@@ -167,6 +169,29 @@ public partial class SaveSlotsPanel : Control
                 hint.AddThemeColorOverride("font_color", UITheme.TextDim);
                 infoCol.AddChild(hint);
             }
+            else if (slot.Condition != SlotCondition.Ok)
+            {
+                bool damaged = slot.Condition == SlotCondition.Damaged;
+                var head = new Label { Text = $"Slot {slot.Slot + 1}: {(damaged ? "damaged save" : "save from another version")}" };
+                head.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
+                head.AddThemeColorOverride("font_color", UITheme.Warning);
+                infoCol.AddChild(head);
+
+                string why = !damaged
+                    ? "This version of the game cannot read it. The version that made it still can."
+                    : slot.CanRestore
+                        ? "The save files cannot be read. You can go back to your last save of the moon before."
+                        : "The save files cannot be read, and there is no backup to go back to.";
+                var reason = new Label
+                {
+                    Text = why,
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                    CustomMinimumSize = new Vector2(560, 0),
+                };
+                reason.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+                reason.AddThemeColorOverride("font_color", UITheme.TextDim);
+                infoCol.AddChild(reason);
+            }
             else
             {
                 var nameRow = new HBoxContainer();
@@ -217,12 +242,15 @@ public partial class SaveSlotsPanel : Control
             cardRow.AddChild(btnCol);
 
             int capturedSlot = slot.Slot;
-            string capturedName = slot.GuildName;
+            bool readable = slot.Condition == SlotCondition.Ok;
+            string capturedName = readable ? slot.GuildName : "This save";
             bool isEmpty = slot.IsEmpty;
+            bool canRestore = slot.CanRestore;
 
             var mainBtn = new Button
             {
-                Text = isEmpty ? "New Game" : "Load",
+                Text = isEmpty ? "New Game" : canRestore ? "Restore" : "Load",
+                Disabled = !isEmpty && !readable && !canRestore,
                 CustomMinimumSize = new Vector2(110, 34),
             };
             mainBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
@@ -231,6 +259,8 @@ public partial class SaveSlotsPanel : Control
             {
                 if (isEmpty)
                     StartNewGame(GetTree(), capturedSlot);
+                else if (canRestore)
+                    RestoreBackup(capturedSlot);
                 else
                     LoadSlot(capturedSlot);
             };
@@ -267,13 +297,25 @@ public partial class SaveSlotsPanel : Control
         PlayerSession.CycleEndedByConjunction = false;
     }
 
+    /// <summary>Put the moon backup back, then show the slot as it reads now. Loading it stays a separate
+    /// click, so the player sees which save they are about to play.</summary>
+    private void RestoreBackup(int slot)
+    {
+        ShowNote(SaveManager.RestoreMoonBackup(slot)
+            ? $"Slot {slot + 1} is back to your last save of the moon before. Press Load to play it."
+            : $"Slot {slot + 1}'s backup could not be put back. The files are unchanged.");
+        _changed = true;
+        RefreshSlots();
+    }
+
     /// <summary>Load a slot and go into the city, as Continue does.</summary>
     private void LoadSlot(int slot)
     {
         bool otherGuild = slot != SaveManager.ActiveSlot;
         if (!SaveManager.Load(slot))
         {
-            ShowNote($"Slot {slot + 1} could not be loaded.");
+            ShowNote($"Slot {slot + 1} could not be loaded. The list says why.");
+            RefreshSlots();
             return;
         }
         if (otherGuild)

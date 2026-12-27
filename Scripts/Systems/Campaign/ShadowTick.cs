@@ -561,7 +561,7 @@ public static class ShadowTick
         string where = Court(cycle, kingdomId);
         if (variant == ShadowVocab.SabotageCorruption)
         {
-            bool ok = CorruptionSpread.TryRequestDelay(kingdomId, cycle.Kingdoms);
+            bool ok = CorruptionSpread.TryRequestDelay(kingdomId, cycle);
             Emit(reports, lun, kingdomId, ok
                 ? $"Shadow: {actor} stalls the corruption creeping into {where}. A moon bought."
                 : $"Shadow: {actor} moved against the corruption in {where}, but the shadows were " +
