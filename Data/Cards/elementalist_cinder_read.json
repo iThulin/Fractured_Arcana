@@ -69,6 +69,16 @@
 					"half": "bottom",
 					"field": "effect.amount",
 					"value": 4
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 3 damage. Imbue the target's tile with Fire. Draw 1 card."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 4 armor."
 				}
 			]
 		}

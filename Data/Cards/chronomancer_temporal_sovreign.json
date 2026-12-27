@@ -8,7 +8,7 @@
 		"name": "Temporal Sovereign",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "For the rest of the fight: take a 2nd turn each round with 2 mana and 1 card drawn. Spend 2 Foresight.",
+		"rules_text": "Spend 2 Foresight. For the rest of the fight, take a second turn each round with 2 mana and 1 card drawn.",
 		"tags": [
 			"temporal"
 		],
@@ -16,9 +16,18 @@
 			"type": "self"
 		},
 		"effect": {
-			"type": "extra_turn",
-			"mana": 2,
-			"draw": 1
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "spend_foresight",
+					"amount": 2
+				},
+				{
+					"type": "extra_turn",
+					"mana": 2,
+					"draw": 1
+				}
+			]
 		},
 		"once_per_fight": true
 	},
@@ -26,7 +35,7 @@
 		"name": "Chronostasis",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "All enemies skip their next turn. Their stacked spells are suspended. You act normally.",
+		"rules_text": "All enemies skip their next turn. Spells they are casting wait with them.",
 		"tags": [
 			"temporal"
 		],
@@ -48,18 +57,36 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.mana",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "spend_foresight",
+								"amount": 2
+							},
+							{
+								"type": "extra_turn",
+								"mana": 3,
+								"draw": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Rest of fight: 2nd turn each round, 3 mana, 1 draw. Spend 2 Foresight."
+					"value": "Spend 2 Foresight. For the rest of the fight, take a second turn each round with 3 mana and 1 card drawn."
+				},
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 2
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "All enemies skip their next turn. Stacked spells suspended."
+					"value": "All enemies skip their next turn. Spells they are casting wait with them."
 				}
 			]
 		},
@@ -71,13 +98,26 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.draw",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "spend_foresight",
+								"amount": 2
+							},
+							{
+								"type": "extra_turn",
+								"mana": 3,
+								"draw": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Rest of fight: 2nd turn each round, 3 mana, draw 2 cards. Spend 2 Foresight."
+					"value": "Spend 2 Foresight. For the rest of the fight, take a second turn each round with 3 mana and 2 cards drawn."
 				}
 			]
 		},
@@ -98,9 +138,16 @@
 								"turns": 1
 							},
 							{
-								"type": "aoe_all",
-								"radius": 99,
-								"damage": 5
+								"type": "retarget",
+								"targeting": {
+									"type": "aoe",
+									"radius": 99,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "damage",
+									"amount": 5
+								}
 							}
 						]
 					}
@@ -108,7 +155,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "All enemies skip their next turn and take 5. Spells suspended."
+					"value": "Deal 5 damage to all enemies. They skip their next turn."
 				}
 			]
 		},
@@ -120,8 +167,27 @@
 			"changes": [
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "spend_foresight",
+								"amount": 2
+							},
+							{
+								"type": "extra_turn",
+								"mana": 3,
+								"draw": 2,
+								"foresight": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Rest of fight: 2nd turn each round, 3 mana, draw 2 cards, +1 Foresight. Spend 2 Foresight."
+					"value": "Spend 2 Foresight. For the rest of the fight, take a second turn each round with 3 mana and 2 cards drawn, and gain 1 Foresight as it starts."
 				}
 			]
 		},
@@ -142,9 +208,16 @@
 								"turns": 2
 							},
 							{
-								"type": "aoe_all",
-								"radius": 99,
-								"damage": 5
+								"type": "retarget",
+								"targeting": {
+									"type": "aoe",
+									"radius": 99,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "damage",
+									"amount": 5
+								}
 							}
 						]
 					}
@@ -152,7 +225,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "All enemies skip their next 2 turns and take 5. Spells suspended."
+					"value": "Deal 5 damage to all enemies. They skip their next 2 turns."
 				}
 			]
 		},
@@ -166,15 +239,25 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "extra_turn",
-						"mana": 4,
-						"draw": 2
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "spend_foresight",
+								"amount": 2
+							},
+							{
+								"type": "extra_turn",
+								"mana": 4,
+								"draw": 2,
+								"foresight": 1
+							}
+						]
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Rest of fight: a full 2nd turn each round (4 mana, draw 2 cards, +1 Foresight). Spend 2 Foresight."
+					"value": "Spend 2 Foresight. For the rest of the fight, take a second turn each round with 4 mana and 2 cards drawn, and gain 1 Foresight as it starts."
 				}
 			]
 		},
@@ -195,14 +278,22 @@
 								"turns": 2
 							},
 							{
-								"type": "aoe_all",
-								"radius": 99,
-								"damage": 5
+								"type": "retarget",
+								"targeting": {
+									"type": "aoe",
+									"radius": 99,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "damage",
+									"amount": 5
+								}
 							},
 							{
 								"type": "extra_turn",
 								"mana": 2,
-								"draw": 1
+								"draw": 1,
+								"once": true
 							}
 						]
 					}
@@ -210,7 +301,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Enemies skip their next 2 turns and take 5. Take an immediate extra turn now."
+					"value": "Deal 5 damage to all enemies. They skip their next 2 turns. When this turn ends, take one more turn with 2 mana and 1 card drawn."
 				}
 			]
 		}

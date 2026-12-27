@@ -62,6 +62,16 @@
 					"half": "bottom",
 					"field": "effect.amount",
 					"value": 3
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 4 shield. Gain 1 Charge."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 3 Charge."
 				}
 			]
 		}

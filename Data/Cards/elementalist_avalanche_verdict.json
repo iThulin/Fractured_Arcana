@@ -305,7 +305,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 6 armor and 2 shield. If you stand on Stone, gain 4 more armor and 1 more shield."
+					"value": "Gain 6 armor and 2 shield. If you stand on Stone, gain 10 armor and 3 shield instead."
 				}
 			],
 			"bottom_name": "Unmoved"

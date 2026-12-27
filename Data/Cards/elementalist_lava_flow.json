@@ -20,27 +20,35 @@
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "retarget",
-			"targeting": {
-				"type": "line",
-				"length": 2,
-				"enemies_only": false,
-				"include_tiles": true
-			},
-			"do": {
-				"type": "sequence",
-				"steps": [
-					{
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "retarget",
+					"targeting": {
+						"type": "line",
+						"length": 2,
+						"enemies_only": false,
+						"include_tiles": true
+					},
+					"do": {
 						"type": "imbue_tile",
 						"element": "fire"
+					}
+				},
+				{
+					"type": "retarget",
+					"targeting": {
+						"type": "line",
+						"length": 2,
+						"enemies_only": true
 					},
-					{
+					"do": {
 						"type": "push_damage",
 						"tiles": 2,
 						"damage_per_tile": 3
 					}
-				]
-			}
+				}
+			]
 		}
 	},
 	"bottom": {
@@ -83,8 +91,38 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.do.steps[1].damage_per_tile",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 2,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "fire"
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 2,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "push_damage",
+									"tiles": 2,
+									"damage_per_tile": 4
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
@@ -93,8 +131,25 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 9
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 8
+							},
+							{
+								"type": "apply_status",
+								"status": "rooted",
+								"duration": 1
+							},
+							{
+								"type": "imbue_tile",
+								"element": "earth"
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
@@ -113,28 +168,36 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "retarget",
-						"targeting": {
-							"type": "line",
-							"length": 3,
-							"enemies_only": false,
-							"include_tiles": true
-						},
-						"do": {
-							"type": "sequence",
-							"steps": [
-								{
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 3,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
 									"type": "imbue_tile",
 									"element": "fire",
 									"bonus_damage": 3
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 3,
+									"enemies_only": true
 								},
-								{
+								"do": {
 									"type": "push_damage",
 									"tiles": 2,
 									"damage_per_tile": 4
 								}
-							]
-						}
+							}
+						]
 					}
 				},
 				{
@@ -194,28 +257,36 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "retarget",
-						"targeting": {
-							"type": "line",
-							"length": 4,
-							"enemies_only": false,
-							"include_tiles": true
-						},
-						"do": {
-							"type": "sequence",
-							"steps": [
-								{
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 4,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
 									"type": "imbue_tile",
 									"element": "fire",
 									"bonus_damage": 4
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 4,
+									"enemies_only": true
 								},
-								{
+								"do": {
 									"type": "push_damage",
 									"tiles": 3,
 									"damage_per_tile": 4
 								}
-							]
-						}
+							}
+						]
 					}
 				},
 				{
@@ -285,19 +356,22 @@
 									"include_tiles": true
 								},
 								"do": {
-									"type": "sequence",
-									"steps": [
-										{
-											"type": "imbue_tile",
-											"element": "fire",
-											"bonus_damage": 4
-										},
-										{
-											"type": "push_damage",
-											"tiles": 3,
-											"damage_per_tile": 5
-										}
-									]
+									"type": "imbue_tile",
+									"element": "fire",
+									"bonus_damage": 4
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 4,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "push_damage",
+									"tiles": 3,
+									"damage_per_tile": 5
 								}
 							},
 							{

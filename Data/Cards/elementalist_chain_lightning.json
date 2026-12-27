@@ -54,7 +54,7 @@
 		"name": "Lightning Rod",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Imbue your tile and ring at 2 with Storm. Gain 2 shield per Storm tile imbued.",
+		"rules_text": "Imbue your tile and ring at 2 with Storm. Gain 10 shield.",
 		"tags": [
 			"storm"
 		],

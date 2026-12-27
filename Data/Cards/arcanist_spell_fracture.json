@@ -26,9 +26,8 @@
 					"amount": 5
 				},
 				{
-					"type": "gain_charge_per_keyword",
-					"source": "other_half",
-					"multiplier": 2
+					"type": "gain_charge",
+					"amount": 2
 				}
 			]
 		}
@@ -63,13 +62,25 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].amount",
-					"value": 7
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "gain_charge",
+								"amount": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Gain 1 Charge per unique keyword on this card's other half."
+					"value": "Deal 7 damage. Gain 2 Charge."
 				},
 				{
 					"half": "bottom",
@@ -97,13 +108,25 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[1].source",
-					"value": "other_half_and_discard"
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "gain_charge",
+								"amount": 3
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Gain 1 Charge per unique keyword on this card's other half and in your discard."
+					"value": "Deal 7 damage. Gain 3 Charge."
 				}
 			]
 		},
@@ -139,13 +162,25 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[1].multiplier",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "gain_charge",
+								"amount": 4
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Gain 2 Charge per unique keyword on this card's other half and in your discard."
+					"value": "Deal 7 damage. Gain 4 Charge."
 				}
 			]
 		},
@@ -190,17 +225,14 @@
 								"amount": 9
 							},
 							{
-								"type": "gain_charge_per_keyword",
-								"source": "other_half_and_discard",
-								"multiplier": 2
+								"type": "gain_charge",
+								"amount": 4
 							},
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "unit",
-									"range": 3,
-									"los": false,
-									"enemies_only": true
+									"type": "nearest_to_target",
+									"range": 3
 								},
 								"do": {
 									"type": "damage",
@@ -213,7 +245,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 9 to target and 5 to the nearest other enemy. Gain 2 Charge per unique keyword (other half + discard)."
+					"value": "Deal 9 damage. Deal 5 damage to the nearest other enemy within 3. Gain 4 Charge."
 				}
 			]
 		},

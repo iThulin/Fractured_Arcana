@@ -187,7 +187,7 @@ public static class AttunementResolver
 				case ElementTag.Fire:
 					if (victim.TeamId != castingUnit.TeamId)
 					{
-						victim.ApplyStatus("burning", 2);
+						victim.ApplyStatus("burn", 2);
 						log.Add($"[Enhanced] {victim.Name} is burning for 2 turns");
 					}
 					break;

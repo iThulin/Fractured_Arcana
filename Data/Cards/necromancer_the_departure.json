@@ -8,7 +8,7 @@
 		"name": "The Departure",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Consume target memorial or dismiss target spirit within 5. Deal 5 damage to adjacent enemies. Leave a Strong memorial.",
+		"rules_text": "Consume target memorial or dismiss one of your spirits within 5. Enemies adjacent to it take 5 damage. Leave a Strong memorial there.",
 		"tags": [
 			"spirit"
 		],
@@ -48,7 +48,7 @@
 		"name": "Grief Surge",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Spend all Grief. Deal 3 damage to all enemies per Grief spent.",
+		"rules_text": "Spend all your Grief. Deal 3 damage to every enemy per Grief spent.",
 		"tags": [
 			"necrotic"
 		],
@@ -76,7 +76,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume memorial or dismiss spirit within 5. Deal 7 damage to adjacent enemies. Leave a Strong memorial."
+					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies adjacent to it take 7 damage. Leave a Strong memorial there."
 				},
 				{
 					"half": "bottom",
@@ -86,7 +86,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Spend all Grief. Deal 4 damage to all enemies per Grief spent."
+					"value": "Spend all your Grief. Deal 4 damage to every enemy per Grief spent."
 				}
 			]
 		},
@@ -137,7 +137,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume memorial or dismiss spirit within 5. Deal 7 damage and push 2 to adjacent enemies. Leave a Strong memorial."
+					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies adjacent to it take 7 damage and are pushed 2 tiles away from you (collision 2). Leave a Strong memorial there."
 				}
 			]
 		},
@@ -149,23 +149,16 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.damage_per_grief",
-					"value": 5
-				},
-				{
-					"half": "bottom",
-					"field": "effect.choose_amount",
-					"value": true
-				},
-				{
-					"half": "bottom",
-					"field": "effect.min_spend",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "grief_discharge_damage",
+						"damage_per_grief": 5
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Spend Grief (choose amount, min 1). Deal 5 damage to all enemies per Grief spent."
+					"value": "Spend all your Grief. Deal 5 damage to every enemy per Grief spent."
 				}
 			]
 		},
@@ -212,7 +205,8 @@
 							},
 							{
 								"type": "hallow_tile",
-								"duration": 1
+								"duration": 2,
+								"rise_self": true
 							}
 						]
 					}
@@ -220,7 +214,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume memorial or dismiss spirit. Deal 7 damage + push 2 in radius 2. Leave Strong memorial. It auto-rises a spirit next turn."
+					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies within 2 of it take 7 damage and are pushed 2 tiles away from you (collision 2). Leave a Strong memorial there. It raises a Spirit at the start of your next turn (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -238,9 +232,7 @@
 						"steps": [
 							{
 								"type": "grief_discharge_damage",
-								"damage_per_grief": 5,
-								"choose_amount": true,
-								"min_spend": 1
+								"damage_per_grief": 5
 							},
 							{
 								"type": "armor_per_grief_spent",
@@ -252,7 +244,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Spend Grief (choose, min 1). Deal 5 damage per Grief to all enemies. Gain 1 armor per Grief spent."
+					"value": "Spend all your Grief. Deal 5 damage to every enemy per Grief spent. Gain 1 armor per Grief spent."
 				}
 			]
 		},
@@ -288,7 +280,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Dismiss all spirits. Each bursts: 7 damage + push 2 at their location. Each leaves a Strong memorial."
+					"value": "Dismiss all your spirits. Enemies adjacent to each take 7 damage and are pushed 2 tiles away from it (collision 2). Each leaves a Strong memorial."
 				}
 			]
 		},
@@ -306,9 +298,7 @@
 						"steps": [
 							{
 								"type": "grief_discharge_damage",
-								"damage_per_grief": 5,
-								"choose_amount": true,
-								"min_spend": 1
+								"damage_per_grief": 5
 							},
 							{
 								"type": "armor_per_grief_spent",
@@ -323,7 +313,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Spend Grief (choose, min 1). Deal 5 damage per Grief. Gain 1 armor per Grief. Trigger the Flood: all spirits refresh."
+					"value": "Spend all your Grief. Deal 5 damage to every enemy per Grief spent. Gain 1 armor per Grief spent. Trigger the Flood: your spirits act again."
 				}
 			]
 		}

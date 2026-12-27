@@ -136,6 +136,31 @@ public static class CardUpgradeApplier
         }
     }
 
+    /// <summary>True when the card has a step written for this half at this tier. A tier that
+    /// is not written changes nothing, so it must never be sold.</summary>
+    public static bool HasTier(string blueprintId, bool isTop, int tier)
+    {
+        var bp = CardDatabase.Blueprints.Find(b =>
+            string.Equals(b.Id, blueprintId, StringComparison.OrdinalIgnoreCase));
+        string json = bp == null ? null : FindAndReadCardJson(bp);
+        if (json == null)
+            return false;
+        try
+        {
+            if (JsonNode.Parse(json)["upgrades"] is not JsonArray upgrades)
+                return false;
+            string half = tier == 1 ? "both" : isTop ? "top" : "bottom";
+            foreach (var entry in upgrades)
+                if (entry["tier"]?.GetValue<int>() == tier && entry["half"]?.GetValue<string>() == half)
+                    return true;
+        }
+        catch (Exception e)
+        {
+            GD.PrintErr($"[CardUpgradeApplier] Could not read the tiers of '{blueprintId}': {e.Message}");
+        }
+        return false;
+    }
+
     // Add helpers for the new per-half getters
     public static string GetTopUpgradeDescription(string blueprintId, int tier)
         => GetHalfUpgradeDescription(blueprintId, tier, "top");
@@ -218,10 +243,12 @@ public static class CardUpgradeApplier
 
     // ── Field-path patcher ──────────────────────────────────────────
 
-    private static void ApplyPatch(JsonNode node, string fieldPath, JsonNode value)
+    /// <summary>Sets one field on a half. False when the path is not on the card, so nothing
+    /// changed. Internal so CardVerifier tests cards with the patcher the game uses.</summary>
+    internal static bool ApplyPatch(JsonNode node, string fieldPath, JsonNode value)
     {
         var parts = ParsePath(fieldPath);
-        if (parts.Count == 0) return;
+        if (parts.Count == 0) return false;
 
         JsonNode current = node;
         for (int i = 0; i < parts.Count - 1; i++)
@@ -231,12 +258,12 @@ public static class CardUpgradeApplier
             if (current == null)
             {
                 GD.PrintErr($"[CardUpgradeApplier] Path '{fieldPath}': segment '{key}' not found.");
-                return;
+                return false;
             }
         }
 
         var (leafKey, leafIndex) = parts[^1];
-        SetLeaf(current, leafKey, leafIndex, value);
+        return SetLeaf(current, leafKey, leafIndex, value);
     }
 
     private static JsonNode Descend(JsonNode node, string key, int index)
@@ -254,25 +281,19 @@ public static class CardUpgradeApplier
         return node;
     }
 
-    private static void SetLeaf(JsonNode parent, string key, int index, JsonNode value)
+    private static bool SetLeaf(JsonNode parent, string key, int index, JsonNode value)
     {
         if (key != null && parent is JsonObject parentObj)
         {
-            if (index >= 0)
-            {
-                if (parentObj[key] is JsonArray arr && index < arr.Count)
-                    arr[index] = value?.DeepClone();
-            }
-            else
-            {
-                parentObj[key] = value?.DeepClone();
-            }
+            parentObj[key] = value?.DeepClone();
+            return true;
         }
-        else if (key == null && index >= 0 && parent is JsonArray parentArr)
+        if (key == null && parent is JsonArray parentArr && index >= 0 && index < parentArr.Count)
         {
-            if (index < parentArr.Count)
-                parentArr[index] = value?.DeepClone();
+            parentArr[index] = value?.DeepClone();
+            return true;
         }
+        return false;
     }
 
     private static List<(string key, int index)> ParsePath(string path)

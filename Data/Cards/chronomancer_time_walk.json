@@ -8,7 +8,7 @@
 		"name": "Time Walk",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Choose a tile within 4. At the end of each of the next 3 turns: deal 4 damage to whatever stands there.",
+		"rules_text": "Choose a tile within 4. At the start of each of your next 3 turns, deal 4 damage to an enemy standing there.",
 		"tags": [
 			"temporal"
 		],
@@ -26,14 +26,15 @@
 		"name": "Chrono Anchor Field",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Every enemy within 2 of the target point is Slowed for 1 turn, and its attack is Deferred to the end of the round.",
+		"rules_text": "Every enemy within 2 of a tile you choose within 6 is Slowed for 1 turn, and its attack is Deferred to the end of the round.",
 		"tags": [
 			"temporal"
 		],
 		"targeting": {
 			"type": "aoe",
 			"radius": 2,
-			"enemies_only": true
+			"enemies_only": true,
+			"aim_range": 6
 		},
 		"effect": {
 			"type": "sequence",
@@ -65,7 +66,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Tile within 4. End of next 3 turns: deal 5 there."
+					"value": "Choose a tile within 4. At the start of each of your next 3 turns, deal 5 damage to an enemy standing there."
 				},
 				{
 					"half": "bottom",
@@ -73,13 +74,14 @@
 					"value": {
 						"type": "aoe",
 						"radius": 3,
-						"enemies_only": true
+						"enemies_only": true,
+						"aim_range": 6
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every enemy within 3 of the target point is Slowed for 1 turn, and its attack is Deferred to the end of the round."
+					"value": "Every enemy within 3 of a tile you choose within 6 is Slowed for 1 turn, and its attack is Deferred to the end of the round."
 				}
 			]
 		},
@@ -97,7 +99,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "End of next 4 turns: deal 5 to whatever stands on the tile."
+					"value": "Choose a tile within 4. At the start of each of your next 4 turns, deal 5 damage to an enemy standing there."
 				}
 			]
 		},
@@ -107,15 +109,6 @@
 			"bottom_name": "Quicksand Hours",
 			"description": "Bank the stillness.",
 			"changes": [
-				{
-					"half": "bottom",
-					"field": "targeting",
-					"value": {
-						"type": "aoe",
-						"radius": 3,
-						"enemies_only": true
-					}
-				},
 				{
 					"half": "bottom",
 					"field": "effect",
@@ -140,7 +133,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every enemy within 3 of the target point is Slowed for 1 turn, and its attack is Deferred to the end of the round. Gain 1 Foresight."
+					"value": "Every enemy within 3 of a tile you choose within 6 is Slowed for 1 turn, and its attack is Deferred to the end of the round. Gain 1 Foresight."
 				}
 			]
 		},
@@ -187,15 +180,6 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "targeting",
-					"value": {
-						"type": "aoe",
-						"radius": 3,
-						"enemies_only": true
-					}
-				},
-				{
-					"half": "bottom",
 					"field": "effect",
 					"value": {
 						"type": "sequence",
@@ -218,7 +202,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every enemy within 3 of the target point is Rooted for 1 turn, and its attack is Deferred to the end of the round. Gain 1 Foresight."
+					"value": "Every enemy within 3 of a tile you choose within 6 is Rooted for 1 turn, and its attack is Deferred to the end of the round. Gain 1 Foresight."
 				}
 			]
 		},
@@ -255,15 +239,6 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "targeting",
-					"value": {
-						"type": "aoe",
-						"radius": 3,
-						"enemies_only": true
-					}
-				},
-				{
-					"half": "bottom",
 					"field": "effect",
 					"value": {
 						"type": "sequence",
@@ -286,7 +261,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every enemy within 3 of the target point is Rooted for 1 turn, and its attack is Deferred to the end of the round. Gain 2 Foresight."
+					"value": "Every enemy within 3 of a tile you choose within 6 is Rooted for 1 turn, and its attack is Deferred to the end of the round. Gain 2 Foresight."
 				}
 			]
 		}

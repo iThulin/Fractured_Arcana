@@ -8,7 +8,7 @@
 		"name": "Final Service",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 4 damage. Create a Solid memorial on the target's tile.",
+		"rules_text": "Deal 4 damage. Leave a memorial on the target's tile.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
@@ -34,7 +34,7 @@
 		"name": "Standing Wake",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Gain 1 armor per memorial on the field.",
+		"rules_text": "Gain 1 armor per memorial on the board.",
 		"tags": [],
 		"targeting": {
 			"type": "self"
@@ -70,7 +70,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage. Create a Solid memorial on the target's tile."
+					"value": "Deal 5 damage. Leave a memorial on the target's tile."
 				},
 				{
 					"half": "bottom",
@@ -83,11 +83,209 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 armor per memorial on the field."
+					"value": "Gain 2 armor per memorial on the board."
 				}
 			],
 			"top_name": "Final Service+",
 			"bottom_name": "Standing Wake+"
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"description": "The service is heard further off",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 5
+							},
+							{
+								"type": "create_memorial",
+								"strength": "strong"
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 5 damage. Leave a Strong memorial on the target's tile."
+				}
+			],
+			"top_name": "The Long Service"
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"description": "They shield you too",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor_per_memorial",
+								"amount_per": 2
+							},
+							{
+								"type": "shield_per_memorial",
+								"amount_per": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 2 armor and 1 shield per memorial on the board."
+				}
+			],
+			"bottom_name": "Standing Wake"
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"description": "The target hears its own name read",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 5
+							},
+							{
+								"type": "create_memorial",
+								"strength": "strong"
+							},
+							{
+								"type": "apply_status",
+								"status": "haunted",
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 5 damage. Leave a Strong memorial on the target's tile. The target is Haunted for 1 turn."
+				}
+			],
+			"top_name": "The Long Service"
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"description": "And they talk",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor_per_memorial",
+								"amount_per": 2
+							},
+							{
+								"type": "shield_per_memorial",
+								"amount_per": 1
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 2 armor and 1 shield per memorial on the board. Draw 1 card."
+				}
+			],
+			"bottom_name": "Standing Wake"
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"description": "Nobody leaves early",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 8
+							},
+							{
+								"type": "create_memorial",
+								"strength": "strong"
+							},
+							{
+								"type": "apply_status",
+								"status": "haunted",
+								"duration": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 8 damage. Leave a Strong memorial on the target's tile. The target is Haunted for 2 turns."
+				}
+			],
+			"top_name": "The Last Service"
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"description": "A full house",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor_per_memorial",
+								"amount_per": 3
+							},
+							{
+								"type": "shield_per_memorial",
+								"amount_per": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 3 armor and 2 shield per memorial on the board. Draw 1 card."
+				}
+			],
+			"bottom_name": "Full House"
 		}
 	]
 }

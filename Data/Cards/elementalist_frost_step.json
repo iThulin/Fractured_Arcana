@@ -90,18 +90,19 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.move",
-					"value": 3
-				},
-				{
-					"half": "top",
-					"field": "effect.armor_per_tile",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "imbue_path",
+						"element": "ice",
+						"move": 3,
+						"armor_per_tile": 3,
+						"slow_on_entry": true
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "+3 move range this turn. Imbue tiles with Ice (slows enemies who cross). Gain 3 armor for each of the first 3 tiles moved."
+					"value": "+3 move range this turn. Tiles you leave become Ice. Gain 3 armor for each of the first 3 tiles moved. Enemies who step on that Ice are Slowed for 1 turn."
 				}
 			]
 		},
@@ -131,7 +132,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push all enemies within 2 outward. Collision: 4 damage."
+					"value": "Push all enemies within 2 of the target outward by 2. Collisions deal 4 damage."
 				}
 			]
 		},
@@ -143,18 +144,20 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.move",
-					"value": 4
-				},
-				{
-					"half": "top",
-					"field": "effect.armor_per_tile",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "imbue_path",
+						"element": "ice",
+						"move": 4,
+						"armor_per_tile": 4,
+						"slow_on_entry": true,
+						"adjacent": true
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "+4 move range this turn. Imbue path and adjacent tiles with Ice. Gain 4 armor for each of the first 4 tiles moved."
+					"value": "+4 move range this turn. Tiles you leave, and the empty tiles beside them, become Ice. Gain 4 armor for each of the first 4 tiles moved. Enemies who step on that Ice are Slowed for 1 turn."
 				}
 			]
 		},
@@ -162,30 +165,8 @@
 			"tier": 3,
 			"half": "bottom",
 			"bottom_name": "Wind Stride",
-			"description": "Wind Stride: Frost Step now imbues storm tiles on the path. Earth and storm merge.",
+			"description": "Wind Stride: the push also Slows the enemies closest to the target.",
 			"changes": [
-				{
-					"half": "top",
-					"field": "effect",
-					"value": {
-						"type": "imbue_path",
-						"element": "storm",
-						"move": 4,
-						"armor_per_tile": 2
-					}
-				},
-				{
-					"half": "top",
-					"field": "tags",
-					"value": [
-						"storm"
-					]
-				},
-				{
-					"half": "top",
-					"field": "rules_text",
-					"value": "+4 move range this turn. Imbue tiles with Storm. Gain 2 armor for each of the first 4 tiles moved."
-				},
 				{
 					"half": "bottom",
 					"field": "effect",
@@ -224,7 +205,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push all enemies within 2 outward. Adjacent enemies are Slowed for 1 turn."
+					"value": "Push all enemies within 2 of the target outward by 2. Collisions deal 4 damage. Enemies within 1 of it are Slowed for 1 turn."
 				}
 			]
 		},
@@ -236,18 +217,20 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.move",
-					"value": 5
-				},
-				{
-					"half": "top",
-					"field": "effect.armor_per_tile",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "imbue_path",
+						"element": "ice",
+						"move": 5,
+						"armor_per_tile": 4,
+						"slow_on_entry": true,
+						"adjacent": true
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "+5 move range this turn. Imbue path with Ice (slows enemies). Gain 4 armor for each of the first 5 tiles moved."
+					"value": "+5 move range this turn. Tiles you leave, and the empty tiles beside them, become Ice. Gain 4 armor for each of the first 5 tiles moved. Enemies who step on that Ice are Slowed for 1 turn."
 				}
 			]
 		},
@@ -255,49 +238,8 @@
 			"tier": 4,
 			"half": "bottom",
 			"bottom_name": "Eye of the Storm",
-			"description": "Eye of the Storm: Move through enemies. The storm push and trail fully fuse.",
+			"description": "Eye of the Storm: a wider, harder push that Stuns the enemies closest to the target.",
 			"changes": [
-				{
-					"half": "top",
-					"field": "effect",
-					"value": {
-						"type": "sequence",
-						"steps": [
-							{
-								"type": "imbue_path",
-								"element": "storm",
-								"move": 5,
-								"armor_per_tile": 2
-							},
-							{
-								"type": "retarget",
-								"targeting": {
-									"type": "aoe",
-									"radius": 1,
-									"enemies_only": true
-								},
-								"do": {
-									"type": "push",
-									"tiles": 2,
-									"collision_damage": 4
-								}
-							}
-						]
-					}
-				},
-				{
-					"half": "top",
-					"field": "tags",
-					"value": [
-						"storm",
-						"ice"
-					]
-				},
-				{
-					"half": "top",
-					"field": "rules_text",
-					"value": "+5 move range this turn. Imbue path with Storm. Gain 2 armor for each of the first 5 tiles moved. Push adjacent enemies 2 tiles on arrival."
-				},
 				{
 					"half": "bottom",
 					"field": "effect",
@@ -336,7 +278,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push all enemies within 3 by 3 tiles outward. Enemies within 2 are Stunned for 1 turn."
+					"value": "Push all enemies within 3 of the target outward by 3. Collisions deal 5 damage. Enemies within 2 of it are Stunned for 1 turn."
 				}
 			]
 		}

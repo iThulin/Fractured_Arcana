@@ -8,7 +8,7 @@
 		"name": "Reclamation",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "Force Thickets within 4 to spread, then advance living tiles within 2.",
+		"rules_text": "Thickets within 4 of the target spread now. Advance living tiles within 2 of the target by one stage.",
 		"tags": [
 			"growth"
 		],
@@ -68,7 +68,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Force Thickets within 5 to spread, advance living tiles within 2."
+					"value": "Thickets within 5 of the target spread now. Advance living tiles within 2 of the target by one stage."
 				},
 				{
 					"half": "bottom",
@@ -97,7 +97,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spread Thickets within 5, advance living tiles within 3."
+					"value": "Thickets within 5 of the target spread now. Advance living tiles within 3 of the target by one stage."
 				}
 			],
 			"top_name": "Overrun"
@@ -159,7 +159,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spread Thickets within 6, advance within 3. Gain 1 Wilding."
+					"value": "Thickets within 6 of the target spread now. Advance living tiles within 3 of the target by one stage. Gain 1 Wilding."
 				}
 			],
 			"top_name": "The Taking"
@@ -211,7 +211,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spread Thickets within 8, advance within 4. Gain 2 Wilding."
+					"value": "Thickets within 8 of the target spread now. Advance living tiles within 4 of the target by one stage. Gain 2 Wilding."
 				}
 			],
 			"top_name": "The World Reclaimed"

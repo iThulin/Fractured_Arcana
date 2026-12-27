@@ -8,7 +8,7 @@
 		"name": "Rootwarden's Grip",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Enemies on living ground within 2 are Rooted for 1 turn.",
+		"rules_text": "Enemies on living ground within 2 of you are Rooted for 1 turn.",
 		"tags": [],
 		"targeting": {
 			"type": "self"
@@ -23,7 +23,7 @@
 		"name": "Old Growth",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Seed Sapling growth on the target tile. Gain 1 Wilding.",
+		"rules_text": "Seed Saplings on the target tile. Gain 1 Wilding.",
 		"tags": [],
 		"targeting": {
 			"type": "tile",
@@ -54,7 +54,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Enemies on living ground within 2 are Rooted for 2 turns."
+					"value": "Enemies on living ground within 2 of you are Rooted for 2 turns."
 				},
 				{
 					"half": "bottom",
@@ -69,7 +69,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Seed Sapling growth on target tile and its ring. Gain 1 Wilding."
+					"value": "Seed Saplings within 1 of the target. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Rootwarden's Grip+",

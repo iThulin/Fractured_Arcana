@@ -8,13 +8,11 @@
 		"name": "The Ossuary",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Place an Ossuary on target tile (HP 15, immobile). Spirits within 2 heal 2 HP at the start of each turn.",
+		"rules_text": "Place an Ossuary on target tile within 4 (HP 15). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 2 HP.",
 		"tags": [
 			"spirit"
 		],
-		"requires": [
-			"any_spirit"
-		],
+		"requires": [],
 		"targeting": {
 			"type": "tile",
 			"range": 4
@@ -27,12 +25,13 @@
 					"unit": "Ossuary",
 					"hp": 15,
 					"damage": 0,
-					"speed": 0
+					"speed": 0,
+					"anywhere": true
 				},
 				{
 					"type": "ossuary_aura",
-					"spirit_regen_range": 2,
-					"spirit_regen": 2
+					"spirit_regen": 2,
+					"spirit_regen_range": 2
 				}
 			]
 		}
@@ -41,7 +40,7 @@
 		"name": "Seance",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Target a memorial within 3. Draw 2 cards and gain 1 Grief.",
+		"rules_text": "Choose a memorial within 3. Draw 2 cards. Gain 1 Grief.",
 		"tags": [
 			"spirit"
 		],
@@ -76,18 +75,30 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].hp",
-					"value": 20
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[1].spirit_regen",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon_spirit",
+								"unit": "Ossuary",
+								"hp": 20,
+								"damage": 0,
+								"speed": 0,
+								"anywhere": true
+							},
+							{
+								"type": "ossuary_aura",
+								"spirit_regen": 3,
+								"spirit_regen_range": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place an Ossuary (HP 20). Spirits within 2 heal 3 HP per turn."
+					"value": "Place an Ossuary on target tile within 4 (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 3 HP."
 				},
 				{
 					"half": "bottom",
@@ -97,7 +108,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target a memorial within 3. Draw 3 cards and gain 1 Grief."
+					"value": "Choose a memorial within 3. Draw 3 cards. Gain 1 Grief."
 				}
 			]
 		},
@@ -118,12 +129,13 @@
 								"unit": "Ossuary_Shrine",
 								"hp": 20,
 								"damage": 0,
-								"speed": 0
+								"speed": 0,
+								"anywhere": true
 							},
 							{
-								"type": "ossuary_aura_shrine",
-								"spirit_regen_range": 2,
+								"type": "ossuary_aura",
 								"spirit_regen": 3,
+								"spirit_regen_range": 2,
 								"memorial_on_spirit_death_range": 2
 							}
 						]
@@ -132,7 +144,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place Shrine (HP 20). Spirits within 2 heal 3 HP/turn. Spirits that fall near the shrine leave memorials."
+					"value": "Place an Ossuary Shrine on target tile within 4 (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 3 HP. A spirit that falls within 2 of it leaves a memorial."
 				}
 			]
 		},
@@ -169,7 +181,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target memorial within 3. Draw 3 cards, gain 1 Grief. Consume memorial, gain 2 mana."
+					"value": "Consume target memorial within 3. Draw 3 cards. Gain 1 Grief and 2 mana."
 				}
 			]
 		},
@@ -190,12 +202,13 @@
 								"unit": "Ossuary_Garden",
 								"hp": 20,
 								"damage": 0,
-								"speed": 0
+								"speed": 0,
+								"anywhere": true
 							},
 							{
-								"type": "ossuary_aura_garden",
-								"spirit_regen_range": 2,
+								"type": "ossuary_aura",
 								"spirit_regen": 3,
+								"spirit_regen_range": 2,
 								"memorial_on_spirit_death_range": 2,
 								"auto_rise_range": 1
 							}
@@ -205,7 +218,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place Memorial Garden (HP 20). Spirits regen 3 HP/turn. Deaths near it leave memorials. Adjacent memorials auto-rise spirits each turn."
+					"value": "Place a Memorial Garden on target tile within 4 (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 3 HP, and each memorial adjacent to it raises a Spirit (HP 8 / DMG 4 / SPD 1). A spirit that falls within 2 of it leaves a memorial."
 				}
 			]
 		},
@@ -233,7 +246,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Commune with all memorials within 3. Per memorial: draw 1 card, gain 1 Grief."
+					"value": "Consume every memorial within 3 of you. For each, draw 1 card and gain 1 Grief."
 				}
 			]
 		},
@@ -255,12 +268,13 @@
 								"hp": 99,
 								"damage": 0,
 								"speed": 0,
+								"anywhere": true,
 								"invulnerable": true
 							},
 							{
-								"type": "soul_well_aura",
-								"spirit_regen_range": 4,
+								"type": "ossuary_aura",
 								"spirit_regen": 3,
+								"spirit_regen_range": 4,
 								"memorial_on_spirit_death_range": 4,
 								"auto_rise_range": 2,
 								"grief_per_turn": 1
@@ -271,7 +285,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place the Soul Well (indestructible). Spirits within 4 regen 3 HP/turn. Auto-rise range 2. Gain 1 Grief per turn."
+					"value": "Place the Soul Well on target tile within 4. It cannot move, attack or be destroyed. At the start of your turn, spirits within 4 of it heal 3 HP, each memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1), and you gain 1 Grief. A spirit that falls within 4 of it leaves a memorial."
 				}
 			]
 		},
@@ -313,7 +327,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Commune with every memorial on the board. Per memorial: draw 1 card, gain 1 Grief, summon a Spirit (HP 8 / DMG 4). Memorials remain."
+					"value": "For each memorial on the board, draw 1 card, gain 1 Grief and summon a Spirit beside it (HP 8 / DMG 4 / SPD 1). The memorials remain."
 				}
 			]
 		}

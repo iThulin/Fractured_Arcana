@@ -10,7 +10,9 @@ public partial class HexGridManager
 {
     /// <summary>Rebuilds the blended mesh for a tile and its six neighbours after a runtime
     /// Height or TerrainType change (raise_terrain, scorch, freeze, etc.). Corner averages
-    /// depend on neighbours, so the ring must rebuild too. No-op in legacy mode.</summary>
+    /// depend on neighbours, so the ring must rebuild too. A unit on the tile rides along, and
+    /// the grass, flowers, rocks and trees follow at the end of the frame (PropSettle partial).
+    /// No-op in legacy mode.</summary>
     public void RebuildTileAndNeighbors(Vector2I coord)
     {
         if (!UseBlendedTerrainMesh)
@@ -20,15 +22,19 @@ public partial class HexGridManager
         {
             if (!Tiles.TryGetValue(c, out var t) || t.TileView == null)
                 return;
+            float topBefore = t.TileView.Position.Y;
             t.TileView.SetHeight(t.Height, _lastWorldFloor);
-            var mesh = HexMeshBuilder.Build(this, t, _lastWorldFloor, TerrainSolidFactor, TerrainTerraceSteps);
-            if (mesh != null)
-                t.TileView.SetGeneratedMesh(mesh);
+            RebuildTerrainMesh(t);
+
+            float rise = t.TileView.Position.Y - topBefore;
+            if (rise != 0f && t.Occupant != null && IsInstanceValid(t.Occupant) && t.Occupant.IsInsideTree())
+                t.Occupant.GlobalPosition += new Vector3(0f, rise, 0f);
         }
 
         RebuildOne(coord);
         foreach (var dir in HexDirection.All)
             RebuildOne(coord + dir);
+        QueuePropSettle();
     }
 
     /// <summary>Lazily builds the shared splat material (shader + packed texture array).
@@ -384,6 +390,12 @@ public partial class HexGridManager
                 continue;
 
             ApplyVisualToTile(tile);
+
+            // Ground a recipe painted with an element. The blended path above only
+            // refreshes the tint, so the form and the ground field are stamped here. Plain
+            // tiles are skipped: each stamp builds an overlay node.
+            if (UseBlendedTerrainMesh && tile.ElementType != TileElementType.None)
+                tile.TileView.SetElement(tile.ElementType);
         }
     }
 

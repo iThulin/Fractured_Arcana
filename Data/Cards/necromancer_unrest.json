@@ -8,7 +8,7 @@
 		"name": "Unrest",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 4 damage. The target is Haunted (3 damage per turn) for 2 turns. Haunted spreads to 1 adjacent enemy for 1 turn.",
+		"rules_text": "Deal 4 damage. The target is Haunted for 2 turns. 1 enemy adjacent to it is Haunted for 1 turn.",
 		"tags": [
 			"necrotic"
 		],
@@ -50,7 +50,7 @@
 		"name": "Congregation",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Memorials within 3 move 1 tile toward your wizard. Two memorials that overlap summon a Revenant (HP 12 / DMG 5 / SPD 1).",
+		"rules_text": "Each memorial within 3 moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1).",
 		"tags": [
 			"spirit"
 		],
@@ -63,10 +63,12 @@
 		"effect": {
 			"type": "pull_memorials_and_merge",
 			"range": 3,
-			"merge_unit": "Revenant",
-			"merge_hp": 12,
-			"merge_damage": 5,
-			"merge_speed": 1
+			"merge": {
+				"unit": "Revenant",
+				"hp": 12,
+				"damage": 5,
+				"speed": 1
+			}
 		}
 	},
 	"upgrades": [
@@ -90,17 +92,26 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage. The target is Haunted for 3 turns. Spreads to 1 adjacent enemy (1 turn)."
+					"value": "Deal 5 damage. The target is Haunted for 3 turns. 1 enemy adjacent to it is Haunted for 1 turn."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.range",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "pull_memorials_and_merge",
+						"range": 5,
+						"merge": {
+							"unit": "Revenant",
+							"hp": 12,
+							"damage": 5,
+							"speed": 1
+						}
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Memorials within 5 move 1 tile toward your wizard. Overlapping memorials summon a Revenant (HP 12 / DMG 5)."
+					"value": "Each memorial within 5 moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1)."
 				}
 			]
 		},
@@ -128,8 +139,7 @@
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "aoe",
-									"radius": 1,
+									"type": "adjacent_to_target",
 									"enemies_only": true
 								},
 								"do": {
@@ -144,7 +154,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage. The target is Haunted for 3 turns. Spreads to all adjacent enemies (2 turns)."
+					"value": "Deal 5 damage. The target is Haunted for 3 turns. Enemies adjacent to it are Haunted for 2 turns."
 				}
 			]
 		},
@@ -156,13 +166,23 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.scale_with_strength",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "pull_memorials_and_merge",
+						"range": 5,
+						"merge": {
+							"unit": "Revenant",
+							"hp": 12,
+							"damage": 5,
+							"speed": 1
+						},
+						"scale_with_strength": true
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Memorials within 5 converge. Merged memorials summon a Revenant scaled to combined memorial strength."
+					"value": "Each memorial within 5 moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1). It gains 2 HP and 1 damage per point of their strength (Faint 1, Solid 2, Strong 3)."
 				}
 			]
 		},
@@ -180,7 +200,7 @@
 						"steps": [
 							{
 								"type": "damage",
-								"amount": 5
+								"amount": 7
 							},
 							{
 								"type": "apply_status",
@@ -190,8 +210,7 @@
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "aoe",
-									"radius": 1,
+									"type": "adjacent_to_target",
 									"enemies_only": true
 								},
 								"do": {
@@ -206,7 +225,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage. The target is Haunted for 3 turns (spreadss 2 turns). Haunted enemies leave a memorial on death."
+					"value": "Deal 7 damage. The target is Haunted for 3 turns. Enemies adjacent to it are Haunted for 2 turns. An enemy that dies while Haunted leaves a Strong memorial."
 				}
 			]
 		},
@@ -218,13 +237,24 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.on_arrive_advance",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "pull_memorials_and_merge",
+						"range": 5,
+						"merge": {
+							"unit": "Revenant",
+							"hp": 12,
+							"damage": 5,
+							"speed": 1
+						},
+						"scale_with_strength": true,
+						"on_arrive_advance": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Memorials within 5 converge. Merged Revenants advance 2 tiles toward nearest enemy on arrival."
+					"value": "Each memorial within 5 moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1). It gains 2 HP and 1 damage per point of their strength (Faint 1, Solid 2, Strong 3). It advances 2 tiles toward its nearest enemy."
 				}
 			]
 		},
@@ -240,7 +270,8 @@
 					"value": {
 						"type": "dirge_pulse",
 						"damage": 3,
-						"push": 1
+						"push": 1,
+						"range": 1
 					}
 				},
 				{
@@ -253,7 +284,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All enemies adjacent to any spirit or memorial take 3 damage and are pushed 1 tile."
+					"value": "Every enemy adjacent to a spirit or memorial takes 3 damage and is pushed 1 tile."
 				}
 			]
 		},
@@ -269,18 +300,25 @@
 					"value": {
 						"type": "pull_memorials_and_merge",
 						"range": 99,
-						"merge_unit": "Revenant",
+						"merge": {
+							"unit": "Revenant",
+							"hp": 12,
+							"damage": 5,
+							"speed": 1
+						},
 						"scale_with_strength": true,
-						"remainder_unit": "Spirit",
-						"remainder_hp": 8,
-						"remainder_damage": 4,
-						"remainder_speed": 1
+						"remainder": {
+							"unit": "Spirit",
+							"hp": 8,
+							"damage": 4,
+							"speed": 1
+						}
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "All memorials on the board converge. Each pair summons a Revenant. Lone memorials summon Spirits (HP 8 / DMG 4)."
+					"value": "Every memorial moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1). It gains 2 HP and 1 damage per point of their strength (Faint 1, Solid 2, Strong 3). Each memorial left alone raises a Spirit (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		}

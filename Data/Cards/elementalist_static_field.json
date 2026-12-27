@@ -8,7 +8,7 @@
 		"name": "Static Field",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Imbue target tile and ring at radius 2 with Storm. Enemies crossing Storm tiles take 2 damage per tile.",
+		"rules_text": "Imbue the target tile and the ring 2 tiles out with Storm. Enemies there take 2 damage now, and again each time they step on one of these tiles.",
 		"tags": [
 			"storm"
 		],
@@ -22,7 +22,8 @@
 				{
 					"type": "imbue_tile",
 					"element": "storm",
-					"bonus_damage": 2
+					"bonus_damage": 2,
+					"entry_damage": 2
 				},
 				{
 					"type": "retarget",
@@ -34,7 +35,8 @@
 					"do": {
 						"type": "imbue_tile",
 						"element": "storm",
-						"bonus_damage": 2
+						"bonus_damage": 2,
+						"entry_damage": 2
 					}
 				}
 			]
@@ -87,18 +89,37 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].bonus_damage",
-					"value": 3
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[1].do.bonus_damage",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "imbue_tile",
+								"element": "storm",
+								"bonus_damage": 3,
+								"entry_damage": 3
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "ring",
+									"radius": 2,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "storm",
+									"bonus_damage": 3,
+									"entry_damage": 3
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue target tile and ring at 2 with Storm (3 bonus damage)."
+					"value": "Imbue the target tile and the ring 2 tiles out with Storm. Enemies there take 3 damage now, and again each time they step on one of these tiles."
 				},
 				{
 					"half": "bottom",
@@ -125,8 +146,39 @@
 			"changes": [
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "imbue_tile",
+								"element": "storm",
+								"bonus_damage": 3,
+								"entry_damage": 3,
+								"slow_on_entry": true
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "ring",
+									"radius": 2,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "storm",
+									"bonus_damage": 3,
+									"entry_damage": 3,
+									"slow_on_entry": true
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue target tile and ring at 2 with Storm (3 bonus damage, slows on entry)."
+					"value": "Imbue the target tile and the ring 2 tiles out with Storm. Enemies there take 3 damage now, and again each time they step on one of these tiles. Stepping on one also Slows them for 1 turn."
 				}
 			]
 		},
@@ -189,7 +241,9 @@
 							{
 								"type": "imbue_tile",
 								"element": "storm",
-								"bonus_damage": 4
+								"bonus_damage": 4,
+								"entry_damage": 4,
+								"slow_on_entry": true
 							},
 							{
 								"type": "retarget",
@@ -201,7 +255,9 @@
 								"do": {
 									"type": "imbue_tile",
 									"element": "storm",
-									"bonus_damage": 4
+									"bonus_damage": 4,
+									"entry_damage": 4,
+									"slow_on_entry": true
 								}
 							},
 							{
@@ -214,7 +270,9 @@
 								"do": {
 									"type": "imbue_tile",
 									"element": "storm",
-									"bonus_damage": 3
+									"bonus_damage": 3,
+									"entry_damage": 3,
+									"slow_on_entry": true
 								}
 							}
 						]
@@ -223,7 +281,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue target tile and rings at 2 and 3 with Storm (4 and 3 bonus damage). Slows on entry."
+					"value": "Imbue the target tile and the rings 2 and 3 tiles out with Storm. Enemies there take 4 (3 on the outer ring) damage now, and again each time they step on one of these tiles. Stepping on one also Slows them for 1 turn."
 				}
 			]
 		},
@@ -298,7 +356,9 @@
 							{
 								"type": "imbue_tile",
 								"element": "storm",
-								"bonus_damage": 4
+								"bonus_damage": 4,
+								"entry_damage": 4,
+								"slow_on_entry": true
 							},
 							{
 								"type": "retarget",
@@ -310,7 +370,9 @@
 								"do": {
 									"type": "imbue_tile",
 									"element": "storm",
-									"bonus_damage": 4
+									"bonus_damage": 4,
+									"entry_damage": 4,
+									"slow_on_entry": true
 								}
 							},
 							{
@@ -323,7 +385,9 @@
 								"do": {
 									"type": "imbue_tile",
 									"element": "storm",
-									"bonus_damage": 3
+									"bonus_damage": 3,
+									"entry_damage": 3,
+									"slow_on_entry": true
 								}
 							},
 							{
@@ -352,7 +416,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue tile and rings at 2-3 with Storm. Enemies already on Storm tiles are Stunned."
+					"value": "Imbue the target tile and the rings 2 and 3 tiles out with Storm. Enemies there take 4 (3 on the outer ring) damage now, and again each time they step on one of these tiles. Stepping on one also Slows them for 1 turn. Enemies within 4 standing on Storm are Stunned for 1 turn."
 				}
 			]
 		},

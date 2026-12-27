@@ -115,7 +115,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume target memorial within 4. Gain 3 mana, draw 1 card, gain 1 Grief."
+					"value": "Consume target memorial within 4. Gain 3 mana. Draw 1 card. Gain 1 Grief."
 				}
 			]
 		},
@@ -159,7 +159,7 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "consume_all_memorials_in_range",
+						"type": "consume_all_memorials",
 						"range": 2,
 						"mana_per": 2,
 						"draw_per": 1,
@@ -181,7 +181,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume all memorials within 2. Per memorial: gain 2 mana, draw 1 card, gain 1 Grief."
+					"value": "Consume every memorial within 2 of you. For each, gain 2 mana, draw 1 card and gain 1 Grief."
 				}
 			]
 		},
@@ -215,7 +215,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 armor per memorial + 2 armor per Grief + 1 shield per memorial."
+					"value": "Gain 2 armor and 1 shield per memorial on the board. Gain 2 armor per Grief you have."
 				}
 			]
 		},
@@ -229,7 +229,7 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "consume_all_memorials_global",
+						"type": "consume_all_memorials",
 						"mana_per": 2,
 						"draw_per": 1,
 						"summon_per": {
@@ -255,7 +255,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume all memorials on the board. Per memorial: gain 2 mana, draw 1 card, summon a Spirit (HP 8 / DMG 4)."
+					"value": "Consume every memorial. For each, gain 2 mana, draw 1 card and summon a Spirit there (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -294,7 +294,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 armor per memorial + 2 per Grief + 1 shield per memorial. Shrouded this turn (max 5 damage per hit)."
+					"value": "Gain 2 armor and 1 shield per memorial on the board. Gain 2 armor per Grief you have. You are Shrouded for 1 turn (no hit deals you more than 5 damage)."
 				}
 			]
 		}

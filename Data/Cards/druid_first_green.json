@@ -8,7 +8,7 @@
 		"name": "First Green",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Seed Sapling growth on target tile and its ring. Gain 1 Wilding.",
+		"rules_text": "Seed Saplings within 1 of the target. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -58,7 +58,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Sapling growth on target and tiles within 2. Gain 1 Wilding."
+					"value": "Seed Saplings within 2 of the target. Gain 1 Wilding."
 				},
 				{
 					"half": "bottom",
@@ -87,7 +87,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed within 2. Gain 2 Wilding."
+					"value": "Seed Saplings within 2 of the target. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Seedling"
@@ -123,7 +123,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket growth within 2. Gain 2 Wilding."
+					"value": "Seed Thicket within 2 of the target. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Greenrush"
@@ -164,7 +164,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket growth within 3. Gain 2 Wilding."
+					"value": "Seed Thicket within 3 of the target. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Genesis"

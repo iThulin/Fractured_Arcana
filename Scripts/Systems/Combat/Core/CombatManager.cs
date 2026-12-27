@@ -115,6 +115,7 @@ public partial class CombatManager : Node3D
     private HexTile _twoStepTile;        // the tile the card was dropped on (the victim's)
     private SelectTwoStepTarget _twoStepTargeter;
     private TileData _twoStepChoice;     // set by the second click, consumed by the replay
+    private bool? _pausedChannel;        // was Shift held when the paused cast began?
 
     /// <summary>The legal second-pick tiles: the AUTHORITATIVE set the second click is
     /// validated against. Deliberately NOT _targetHighlightTiles, which is cosmetic
@@ -157,6 +158,7 @@ public partial class CombatManager : Node3D
     private bool _thinDeckDrawn;
     private bool enemyPhaseRunning = false;
     private bool _isExtraTurn = false; // for Chronomancer's extra turn effect
+    private int _extraTurnMana, _extraTurnDraw;   // what that turn gives instead of a full refill
 
     // ── Run summary data (for post-run screen) ───────────────────────────────
     [Signal] public delegate void CombatCompletedEventHandler(bool playerWon);
@@ -193,6 +195,7 @@ public partial class CombatManager : Node3D
         InstallReactions();   // Edge M4: walk-step hook and routing cost
         InstallIntentTime();  // Chronomancer Defer / Advance hooks
         InstallAnchorHooks(); // Temporal Anchor lethal save
+        InstallSpiritHooks();
         InstallEnchanterHooks(); // Names break on walk; breaks feed the Weave
         InstallLeafHooks();      // Arcanist leaf: on-demand recital
         InstallAnnotatorHooks(); // Arcanist: Purloin's seam
@@ -233,9 +236,10 @@ public partial class CombatManager : Node3D
                 return m;
             });
             CardUi.HalfSpentProvider = h => State != null && State.IsOncePerFightSpent(h);
+            CardUi.ReflexProvider = h => State != null && State.IsReflex(h, selectedUnit);
             CardDropHandler.SelfCastRedirect = (h, pos) =>
             {
-                if (h?.Targeting is not (SelectSelfTarget or SelectGlobalTarget))
+                if (h?.Targeting is not (SelectSelfTarget or SelectGlobalTarget or SelectAreaTarget { AimRange: 0 }))
                     return null;
                 if (deckUiManager != null && IsInstanceValid(deckUiManager) && deckUiManager.IsOverHand(pos))
                     return null;
@@ -380,8 +384,12 @@ public partial class CombatManager : Node3D
         UninstallIntentTime();
         UninstallAnchorHooks();
         UninstallEnchanterHooks();
+        UninstallSpiritHooks();
+        UninstallAnnotatorHooks();
+        ElementReactions.Log = null;
         StopTutorialMoments();   // a checklist stops listening with its fight
         CardUi.HalfSpentProvider = null;
+        CardUi.ReflexProvider = null;
         CardDropHandler.SelfCastRedirect = null;
     }
 
@@ -500,7 +508,7 @@ public partial class CombatManager : Node3D
             {
                 if (hitUnit != null && !hitUnit.IsPlayerControlled && hitUnit.Stats.IsAlive
                     && selectedUnit != null && (selectedUnit.IsMartial || selectedUnit.StationWeapon != null)
-                    && currentPhase == CombatPhase.PlayerTurn)
+                    && PlayerMayAct)
                     ShowMartialPreview(selectedUnit, hitUnit);
                 else
                     ClearMartialPreview();
@@ -536,7 +544,7 @@ public partial class CombatManager : Node3D
 
         // ── Cost label on hovered tile ──
         if (selectedUnit != null && _zoneRenderer != null
-            && currentPhase == CombatPhase.PlayerTurn)
+            && PlayerMayAct)
         {
             var tileHit = GetHoveredTile();
 
@@ -929,8 +937,22 @@ public partial class CombatManager : Node3D
         combatUI?.RefreshEnemyRoster(enemyUnits);
     }
 
+    private bool _unitBarRefreshQueued;
+
+    /// <summary>Rebuilds the unit bar at the end of the frame, once, however many units
+    /// changed in it. It used to rebuild per call: a field of spirits dismissed together
+    /// rebuilt the whole bar for each one and overran the engine's message queue.</summary>
     private void RefreshPlayerUnitBar()
     {
+        if (_unitBarRefreshQueued)
+            return;
+        _unitBarRefreshQueued = true;
+        CallDeferred(MethodName.RebuildPlayerUnitBar);
+    }
+
+    private void RebuildPlayerUnitBar()
+    {
+        _unitBarRefreshQueued = false;
         combatUI?.RefreshPlayerUnitBar(playerUnits, selectedUnit);
         schoolAttunementUI?.ShowForUnit(selectedUnit);
     }
@@ -947,7 +969,7 @@ public partial class CombatManager : Node3D
     {
         if (index < 0 || index >= playerUnits.Count)
             return;
-        if (currentPhase != CombatPhase.PlayerTurn)
+        if (!PlayerMayAct)
             return;
         if (playerUnits[index] != null && (playerUnits[index].IsStructure || playerUnits[index].IsAwaitingArrival))
             return;   // structures (gate doors) are visible but not commandable; so is a wizard still in transit
@@ -1063,7 +1085,7 @@ public partial class CombatManager : Node3D
             { DebugRefillWands(); return; }   // D13 (M6): refill wand charges
 
             // ── Unit selection ────────────────────────────────────────────
-            if (currentPhase == CombatPhase.PlayerTurn)
+            if (PlayerMayAct)
             {
                 // Enemy inspection: check shift first
                 if (k.ShiftPressed)
@@ -1109,7 +1131,7 @@ public partial class CombatManager : Node3D
         if (TryHandleTwoStepClick())
             return;
 
-        if (currentPhase != CombatPhase.PlayerTurn)
+        if (!PlayerMayAct)
         {
             // During enemy turn allow clicking to inspect enemies
             if (currentPhase == CombatPhase.EnemyTurn)
@@ -1206,7 +1228,7 @@ public partial class CombatManager : Node3D
     {
         if (isInDeploymentPhase)
         { TryHandleDeploymentClick(); return; }
-        if (currentPhase != CombatPhase.PlayerTurn)
+        if (!PlayerMayAct)
             return;
 
         _dragStartScreenPos = screenPos;
@@ -1228,7 +1250,7 @@ public partial class CombatManager : Node3D
     {
         if (isInDeploymentPhase)
             return;
-        if (currentPhase != CombatPhase.PlayerTurn)
+        if (!PlayerMayAct)
         {
             // U3 window (2026-07-09): while a trigger priority window is open
             // during the enemy phase, a click on a friendly unit switches the
@@ -1637,7 +1659,7 @@ public partial class CombatManager : Node3D
         }
 
         string note =
-            currentPhase != CombatPhase.PlayerTurn ? "Consumables can only be used on your turn." :
+            !PlayerMayAct ? "Consumables can only be used on your turn." :
             selectedUnit == null ? "Select a unit first." :
             entries.Count == 0 ? $"{selectedUnit.DisplayName}'s belt is empty. Belts are packed on the Forces screen or the Armory tab. Every item costs 1 AP." :
             selectedUnit.IsObjectiveWard
@@ -1660,7 +1682,7 @@ public partial class CombatManager : Node3D
     private void OnUseConsumablePressed(string instanceId)
     {
         var save = SaveManager.ActiveSave;
-        if (save == null || currentPhase != CombatPhase.PlayerTurn)
+        if (save == null || !PlayerMayAct)
             return;
         var unit = selectedUnit;
         if (unit == null || !unit.IsPlayerControlled || !unit.Stats.IsAlive)
@@ -1725,6 +1747,12 @@ public partial class CombatManager : Node3D
                 return u;
         return playerUnits.Count > 0 ? playerUnits[0] : null;
     }
+
+    /// <summary>Living player units that can take orders: SelectUnit's own rule, so a
+    /// caller never lands on one it would refuse.</summary>
+    private List<Unit> FieldedPlayerUnits() =>
+        playerUnits.Where(u => u != null && IsInstanceValid(u) && u.Stats.IsAlive
+                               && !u.IsStructure && !u.IsObjectiveWard && !u.IsAwaitingArrival).ToList();
 
     private void SelectUnit(Unit unit)
     {
@@ -1805,7 +1833,7 @@ public partial class CombatManager : Node3D
 
     private void TrySelectUnitByIndex(int index)
     {
-        var alive = playerUnits.Where(u => u != null && u.Stats.IsAlive).ToList();
+        var alive = FieldedPlayerUnits();
         if (index < 0 || index >= alive.Count)
             return;
         SelectUnit(alive[index]);
@@ -1851,14 +1879,14 @@ public partial class CombatManager : Node3D
     /// selection failure, not a discipline failure; this fixes the selection.</summary>
     private void MaybeAdvanceToReadyUnit()
     {
-        if (currentPhase != CombatPhase.PlayerTurn)
+        if (!PlayerMayAct)
             return;
         if (_priorityWindowOpen || TwoStepPending)
             return;
         if (IsReadyToAct(selectedUnit))
             return;
 
-        var alive = playerUnits.Where(u => u != null && IsInstanceValid(u) && u.Stats.IsAlive).ToList();
+        var alive = FieldedPlayerUnits();
         if (alive.Count == 0)
             return;
 
@@ -1885,7 +1913,7 @@ public partial class CombatManager : Node3D
     /// party is spent, because inspecting a finished unit is still legitimate.</summary>
     private void CycleSelectedUnit(int direction)
     {
-        var alive = playerUnits.Where(u => u != null && u.Stats.IsAlive).ToList();
+        var alive = FieldedPlayerUnits();
         if (alive.Count == 0)
             return;
 
@@ -2128,6 +2156,9 @@ public partial class CombatManager : Node3D
         ShowMoveTilesWithCost(selectedUnit);
     }
 
+    /// <summary>A shot rather than a swing, by the weapon (or manned station) alone.</summary>
+    private static bool IsRangedWeapon(Unit u) => u.AttackRange + u.StationRangeBonus > 1;
+
     private void TryMartialAttack(Unit attacker, Unit target)
     {
         if (attacker == null || target == null)
@@ -2143,16 +2174,16 @@ public partial class CombatManager : Node3D
         int effectiveRange = attacker.AttackRange + attacker.StationRangeBonus;
         if (attacker.ActiveStance != null)
             effectiveRange += attacker.ActiveStance.AttackRangeBonus;
-        // Whether this is a shot or a swing is the WEAPON's call, read before the
-        // Honed reach below: a Honed polearm thrusts 2 tiles at melee price.
-        bool isRangedWeapon = effectiveRange > 1;
+        // Whether this is a shot or a swing is the WEAPON's call, read before any stance
+        // or Honed reach: a Duelist's sword and a Honed polearm thrust 2 tiles at melee price.
+        bool isRangedWeapon = IsRangedWeapon(attacker);
         effectiveRange += HonedRangeBonus(attacker, effectiveRange);   // Edge M2 (spec §4b)
 
         // Height rules (2026-08-11 ruling), symmetric with the enemy AI:
         // melee reaches where feet reach, so no swording across a cliff edge;
         // ranged shots from above reach +1 (the rampart's payoff).
         int heightDiff = attacker.CurrentTile.Height - target.CurrentTile.Height;
-        if (effectiveRange <= 1 && Math.Abs(heightDiff) > grid.CliffHeightThreshold)
+        if (!isRangedWeapon && Math.Abs(heightDiff) > grid.CliffHeightThreshold)
         {
             combatUI?.AppendActionLog(
                 $"{attacker.Name} cannot strike across so great a height.");
@@ -2231,7 +2262,7 @@ public partial class CombatManager : Node3D
     private void OnStanceSwitchRequested(string stanceId)
     {
         if (selectedUnit == null || !selectedUnit.IsMartial ||
-            currentPhase != CombatPhase.PlayerTurn)
+            !PlayerMayAct)
             return;
         var stance = selectedUnit.AvailableStances.Find(s => s.Id == stanceId);
         if (stance == null)
@@ -2262,8 +2293,18 @@ public partial class CombatManager : Node3D
 
         // Remove previous stance passive armor before switching
         if (unit.ActiveStance != null)
-            unit.Stats.Armor = Math.Max(0,
-                unit.Stats.Armor - unit.ActiveStance.PassiveArmorBonus);
+        {
+            unit.TakeStanceArmor(unit.ActiveStance.PassiveArmorBonus);
+            unit.Stats.Armor += unit.StanceArmorPenalty;   // Reckless, Aggressive: the guard comes back up
+            unit.StanceArmorPenalty = 0;
+            foreach (var (ally, amount) in unit.StanceAuraGrants)
+                if (ally != null && IsInstanceValid(ally) && ally.Stats.IsAlive)
+                {
+                    ally.TakeStanceArmor(amount);
+                    ally.RefreshHealthBar();
+                }
+            unit.StanceAuraGrants.Clear();
+        }
 
         unit.ActiveStance = newStance;
         // A finisher belongs to the stance it was armed in (Proving Grounds, §18).
@@ -2284,6 +2325,51 @@ public partial class CombatManager : Node3D
         RefreshSelectedUnitUI();
         RefreshPlayerUnitBar();
         return true;
+    }
+
+    /// <summary>Volley: every other enemy on the straight line from the attacker through
+    /// the target, out to the weapon's reach and as far as it can see, nearest first.</summary>
+    private List<Unit> EnemiesOnShotLine(Unit attacker, Unit target)
+    {
+        var hit = new List<Unit>();
+        if (attacker.CurrentTile == null || target.CurrentTile == null)
+            return hit;
+        Vector2I from = attacker.CurrentTile.Axial;
+        Vector2I step = target.CurrentTile.Axial - from;
+        int dist = grid.Distance(attacker.CurrentTile, target.CurrentTile);
+        int reach = Math.Max(dist, MartialReach(attacker, target));
+        for (int k = 1; k <= reach && dist > 0; k++)
+        {
+            var at = RoundAxial(from.X + (float)step.X * k / dist, from.Y + (float)step.Y * k / dist);
+            if (grid.GetTile(at) == null || !grid.HasLineOfSight(from, at))
+                break;
+            var occ = grid.GetTile(at).Occupant;
+            if (occ != null && occ != target && occ != attacker && occ.TeamId != attacker.TeamId
+                && !occ.IsMapObject && occ.Stats.IsAlive)
+                hit.Add(occ);
+        }
+        return hit;
+    }
+
+    private static Vector2I RoundAxial(float q, float r)
+    {
+        float s = -q - r;
+        int rq = Mathf.RoundToInt(q), rr = Mathf.RoundToInt(r), rs = Mathf.RoundToInt(s);
+        float dq = Mathf.Abs(rq - q), dr = Mathf.Abs(rr - r), ds = Mathf.Abs(rs - s);
+        if (dq > dr && dq > ds)
+            rq = -rr - rs;
+        else if (dr > ds)
+            rr = -rq - rs;
+        return new Vector2I(rq, rr);
+    }
+
+    /// <summary>Guardian: the struck enemy turns on its taunter. Its plan is locked before
+    /// the player acts, so it plans again now. A channel already charging keeps its mark.</summary>
+    private void TauntEnemy(Unit enemy, Unit taunter)
+    {
+        enemy.TauntedBy = taunter;
+        if (enemy.ChannelTile == null && enemy.CurrentIntent?.Kind is not (IntentKind.Channel or IntentKind.Release))
+            ReplanEnemy(enemy);
     }
 
     private void ResolveMartialAttack(Unit attacker, Unit target)
@@ -2376,9 +2462,11 @@ public partial class CombatManager : Node3D
 
         // Edge (spec v1 §5): every enemy this action will hit, read BEFORE damage
         // and before on-hit statuses, so "full HP" and "already Vulnerable" are the
-        // pre-hit facts. Volley has no line-piercing resolver yet, so its extra
-        // targets are always zero here; Reckless splash counts.
+        // pre-hit facts. Reckless splash and the rest of a Volley's line count.
         var edgeTargets = new List<Unit> { target };
+        var pierced = stance?.SpecialTag == StanceSpecialTag.LinePiercing
+            ? EnemiesOnShotLine(attacker, target) : new List<Unit>();
+        edgeTargets.AddRange(pierced);
         if (stance?.SpecialTag == StanceSpecialTag.AoeAdjacent && attacker.CurrentTile != null)
         {
             foreach (var neighbor in grid.GetNeighbors(attacker.CurrentTile.Axial))
@@ -2397,9 +2485,7 @@ public partial class CombatManager : Node3D
         int markedBonus = 0;
         if (target.HasStatus("marked"))
         {
-            // Find the SpecialTagValue from whichever unit applied the mark
-            // Simplified: use a fixed +3 for now
-            markedBonus = 3;
+            markedBonus = target.MarkBonus;
             target.RemoveStatus("marked");
             combatUI?.AppendActionLog($"[Mark] {target.Name} was marked, for +{markedBonus} damage!");
         }
@@ -2415,21 +2501,13 @@ public partial class CombatManager : Node3D
 
         if (ignoresArmor)
         {
-            // Bypass armor and apply directly to health
-            int savedArmor = target.Stats.Armor;
-            target.Stats.Armor = 0;
-            target.ApplyDamage(damage, attacker, delivery);
-            if (target.Stats.IsAlive)
-                target.Stats.Armor = savedArmor;
+            target.ApplyDamage(damage, attacker, delivery, armorIgnored: int.MaxValue / 2);
             combatUI?.AppendActionLog($"[Aimed] Armor ignored.");
         }
         else if (honedPierceOne && target.Stats.Armor > 0)
         {
             // Crossbow, Honed: one point of armor is not there for this bolt.
-            target.Stats.Armor -= 1;
-            target.ApplyDamage(damage, attacker, delivery);
-            if (target.Stats.IsAlive)
-                target.Stats.Armor += 1;
+            target.ApplyDamage(damage, attacker, delivery, armorIgnored: 1);
             combatUI?.AppendActionLog("[Honed] 1 armor ignored.");
         }
         else
@@ -2464,12 +2542,31 @@ public partial class CombatManager : Node3D
             }
         }
 
-        // ── On-hit effects ────────────────────────────────────────────────
-        if (target.Stats.IsAlive && stance?.OnHitStatusName != null)
+        // ── Volley: the shot carries on down the line ──────────────────────
+        for (int i = 0; i < pierced.Count; i++)
         {
-            target.ApplyStatus(stance.OnHitStatusName, stance.OnHitStatusDuration);
-            combatUI?.AppendActionLog($"[{stance.DisplayName}] {target.Name} is " +
-                                      $"{stance.OnHitStatusName}.");
+            int through = Math.Max(1, damage - markedBonus - (i + 1));
+            pierced[i].ApplyDamage(through, attacker, delivery, ignoresArmor ? int.MaxValue / 2 : 0);
+            combatUI?.AppendActionLog($"[{stance.DisplayName}] The shot carries on into {pierced[i].Name} for {through} damage.");
+        }
+
+        // ── On-hit effects ────────────────────────────────────────────────
+        if (stance?.OnHitStatusName != null)
+        {
+            var hit = new List<Unit> { target };
+            hit.AddRange(pierced);
+            foreach (var victim in hit)
+            {
+                if (!victim.Stats.IsAlive)
+                    continue;
+                victim.ApplyStatus(stance.OnHitStatusName, stance.OnHitStatusDuration);
+                if (stance.OnHitStatusName == "marked")
+                    victim.MarkBonus = Math.Max(3, stance.SpecialTagValue);
+                if (stance.OnHitStatusName == "taunted")
+                    TauntEnemy(victim, attacker);
+                combatUI?.AppendActionLog($"[{stance.DisplayName}] {victim.Name} is " +
+                                          $"{StatusCatalog.Get(stance.OnHitStatusName).Label}.");
+            }
         }
 
         // Shield gain on hit
@@ -2492,28 +2589,13 @@ public partial class CombatManager : Node3D
         // Push target
         if (stance?.AttackPushTiles > 0 && target.Stats.IsAlive)
         {
-            // Reuse existing push logic via PushEffect direction
-            // Simple version: find tile furthest from attacker within 1 step
             if (attacker.CurrentTile != null && target.CurrentTile != null)
             {
-                var casterPos = attacker.CurrentTile.Axial;
-                TileData bestTile = null;
-                int bestDist = -1;
-                foreach (var neighbor in grid.GetNeighbors(target.CurrentTile.Axial))
-                {
-                    var td = grid.GetTile(neighbor);
-                    if (td == null || !td.CanEnter(target))
-                        continue;
-                    int d = grid.Distance(casterPos, neighbor);
-                    if (d > bestDist)
-                    { bestDist = d; bestTile = td; }
-                }
-                if (bestTile != null)
-                {
-                    target.CurrentTile.ClearOccupant(target);
-                    target.PlaceOnTile(bestTile);
-                    combatUI?.AppendActionLog($"[{stance.DisplayName}] {target.Name} pushed.");
-                }
+                var dir = ForcedMove.StepAwayFrom(grid, attacker.CurrentTile.Axial, target.CurrentTile.Axial);
+                var shove = ForcedMove.Push(grid, target, dir, stance.AttackPushTiles, 0, null,
+                                            msg => combatUI?.AppendActionLog(msg));
+                if (shove.Pushed > 0)
+                    combatUI?.AppendActionLog($"[{stance.DisplayName}] {target.Name} is pushed {shove.Pushed} tile(s).");
             }
         }
 
@@ -2625,6 +2707,8 @@ public partial class CombatManager : Node3D
 
     private void StartPlayerTurn()
     {
+        bool extraTurn = _isExtraTurn;     // limited mana and draw, and no second round of upkeep
+        _endingPlayerTurn = false;
         State.EnemyPhaseContext = false;   // Time Bank: reaction costs revert to pure mana
         CheckPlaceStages();                // advancing fights: a gate may be due to open (CombatManager.Stages.cs)
         _scrollReadThisTurn = false;       // consumables: one scroll per player turn, party-wide
@@ -2698,11 +2782,30 @@ public partial class CombatManager : Node3D
         // round" reads as from the player's seat.
         State.EnemySpellCostIncrease = 0;
 
+        // Every stance's armor comes down before any stance grants it again, so a Guardian
+        // acting first does not have its aura cleared by a later ally's turn start.
+        foreach (var unit in playerUnits)
+            if (unit != null && IsInstanceValid(unit))
+            {
+                unit.ClearStanceArmor();
+                // Shield lasts until your next turn starts (ruling 2026-12-27), so what you
+                // gained on your own turn met the enemy's. Round 1 keeps opening shields.
+                if (!extraTurn && roundNumber > 1)
+                    unit.Stats.Shield = 0;
+                if (unit.Stats.Shield <= 0)
+                    unit.RewindWard = null;   // it ran out: nothing broke it
+            }
+
         foreach (var unit in playerUnits)
         {
             if (unit == null || !IsInstanceValid(unit) || !unit.Stats.IsAlive)
                 continue;
-            unit.StartTurn();
+            unit.StartTurn(extraTurn);
+            if (extraTurn && unit.Stats.MaxMana > 0)
+            {
+                unit.Stats.Mana = _extraTurnMana;
+                unit.SyncManaToBar();
+            }
 
             // Overdrawn Time Bank (chronomancer §2b): HP lost per point below zero.
             if (unit.Attunement is FateAttunement overdraft && overdraft.IsOverdrawn)
@@ -2731,6 +2834,7 @@ public partial class CombatManager : Node3D
 
             unit.Attunement?.Decay();
             State.SpellsCastThisTurn = 0;
+            State.CastsThisTurn.Clear();
             State.EnemiesKilledThisTurn = 0;
             State.ActionsNegatedThisTurn = 0;
             unit.RetaliateDamage = 0;   // Riposte lasts through the enemy turn only
@@ -2753,7 +2857,7 @@ public partial class CombatManager : Node3D
                     && BlightedForms.Active(SaveManager.ActiveSave, BlightedForms.Sanctum);
                 if (profaned)
                     unit.DeckData.MaxHandSize -= BlightedForms.ProfanedHand;
-                var drawn = unit.DeckData.DrawToFull();
+                var drawn = extraTurn ? unit.DeckData.Draw(_extraTurnDraw) : unit.DeckData.DrawToFull();
                 if (profaned)
                     unit.DeckData.MaxHandSize += BlightedForms.ProfanedHand;
                 foreach (var card in drawn)
@@ -2798,26 +2902,36 @@ public partial class CombatManager : Node3D
         // They sit here, after the loop and before PruneDeadUnits, so a glyph kill
         // still gets pruned on the same frame it always did. Every other global in
         // this method was already outside the loop; these two were the exception.
-        State.Memorials.Tick();
-        State.Glyphs?.Tick(State);
+        if (!extraTurn)
+        {
+            TickHallowedGround();
+            State.Memorials.Tick();
+            State.Glyphs?.Tick(State);
+        }
 
         // Prune before ticking persistent effects so freed units don't
         // appear in UnitsInPlay when Maelstrom iterates it.
         PruneDeadUnits();
 
-        // Tick persistent effects AFTER units have started their turn
-        if (State.ActiveEffects != null)
+        // Tick persistent effects AFTER units have started their turn. A Maelstrom is
+        // skipped: it ticks once a round, as the enemy turn starts.
+        if (State.ActiveEffects != null && !extraTurn)
         {
             foreach (var effect in State.ActiveEffects.ToList())
             {
+                if (effect is MaelstromEffect)
+                    continue;
                 effect.Tick(State);
                 if (effect.IsExpired)
+                    {
                     State.ActiveEffects.Remove(effect);
+                    effect.OnExpired(State);
+                }
             }
         }
 
         // ── Tick Almanac entries ──────────────────────────────────────────────────
-        if (State.Almanac != null && State.Almanac.Count > 0)
+        if (State.Almanac != null && State.Almanac.Count > 0 && !extraTurn)
         {
             foreach (var entry in State.Almanac.ToList())
             {
@@ -2836,7 +2950,7 @@ public partial class CombatManager : Node3D
         // CARDS. Runs AFTER the draw loop above, and deliberately ignores
         // MaxHandSize. The player paid a card and a full turn for these, so arriving
         // over the cap keeps them rather than burning them.
-        if (State.Foretold != null && State.Foretold.Count > 0)
+        if (State.Foretold != null && State.Foretold.Count > 0 && !extraTurn)
         {
             foreach (var entry in State.Foretold.ToList())
             {
@@ -2887,7 +3001,7 @@ public partial class CombatManager : Node3D
         {
             if (unit == null || !unit.Stats.IsAlive)
                 continue;
-            if (unit.AnchorTurnsRemaining > 0)
+            if (unit.AnchorTurnsRemaining > 0 && !extraTurn)
             {
                 unit.AnchorTurnsRemaining--;
                 if (unit.AnchorTurnsRemaining <= 0)
@@ -2900,7 +3014,7 @@ public partial class CombatManager : Node3D
         }
 
         // ── Tick phase-tile duration ──────────────────────────────────────────────
-        if (State.PhaseTileTurnsRemaining > 0)
+        if (State.PhaseTileTurnsRemaining > 0 && !extraTurn)
         {
             State.PhaseTileTurnsRemaining--;
             if (State.PhaseTileTurnsRemaining <= 0)
@@ -2926,27 +3040,17 @@ public partial class CombatManager : Node3D
         // only ever subtracts from what survives all of that.
         ApplyEnemyActionTax();
 
-        // Cleanups (imbue path callbacks, etc.)
-        if (State.OnTurnEndCleanups != null)
-        {
-            foreach (var cleanup in State.OnTurnEndCleanups)
-                cleanup();
-            State.OnTurnEndCleanups.Clear();
-        }
-
         // Auto-select first living unit
         selectedUnit = null;
         inspectedEnemyUnit = null;
         ClearMoveTiles();
 
+        var opener = FieldedPlayerUnits().FirstOrDefault();
+        if (opener != null)
+            SelectUnit(opener);
         foreach (var unit in playerUnits)
-        {
-            if (unit != null && IsInstanceValid(unit) && unit.Stats.IsAlive)
-            {
-                SelectUnit(unit);
-                break;
-            }
-        }
+            if (unit != null && IsInstanceValid(unit))
+                unit.TurnUnderway = true;   // after the upkeep, whose statuses cover this very turn
 
         GD.Print($"=== Round {roundNumber}: Player Turn ===");
         combatUI?.AppendActionLog($"── Round {roundNumber} ──");
@@ -2954,8 +3058,27 @@ public partial class CombatManager : Node3D
         RefreshAllUI();
     }
 
+    /// <summary>One side has finished its turn: harmful statuses count down.</summary>
+    private void EndSideTurn(List<Unit> units)
+    {
+        foreach (var unit in units)
+            if (unit != null && IsInstanceValid(unit) && unit.Stats.IsAlive)
+                unit.TickHarmfulStatuses();
+    }
+
+    /// <summary>True from End Turn until the enemy turn (or an extra turn) begins, while
+    /// constructs, troops and volleys resolve. The phase is still PlayerTurn then, so
+    /// every player input reads <see cref="PlayerMayAct"/> instead of the phase.</summary>
+    private bool _endingPlayerTurn;
+
+    /// <summary>The player's turn, and not already ending.</summary>
+    private bool PlayerMayAct => currentPhase == CombatPhase.PlayerTurn && !_endingPlayerTurn;
+
     private async void EndPlayerTurn()
     {
+        if (_endingPlayerTurn)
+            return;
+        _endingPlayerTurn = true;
         _zoneRenderer?.Clear();
 
         foreach (var unit in playerUnits)
@@ -2979,11 +3102,8 @@ public partial class CombatManager : Node3D
             if (unit.Attunement is FateAttunement fateBank)
                 fateBank.BankUnspentMana(unit.Stats.Mana);
 
-            unit.Stats.Shield = 0;
-
             // Bulwark (2026-07-12): a bear that did NOT attack this turn braces for
-            // shield that lives through the enemy turn (granted after the zeroing
-            // above, cleared by next turn's zeroing). Hit hard OR be tough.
+            // shield that lives through the enemy turn. Hit hard OR be tough.
             if (unit.HasBehaviorTag("bulwark") && !unit.HasAttackedThisTurn && unit.Stats.IsAlive)
             {
                 unit.Stats.Shield += 4;
@@ -3002,6 +3122,15 @@ public partial class CombatManager : Node3D
             unit.DrawOnKillCount = 0;
         }
 
+        // "This turn" effects end, and what they pay for the turn (armor per tile walked)
+        // is in hand before the enemy acts. A cleanup may queue one for the next turn's end.
+        if (State.OnTurnEndCleanups is { Count: > 0 } cleanups)
+        {
+            State.OnTurnEndCleanups = new List<Action>();
+            foreach (var cleanup in cleanups)
+                cleanup();
+        }
+
         if (currentPhase != CombatPhase.PlayerTurn)
             return;
         selectedUnit = null;
@@ -3011,6 +3140,7 @@ public partial class CombatManager : Node3D
         DisarmAction(refresh: false);   // an armed bar action does not survive the turn
         DisarmManeuver(refresh: false); // nor does an armed technique card
         RefreshPhaseUI();
+        combatUI?.SetHintText("Your turn is ending. Constructs and troops act first.");
 
         // ── Extra turn check ──────────────────────────────────────────────────────
         var extraTurn = State.ActiveEffects?
@@ -3020,18 +3150,14 @@ public partial class CombatManager : Node3D
         if (extraTurn != null)
         {
             extraTurn.ExtraTurnFiredThisRound = true;
+            if (extraTurn.Once)
+                State.ActiveEffects.Remove(extraTurn);
+            if (extraTurn.Foresight > 0 && playerUnits.Find(u => u != null && IsInstanceValid(u) && u.Name == extraTurn.Owner?.Name)?.Attunement is FateAttunement bank)
+                bank.GainCharges(extraTurn.Foresight);
             _isExtraTurn = true;
-
-            // Set limited resources for the extra turn
-            State.Mana[Me] = extraTurn.ExtraMana;
-            foreach (var unit in playerUnits)
-            {
-                if (unit == null || !unit.Stats.IsAlive)
-                    continue;
-                unit.DeckData?.Draw(extraTurn.ExtraDraw);
-                unit.Stats.BonusMoveRange = 0;
-                unit.CurrentActionPoints = unit.MaxActionPoints;
-            }
+            _extraTurnMana = extraTurn.ExtraMana;   // StartPlayerTurn hands these out
+            _extraTurnDraw = extraTurn.ExtraDraw;
+            EndSideTurn(playerUnits);
 
             GD.Print($"[ExtraTurn] Extra turn: {extraTurn.ExtraMana} mana, draw {extraTurn.ExtraDraw}.");
             StartPlayerTurn();
@@ -3047,7 +3173,10 @@ public partial class CombatManager : Node3D
         if (currentPhase != CombatPhase.PlayerTurn)
             return;
         await RunSunderingVolleys(); // S1: the faculty and the class cast (CombatManager.Sundering.cs)
+        if (currentPhase != CombatPhase.PlayerTurn)
+            return;
 
+        EndSideTurn(playerUnits);
         StartEnemyTurn();
     }
 
@@ -3091,7 +3220,7 @@ public partial class CombatManager : Node3D
             // warning that a construct hasn't acted nags about a condition they cannot
             // mechanically control (exactly the click-through trap this gate's own doc
             // above warns against).
-            if (unit.IsConstruct)
+            if (unit.IsConstruct || unit.IsStructure || unit.IsObjectiveWard || unit.IsAwaitingArrival)
                 continue;
             if (!unit.Stats.HasActed && IsReadyToAct(unit))
                 idle.Add(unit);
@@ -3101,7 +3230,7 @@ public partial class CombatManager : Node3D
 
     private void OnEndTurnPressed()
     {
-        if (currentPhase != CombatPhase.PlayerTurn)
+        if (!PlayerMayAct)
             return;
         // U3 hardening (2026-07-09): the trigger drain awaits _priorityPassed, so
         // ending the turn mid-window would race the drain loop. Pass first.
@@ -3342,6 +3471,7 @@ public partial class CombatManager : Node3D
         _twoStepTile = null;
         _twoStepTargeter = null;
         _twoStepChoice = null;
+        _pausedChannel = null;
     }
 
     // ── Choose-one mode pick (2026-07-29) ───────────────────────────────────
@@ -3405,6 +3535,7 @@ public partial class CombatManager : Node3D
             },
             OnCancelled = () =>
             {
+                _pausedChannel = null;
                 GD.Print($"[ChooseOne] {half.Name} cancelled. Nothing paid.");
                 combatUI?.AppendActionLog("Cast cancelled.");
             },
@@ -3442,11 +3573,10 @@ public partial class CombatManager : Node3D
         if (selectedUnit != null && IsInstanceValid(selectedUnit) && selectedUnit.Stats.IsAlive)
             return;                       // something already moved the selection
 
-        foreach (var u in playerUnits)
+        var next = FieldedPlayerUnits().FirstOrDefault();
+        if (next != null)
         {
-            if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive)
-                continue;
-            SelectUnit(u);                // also re-points the camera and swaps the deck
+            SelectUnit(next);             // also re-points the camera and swaps the deck
             return;
         }
 
@@ -3496,6 +3626,7 @@ public partial class CombatManager : Node3D
         // armor took whole still hit. Its damage carries no source, so it cannot answer
         // itself, and the team check above keeps it off a friendly blow.
         ResolveRetaliation(target, source);
+        SpiritRetaliation(target, source);
 
         EdgeRules.OnStruck(target, _edgeActivationId);
 
@@ -3535,19 +3666,19 @@ public partial class CombatManager : Node3D
         if (stance.PassiveSpeedBonus != 0)
             unit.Stats.BonusMoveRange += stance.PassiveSpeedBonus;
 
-        // Armor bonus/penalty, temporary for this turn
-        // We track the net stance armor separately to avoid double-applying
-        // Simple: add directly; it resets next turn via StartTurn → stats rebuilt
-        // For now store in a temp variable approach:
+        // Lent until the next player turn: StartPlayerTurn clears what is unspent
+        // (Unit.ClearStanceArmor) before any stance grants it again, so it never piles up.
         if (stance.PassiveArmorBonus > 0)
         {
-            unit.Stats.Armor += stance.PassiveArmorBonus;
+            unit.GrantStanceArmor(stance.PassiveArmorBonus);
             combatUI?.AppendActionLog($"[{stance.DisplayName}] {unit.Name} " +
-                                      $"+{stance.PassiveArmorBonus} armor this turn.");
+                                      $"+{stance.PassiveArmorBonus} armor until your next turn.");
         }
         if (stance.PassiveArmorPenalty > 0)
         {
-            unit.Stats.Armor = Math.Max(0, unit.Stats.Armor - stance.PassiveArmorPenalty);
+            int lowered = Math.Min(unit.Stats.Armor, stance.PassiveArmorPenalty);
+            unit.Stats.Armor -= lowered;
+            unit.StanceArmorPenalty += lowered;
         }
 
         // Guardian aura: give adjacent allies armor
@@ -3564,7 +3695,8 @@ public partial class CombatManager : Node3D
                     continue;
                 if (td.Occupant == unit)
                     continue;
-                td.Occupant.Stats.Armor += auraArmor;
+                td.Occupant.GrantStanceArmor(auraArmor);
+                unit.StanceAuraGrants.Add((td.Occupant, auraArmor));
                 td.Occupant.RefreshHealthBar();
                 combatUI?.AppendActionLog($"[Guardian] {td.Occupant.Name} " +
                                           $"gains {auraArmor} armor from {unit.Name}.");
@@ -3603,6 +3735,7 @@ public partial class CombatManager : Node3D
         {
             if (unit != null && unit.Stats.IsAlive)
             {
+                unit.ClearStanceArmor();
                 unit.StartTurn();
             }
         }
@@ -3619,10 +3752,16 @@ public partial class CombatManager : Node3D
                 {
                     effect.Tick(State);
                     if (effect.IsExpired)
-                        State.ActiveEffects.Remove(effect);
+                        {
+                    State.ActiveEffects.Remove(effect);
+                    effect.OnExpired(State);
+                }
                 }
             }
         }
+
+        foreach (var control in State.ActiveEffects?.OfType<EventControlPersistentEffect>().ToList() ?? new())
+            control.OnEnemyTurnStart(State);
 
         PruneDeadUnits();
 
@@ -4136,55 +4275,17 @@ public partial class CombatManager : Node3D
         if (unit.IsSpirit && unit.CurrentTile != null && State != null)
             State.SpiritDeathTiles.Add(unit.CurrentTile.Axial);
 
-        // ── Memorial creation ─────────────────────────────────────────────
-        if (State?.Memorials != null && unit.CurrentTile != null)
-        {
-            int necroTeam = -1;
-            foreach (var u in playerUnits)
-            {
-                if (u != null && u.School == CardSchool.Necromancer)
-                {
-                    necroTeam = u.TeamId;
-                    break;
-                }
-            }
-
-            if (unit.LeaveMemorialOnDeath.HasValue)
-            {
-                // Explicit card mark (Last Words), which overrides everything else.
-                int team = necroTeam >= 0 ? necroTeam : 0;
-                State.Memorials.CreateMemorial(unit.CurrentTile, unit.Name,
-                    wasAlly: false, unit.LeaveMemorialOnDeath.Value, team);
-                State.Log($"[LastWords] {unit.Name} died while marked. {unit.LeaveMemorialOnDeath.Value} memorial created.");
-            }
-            else if (unit.HasStatus("haunted"))
-            {
-                // Haunted overrides normal memorial creation and always creates a
-                // Strong memorial regardless of whether a Necromancer is present,
-                // and regardless of the unit's HP tier.
-                int team = necroTeam >= 0 ? necroTeam : 0;
-                State.Memorials.CreateMemorial(unit.CurrentTile, unit.Name,
-                    wasAlly: false, MemorialStrength.Strong, team);
-                State.Log($"[Haunted] {unit.Name} died while haunted. Strong memorial created.");
-            }
-            else if (necroTeam >= 0)
-            {
-                // Normal Necromancer memorial, strength based on unit HP tier
-                State.Memorials.CreateMemorial(unit.CurrentTile, unit, necroTeam);
-            }
-        }
-        // ─────────────────────────────────────────────────────────────────
+        LeaveMemorials(unit);   // and what the loss pays (CombatManager.Spirits.cs)
 
         // Wildlife death enriches the ground: the circle of life
         if (State?.Growth != null && unit.CurrentTile != null && unit.HasStatus("wildlife"))
             State.Growth.LeaveCarcass(unit.CurrentTile, unit);
 
-        if (!unit.IsDeathQueued)
-            unit.Die();
-
         // Make sure the unit's logical death cleanup ran
+        var fellOn = unit.CurrentTile;
         if (!unit.IsDeathQueued)
             unit.Die();
+        QueueFallen(unit, fellOn ?? unit.FellOn);
 
         // Clear any selection pointing at this unit
         if (selectedUnit == unit)
@@ -5398,6 +5499,13 @@ public partial class CombatManager : Node3D
                 grid.MapSeed = PlayerSession.DebugMapSeed;
             else if (EncounterRouter.Instance != null && EncounterRouter.Instance.HasSavedSeed)
                 grid.MapSeed = EncounterRouter.Instance.SavedRunSeed;
+            else if (PlayerSession.IsOnExpedition && EncounterRouter.Instance != null)
+            {
+                // The same site in the same timeline is the same ground, so reloading
+                // before a fight or coming back to a site does not roll a new board.
+                int seed = unchecked((SaveManager.ActiveSave?.Cycle?.WorldSeed ?? 0) * 397 ^ grid.PlaceSiteSeed);
+                grid.MapSeed = seed == 0 ? 1 : seed;
+            }
 #if DEBUG
             if (HeadlessCombat.OnCampaign && grid.MapSeed == 0)
             {
@@ -5532,7 +5640,7 @@ public partial class CombatManager : Node3D
                 Armor = p.Armor,
                 BodyColor = p.BodyColor,
                 Role = p.Def.Role,               // V2
-                Intel = p.Def.IntelDescription,  // V2
+                Intel = EnemyIntel(p.Def),       // V2
             });
         }
         return entries;
@@ -5965,6 +6073,9 @@ public partial class CombatManager : Node3D
         if (enemy == null || !IsInstanceValid(enemy) || enemy.CurrentTile == null)
             return null;
 
+        if (enemy.HasStatus("taunted") && IsValidActor(enemy.TauntedBy) && enemy.TauntedBy.CurrentTile != null)
+            return enemy.TauntedBy;
+
         // ── RedirectAll: enemy attacks another random enemy ───────────────────
         if (State.RedirectAllTurnsRemaining > 0)
         {
@@ -6251,17 +6362,13 @@ public partial class CombatManager : Node3D
             // as it taxes a companion. A player-side unit that walks and is not
             // charged reads as a bug, not as a rule.
             //
-            // NOTE (2026-07-28, U3e sweep): outside hostile field wildlife, this summon path wires NEITHER
-            // OnDied NOR OnStruck, unlike all three of the other spawn sites. So
-            // spirits, Tinker constructs and bonded wildlife spawned here do not run
-            // HandleUnitDeath and never fire onStruck, which means Riposte and the
-            // U3c defensive keys are silent on them. That gap predates U3e and is
-            // NOT fixed here: wiring OnDied would newly route these units through
-            // memorial creation, kill counters and death triggers, which is a
-            // behaviour change too large to smuggle into a resource-denial phase.
-            // Logged for its own pass. (Lesson 5: refactors orphan call sites by
-            // bypassing their container.)
+            // Wired like every other spawn site (2026-12-27). A summon's death leaves no
+            // memorial unless a card says so (HandleUnitDeath, IsCardSummon).
+            unit.IsCardSummon = true;
             unit.OnMoved += HandleUnitMoved;     // U3e: binding_geas
+            unit.OnDied += HandleUnitDeath;
+            unit.OnStruck += HandleUnitStruck;
+            unit.OnAttacked += HandleUnitAttacked;
             unit.PlaceOnTile(tile);
             unit.MaxActionPoints = unit.Stats.BaseSpeed
                                  + MartialAPCosts.AttackCost(unit.AttackRange);
@@ -6294,9 +6401,6 @@ public partial class CombatManager : Node3D
                     unit.FieldProfile = "wildlife_" + kindKey;
                     unit.BehaviorKey = "melee_advance";
                     unit.IsMidFightSummon = true;
-                    unit.OnDied += HandleUnitDeath;
-                    unit.OnStruck += HandleUnitStruck;
-                    unit.OnAttacked += HandleUnitAttacked;
                 }
 
                 // Wildlife fights like a martial companion: select it, click an
@@ -6502,7 +6606,7 @@ public partial class CombatManager : Node3D
         // parity assertion below can verify every bonus actually landed.
         // The item system's "mostly broken" era gets a floor Q2 can stand on.
         int baseMaxHP = unit.Stats.MaxHealth, baseMaxMana = unit.Stats.MaxMana;
-        int baseArmor = unit.Stats.Armor, baseSpeed = unit.Stats.BaseSpeed;
+        int baseArmor = unit.Stats.Armor, baseMove = unit.MoveRange;
         int baseAtkDmg = unit.AttackDamage, baseAtkRng = unit.AttackRange;
         int baseShield = unit.Stats.Shield;
 
@@ -6523,7 +6627,7 @@ public partial class CombatManager : Node3D
             unit.Stats.Armor += loadout.BonusArmor;
 
         if (loadout.BonusBaseSpeed != 0)
-            unit.Stats.BaseSpeed += loadout.BonusBaseSpeed;
+            unit.MoveRange = Math.Max(1, unit.MoveRange + loadout.BonusBaseSpeed);   // a tile per move, never an action (ruling 2026-12-27)
 
         if (loadout.BonusAttackDamage != 0)
             unit.AttackDamage += loadout.BonusAttackDamage;
@@ -6583,7 +6687,7 @@ public partial class CombatManager : Node3D
         Check("MaxHP", baseMaxHP + Math.Max(0, loadout.BonusMaxHP), unit.Stats.MaxHealth);
         Check("MaxMana", baseMaxMana + Math.Max(0, loadout.BonusMaxMana), unit.Stats.MaxMana);
         Check("Armor", baseArmor + Math.Max(0, loadout.BonusArmor), unit.Stats.Armor);
-        Check("Speed", baseSpeed + loadout.BonusBaseSpeed, unit.Stats.BaseSpeed);
+        Check("Move", loadout.BonusBaseSpeed == 0 ? baseMove : Math.Max(1, baseMove + loadout.BonusBaseSpeed), unit.MoveRange);
         Check("AtkDmg", baseAtkDmg + loadout.BonusAttackDamage, unit.AttackDamage);
         Check("AtkRng", baseAtkRng + loadout.BonusAttackRange, unit.AttackRange);
         Check("Shield", baseShield + expShieldBonus, unit.Stats.Shield);
@@ -6620,9 +6724,63 @@ public partial class CombatManager : Node3D
     // Casting / card logic
     // ═══════════════════════════════════════════════════════════════════════
 
+    /// <summary>Charge the half must be able to spend: a card that cannot pay it is refused
+    /// before the mana is gone. A spend behind an "if you have Charge" does not count.</summary>
+    private static int ChargeNeeded(CardHalf half)
+    {
+        int need = 0;
+        void Walk(IEffect e)
+        {
+            switch (e)
+            {
+                case SpendChargeEffect spend: need += spend.Amount; break;
+                case SpendChargeDamageEffect burst: need += burst.MinSpend; break;
+                case DisintegrateEffect ray: need += ray.ChargeCost; break;
+                case SequenceEffect seq:
+                    foreach (var step in seq.Steps ?? Array.Empty<IEffect>())
+                        Walk(step);
+                    break;
+            }
+        }
+        foreach (var e in half.Effects ?? Array.Empty<IEffect>())
+            Walk(e);
+        return need;
+    }
+
+    /// <summary>Foresight the half's text says to spend.</summary>
+    private static int ForesightNeeded(CardHalf half)
+    {
+        int need = 0;
+        void Walk(IEffect e)
+        {
+            if (e is SpendForesightEffect spend)
+                need += spend.Amount;
+            else if (e is ReturnToRoundStartEffect back)
+                need += back.ForesightCost;
+            else if (e is SequenceEffect seq)
+                foreach (var step in seq.Steps ?? Array.Empty<IEffect>())
+                    Walk(step);
+        }
+        foreach (var e in half.Effects ?? Array.Empty<IEffect>())
+            Walk(e);
+        return need;
+    }
+
     private bool CheckCastRequirements(CardHalf half, TargetSet targets, out string failReason)
     {
         failReason = null;
+        int foresight = ForesightNeeded(half);
+        if (foresight > 0 && selectedUnit?.Attunement is FateAttunement bank && bank.Charges < foresight)
+        {
+            failReason = $"needs {foresight} Foresight. You have {bank.Charges}.";
+            return false;
+        }
+        int charge = ChargeNeeded(half);
+        if (charge > 0 && selectedUnit?.Attunement is ArcaneAttunement reserve && !reserve.CanSpend(charge))
+        {
+            failReason = $"needs {reserve.CostOf(charge)} Charge. You have {reserve.Charge}.";
+            return false;
+        }
         if (half.Requirements == null || half.Requirements.Length == 0)
             return true;
 
@@ -6737,6 +6895,15 @@ public partial class CombatManager : Node3D
                     }
                     break;
 
+                case "two_memorials_nearby":
+                    if (selectedUnit?.CurrentTile == null || State.Memorials == null
+                        || State.Memorials.GetMemorialsInRange(selectedUnit.CurrentTile.Axial, 3).Count < 2)
+                    {
+                        failReason = "Requires 2 memorials within 3 of you!";
+                        return false;
+                    }
+                    break;
+
                 case "memorial_or_spirit_nearby":
                 {
                     // (2026-07-29, audit follow-up) This key was AUTHORED on
@@ -6813,15 +6980,30 @@ public partial class CombatManager : Node3D
 
                 case "growth_tile":
                     if (!TargetHasGrowth(targets, 1))
+                    {
+                        failReason = "Requires a tile with growth!";
                         return false;
+                    }
                     break;
                 case "old_growth_tile":
                     if (!TargetHasGrowth(targets, 3))
+                    {
+                        failReason = "Requires a tile with Old Growth!";
                         return false;
+                    }
                     break;
                 case "any_growth":
                     if (!AnyGrowthOnBoard())
+                    {
+                        failReason = "Requires growth somewhere on the board!";
                         return false;
+                    }
+                    break;
+
+                default:
+                    // Passes, so a typo never makes a card uncastable, but never silently.
+                    // CardVerifier reports the same key as an error.
+                    GD.PushError($"[Cast] {half.Name}: unknown requires key '{req}'. The card has no gate.");
                     break;
             }
         }
@@ -6966,7 +7148,7 @@ public partial class CombatManager : Node3D
 
     private void OnCardHalfHovered(CardUi cardUi, bool isTop, bool isEntering)
     {
-        if (currentPhase != CombatPhase.PlayerTurn)
+        if (!PlayerMayAct)
             return;
 
         // Lock during drag, ignoring hover changes on other cards entirely
@@ -7030,7 +7212,7 @@ public partial class CombatManager : Node3D
         // trigger and resolves first). Other schools opt in by reserving mana,
         // which evaporates at turn start; the Chronomancer's bank persists.
         // Outside a window, casting during the enemy phase stays blocked.
-        if (_priorityWindowOpen && half.Speed == PlaySpeed.Studied)
+        if (_priorityWindowOpen && !State.IsReflex(half, selectedUnit))
         {
             combatUI?.AppendActionLog("Studied spells cannot respond. Only Reflexes can.");
             GD.Print($"[Priority] rejected {half.Name}: Studied speed.");
@@ -7068,13 +7250,17 @@ public partial class CombatManager : Node3D
             var chooser = FindChooseOne(half.Effects);
             if (chooser != null && chooser.Options.Length > 1)
             {
+                _pausedChannel = Input.IsKeyPressed(Key.Shift);
                 BeginChooseOne(cardUi, isTop, tile, half, chooser);
                 return;                  // not a failure; the cast is PAUSED
             }
         }
 
         // ── Channel resolution ────────────────────────────────────────────
-        bool isChanneling = Input.IsKeyPressed(Key.Shift);
+        // The second click of a paused cast keeps the choice made on the first: Shift may
+        // be up again by then.
+        bool isChanneling = _pausedChannel ?? Input.IsKeyPressed(Key.Shift);
+        _pausedChannel = null;
         CardHalf resolvedHalf = half;
 
         if (isChanneling && half.CanChannel)
@@ -7088,9 +7274,7 @@ public partial class CombatManager : Node3D
                     CastFail($"{half.Name}: not enough mana to channel ({selectedUnit?.Stats.Mana ?? 0}/{totalCost}).");
                     return;
                 }
-                resolvedHalf = channelHalf;
-                selectedUnit.Stats.Mana -= ChannelResolver.ChannelManaCost;
-                combatUI?.AppendActionLog($"[Channel] {half.Name} → {channelHalf.Name}");
+                resolvedHalf = channelHalf;   // the surcharge is paid below, once the cast lands
             }
         }
 
@@ -7123,6 +7307,7 @@ public partial class CombatManager : Node3D
 
                 if (_twoStepChoice == null)
                 {
+                    _pausedChannel = isChanneling;
                     BeginTwoStepTiles(cardUi, isTop, tile, tt2, resolvedHalf);
                     return;                      // paused for the second pick
                 }
@@ -7154,6 +7339,7 @@ public partial class CombatManager : Node3D
 
                 if (_twoStepChoice == null)
                 {
+                    _pausedChannel = isChanneling;
                     BeginTwoStep(cardUi, isTop, tile, victim, ts, resolvedHalf);
                     return;                      // not a failure; the cast is PAUSED
                 }
@@ -7208,6 +7394,21 @@ public partial class CombatManager : Node3D
                     CastFail($"{resolvedHalf.Name}: must target an enemy.");
                     return;
                 }
+                if (ut.friendlyOnly && unit.TeamId != selectedUnit?.TeamId)
+                {
+                    CastFail($"{resolvedHalf.Name}: must target you or an ally.");
+                    return;
+                }
+                if (ut.spiritsOnly && !(unit.IsSpirit && unit.SummonerTeamId == selectedUnit?.TeamId))
+                {
+                    CastFail($"{resolvedHalf.Name}: must target one of your spirits.");
+                    return;
+                }
+                if (ut.constructsOnly && !unit.IsConstruct)
+                {
+                    CastFail($"{resolvedHalf.Name}: {unit.Name} is not a construct.");
+                    return;
+                }
                 targets.Items.Add(unit);
                 targets.Delivery = ut.delivery;
                 break;
@@ -7234,7 +7435,20 @@ public partial class CombatManager : Node3D
 
             case SelectAreaTarget:
             case SelectGlobalTarget:
-                targets.Items.Add(Me);
+            case SelectConeTarget:
+            case SelectLineTarget:
+            case SelectRingTarget:
+                if (resolvedHalf.Targeting is SelectAreaTarget { AimRange: > 0 } aimed && selectedUnit?.CurrentTile != null
+                    && grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial) > aimed.AimRange + ExtendRange)
+                {
+                    CastFail($"{resolvedHalf.Name}: that tile is out of range ({grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial)} > {aimed.AimRange}).");
+                    return;
+                }
+                if (!BuildShapeTargets(selectedUnit, resolvedHalf.Targeting, tile.Axial, out targets, out var shapeWhy))
+                {
+                    CastFail($"{resolvedHalf.Name}: {shapeWhy}.");
+                    return;
+                }
                 break;
 
             case SelectElementTileTarget:
@@ -7244,9 +7458,6 @@ public partial class CombatManager : Node3D
                 targets.Items.Add(etData);
                 break;
 
-            case SelectConeTarget:
-            case SelectLineTarget:
-            case SelectRingTarget:
             case null:
                 break;
 
@@ -7343,6 +7554,12 @@ public partial class CombatManager : Node3D
 
         if (ok)
         {
+            if (resolvedHalf != half)
+            {
+                selectedUnit.TrySpendMana(ChannelResolver.ChannelManaCost);
+                State.Mana[Me] = selectedUnit.Stats.Mana;
+                combatUI?.AppendActionLog($"[Channel] {half.Name} → {resolvedHalf.Name}");
+            }
             combatUI?.AppendActionLog($"Cast: {resolvedHalf.Name}.");
             NoteTutorialCast(resolvedHalf);   // C4: the trial's Reflex step
             PayLeafCast(cardUi.CardInstance, isTop);   // before the discard below takes it off the page
@@ -7381,6 +7598,8 @@ public partial class CombatManager : Node3D
                 foreach (var effect in State.ActiveEffects.ToList())
                     if (effect.Owner == Me && !effect.IsExpired)
                         effect.OnSpellCast(State, selectedUnit, targets);
+
+            int castBonus = selectedUnit?.BonusSpellDamage ?? 0;   // with this spell's buffs, for a copy that keeps them
 
             // Fate attunement
             if (selectedUnit?.Attunement is FateAttunement fate)
@@ -7452,6 +7671,7 @@ public partial class CombatManager : Node3D
                 foreach (var effect in State.ActiveEffects.ToList())
                     if (effect.Owner == Me && !effect.IsExpired)
                         effect.OnSpellResolved(State, selectedUnit, targets);
+            State.CastsThisTurn.Add(new GameState.CastRecord(selectedUnit, resolvedHalf, cardUi.CardInstance, castBonus));
 
             RefreshEnemyRoster();
 
@@ -7465,7 +7685,12 @@ public partial class CombatManager : Node3D
             {
                 // Perfected cards (Magnum Opus, 2026-07-29) are not discarded after
                 // use. The card stays in hand, still costing 0.
-                if (State.PerfectedCards.ContainsKey(cardUi.CardInstance.InstanceId))
+                if (State.ReturnAfterCast.Remove(cardUi.CardInstance.InstanceId))
+                {
+                    combatUI?.AppendActionLog($"{cardUi.CardInstance.CardName} returns to your hand.");
+                    deckUiManager?.SafeRefreshUI();
+                }
+                else if (State.PerfectedCards.ContainsKey(cardUi.CardInstance.InstanceId))
                 {
                     GD.Print($"Perfected: {cardUi.CardInstance.CardName} returns to hand.");
                     combatUI?.AppendActionLog($"{cardUi.CardInstance.CardName} is Perfected, so it returns to your hand.");
@@ -7626,7 +7851,7 @@ public partial class CombatManager : Node3D
         bool globalWarn = State.StackCount() > 0 || _priorityWindowOpen;
         foreach (var kv in map)
         {
-            bool warn = globalWarn || kv.Key.RedirectNextDamageTo != null;
+            bool warn = globalWarn || kv.Key.RedirectCharges > 0;
             kv.Key.ShowHpDamagePreview(kv.Value, warn);
             _previewedVictims.Add(kv.Key);
         }
@@ -7646,9 +7871,13 @@ public partial class CombatManager : Node3D
 
         var primary = tileData.Occupant;
         var targets = new TargetSet();
-        targets.Items.Add(tileData);
+        if (!IsShapeTargeting(half.Targeting))
+            targets.Items.Add(tileData);
+        else if (!BuildShapeTargets(selectedUnit, half.Targeting, tileData.Axial, out targets, out _))
+            return null;
         var ctx = new PredicateContext
         {
+            OriginCoord = targets.Aim ?? tileData.Axial,
             Game = State,
             Caster = Me,
             Targets = targets,
@@ -7777,18 +8006,8 @@ public partial class CombatManager : Node3D
                 // (nearest-enemy selection is a pure grid read), recurse the
                 // child through this whitelist, then restore. Captures chain /
                 // AoE bounce damage into the ledger.
-                var savedOrigin = ctx.Game.RetargetOrigin;
-                var savedTargets = ctx.Targets;
                 bool ok = true;
-                ctx.Game.RetargetOrigin = ctx.Targets;
-                if (rt.Targeter != null
-                    && rt.Targeter.Select(ctx.Game, ctx.Caster, out var newTargets))
-                {
-                    ctx.Targets = newTargets;
-                    ok = RunPreviewEffect(rt.Child, ctx);
-                }
-                ctx.Targets = savedTargets;
-                ctx.Game.RetargetOrigin = savedOrigin;
+                rt.ForEachPick(ctx, c => ok = ok && RunPreviewEffect(rt.Child, c));
                 return ok;
             }
             default:
@@ -7830,11 +8049,9 @@ public partial class CombatManager : Node3D
         if (_priorityWindowOpen)
         {
             OnPriorityPassPressed();
-            return;
         }
-        var advanced = State.Priority.PassPriority(State);
-        if (!advanced)
-            GD.Print($"Pass. Priority → {(State.Priority.PriorityHolder == Me ? "Me" : "Opp")}");
+        // With no window open there is nothing to pass. This used to advance the first
+        // rules engine's step instead, and two presses locked every Studied card.
     }
 
     /// <summary>DEBUG lever (Enter / R): pop one stack object by hand.

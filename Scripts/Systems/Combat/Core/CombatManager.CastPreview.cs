@@ -167,7 +167,7 @@ public partial class CombatManager
                 break;
             }
             case SelectAreaTarget a:
-                _aimZone.ShowOutline(grid.BurstReach(aim, a.Radius), grid, AimBurstColor, 0.16f);
+                _aimZone.ShowOutline(grid.BurstReach(a.AimRange > 0 ? aim : center, a.Radius), grid, AimBurstColor, 0.16f);
                 break;
             case SelectRingTarget r:
                 _aimZone.ShowOutline(grid.BurstRing(aim, r.Radius), grid, AimBurstColor, 0.16f);
@@ -219,7 +219,7 @@ public partial class CombatManager
     {
         int reach = attacker.AttackRange + attacker.StationRangeBonus + (attacker.ActiveStance?.AttackRangeBonus ?? 0);
         reach += HonedRangeBonus(attacker, reach);   // Edge M2: preview agrees with TryMartialAttack
-        if (reach > 1 && target?.CurrentTile != null && attacker.CurrentTile != null
+        if (IsRangedWeapon(attacker) && target?.CurrentTile != null && attacker.CurrentTile != null
             && attacker.CurrentTile.Height > target.CurrentTile.Height)
             reach += 1;
         return reach;
@@ -233,7 +233,7 @@ public partial class CombatManager
         var a = attacker.CurrentTile.Axial;
         var b = target.CurrentTile.Axial;
         int dist = grid.Distance(a, b);
-        if (reach <= 1 && Math.Abs(attacker.CurrentTile.Height - target.CurrentTile.Height) > grid.CliffHeightThreshold)
+        if (!IsRangedWeapon(attacker) && Math.Abs(attacker.CurrentTile.Height - target.CurrentTile.Height) > grid.CliffHeightThreshold)
             return "too high";
         if (dist > reach)
             return "out of range";
@@ -435,14 +435,7 @@ public partial class CombatManager
 
             case SelectElementTileTarget el:
             {
-                var needed = el.Element.ToLowerInvariant() switch
-                {
-                    "fire" => TileElementType.Fire,
-                    "ice" => TileElementType.Frost,
-                    "storm" => TileElementType.Lightning,
-                    "stone" => TileElementType.Earth,
-                    _ => TileElementType.None
-                };
+                var needed = ElementReactions.ParseElement(el.Element);
                 foreach (var kv in grid.Tiles)
                     if (kv.Value?.ElementType == needed && grid.Distance(center, kv.Key) <= el.Range)
                         set.Add(kv.Key);
@@ -451,7 +444,14 @@ public partial class CombatManager
 
             // Caster-centred shapes: the envelope IS the shape, bent by the map.
             case SelectAreaTarget a:
-                set.UnionWith(grid.BurstReach(center, a.Radius));
+                if (a.AimRange > 0)
+                {
+                    foreach (var kv in grid.Tiles)
+                        if (grid.Distance(center, kv.Key) <= a.AimRange)
+                            set.Add(kv.Key);
+                }
+                else
+                    set.UnionWith(grid.BurstReach(center, a.Radius));
                 break;
             case SelectRingTarget r:
                 set.UnionWith(grid.BurstRing(center, r.Radius));
@@ -485,7 +485,7 @@ public partial class CombatManager
             case SelectTwoStepTarget ts:
                 enemiesOnly = ts.enemyOnly; friendliesOnly = ts.friendlyOnly; range = ts.range; break;
             case SelectAreaTarget a:
-                enemiesOnly = a.EnemiesOnly; friendliesOnly = false; range = int.MaxValue; break;
+                enemiesOnly = a.EnemiesOnly; friendliesOnly = a.FriendliesOnly; range = int.MaxValue; break;
             case SelectRingTarget r:
                 enemiesOnly = r.EnemiesOnly; friendliesOnly = false; range = int.MaxValue; break;
             case SelectConeTarget c:

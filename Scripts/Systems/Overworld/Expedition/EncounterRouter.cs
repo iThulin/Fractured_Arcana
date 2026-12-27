@@ -275,30 +275,12 @@ public partial class EncounterRouter : Node
 
         if (playerWon)
         {
-            // Adept ruling (2026-07-10): the generalist never drafts on the road.
-            // Instead the splinter reward is DOUBLED (the Academy stipend) and
-            // deck building happens back at the campus (upgrades now; a splinter
-            // card-acquisition screen is the planned follow-on).
-            if (Enum.TryParse<CardSchool>(SaveManager.ActiveSave?.SelectedSchool,
-                    ignoreCase: true, out var schoolForReward)
-                && schoolForReward == CardSchool.Adept)
-            {
-                SplinterReward *= 2;
-                SortieResume.Record(this, withdrew: false, cardOwed: false);
-                SaveManager.SaveIfDirty();
-                GD.Print($"EncounterRouter: Adept stipend. No draft, splinters doubled to {SplinterReward}.");
-                GetTree().CreateTimer(2.0f).Timeout += () =>
-                    SceneTransition.Go(GetTree(), ReturnScenePath, "Victory",
-                        $"You gain {GoldReward} gold and {SplinterReward} Arcane Splinters. Adepts get double splinters instead of a card.");
-            }
-            else
-            {
-                SortieResume.Record(this, withdrew: false, cardOwed: true);
-                SaveManager.SaveIfDirty();
-                // Show card reward screen. It routes to ReturnScenePath when done.
-                SceneTransition.Go(GetTree(), "res://Scenes/UI/CardRewardScreen.tscn", "Victory",
-                    $"You gain {GoldReward} gold and {SplinterReward} Arcane Splinters. Choose a card to add to your deck.");
-            }
+            SortieResume.Record(this, withdrew: false, cardOwed: true);
+            SaveManager.SaveIfDirty();
+            // Show card reward screen. It routes to ReturnScenePath when done. The Adept
+            // drafts like every other school (class_identity_adept_v1 §3): no stipend.
+            SceneTransition.Go(GetTree(), "res://Scenes/UI/CardRewardScreen.tscn", "Victory",
+                $"You gain {GoldReward} gold and {SplinterReward} Arcane Splinters. Choose a card to add to your deck.");
         }
         else
         {

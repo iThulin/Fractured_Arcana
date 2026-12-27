@@ -14,24 +14,25 @@
 			"type": "unit",
 			"range": 3,
 			"los": true,
-			"enemies_only": false
+			"friendlies_only": true
 		},
 		"effect": {
 			"type": "heal",
-			"amount": 4
+			"amount": 4,
+			"to_target": true
 		}
 	},
 	"bottom": {
 		"name": "Cleanse",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Remove all negative status effects from self or target ally.",
+		"rules_text": "Remove all harmful statuses from yourself or an ally.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
 			"range": 3,
 			"los": true,
-			"enemies_only": false
+			"friendlies_only": true
 		},
 		"effect": {
 			"type": "remove_status"
@@ -48,7 +49,8 @@
 					"field": "effect",
 					"value": {
 						"type": "heal",
-						"amount": 6
+						"amount": 6,
+						"to_target": true
 					}
 				},
 				{
@@ -67,7 +69,8 @@
 							},
 							{
 								"type": "shield",
-								"amount": 2
+								"amount": 2,
+								"to_target": true
 							}
 						]
 					}
@@ -75,7 +78,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Cleanse negative statuses from self or ally. They gain 2 shield."
+					"value": "Remove all harmful statuses from yourself or an ally. They gain 2 shield."
 				}
 			],
 			"top_name": "Restoration+",
@@ -91,7 +94,8 @@
 					"field": "effect",
 					"value": {
 						"type": "heal",
-						"amount": 8
+						"amount": 8,
+						"to_target": true
 					}
 				},
 				{
@@ -118,7 +122,8 @@
 							},
 							{
 								"type": "heal",
-								"amount": 3
+								"amount": 3,
+								"to_target": true
 							}
 						]
 					}
@@ -126,7 +131,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Cleanse negative statuses from self or ally and heal 3 HP."
+					"value": "Remove all harmful statuses from yourself or an ally and heal them 3 HP."
 				}
 			],
 			"bottom_name": "Purifying Touch"
@@ -143,7 +148,7 @@
 						"type": "unit",
 						"range": 4,
 						"los": true,
-						"enemies_only": false
+						"friendlies_only": true
 					}
 				},
 				{
@@ -151,13 +156,14 @@
 					"field": "effect",
 					"value": {
 						"type": "heal",
-						"amount": 9
+						"amount": 9,
+						"to_target": true
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Heal yourself or an ally within 4 9 HP."
+					"value": "Heal yourself or an ally 9 HP."
 				}
 			],
 			"top_name": "Greater Restoration"
@@ -175,7 +181,8 @@
 						"steps": [
 							{
 								"type": "heal",
-								"amount": 12
+								"amount": 12,
+								"to_target": true
 							},
 							{
 								"type": "remove_status"
@@ -186,7 +193,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Heal yourself or an ally 12 HP and cleanse their negative statuses."
+					"value": "Heal yourself or an ally 12 HP and remove their harmful statuses."
 				}
 			],
 			"top_name": "Full Mending"

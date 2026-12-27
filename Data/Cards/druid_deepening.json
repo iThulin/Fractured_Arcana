@@ -8,7 +8,7 @@
 		"name": "Deepening",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Seed growth within 1 of the target, then advance adjacent living tiles. Gain 1 Wilding.",
+		"rules_text": "Seed Saplings within 1 of the target. Advance living tiles within 1 of the target by one stage. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -62,7 +62,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed growth within 2, then advance adjacent living tiles. Gain 1 Wilding."
+					"value": "Seed Saplings within 2 of the target. Advance living tiles within 1 of the target by one stage. Gain 1 Wilding."
 				},
 				{
 					"half": "bottom",
@@ -91,7 +91,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed within 2, advance living tiles within 2. Gain 1 Wilding."
+					"value": "Seed Saplings within 2 of the target. Advance living tiles within 2 of the target by one stage. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Thicken"
@@ -121,7 +121,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 3 Wilding and draw 1 card."
+					"value": "Draw 1 card. Gain 3 Wilding."
 				}
 			],
 			"bottom_name": "Nurture"
@@ -144,7 +144,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 2, advance living tiles within 2. Gain 2 Wilding."
+					"value": "Seed Thicket within 2 of the target. Advance living tiles within 2 of the target by one stage. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Old Roots"
@@ -174,7 +174,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 4 Wilding and draw 1 card."
+					"value": "Draw 1 card. Gain 4 Wilding."
 				}
 			],
 			"bottom_name": "Devotion"
@@ -206,7 +206,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 2, advance living tiles within 3. Gain 2 Wilding."
+					"value": "Seed Thicket within 2 of the target. Advance living tiles within 3 of the target by one stage. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Primeval"
@@ -236,7 +236,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 4 Wilding and draw 2 cards."
+					"value": "Draw 2 cards. Gain 4 Wilding."
 				}
 			],
 			"bottom_name": "Zeal"

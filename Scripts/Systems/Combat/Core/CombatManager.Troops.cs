@@ -388,9 +388,20 @@ public partial class CombatManager
         };
         if (text.Length == 0)
         {
+            line.Unit.TroopPlan = null;
             line.Unit.ClearIntentDisplay();
             return;
         }
+        var shot = line.Stats.Range > 1 ? IntentKind.RangedAttack : IntentKind.Attack;
+        line.Unit.TroopPlan = line.Intent switch
+        {
+            TroopIntentKind.Strike => (shot, TroopStrikeDamage(line, false), "", $"It will {TroopIntentWords(line)}."),
+            TroopIntentKind.Advance => (shot, TroopStrikeDamage(line, true), "Advance", $"It will {TroopIntentWords(line)}."),
+            TroopIntentKind.Brace => (IntentKind.Guard, TroopBraceValue(line),
+                line.StrikeToo ? $"+ {strike}" : "", $"It will {TroopIntentWords(line)}."),
+            TroopIntentKind.Ward => (IntentKind.Work, 0, $"Ward {line.Stats.WardShield}", $"It will {TroopIntentWords(line)}."),
+            _ => (IntentKind.Work, 0, $"Mend {line.Stats.MendHp}", $"It will {TroopIntentWords(line)}."),
+        };
         line.Unit.SetIntentDisplay(text, TroopIntentColor, 40);
     }
 

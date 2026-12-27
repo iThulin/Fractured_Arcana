@@ -142,14 +142,19 @@ public static partial class CardScriptRegistry
             new GainChargeEffect(n.GetProperty("amount").GetInt32()).WithTag("Charge"));
 
         // Spend Arcane Charges to deal damage
-        // { "type": "spend_charge_damage", "damage_per_charge": n, "min_spend": n, "max_spend": n, "self_damage_per_charge": n }
+        // { "type": "spend_charge_damage", "damage_per_charge": n, "min_spend": n, "max_spend": n, "self_damage_per_charge": n,
+        //   "split": bool, "keep": n }
         RegisterEffect("spend_charge_damage", n =>
         {
             int per = n.TryGetProperty("damage_per_charge", out var d) ? d.GetInt32() : 5;
             int min = n.TryGetProperty("min_spend", out var mn) ? mn.GetInt32() : 1;
             int max = n.TryGetProperty("max_spend", out var mx) ? mx.GetInt32() : 0;
             int self = n.TryGetProperty("self_damage_per_charge", out var sd) ? sd.GetInt32() : 0;
-            return new SpendChargeDamageEffect(per, min, max, self).WithTag("Damage");
+            return new SpendChargeDamageEffect(per, min, max, self)
+            {
+                Split = Flag(n, "split"),
+                Keep = n.TryGetProperty("keep", out var k) ? k.GetInt32() : 0,
+            }.WithTag("Damage");
         });
 
         // Spend Arcane Charges to buff damage
@@ -207,14 +212,6 @@ public static partial class CardScriptRegistry
             return new GainChargePerBuffEffect(min).WithTag("Charge");
         });
 
-        // Gain Charge scaled by keyword count (flat stand-in for now)
-        // { "type": "gain_charge_per_keyword", "multiplier": n }
-        RegisterEffect("gain_charge_per_keyword", n =>
-        {
-            int mult = n.TryGetProperty("multiplier", out var m) ? m.GetInt32() : 1;
-            return new GainChargePerKeywordEffect(mult).WithTag("Charge");
-        });
-
         // Movement + armor/shield/charge per spell cast this turn (Arcane Drift)
         // { "type": "move_per_spell_cast", "max": n, "armor_per": n, "shield_per": n, "charge_per": n }
         RegisterEffect("move_per_spell_cast", n =>
@@ -227,47 +224,66 @@ public static partial class CardScriptRegistry
         });
 
         // Spend charge, deal flat damage, exile on lethal
-        // { "type": "disintegrate", "damage": n, "charge_cost": n, "exile_on_lethal": bool }
+        // { "type": "disintegrate", "damage": n, "charge_cost": n, "exile_on_lethal": bool, "refund_on_lethal": bool }
         RegisterEffect("disintegrate", n =>
         {
             int damage = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 14;
             int cost = n.TryGetProperty("charge_cost", out var c) ? c.GetInt32() : 3;
             bool exile = !n.TryGetProperty("exile_on_lethal", out var e) || e.GetBoolean();
-            return new DisintegrateEffect(damage, cost, exile).WithTag("Damage");
+            return new DisintegrateEffect(damage, cost, exile, Flag(n, "refund_on_lethal")).WithTag("Damage");
         });
 
-        // Queue bonus damage/draw/status onto the next N spells
-        // { "type": "queue_next_spell_modifier", "bonus_damage": n, "extra_draw": n, "applies_to": 1 }
+        // Change the next N spells this turn. Keys: see QueueNextSpellModifierLeafEffect.
         RegisterEffect("queue_next_spell_modifier", n =>
         {
-            int bd = n.TryGetProperty("bonus_damage", out var b) ? b.GetInt32() : 3;
-            int ed = n.TryGetProperty("extra_draw", out var e) ? e.GetInt32() : 0;
-            int at = n.TryGetProperty("applies_to", out var a) ? a.GetInt32() : 1;
-            string gs = n.TryGetProperty("grant_status", out var g) ? g.GetString() : null;
-            int sd = n.TryGetProperty("grant_status_duration", out var gsd) ? gsd.GetInt32() : 1;
-            return new QueueNextSpellModifierLeafEffect(bd, ed, at, gs, sd).WithTag("Charge");
+            int I(string k, int d) => n.TryGetProperty(k, out var v) ? v.GetInt32() : d;
+            int echoes = Flag(n, "echo_all") ? 99 : Flag(n, "echo_nearest") ? I("echo_count", 1) : 0;
+            return new QueueNextSpellModifierLeafEffect
+            {
+                AppliesTo = I("applies_to", 1),
+                BonusDamage = I("bonus_damage", 0),
+                CostReduction = I("cost_reduction", 0),
+                ExtraDraw = I("extra_draw", 0),
+                GrantStatus = n.TryGetProperty("grant_status", out var g) ? g.GetString() : null,
+                StatusDuration = I("grant_status_duration", 1),
+                EchoTargets = echoes,
+                EchoRange = I("echo_range", 3),
+                EchoFraction = n.TryGetProperty("echo_fraction", out var ef) ? (float)ef.GetDouble() : 0f,
+                BothHalves = Flag(n, "both_halves"),
+                OtherHalfOff = I("other_half_cost_reduction", 0),
+                ReturnToHand = Flag(n, "return_to_hand"),
+            }.WithTag("Charge");
         });
 
-        // Spells cost charge instead of mana for N turns
-        // { "type": "charge_cost_modifier", "charge_per_mana": 1, "turns": n }
+        // Charge costs are halved or free until your next turn starts
+        // { "type": "charge_cost_modifier", "mode": "halved"|"zero" }
         RegisterEffect("charge_cost_modifier", n =>
+            new ChargeCostModifierLeafEffect(
+                n.TryGetProperty("mode", out var m) && m.GetString() == "zero" ? 0f : 0.5f).WithTag("Charge"));
+
+        // Spells costing N or more become Reflex speed
+        // { "type": "grant_reflex", "from_cost": n, "permanent": bool }
+        RegisterEffect("grant_reflex", n => new GrantReflexEffect
         {
-            int cpm = n.TryGetProperty("charge_per_mana", out var c) ? c.GetInt32() : 1;
-            int turns = n.TryGetProperty("turns", out var t) ? t.GetInt32() : 2;
-            return new ChargeCostModifierLeafEffect(cpm, turns).WithTag("Charge");
-        });
+            FromCost = n.TryGetProperty("from_cost", out var fc) ? fc.GetInt32() : 0,
+            Permanent = Flag(n, "permanent"),
+        }.WithTag("Charge"));
 
         // Perfect chosen card(s): cost 0, +bonus on resolve, returns to hand on cast
         // (2026-07-29: real selection; previously a flat caster-wide damage buff that
         // read `bonus_damage`, a key no card ever authored: Magnum Opus writes
         // `bonus` and `count`, both of which were silently dropped.)
-        // { "type": "perfect_card", "count": n, "bonus": n }
+        // { "type": "perfect_card", "count": n, "bonus": n, "perfected_draws": bool, "perfected_reaction": bool }
         RegisterEffect("perfect_card", n =>
         {
             int bonus = n.TryGetProperty("bonus", out var b) ? b.GetInt32()
                       : n.TryGetProperty("bonus_damage", out var bd) ? bd.GetInt32() : 3;
             int count = n.TryGetProperty("count", out var c) ? c.GetInt32() : 1;
-            return new PerfectCardEffect(bonus, count).WithTag("Charge");
+            return new PerfectCardEffect(bonus, count)
+            {
+                Draws = Flag(n, "perfected_draws"),
+                Reflex = Flag(n, "perfected_reaction"),
+            }.WithTag("Charge");
         });
 
         // All spells free for N turns; exile cards on expire
@@ -282,13 +298,14 @@ public static partial class CardScriptRegistry
             return new OmniscienceLeafEffect(turns, exile).WithTag("Charge");
         });
 
-        // Permanent: every spell cast generates charge
-        // { "type": "arcane_apotheosis", "charge_per_spell": 1 }
-        RegisterEffect("arcane_apotheosis", n =>
+        // For the rest of the fight. Keys: see ArcaneApotheosisLeafEffect.
+        RegisterEffect("arcane_apotheosis", n => new ArcaneApotheosisLeafEffect
         {
-            int cps = n.TryGetProperty("charge_per_spell", out var c) ? c.GetInt32() : 1;
-            return new ArcaneApotheosisLeafEffect(cps).WithTag("Charge");
-        });
+            ChargePerSpell = n.TryGetProperty("charge_per_cast", out var c) ? c.GetInt32() : 1,
+            ReplicateBothHalves = Flag(n, "replicate_both_halves"),
+            FreeFirstSpell = Flag(n, "free_first_spell_each_turn"),
+            ReflexFromCost = n.TryGetProperty("reaction_threshold", out var rt) ? rt.GetInt32() : null,
+        }.WithTag("Charge"));
 
         // Exile a card from hand; it auto-casts at start of each turn
         // { "type": "bind_card", "turns": n }
@@ -298,44 +315,43 @@ public static partial class CardScriptRegistry
             return new BindCardLeafEffect(turns).WithTag("Charge");
         });
 
-        // Echo the next spell once after it resolves
-        // { "type": "replicate_last_spell" }
-        RegisterEffect("replicate_last_spell", _ =>
-            new ReplicateLastSpellLeafEffect().WithTag("Charge"));
+        // Cast the last N spells of this turn again, for free
+        // { "type": "replicate_last_spell", "count": n, "retain_buffs": bool, "both_halves": bool }
+        RegisterEffect("replicate_last_spell", n => new ReplicateLastSpellLeafEffect
+        {
+            Count = n.TryGetProperty("count", out var c) ? Math.Max(1, c.GetInt32()) : 1,
+            RetainBuffs = Flag(n, "retain_buffs"),
+            BothHalves = Flag(n, "both_halves"),
+        }.WithTag("Charge"));
 
-        // Cast the top N cards' top halves, in a player-chosen resolution order
-        // (2026-07-29: `count` is finally read; Spell Storm authored count:3 and got 1)
-        // { "type": "cast_deck_top", "count": n }
+        // Cast the top N cards for free, in a player-chosen order
+        // { "type": "cast_deck_top", "count": n, "half": "top"|"both", "return_to_hand": bool }
         RegisterEffect("cast_deck_top", n =>
-        {
-            int count = n.TryGetProperty("count", out var c) ? c.GetInt32() : 1;
-            return new CastDeckTopEffect(count).WithTag("CardDraw");
-        });
+            new CastDeckTopEffect(n.TryGetProperty("count", out var c) ? c.GetInt32() : 1)
+            {
+                BothHalves = n.TryGetProperty("half", out var h) && h.GetString() == "both",
+                ReturnToHand = Flag(n, "return_to_hand"),
+            }.WithTag("CardDraw"));
 
-        // Each spell pulses damage to nearest enemy for N turns
-        // { "type": "convergence", "damage": n, "range": n, "turns": n }
-        RegisterEffect("convergence", n =>
+        // Each spell this turn also casts the next card of the deck
+        // { "type": "convergence", "half": "top"|"costlier"|"both", "charge_per_trigger": n, "chain_depth": n }
+        RegisterEffect("convergence", n => new ConvergenceLeafEffect
         {
-            int dmg = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 3;
-            int range = n.TryGetProperty("range", out var r) ? r.GetInt32() : 6;
-            int turns = n.TryGetProperty("turns", out var t) ? t.GetInt32() : 3;
-            return new ConvergenceLeafEffect(dmg, range, turns).WithTag("Damage");
-        });
+            Half = n.TryGetProperty("half", out var h) ? h.GetString() : "top",
+            ChargePerTrigger = n.TryGetProperty("charge_per_trigger", out var c) ? c.GetInt32() : 0,
+            ChainDepth = n.TryGetProperty("chain_depth", out var d) ? d.GetInt32() : 0,
+        }.WithTag("CardDraw"));
 
-        // ═══════════════════════════════════════════════════════════
-        // ARCANIST: CONSTRUCTS
-        // ═══════════════════════════════════════════════════════════
-
-        // Summon an autonomous arcane construct
-        // { "type": "create_arcane_construct", "unit": "ArcaneConstruct", "hp": n, "damage": n, "speed": n, "duration": n }
-        RegisterEffect("create_arcane_construct", n =>
+        // Mana Vortex: a zone on the ground. Keys: see ManaVortexEffect.
+        RegisterEffect("mana_vortex", n =>
         {
-            string kind = n.TryGetProperty("unit", out var u) ? u.GetString() : "ArcaneConstruct";
-            int hp = n.TryGetProperty("hp", out var h) ? h.GetInt32() : 12;
-            int dmg = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 4;
-            int spd = n.TryGetProperty("speed", out var sp) ? sp.GetInt32() : 2;
-            int dur = n.TryGetProperty("duration", out var du) ? du.GetInt32() : 0;
-            return new CreateArcaneConstructEffect(kind, hp, dmg, spd, dur).WithTag("Summon");
+            int I(string k, int d) => n.TryGetProperty(k, out var v) ? v.GetInt32() : d;
+            return new ManaVortexEffect
+            {
+                Radius = I("radius", 1), Turns = I("turns", 2), Permanent = Flag(n, "permanent"),
+                EnemyDelay = I("enemy_delay", 0), AllyDamage = I("ally_damage", 0),
+                ChargePerSpell = I("charge_per_spell", 0), EnemyDamagePerTurn = I("enemy_damage_per_turn", 0),
+            }.WithTag("Buff");
         });
 
         // Summon a unit that embodies an exiled spell (auto-cast AI needs unit integration)

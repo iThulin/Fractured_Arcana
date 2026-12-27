@@ -8,11 +8,13 @@
 		"name": "Conduit Link",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Forge a Conduit Link between you and a construct within 4. While both endpoints live, damage either one takes is split evenly between them.",
+		"rules_text": "Forge a Conduit Link between you and a construct you control within 4. While both live, damage either one takes is split evenly between them.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
-			"range": 4
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
 		},
 		"effect": {
 			"type": "create_link",
@@ -57,6 +59,26 @@
 					"half": "bottom",
 					"field": "effect.steps[1].amount",
 					"value": 6
+				},
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "unit",
+						"range": 5,
+						"friendlies_only": true,
+						"constructs_only": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage either one takes is split evenly between them."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Pull target enemy 2 tiles toward you, then deal 6 damage."
 				}
 			]
 		},
@@ -86,7 +108,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between you and a construct within 4: damage either takes is split evenly. Gain 3 shield."
+					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage either one takes is split evenly between them. Gain 3 shield."
 				}
 			]
 		},
@@ -100,6 +122,11 @@
 					"half": "bottom",
 					"field": "effect.steps[0].tiles",
 					"value": 3
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Pull target enemy 3 tiles toward you, then deal 6 damage."
 				}
 			]
 		},
@@ -129,7 +156,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between you and a construct within 4. Your constructs repair 4 HP."
+					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage either one takes is split evenly between them. Your constructs repair 4 HP."
 				}
 			]
 		},
@@ -143,6 +170,11 @@
 					"half": "bottom",
 					"field": "effect.steps[1].amount",
 					"value": 8
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Pull target enemy 3 tiles toward you, then deal 8 damage."
 				}
 			]
 		},
@@ -176,7 +208,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between you and a construct within 4. Gain 4 shield and draw 1 card."
+					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage either one takes is split evenly between them. Gain 4 shield and draw 1 card."
 				}
 			]
 		},
@@ -211,7 +243,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull target enemy 3 tiles toward you. Deal 8 damage and root it for 1 turn."
+					"value": "Pull target enemy 3 tiles toward you, then deal 8 damage. The target is Rooted for 1 turn."
 				}
 			]
 		}

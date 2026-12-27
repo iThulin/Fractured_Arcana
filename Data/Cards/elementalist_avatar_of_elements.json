@@ -8,7 +8,7 @@
 		"name": "Avatar of Elements",
 		"mana": 4,
 		"speed": "Reflex",
-		"rules_text": "Transform for 3 turns: gain 7 armor, spells deal +3 damage and imbue the target with the element you last cast. Leave elemental trails when moving.",
+		"rules_text": "For 3 turns: gain 7 armor now, your spells deal 3 more damage, tiles you leave are imbued. Each cast imbues its target with the element you last cast.",
 		"tags": [
 			"fire",
 			"ice",
@@ -69,12 +69,18 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Transform for 4 turns: gain 9 armor, spells deal +3 damage and imbue with the element you last cast."
+					"value": "For 4 turns: gain 9 armor now, your spells deal 3 more damage, tiles you leave are imbued. Each cast imbues its target with the element you last cast."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.damage",
-					"value": 7
+					"field": "effect",
+					"value": {
+						"type": "create_maelstrom",
+						"radius": 3,
+						"damage": 7,
+						"turns": 3,
+						"freezes": false
+					}
 				},
 				{
 					"half": "bottom",
@@ -97,7 +103,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Transform 4 turns: 9 armor, +3 damage, imbue on cast. Gain attunement stacks when you imbue during transform."
+					"value": "For 4 turns: gain 9 armor now, your spells deal 3 more damage, tiles you leave are imbued. Each cast imbues its target with the element you last cast and gives 1 attunement in it."
 				}
 			]
 		},
@@ -109,8 +115,15 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.shield_per_turn",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "create_maelstrom",
+						"radius": 3,
+						"damage": 7,
+						"turns": 3,
+						"freezes": false,
+						"shield_per_turn": 4
+					}
 				},
 				{
 					"half": "bottom",
@@ -138,7 +151,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Transform 4 turns: 9 armor, +5 damage on all spells. Each cast imbues the element you last cast. Attunement on imbue."
+					"value": "For 4 turns: gain 9 armor now, your spells deal 5 more damage, tiles you leave are imbued. Each cast imbues its target with the element you last cast and gives 1 attunement in it."
 				}
 			]
 		},
@@ -150,13 +163,15 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.freezes",
-					"value": true
-				},
-				{
-					"half": "bottom",
-					"field": "effect.damage",
-					"value": 8
+					"field": "effect",
+					"value": {
+						"type": "create_maelstrom",
+						"radius": 3,
+						"damage": 8,
+						"turns": 3,
+						"freezes": true,
+						"shield_per_turn": 4
+					}
 				},
 				{
 					"half": "bottom",
@@ -194,7 +209,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Transform 5 turns: 12 armor, +6 damage, +1 speed. Each cast imbues and grants attunement. Elemental trails on movement."
+					"value": "For 5 turns: gain 12 armor now, your spells deal 6 more damage, tiles you leave are imbued. Each cast imbues its target with the element you last cast and gives 1 attunement in it. You move 1 tile farther."
 				}
 			]
 		},
@@ -206,23 +221,15 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.radius",
-					"value": 5
-				},
-				{
-					"half": "bottom",
-					"field": "effect.damage",
-					"value": 9
-				},
-				{
-					"half": "bottom",
-					"field": "effect.turns",
-					"value": 5
-				},
-				{
-					"half": "bottom",
-					"field": "effect.freezes",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "create_maelstrom",
+						"radius": 5,
+						"damage": 9,
+						"turns": 5,
+						"freezes": true,
+						"shield_per_turn": 5
+					}
 				},
 				{
 					"half": "bottom",

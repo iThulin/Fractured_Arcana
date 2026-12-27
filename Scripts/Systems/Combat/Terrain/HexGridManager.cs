@@ -570,6 +570,7 @@ public partial class HexGridManager : Node3D
             SpawnRockProps();
             SpawnCanopyProps();
         }
+        RememberPropGround();     // so they can follow the ground if it moves mid-fight
         SpawnWaterPlane();
         RefreshAllTileLabels();
 

@@ -8,11 +8,12 @@
 		"name": "Chainflex",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Forge Conduit Links chaining your units in the area, each to the next. Linked units split incoming damage.",
+		"rules_text": "Forge Conduit Links chaining you and your units within 2 of you, each to the next. Linked units split incoming damage.",
 		"tags": [],
 		"targeting": {
 			"type": "aoe",
-			"radius": 2
+			"radius": 2,
+			"friendlies_only": true
 		},
 		"effect": {
 			"type": "create_link",
@@ -23,7 +24,7 @@
 		"name": "Redeploy",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Move a construct you control up to 3 tiles. It cannot act this turn.",
+		"rules_text": "Move a construct you control within 4 up to 3 tiles. It cannot act this turn.",
 		"tags": [],
 		"targeting": {
 			"type": "unit_then_tile",
@@ -52,6 +53,25 @@
 						"type": "move_to_tile",
 						"ends_turn": false
 					}
+				},
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "aoe",
+						"radius": 3,
+						"friendlies_only": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Forge Conduit Links chaining you and your units within 3 of you, each to the next. Linked units split incoming damage."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Move a construct you control within 4 up to 3 tiles. It may still act this turn."
 				}
 			]
 		},
@@ -81,7 +101,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge Conduit Links chaining your units in the area, each to the next. Linked units split incoming damage. Gain 2 armor."
+					"value": "Forge Conduit Links chaining you and your units within 3 of you, each to the next. Linked units split incoming damage. Gain 2 armor."
 				}
 			]
 		},
@@ -95,6 +115,11 @@
 					"half": "bottom",
 					"field": "mana",
 					"value": 0
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Move a construct you control within 4 up to 3 tiles. It may still act this turn."
 				}
 			]
 		},
@@ -128,7 +153,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Chain your units to split incoming damage. Gain 2 armor. Your constructs repair 3 HP."
+					"value": "Forge Conduit Links chaining you and your units within 3 of you, each to the next. Linked units split incoming damage. Gain 2 armor. Your constructs repair 3 HP."
 				}
 			]
 		},
@@ -160,7 +185,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Move a construct you control up to 3 tiles. It may still act, and is for the rest of the fight rebuilt: +2 HP, +1 damage."
+					"value": "Move a construct you control within 4 up to 3 tiles. It may still act this turn, and it gains +2 HP and +1 damage for the rest of the fight."
 				}
 			]
 		},
@@ -194,7 +219,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Chain your units to split incoming damage. Gain 3 armor and 4 shield."
+					"value": "Forge Conduit Links chaining you and your units within 3 of you, each to the next. Linked units split incoming damage. Gain 3 armor and 4 shield."
 				}
 			]
 		},
@@ -226,7 +251,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Move a construct you control up to 3 tiles. It may still act, and is for the rest of the fight rebuilt: +3 HP, +2 damage."
+					"value": "Move a construct you control within 4 up to 3 tiles. It may still act this turn, and it gains +3 HP and +2 damage for the rest of the fight."
 				}
 			]
 		}

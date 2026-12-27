@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 // ============================================================
@@ -30,7 +31,7 @@ public static class ItemText
             AddStat(parts, s.MaxHP, "HP");
             AddStat(parts, s.MaxMana, "Mana");
             AddStat(parts, s.Armor, "Armor");
-            AddStat(parts, s.BaseSpeed, "Speed");
+            AddStat(parts, s.BaseSpeed, Math.Abs(s.BaseSpeed) == 1 ? "tile per move" : "tiles per move");
             AddStat(parts, s.AttackDamage, "attack damage");
             AddStat(parts, s.AttackRange, "attack range");
             AddStat(parts, s.SpellDamage, "spell damage");

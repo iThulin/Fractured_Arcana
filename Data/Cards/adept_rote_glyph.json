@@ -84,7 +84,8 @@
 					"value": {
 						"type": "apply_status",
 						"status": "arcane_mark",
-						"duration": 3
+						"duration": 3,
+						"amount": 4
 					}
 				},
 				{
@@ -142,6 +143,16 @@
 			"half": "bottom",
 			"description": "A mark that bites deeper.",
 			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "apply_status",
+						"status": "arcane_mark",
+						"duration": 3,
+						"amount": 5
+					}
+				},
 				{
 					"half": "bottom",
 					"field": "rules_text",

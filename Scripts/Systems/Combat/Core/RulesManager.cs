@@ -87,22 +87,29 @@ public sealed class GameStack
 
         GD.Print($"[GameStack] Reversed. Top item is now '{_stack.Peek()?.Ability?.Name}'.");
     }
+
+    /// <summary>Every item that matches resolves twice: a copy goes in beside it.</summary>
+    public void Double(Predicate<StackItem> match)
+    {
+        var items = new List<StackItem>(_stack);   // top first
+        _stack.Clear();
+        for (int i = items.Count - 1; i >= 0; i--)
+        {
+            _stack.Push(items[i]);
+            if (match(items[i]))
+                _stack.Push(new StackItem
+                {
+                    Ability = items[i].Ability, Caster = items[i].Caster, CasterUnit = items[i].CasterUnit,
+                    Targets = items[i].Targets, Snapshot = items[i].Snapshot,
+                });
+        }
+    }
 }
 
 public sealed class PriorityManager
 {
     public Entity PriorityHolder;
-    private int _passes = 0;
-    public void ResetForNewStep(Entity active) { PriorityHolder = active; _passes = 0; }
-    public void OnStackItemAdded() { _passes = 0; }
-    public bool PassPriority(GameState s)
-    {
-        _passes++;
-        PriorityHolder = (PriorityHolder == s.PlayerA) ? s.PlayerB : s.PlayerA;
-        if (_passes >= 2 && s.Stack.IsEmpty)
-        { s.AdvanceStep(); _passes = 0; return true; }
-        return false;
-    }
+    public void ResetForNewStep(Entity active) { PriorityHolder = active; }
 }
 
 public sealed class Resolver
@@ -285,10 +292,11 @@ public static class Rules
             return false;
         }
 
-        if (a.Speed == PlaySpeed.Studied && s.Step != "Main")
+        bool reflex = s.IsReflex(a, s.ActiveCasterUnit);
+        if (!reflex && s.Step != "Main")
             return false;
 
-        if (a.Speed != PlaySpeed.Studied && s.EnemyPhaseContext)
+        if (reflex && s.EnemyPhaseContext)
         {
             var casterUnit = s.UnitsInPlay?.Find(u => u != null && u.Name == caster.Name);
             if (casterUnit?.Attunement is FateAttunement fate && fate.HasFreeReaction)
@@ -381,7 +389,7 @@ public static class Rules
         // still paid, and never consumed the grant. Now: skip payment entirely
         // and consume. Enemy-phase + non-Sorcery gated, mirroring CanCast.
         bool freeResponse = false;
-        if (a.Speed != PlaySpeed.Studied && s.EnemyPhaseContext)
+        if (s.IsReflex(a, s.ActiveCasterUnit) && s.EnemyPhaseContext)
         {
             var freeUnit = s.UnitsInPlay?.Find(u => u != null && u.Name == caster.Name);
             if (freeUnit?.Attunement is FateAttunement freeFate && freeFate.HasFreeReaction)
@@ -390,17 +398,6 @@ public static class Rules
                 freeFate.ConsumeFreeReaction();
                 s.Log($"[TimeBank] Full-bank free response: {a.Name} costs nothing.");
             }
-        }
-
-        // ── Chronomancer: consume queued cost reduction ──────────────────────────
-        // (2026-07-29) Folded in BEFORE the refund. Previously this was consumed
-        // AFTER the refund block had already run, so Accelerando's discount was
-        // eaten and never paid back; the log even printed the amount it wasn't
-        // refunding.
-        if (s.NextSpellCostReduction > 0)
-        {
-            manaDiscount += s.NextSpellCostReduction;
-            s.NextSpellCostReduction = 0; // single-use, consumed here
         }
 
         // Pay at the per-card EFFECTIVE price (tithe and per-card discount live in
@@ -462,7 +459,6 @@ public static class Rules
                                    SourceCard = sourceCard, CasterUnit = s.ActiveCasterUnit };
 
         s.Stack.Push(item);
-        s.Priority.OnStackItemAdded();
         s.Bus.Emit("AbilityCast", item);
         s.Log($"Cast (preselected) → {a.Name} [{a.Speed}] (stack size {s.StackCount()})");
         return true;

@@ -8,7 +8,7 @@
 		"name": "Mana Vortex",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Create a Mana Vortex on a tile within 4. Enemies on it pay +1 mana for spells. Allies on it deal +2. Lasts 2 turns.",
+		"rules_text": "Open a Mana Vortex on a tile within 4. It covers every tile within 1 and lasts 2 turns. Spells enemies start inside it land 1 turn later. Spells you and allies cast from inside it deal +2 damage.",
 		"tags": [
 			"arcane"
 		],
@@ -17,11 +17,10 @@
 			"range": 4
 		},
 		"effect": {
-			"type": "create_arcane_construct",
-			"kind": "vortex",
+			"type": "mana_vortex",
 			"radius": 1,
 			"turns": 2,
-			"enemy_cost": 1,
+			"enemy_delay": 1,
 			"ally_damage": 2
 		}
 	},
@@ -29,7 +28,7 @@
 		"name": "Chain Catalyst",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Deal 4 damage. If it kills, or you have 4+ Charge, chain 2 to the nearest enemy.",
+		"rules_text": "Deal 4 damage. If it kills, or you have 4 or more Charge, deal 2 damage to the nearest other enemy within 3.",
 		"tags": [
 			"arcane"
 		],
@@ -49,16 +48,22 @@
 				{
 					"type": "conditional",
 					"if": {
-						"type": "charge_at_least",
-						"value": 4
+						"type": "or",
+						"predicates": [
+							{
+								"type": "was_lethal"
+							},
+							{
+								"type": "charge_at_least",
+								"value": 4
+							}
+						]
 					},
 					"then": {
 						"type": "retarget",
 						"targeting": {
-							"type": "unit",
-							"range": 3,
-							"los": false,
-							"enemies_only": true
+							"type": "nearest_to_target",
+							"range": 3
 						},
 						"do": {
 							"type": "damage",
@@ -79,23 +84,63 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.turns",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "mana_vortex",
+						"radius": 1,
+						"turns": 3,
+						"enemy_delay": 1,
+						"ally_damage": 2
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Create a Mana Vortex within 4. Enemies pay +1 mana. Allies deal +2. Lasts 3 turns."
+					"value": "Open a Mana Vortex on a tile within 4. It covers every tile within 1 and lasts 3 turns. Spells enemies start inside it land 1 turn later. Spells you and allies cast from inside it deal +2 damage."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[1].then.do.amount",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 4
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "or",
+									"predicates": [
+										{
+											"type": "was_lethal"
+										},
+										{
+											"type": "charge_at_least",
+											"value": 4
+										}
+									]
+								},
+								"then": {
+									"type": "retarget",
+									"targeting": {
+										"type": "nearest_to_target",
+										"range": 3
+									},
+									"do": {
+										"type": "damage",
+										"amount": 4
+									}
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage. If you have 4+ Charge, chain 4 to the nearest enemy."
+					"value": "Deal 4 damage. If it kills, or you have 4 or more Charge, deal 4 damage to the nearest other enemy within 3."
 				}
 			]
 		},
@@ -107,13 +152,19 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.radius",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "mana_vortex",
+						"radius": 2,
+						"turns": 3,
+						"enemy_delay": 1,
+						"ally_damage": 2
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Create a Mana Vortex (2-tile radius) within 4. Enemies pay +1 mana. Allies deal +2. Lasts 3 turns."
+					"value": "Open a Mana Vortex on a tile within 4. It covers every tile within 2 and lasts 3 turns. Spells enemies start inside it land 1 turn later. Spells you and allies cast from inside it deal +2 damage."
 				}
 			]
 		},
@@ -125,13 +176,47 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[1].if.value",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 4
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "or",
+									"predicates": [
+										{
+											"type": "was_lethal"
+										},
+										{
+											"type": "charge_at_least",
+											"value": 3
+										}
+									]
+								},
+								"then": {
+									"type": "retarget",
+									"targeting": {
+										"type": "nearest_to_target",
+										"range": 3
+									},
+									"do": {
+										"type": "damage",
+										"amount": 4
+									}
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage. If you have 3+ Charge, chain 4 to the nearest enemy."
+					"value": "Deal 4 damage. If it kills, or you have 3 or more Charge, deal 4 damage to the nearest other enemy within 3."
 				}
 			]
 		},
@@ -143,18 +228,20 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.enemy_cost",
-					"value": 2
-				},
-				{
-					"half": "top",
-					"field": "effect.charge_per_spell",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "mana_vortex",
+						"radius": 2,
+						"turns": 3,
+						"enemy_delay": 2,
+						"ally_damage": 2,
+						"charge_per_spell": 1
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Create a Mana Vortex (2-radius). Enemies pay +2 mana. Allies deal +2. Gain 1 Charge per spell cast on it. Lasts 3 turns."
+					"value": "Open a Mana Vortex on a tile within 4. It covers every tile within 2 and lasts 3 turns. Spells enemies start inside it land 2 turns later. Spells you and allies cast from inside it deal +2 damage and give you 1 Charge."
 				}
 			]
 		},
@@ -166,13 +253,48 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[1].then.chains",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 4
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "or",
+									"predicates": [
+										{
+											"type": "was_lethal"
+										},
+										{
+											"type": "charge_at_least",
+											"value": 3
+										}
+									]
+								},
+								"then": {
+									"type": "retarget",
+									"targeting": {
+										"type": "nearest_to_target",
+										"range": 3
+									},
+									"do": {
+										"type": "damage",
+										"amount": 4
+									},
+									"chains": 2
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage. If you have 3+ Charge, chain 4 to the 2 nearest enemies."
+					"value": "Deal 4 damage. If it kills, or you have 3 or more Charge, deal 4 damage to the 2 nearest other enemies, each within 3 of the last."
 				}
 			]
 		},
@@ -186,11 +308,10 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "create_arcane_construct",
-						"kind": "vortex",
+						"type": "mana_vortex",
 						"radius": 2,
-						"turns": 99,
-						"enemy_cost": 2,
+						"permanent": true,
+						"enemy_delay": 2,
 						"ally_damage": 3,
 						"charge_per_spell": 1,
 						"enemy_damage_per_turn": 3
@@ -199,7 +320,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Create a permanent Mana Vortex (2-radius). Enemies pay +2 mana and take 3 per turn. Allies deal +3. Gain 1 Charge per spell cast on it."
+					"value": "Open a Mana Vortex on a tile within 4. It covers every tile within 2 and lasts for the rest of the fight. Spells enemies start inside it land 2 turns later. Spells you and allies cast from inside it deal +3 damage and give you 1 Charge. Enemies inside take 3 damage at the start of your turn."
 				}
 			]
 		},
@@ -222,10 +343,8 @@
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "unit",
-									"range": 3,
-									"los": false,
-									"enemies_only": true
+									"type": "nearest_to_target",
+									"range": 3
 								},
 								"do": {
 									"type": "damage",
@@ -239,7 +358,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 6 damage. Chain 5 to the 3 nearest enemies."
+					"value": "Deal 6 damage. Deal 5 damage to the 3 nearest other enemies, each within 3 of the last."
 				}
 			]
 		}

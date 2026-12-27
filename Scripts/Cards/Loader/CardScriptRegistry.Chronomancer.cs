@@ -94,7 +94,12 @@ public static partial class CardScriptRegistry
         {
             int amount = n.TryGetProperty("amount", out var a) ? a.GetInt32() : 1;
             string scope = n.TryGetProperty("scope", out var s) ? s.GetString() : "self_next";
-            return new CostModifyEffect(amount, scope).WithTag("Foresight");
+            return new CostModifyEffect(amount, scope)
+            {
+                Count = n.TryGetProperty("count", out var c) ? c.GetInt32() : 1,
+                Foresight = n.TryGetProperty("foresight", out var f) ? f.GetInt32() : 0,
+                Echo = n.TryGetProperty("echo", out var ec) ? (float)ec.GetDouble() : 0f,
+            }.WithTag("Foresight");
         });
 
         // Postpone the next N turns of the target (enemy or self), causing their next N actions to be delayed until after the current turn ends
@@ -155,7 +160,12 @@ public static partial class CardScriptRegistry
         RegisterEffect("skip_enemy_turn", n =>
         {
             int turns = n.TryGetProperty("turns", out var t) ? t.GetInt32() : 1;
-            return new SkipEnemyTurnEffect(turns);
+            return new SkipEnemyTurnEffect(turns)
+            {
+                TargetOnly = n.TryGetProperty("target_only", out var to) && to.GetBoolean(),
+                WithStatus = n.TryGetProperty("with_status", out var ws) ? ws.GetString() : null,
+                CancelAttack = n.TryGetProperty("cancel_attack", out var ca) && ca.GetBoolean(),
+            };
         });
 
         // Schedule an effect to occur after a delay, allowing for interesting combos and setups
@@ -164,7 +174,10 @@ public static partial class CardScriptRegistry
         {
             int turns = n.TryGetProperty("turns", out var t) ? t.GetInt32() : 1;
             IEffect child = n.TryGetProperty("do", out var d) ? BuildEffect(d) : new EmptyEffect();
-            return new ScheduleLeafEffect(turns, child);
+            return new ScheduleLeafEffect(turns, child)
+            {
+                HurryCost = n.TryGetProperty("hurry_cost", out var hc) ? hc.GetInt32() : 0,
+            };
         });
 
         RegisterEffect("advance", _ => new AdvanceEffect());
@@ -220,14 +233,17 @@ public static partial class CardScriptRegistry
             return new RewindLastEffect(retarget);
         });
 
-        RegisterEffect("reverse_stack", _ => new ReverseStackEffect());
+        RegisterEffect("reverse_stack", n => new ReverseStackEffect
+        {
+            DoubleOwn = n.TryGetProperty("double_own", out var dbl) && dbl.GetBoolean(),
+        });
 
         // Redirect a spell or enemy attack to a different target, with various targeting options
         // { "type": "redirect", "to": "random_enemy" }
         RegisterEffect("redirect", n =>
         {
             string to = n.TryGetProperty("to", out var t) ? t.GetString() : "random_enemy";
-            return new RedirectEffect(to);
+            return new RedirectEffect(to) { All = n.TryGetProperty("all", out var al) && al.GetBoolean() };
         });
 
         // Redirect a charge to a different target, with various targeting options
@@ -253,7 +269,11 @@ public static partial class CardScriptRegistry
         {
             int mana = n.TryGetProperty("mana", out var m) ? m.GetInt32() : 2;
             int draw = n.TryGetProperty("draw", out var d) ? d.GetInt32() : 1;
-            return new ExtraTurnLeafEffect(mana, draw);
+            return new ExtraTurnLeafEffect(mana, draw)
+            {
+                Foresight = n.TryGetProperty("foresight", out var fs) ? fs.GetInt32() : 0,
+                Once = n.TryGetProperty("once", out var on) && on.GetBoolean(),
+            };
         });
 
         // Summon a decoy that draws enemy attacks for a number of turns, optionally with its own HP pool
@@ -279,10 +299,21 @@ public static partial class CardScriptRegistry
         {
             int damage = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 4;
             int scaling = n.TryGetProperty("scaling", out var s) ? s.GetInt32() : 2;
-            return new TemporalDecayFieldLeafEffect(damage, scaling);
+            return new TemporalDecayFieldLeafEffect(damage, scaling)
+            {
+                EnemiesOnly = n.TryGetProperty("enemies_only", out var eo) && eo.GetBoolean(),
+                IgnoreShield = n.TryGetProperty("ignore_shield", out var ig) && ig.GetBoolean(),
+                Ramp = n.TryGetProperty("ramp", out var rp) ? rp.GetInt32() : 0,
+            };
         });
 
-        RegisterEffect("event_control", _ => new EventControlLeafEffect());
+        RegisterEffect("event_control", n => new EventControlLeafEffect
+        {
+            Events = n.TryGetProperty("events", out var ev) ? ev.GetInt32() : 1,
+            Foresight = n.TryGetProperty("foresight", out var fs) ? fs.GetInt32() : 0,
+            Retarget = n.TryGetProperty("retarget", out var rt) && rt.GetBoolean(),
+            EnemyTurn = n.TryGetProperty("enemy_turn", out var et) && et.GetBoolean(),
+        });
 
         // Overdrawn Time Bank (2026-10-03, replaces mana_debt): lose Foresight, may go below 0.
         // { "type": "lose_foresight", "amount": n }
@@ -298,6 +329,18 @@ public static partial class CardScriptRegistry
         // Round-start snapshot (2026-10-03): back to the tile (and HP) held when the round began.
         // { "type": "return_to_round_start", "restore_hp": bool, "allies_only": bool,
         //   "all_allies": bool, "radius": n, "collision_damage": n, "foresight_cost": n }
+        RegisterEffect("schedule_next", n => new ScheduleNextEffect
+        {
+            Spells = I(n, "spells", 1), Turns = I(n, "turns", 1), HurryCost = I(n, "hurry_cost", 0),
+        }.WithTag("Foresight"));
+        RegisterEffect("spend_foresight", n => new SpendForesightEffect(I(n, "amount", 1)).WithTag("Foresight"));
+        RegisterEffect("damage_per_foresight", n => new DamagePerForesightEffect { Base = I(n, "base", 0), Per = I(n, "per", 1) }.WithTag("Damage"));
+        RegisterEffect("rewind_ward", n => new RewindWardEffect
+        {
+            Amount = I(n, "amount", 0), Foresight = I(n, "foresight", 0), Reshield = I(n, "reshield", 0),
+            HoldHp = B(n, "hold_hp"), RestoreMana = B(n, "restore_mana"),
+        }.WithTag("Shield"));
+
         RegisterEffect("return_to_round_start", n => new ReturnToRoundStartEffect
         {
             RestoreHp = n.TryGetProperty("restore_hp", out var rh) && rh.GetBoolean(),
@@ -311,6 +354,7 @@ public static partial class CardScriptRegistry
 
         // ── The 13 new cards (chronomancer §3, slice 9) ─────────────────────
         static int I(System.Text.Json.JsonElement n, string k, int d) => n.TryGetProperty(k, out var v) ? v.GetInt32() : d;
+        static bool B(System.Text.Json.JsonElement n, string k) => n.TryGetProperty(k, out var v) && v.GetBoolean();
         RegisterEffect("gain_foresight_per_deferred", n => new GainForesightPerDeferredEffect(I(n, "max", 3)).WithTag("Foresight"));
         RegisterEffect("cancel_deferred", n => new CancelDeferredEffect(I(n, "foresight_cost", 2)).WithTag("Control"));
         RegisterEffect("delay_scheduled", n => new DelayScheduledEffect(I(n, "turns", 1)).WithTag("Foresight"));

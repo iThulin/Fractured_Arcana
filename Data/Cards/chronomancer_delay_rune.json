@@ -8,7 +8,7 @@
 		"name": "Delay Rune",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Target enemy's next action is postponed 1 turn.",
+		"rules_text": "Target enemy loses its next turn. Its planned attack waits until it acts again.",
 		"tags": [
 			"temporal"
 		],
@@ -27,7 +27,7 @@
 		"name": "Slow Field",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Enemies within 1 suffer Temporal Drag: half movement, spells cost 1 more.",
+		"rules_text": "Enemies within 1 suffer Temporal Drag for 2 turns: half movement, and spells they start land 1 turn later.",
 		"tags": [
 			"temporal"
 		],
@@ -58,7 +58,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target enemy's next action is postponed 2 turns."
+					"value": "Target enemy loses its next 2 turns. Its planned attack waits until it acts again."
 				},
 				{
 					"half": "bottom",
@@ -68,7 +68,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Enemies within 2 suffer Temporal Drag."
+					"value": "Enemies within 2 suffer Temporal Drag for 2 turns."
 				}
 			]
 		},
@@ -89,9 +89,8 @@
 								"turns": 2
 							},
 							{
-								"type": "apply_status",
-								"status": "delayed",
-								"duration": 1
+								"type": "gain_foresight",
+								"amount": 1
 							}
 						]
 					}
@@ -99,7 +98,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Postpone target's next action 2 turns. It is Delayed."
+					"value": "Target enemy loses its next 2 turns. Gain 1 Foresight."
 				}
 			]
 		},
@@ -146,7 +145,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Postpone the next action of all enemies within 2 of the target by 2 turns."
+					"value": "Target enemy and all enemies within 2 of it lose their next 2 turns."
 				}
 			]
 		},
@@ -163,8 +162,26 @@
 				},
 				{
 					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "apply_status",
+								"status": "temporal_drag",
+								"duration": 3
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Temporal Drag for 3 turns within 2. Enemies cannot Reflex-cast in the field."
+					"value": "Enemies within 2 suffer Temporal Drag for 3 turns. Gain 1 Foresight."
 				}
 			]
 		},
@@ -178,14 +195,24 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "skip_enemy_turn",
-						"turns": 1
+						"type": "retarget",
+						"targeting": {
+							"type": "aoe",
+							"radius": 2,
+							"enemies_only": true
+						},
+						"do": {
+							"type": "skip_enemy_turn",
+							"turns": 2,
+							"target_only": true,
+							"cancel_attack": true
+						}
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target enemy skips its entire next turn."
+					"value": "Target enemy and all enemies within 2 of it lose their next 2 turns, and their planned attacks are cancelled."
 				}
 			]
 		},
@@ -199,13 +226,48 @@
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "schedule",
-						"turns": 0,
-						"do": {
-							"type": "apply_status",
-							"status": "temporal_drag",
-							"duration": 1
-						}
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "apply_status",
+								"status": "temporal_drag",
+								"duration": 1
+							},
+							{
+								"type": "schedule",
+								"turns": 1,
+								"do": {
+									"type": "retarget",
+									"targeting": {
+										"type": "aoe",
+										"radius": 3,
+										"enemies_only": true
+									},
+									"do": {
+										"type": "apply_status",
+										"status": "temporal_drag",
+										"duration": 1
+									}
+								}
+							},
+							{
+								"type": "schedule",
+								"turns": 2,
+								"do": {
+									"type": "retarget",
+									"targeting": {
+										"type": "aoe",
+										"radius": 3,
+										"enemies_only": true
+									},
+									"do": {
+										"type": "apply_status",
+										"status": "temporal_drag",
+										"duration": 1
+									}
+								}
+							}
+						]
 					}
 				},
 				{
@@ -216,7 +278,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Temporal Drag for 3 turns within 3. Re-applies around you each turn."
+					"value": "Enemies within 3 suffer Temporal Drag for 1 turn. At the start of your next 2 turns, enemies then within 3 of you suffer it again."
 				}
 			]
 		}

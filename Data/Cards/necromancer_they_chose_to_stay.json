@@ -8,7 +8,7 @@
 		"name": "They Chose to Stay",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Any spirit that falls this turn rises again at end of turn (HP 8).",
+		"rules_text": "Until your next turn, the first time each of your spirits would fall, it stays standing with 8 HP instead.",
 		"tags": [
 			"spirit"
 		],
@@ -29,7 +29,7 @@
 		"name": "The Answering",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Summon a Spirit from every memorial on the board. Each has HP equal to the number of other spirits you control.",
+		"rules_text": "Summon a Spirit on every memorial (DMG 5 / SPD 1). Each has 1 HP per other spirit you control, and at least 1.",
 		"tags": [
 			"spirit"
 		],
@@ -42,6 +42,7 @@
 		"effect": {
 			"type": "summon_spirit_from_all_memorials",
 			"unit": "Spirit",
+			"hp": 0,
 			"hp_per_spirit": true,
 			"damage": 5,
 			"speed": 1
@@ -63,22 +64,24 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Any spirit that falls this turn rises again at end of turn (HP 12)."
+					"value": "Until your next turn, the first time each of your spirits would fall, it stays standing with 12 HP instead."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.base_hp",
-					"value": 4
-				},
-				{
-					"half": "bottom",
-					"field": "effect.damage",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"hp": 4,
+						"hp_per_spirit": true,
+						"damage": 6,
+						"speed": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit from every memorial (4 HP + 1 per other spirit you control, 6 DMG)."
+					"value": "Summon a Spirit on every memorial (DMG 6 / SPD 1). Each has 4 HP, plus 1 per other spirit you control."
 				}
 			]
 		},
@@ -96,7 +99,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Any spirit that falls this turn rises again at end of turn at full HP."
+					"value": "Until your next turn, the first time each of your spirits would fall, it returns to full HP instead."
 				}
 			]
 		},
@@ -108,13 +111,21 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.on_arrive_advance",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"hp": 4,
+						"hp_per_spirit": true,
+						"damage": 6,
+						"speed": 1,
+						"on_arrive_advance": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit from every memorial (4 HP + 1/spirit, 6 DMG). Each advances 1 tile on arrival."
+					"value": "Summon a Spirit on every memorial (DMG 6 / SPD 1). Each has 4 HP, plus 1 per other spirit you control. Each advances 1 tile toward its nearest enemy."
 				}
 			]
 		},
@@ -146,7 +157,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits are invulnerable this turn and will fully restore if they would fall."
+					"value": "Until your next turn, your spirits take no damage. If one would still fall, it returns to full HP instead."
 				}
 			]
 		},
@@ -158,18 +169,22 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.bonus_damage_per_strength",
-					"value": 2
-				},
-				{
-					"half": "bottom",
-					"field": "effect.inherit_memorial_name",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"hp": 4,
+						"hp_per_spirit": true,
+						"damage": 6,
+						"speed": 1,
+						"on_arrive_advance": 1,
+						"bonus_damage_per_strength": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit from every memorial (4 HP + 1/spirit, 6 DMG + 2/memorial strength). Each advances 1 tile."
+					"value": "Summon a Spirit on every memorial (DMG 6 / SPD 1). Each has 4 HP, plus 1 per other spirit you control, and +2 damage per point of its memorial's strength (Faint 1, Solid 2, Strong 3). Each advances 1 tile toward its nearest enemy."
 				}
 			]
 		},
@@ -191,7 +206,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits enter the Vigil (2 turns). Each time a spirit would fall during the vigil, it fully restores instead."
+					"value": "For 2 turns, each time one of your spirits would fall, it returns to full HP instead."
 				}
 			]
 		},
@@ -205,21 +220,21 @@
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "summon_spirit_from_all_memorials_and_death_sites",
+						"type": "summon_spirit_from_all_memorials",
 						"unit": "Spirit",
+						"hp": 4,
 						"hp_per_spirit": true,
-						"base_hp": 4,
 						"damage": 6,
 						"speed": 1,
 						"on_arrive_advance": 1,
 						"bonus_damage_per_strength": 2,
-						"inherit_memorial_name": true
+						"death_sites": true
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon Spirits from every memorial AND every tile a spirit fell on this combat. Each advances 1 tile."
+					"value": "Summon a Spirit on every memorial and every tile where one of your spirits fell this fight (DMG 6 / SPD 1). Each has 4 HP, plus 1 per other spirit you control, and +2 damage per point of its memorial's strength (Faint 1, Solid 2, Strong 3). Each advances 1 tile toward its nearest enemy."
 				}
 			]
 		}

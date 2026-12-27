@@ -28,7 +28,7 @@
 		"name": "Mobile Barrier",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Deploy a Barrier on an empty tile within 1 (HP 8). Blocks line of sight and movement.",
+		"rules_text": "Deploy a Barrier on an empty tile within 1 (HP 8). It blocks line of sight and movement.",
 		"tags": [],
 		"targeting": {
 			"type": "empty_tile",
@@ -64,6 +64,16 @@
 					"half": "bottom",
 					"field": "effect.hp_bonus",
 					"value": 4
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Cannon on an empty tile within 2 (HP 11 / DMG 10 / RNG 5). 1 turn of setup before it can fire."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy a Barrier on an empty tile within 1 (HP 12). It blocks line of sight and movement."
 				}
 			]
 		},
@@ -82,6 +92,11 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 3
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Cannon on an empty tile within 2 (HP 12 / DMG 11 / RNG 5). 1 turn of setup before it can fire."
 				}
 			]
 		},
@@ -95,6 +110,11 @@
 					"half": "bottom",
 					"field": "effect.count",
 					"value": 2
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy 2 Barriers on empty tiles within 1 (HP 12 each). They block line of sight and movement."
 				}
 			]
 		},
@@ -108,6 +128,11 @@
 					"half": "top",
 					"field": "mana",
 					"value": 1
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Cannon on an empty tile within 2 (HP 12 / DMG 11 / RNG 5). 1 turn of setup before it can fire."
 				}
 			]
 		},
@@ -121,6 +146,11 @@
 					"half": "bottom",
 					"field": "effect.hp_bonus",
 					"value": 8
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy 2 Barriers on empty tiles within 1 (HP 16 each). They block line of sight and movement."
 				}
 			]
 		},
@@ -138,7 +168,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deploy 2 Cannons on empty tiles within 2. 1 turn of setup before they fire."
+					"value": "Deploy 2 Cannons on empty tiles within 2 (HP 12 / DMG 11 / RNG 5 each). 1 turn of setup before they can fire."
 				}
 			]
 		},
@@ -156,7 +186,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deploy 3 Barriers on empty tiles within 1. They block line of sight and movement."
+					"value": "Deploy 3 Barriers on empty tiles within 1 (HP 16 each). They block line of sight and movement."
 				}
 			]
 		}

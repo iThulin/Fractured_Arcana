@@ -240,21 +240,25 @@ public partial class CombatManager
         if (carrier == null || !IsInstanceValid(carrier) || carrier.Abilities == null)
             return;
         foreach (var ab in carrier.Abilities)
+            if (string.Equals(ab.Trigger, trigger, StringComparison.OrdinalIgnoreCase))
+                QueueAbilityTrigger(carrier, ab, target);
+    }
+
+    /// <summary>Queue one ability of <paramref name="carrier"/>, for a caller that has
+    /// already decided which of them is due (everyNRounds).</summary>
+    private void QueueAbilityTrigger(Unit carrier, UnitAbilityDef ab, Unit target = null)
+    {
+        if (!ShouldQueueTrigger(ab, carrier, target))
+            return;
+        _pendingTriggers.Add(new QueuedTrigger
         {
-            if (!string.Equals(ab.Trigger, trigger, StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (!ShouldQueueTrigger(ab, carrier, target))
-                continue;
-            _pendingTriggers.Add(new QueuedTrigger
-            {
-                Def = ab,
-                SourceName = carrier.Name,
-                SourceTeam = carrier.TeamId,
-                SourceTile = carrier.CurrentTile?.Axial ?? Vector2I.Zero,
-                Carrier = carrier,
-                TargetUnit = target,
-            });
-        }
+            Def = ab,
+            SourceName = carrier.Name,
+            SourceTeam = carrier.TeamId,
+            SourceTile = carrier.CurrentTile?.Axial ?? Vector2I.Zero,
+            Carrier = carrier,
+            TargetUnit = target,
+        });
     }
 
     /// <summary>Queue-time viability gate (2026-07-28, playtest PT-U3-3). An ability
@@ -939,7 +943,6 @@ public partial class CombatManager
                     Targets = null,
                     Snapshot = new EffectSnapshot(),
                 });
-                State.Priority.OnStackItemAdded();
 
                 string entered = $"[Stack] {t.StackName} ({t.SourceName}) enters the stack (size {State.StackCount()}).";
                 GD.Print(entered);
@@ -999,7 +1002,6 @@ public partial class CombatManager
                         Caster = t.PlayerControlled ? Me : Opp,
                         Snapshot = new EffectSnapshot(),
                     });
-                    State.Priority.OnStackItemAdded();
                     windowSkipAtOrBelow = -1;   // new object → priority re-arms
                     string entered = $"[Stack] {t.StackName} ({t.SourceName}) enters the stack (size {State.StackCount()}).";
                     GD.Print(entered);
@@ -1205,7 +1207,7 @@ public partial class CombatManager
                 continue;
             foreach (var half in new[] { card.TopHalf, card.BottomHalf })
             {
-                if (half == null || half.Speed == PlaySpeed.Studied)   // only Reflexes respond
+                if (half == null || !State.IsReflex(half, unit))   // only Reflexes respond
                     continue;
                 if (State.IsOncePerFightSpent(half))   // a spent fight-long half cannot answer
                     continue;

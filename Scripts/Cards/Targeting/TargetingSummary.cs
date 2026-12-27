@@ -43,11 +43,11 @@ public static class TargetingSummary
             case SelectUnitTarget u:
             {
                 bool bolt = u.delivery == Delivery.Bolt;
-                string who = u.friendlyOnly ? "Ally" : u.enemyOnly ? "" : "Unit";
+                string who = u.spiritsOnly ? "Spirit" : u.constructsOnly ? "Construct" : u.friendlyOnly ? "Ally" : u.enemyOnly ? "" : "Unit";
                 string kind = u.friendlyOnly ? "" : bolt ? "Bolt" : "Arc";
                 string label = Join(who, kind, u.range.ToString());
-                string tip = u.friendlyOnly
-                    ? $"An ally within {u.range}."
+                string tip = u.spiritsOnly ? "One of your spirits, anywhere." : u.friendlyOnly
+                    ? (u.constructsOnly ? $"A construct of yours within {u.range}." : $"You or an ally within {u.range}.")
                     : (bolt ? BoltTip : ArcTip) + $" Range {u.range}." + (u.los || bolt ? "" : " Does not need sight.");
                 return new Entry(label, tip, bolt ? Delivery.Bolt : Delivery.Arc);
             }
@@ -59,7 +59,7 @@ public static class TargetingSummary
                 return new Entry($"Open tile {et.Range}", $"An empty tile within {et.Range}.", Delivery.Ground);
 
             case SelectAreaTarget a:
-                return new Entry($"Burst {a.Radius}", BurstTip + $" Reach {a.Radius}." + (a.EnemiesOnly ? " Enemies only." : " Hits everyone it reaches."), Delivery.Burst);
+                return new Entry(a.AimRange > 0 ? $"Burst {a.Radius} at {a.AimRange}" : $"Burst {a.Radius}", BurstTip + $" Reach {a.Radius}, centred on " + (a.AimRange > 0 ? $"a tile within {a.AimRange}." : "you.") + (a.EnemiesOnly ? " Enemies only." : a.FriendliesOnly ? " Allies only, you included." : " Hits everyone it reaches."), Delivery.Burst);
 
             case SelectRingTarget r:
                 return new Entry($"Ring {r.Radius}", $"The outer edge of a burst at reach {r.Radius}: the ring bends around walls and low cover." + (r.EnemiesOnly ? " Enemies only." : ""), Delivery.Burst);

@@ -8,7 +8,7 @@
 		"name": "Remembrance",
 		"mana": 1,
 		"speed": "Sorcery",
-		"rules_text": "Choose a card in your discard. Exile it to leave a memorial on your tile.",
+		"rules_text": "Exile a card from your discard pile. Leave a memorial on your tile.",
 		"tags": [],
 		"targeting": {
 			"type": "self"
@@ -23,14 +23,16 @@
 		"name": "Sit With It",
 		"mana": 0,
 		"speed": "Instant",
-		"rules_text": "Gain 1 Grief.",
+		"rules_text": "Exile a card from your discard pile. Gain 1 Grief.",
 		"tags": [],
 		"targeting": {
 			"type": "self"
 		},
 		"effect": {
-			"type": "gain_grief",
-			"amount": 1
+			"type": "exile_discard_for_memorial",
+			"count": 1,
+			"memorial": false,
+			"grief": 1
 		}
 	},
 	"upgrades": [
@@ -45,8 +47,215 @@
 					"half": "top",
 					"field": "effect.strength",
 					"value": "strong"
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on your tile."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "exile_discard_for_memorial",
+						"count": 1,
+						"memorial": false,
+						"grief": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Gain 2 Grief."
 				}
 			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"description": "The memory also moves you",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "exile_discard_for_memorial",
+						"count": 1,
+						"strength": "strong",
+						"grief": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on your tile. Gain 1 Grief."
+				}
+			],
+			"top_name": "Remembrance"
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"description": "It steadies you too",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "exile_discard_for_memorial",
+								"count": 1,
+								"memorial": false,
+								"grief": 2
+							},
+							{
+								"type": "armor",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Gain 2 Grief. Gain 2 armor."
+				}
+			],
+			"bottom_name": "Sit With It"
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"description": "And a page turns",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "exile_discard_for_memorial",
+								"count": 1,
+								"strength": "strong",
+								"grief": 1
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on your tile. Gain 1 Grief. Draw 1 card."
+				}
+			],
+			"top_name": "Remembrance"
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"description": "And a page turns",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "exile_discard_for_memorial",
+								"count": 1,
+								"memorial": false,
+								"grief": 2
+							},
+							{
+								"type": "armor",
+								"amount": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Gain 2 Grief. Gain 2 armor. Draw 1 card."
+				}
+			],
+			"bottom_name": "Sit With It"
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"description": "Two names at once",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "exile_discard_for_memorial",
+								"count": 2,
+								"strength": "strong",
+								"grief": 1
+							},
+							{
+								"type": "draw",
+								"count": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Exile 2 cards from your discard pile. Leave a Strong memorial on your tile. Gain 1 Grief. Draw 2 cards."
+				}
+			],
+			"top_name": "Remembrance"
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"description": "All of it at once",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "exile_discard_for_memorial",
+								"count": 1,
+								"memorial": false,
+								"grief": 4
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Gain 4 Grief, which brings on the Flood: your spirits act again. Draw 1 card."
+				}
+			],
+			"bottom_name": "Sit With It"
 		}
 	]
 }

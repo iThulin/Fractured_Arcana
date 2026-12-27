@@ -8,7 +8,7 @@
 		"name": "The Procession",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "All spirits advance 1 tile toward the nearest enemy. If already adjacent, attack instead.",
+		"rules_text": "Each of your spirits advances up to 1 tile toward its nearest enemy. One already adjacent to an enemy attacks it instead.",
 		"tags": [
 			"spirit"
 		],
@@ -28,39 +28,30 @@
 		"name": "Shove",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Deal 4 damage. Push target 1 tile in a direction you choose. If pushed adjacent to a memorial, deal 3 bonus damage.",
+		"rules_text": "Deal 4 damage, or 7 if the target is on or adjacent to a memorial.",
 		"tags": [
 			"necrotic"
 		],
 		"targeting": {
-			"type": "unit_then_direction",
+			"type": "unit",
 			"range": 6,
+			"los": true,
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "sequence",
-			"steps": [
-				{
-					"type": "damage",
-					"amount": 4
-				},
-				{
-					"type": "push_aimed",
-					"tiles": 1,
-					"collision_damage": 2
-				},
-				{
-					"type": "conditional",
-					"if": {
-						"type": "target_adjacent_to_tile",
-						"tile": "memorial"
-					},
-					"then": {
-						"type": "damage",
-						"amount": 3
-					}
-				}
-			]
+			"type": "conditional",
+			"if": {
+				"type": "target_adjacent_to_tile",
+				"tile": "memorial"
+			},
+			"then": {
+				"type": "damage",
+				"amount": 7
+			},
+			"else": {
+				"type": "damage",
+				"amount": 4
+			}
 		}
 	},
 	"upgrades": [
@@ -73,28 +64,41 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.tiles",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "advance_all_spirits",
+						"tiles": 2,
+						"attack_if_adjacent": true
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits advance 2 tiles toward the nearest enemy. If adjacent, attack instead."
+					"value": "Each of your spirits advances up to 2 tiles toward its nearest enemy. One already adjacent to an enemy attacks it instead."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 6
-				},
-				{
-					"half": "bottom",
-					"field": "effect.steps[2].then.amount",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "target_adjacent_to_tile",
+							"tile": "memorial"
+						},
+						"then": {
+							"type": "damage",
+							"amount": 10
+						},
+						"else": {
+							"type": "damage",
+							"amount": 6
+						}
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 6 damage. Push 1 tile. Adjacent to memorial: 4 bonus damage."
+					"value": "Deal 6 damage, or 10 if the target is on or adjacent to a memorial."
 				}
 			]
 		},
@@ -127,7 +131,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits gain +2 damage this turn. Advance 2 tiles toward nearest enemy, attack if adjacent."
+					"value": "Your spirits gain +2 damage until your next turn. Each of your spirits advances up to 2 tiles toward its nearest enemy. One already adjacent to an enemy attacks it instead."
 				}
 			]
 		},
@@ -149,11 +153,8 @@
 							},
 							{
 								"type": "pull_to_memorial",
-								"range": 6
-							},
-							{
-								"type": "damage",
-								"amount": 4
+								"range": 6,
+								"damage_on_land": 4
 							}
 						]
 					}
@@ -161,7 +162,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 6 damage. Push target onto the nearest memorial. Deal 4 damage on landing."
+					"value": "Deal 6 damage. Drag the target onto the nearest memorial within 6 of it. If it lands there, deal 4 damage."
 				}
 			]
 		},
@@ -195,7 +196,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits gain +2 damage. Advance 2 tiles. Spirits that reach an enemy attack regardless of action state."
+					"value": "Your spirits gain +2 damage until your next turn. Each of your spirits advances up to 2 tiles toward its nearest enemy, then attacks if it can reach it. One already adjacent to an enemy attacks it instead."
 				}
 			]
 		},
@@ -217,11 +218,29 @@
 							},
 							{
 								"type": "pull_to_memorial",
-								"range": 6
+								"range": 6,
+								"damage_on_land": 4
 							},
 							{
-								"type": "damage",
-								"amount": 4
+								"type": "retarget",
+								"targeting": {
+									"type": "nearest_to_target",
+									"range": 6
+								},
+								"do": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 6
+										},
+										{
+											"type": "pull_to_memorial",
+											"range": 6,
+											"damage_on_land": 4
+										}
+									]
+								}
 							}
 						]
 					}
@@ -233,14 +252,13 @@
 						"type": "unit",
 						"range": 6,
 						"los": true,
-						"enemies_only": true,
-						"count": 2
+						"enemies_only": true
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target 2 enemies. Each takes 6 damage and is pushed to a separate nearby memorial for 4 more on landing."
+					"value": "Deal 6 damage to the target and to the enemy nearest to it within 6. Drag each onto the nearest memorial within 6 of it. If it lands there, deal it 4 damage."
 				}
 			]
 		},
@@ -275,7 +293,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits gain +2 damage. Advance 2, attack. Kills grant an additional 2-tile advance."
+					"value": "Your spirits gain +2 damage until your next turn. Each of your spirits advances up to 2 tiles toward its nearest enemy, then attacks if it can reach it. One already adjacent to an enemy attacks it instead. A spirit that kills an enemy advances 2 more tiles."
 				}
 			]
 		},
@@ -304,7 +322,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 5 damage to all enemies. Push each toward the nearest memorial for 4 more on landing."
+					"value": "Deal 5 damage to every enemy. Drag each toward its nearest memorial. If it ends on or adjacent to it, deal it 4 damage."
 				}
 			]
 		}

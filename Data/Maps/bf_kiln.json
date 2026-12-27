@@ -111,6 +111,7 @@
       "steps": 1,
       "announce": "The kiln's fire sweeps outward.",
       "id": "kiln_fire",
+      "name": "the kiln fire",
       "when": "player_enters:midpoint:1",
       "wake": "The kiln draws breath.",
       "lever": {

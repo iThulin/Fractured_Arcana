@@ -22,17 +22,18 @@
 		"name": "Barrier",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Grant an adjacent ally 4 shield.",
+		"rules_text": "You or an adjacent ally gain 4 shield.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
 			"range": 1,
 			"los": true,
-			"enemies_only": false
+			"friendlies_only": true
 		},
 		"effect": {
 			"type": "shield",
-			"amount": 4
+			"amount": 4,
+			"to_target": true
 		}
 	},
 	"upgrades": [
@@ -59,13 +60,14 @@
 					"field": "effect",
 					"value": {
 						"type": "shield",
-						"amount": 5
+						"amount": 5,
+						"to_target": true
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Grant an adjacent ally 5 shield."
+					"value": "You or an adjacent ally gain 5 shield."
 				}
 			],
 			"top_name": "Study Ward+",
@@ -113,7 +115,7 @@
 						"type": "unit",
 						"range": 2,
 						"los": true,
-						"enemies_only": false
+						"friendlies_only": true
 					}
 				},
 				{
@@ -121,13 +123,14 @@
 					"field": "effect",
 					"value": {
 						"type": "shield",
-						"amount": 6
+						"amount": 6,
+						"to_target": true
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Grant an ally within 2 6 shield."
+					"value": "You or an ally within 2 gain 6 shield."
 				}
 			],
 			"bottom_name": "Shared Barrier"
@@ -145,11 +148,13 @@
 						"steps": [
 							{
 								"type": "shield",
-								"amount": 6
+								"amount": 6,
+								"to_target": true
 							},
 							{
 								"type": "armor",
-								"amount": 2
+								"amount": 2,
+								"to_target": true
 							}
 						]
 					}
@@ -157,7 +162,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Grant an ally within 2 6 shield and 2 armor."
+					"value": "You or an ally within 2 gain 6 shield and 2 armor."
 				}
 			],
 			"bottom_name": "Warding Circle"
@@ -175,7 +180,8 @@
 						"steps": [
 							{
 								"type": "shield",
-								"amount": 8
+								"amount": 8,
+								"to_target": true
 							},
 							{
 								"type": "remove_status"
@@ -186,7 +192,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Grant an ally within 2 8 shield and cleanse their negative statuses."
+					"value": "You or an ally within 2 gain 8 shield and lose all harmful statuses."
 				}
 			],
 			"bottom_name": "Sanctum"

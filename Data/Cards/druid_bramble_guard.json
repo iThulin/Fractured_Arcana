@@ -8,7 +8,7 @@
 		"name": "Bramble Guard",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Gain 6 armor. Enemies on living ground within 1 are Rooted for 1 turn.",
+		"rules_text": "Gain 6 armor. Enemies on living ground within 1 of you are Rooted for 1 turn.",
 		"tags": [
 			"growth"
 		],
@@ -60,7 +60,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 8 armor and root enemies on living ground within 1 for 1 turn."
+					"value": "Gain 8 armor. Enemies on living ground within 1 of you are Rooted for 1 turn."
 				},
 				{
 					"half": "bottom",
@@ -89,7 +89,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 8 armor and root enemies on living ground within 2 for 1 turn."
+					"value": "Gain 8 armor. Enemies on living ground within 2 of you are Rooted for 1 turn."
 				}
 			],
 			"top_name": "Briarward"
@@ -138,7 +138,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 12 armor and root enemies on living ground within 2 for 2 turns."
+					"value": "Gain 12 armor. Enemies on living ground within 2 of you are Rooted for 2 turns."
 				}
 			],
 			"top_name": "Thornmail"
@@ -170,7 +170,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 12 shield and seed growth around you. Gain 1 Wilding."
+					"value": "Gain 12 shield. Seed Saplings within 1 of you. Gain 1 Wilding."
 				}
 			],
 			"bottom_name": "Ironbark Skin"
@@ -207,7 +207,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 18 armor, root foes within 3 for 2, seed Thicket. Gain 1 Wilding."
+					"value": "Gain 18 armor. Enemies on living ground within 3 of you are Rooted for 2 turns. Seed Thicket within 1 of you. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Bastion of Thorns"
@@ -239,7 +239,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 18 shield and seed Thicket around you. Gain 1 Wilding."
+					"value": "Gain 18 shield. Seed Thicket within 1 of you. Gain 1 Wilding."
 				}
 			],
 			"bottom_name": "Heartwood Hide"

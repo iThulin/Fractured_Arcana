@@ -8,7 +8,7 @@
 		"name": "Arcane Barrage",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Spend all Charge (min 1). Deal 4 damage per Charge spent, split freely among enemies in range.",
+		"rules_text": "Spend all Charge (min 1). Fire 1 shot per Charge spent, each for 4 damage. Shots hit the target until it falls, then the nearest other enemy within 6.",
 		"tags": [
 			"arcane"
 		],
@@ -68,13 +68,19 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.damage_per_charge",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "spend_charge_damage",
+						"damage_per_charge": 5,
+						"min_spend": 1,
+						"max_spend": 0,
+						"split": true
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spend all Charge (min 1). Deal 5 damage per Charge, split freely among enemies in range."
+					"value": "Spend all Charge (min 1). Fire 1 shot per Charge spent, each for 5 damage. Shots hit the target until it falls, then the nearest other enemy within 6."
 				},
 				{
 					"half": "bottom",
@@ -96,13 +102,20 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.keep",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "spend_charge_damage",
+						"damage_per_charge": 5,
+						"min_spend": 1,
+						"max_spend": 0,
+						"split": true,
+						"keep": 2
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spend all but 2 Charge (min 1). Deal 5 damage per Charge, split among enemies."
+					"value": "Spend all but 2 Charge (min 1). Fire 1 shot per Charge spent, each for 5 damage. Shots hit the target until it falls, then the nearest other enemy within 6."
 				}
 			]
 		},
@@ -132,13 +145,20 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.damage_per_charge",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "spend_charge_damage",
+						"damage_per_charge": 6,
+						"min_spend": 1,
+						"max_spend": 0,
+						"split": true,
+						"keep": 2
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spend all but 2 Charge (min 1). Deal 6 damage per Charge, split among enemies."
+					"value": "Spend all but 2 Charge (min 1). Fire 1 shot per Charge spent, each for 6 damage. Shots hit the target until it falls, then the nearest other enemy within 6."
 				}
 			]
 		},
@@ -184,18 +204,20 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.damage_per_charge",
-					"value": 7
-				},
-				{
-					"half": "top",
-					"field": "effect.keep",
-					"value": 0
+					"field": "effect",
+					"value": {
+						"type": "spend_charge_damage",
+						"damage_per_charge": 7,
+						"min_spend": 1,
+						"max_spend": 0,
+						"split": true,
+						"keep": 0
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spend all Charge (min 1). Deal 7 damage per Charge, split freely among enemies in range."
+					"value": "Spend all Charge (min 1). Fire 1 shot per Charge spent, each for 7 damage. Shots hit the target until it falls, then the nearest other enemy within 6."
 				}
 			]
 		},

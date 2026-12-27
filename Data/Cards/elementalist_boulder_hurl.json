@@ -80,13 +80,32 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].amount",
-					"value": 10
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[1].collision_damage",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "caster_on_terrain",
+									"terrain": "stone"
+								},
+								"then": {
+									"type": "damage",
+									"amount": 10
+								},
+								"else": {
+									"type": "damage",
+									"amount": 7
+								}
+							},
+							{
+								"type": "push",
+								"tiles": 2,
+								"collision_damage": 5
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
@@ -95,8 +114,21 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[1].amount",
-					"value": 8
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon",
+								"unit": "stone_pillar",
+								"count": 2
+							},
+							{
+								"type": "armor",
+								"amount": 8
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
@@ -118,6 +150,35 @@
 				},
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "caster_on_terrain",
+									"terrain": "stone"
+								},
+								"then": {
+									"type": "damage",
+									"amount": 12
+								},
+								"else": {
+									"type": "damage",
+									"amount": 9
+								}
+							},
+							{
+								"type": "push",
+								"tiles": 3,
+								"collision_damage": 5
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
 					"value": "Deal 9 damage and push 3 (collisions 5). On Stone: deal 12 instead."
 				}
@@ -131,8 +192,21 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].count",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon",
+								"unit": "stone_pillar",
+								"count": 3
+							},
+							{
+								"type": "armor",
+								"amount": 8
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
@@ -211,11 +285,13 @@
 								"targeting": {
 									"type": "aoe",
 									"radius": 2,
-									"enemies_only": false
+									"friendlies_only": true,
+									"exclude_caster": true
 								},
 								"do": {
 									"type": "armor",
-									"amount": 4
+									"amount": 4,
+									"to_target": true
 								}
 							}
 						]

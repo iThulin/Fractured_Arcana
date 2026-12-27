@@ -8,7 +8,7 @@
 		"name": "Contingency",
 		"mana": 2,
 		"speed": "Sorcery",
-		"rules_text": "Choose one: prepare a Snare glyph on the target tile, or trigger all of your prepared glyphs.",
+		"rules_text": "Choose one: prepare a glyph within 3 (an enemy that enters takes 4 damage and is Rooted for 1 turn), or trigger all of your prepared glyphs (each deals 1 more damage per other glyph triggered).",
 		"glyph_text": "It takes {damage} damage and is Rooted for {status_turns}.",
 		"tags": [],
 		"targeting": {
@@ -81,6 +81,40 @@
 					"half": "bottom",
 					"field": "rules_text",
 					"value": "Gain 2 Weave. Draw 1 card."
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "choose_one",
+						"options": [
+							{
+								"label": "Lay the Snare",
+								"description": "Prepare a glyph here. When an enemy enters: 6 damage and rooted for 1 turn.",
+								"effect": {
+									"type": "prepare_glyph",
+									"trigger": "enter",
+									"damage": 6,
+									"status": "rooted",
+									"status_duration": 1
+								}
+							},
+							{
+								"label": "Spring the Web",
+								"description": "Trigger all of your prepared glyphs, +2 damage per other glyph triggered.",
+								"effect": {
+									"type": "trigger_all_glyphs",
+									"bonus_per_other": 2,
+									"consume": true
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Choose one: prepare a glyph within 3 (an enemy that enters takes 6 damage and is Rooted for 1 turn), or trigger all of your prepared glyphs (each deals 2 more damage per other glyph triggered)."
 				}
 			]
 		}

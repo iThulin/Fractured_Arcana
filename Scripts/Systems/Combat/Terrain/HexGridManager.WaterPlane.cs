@@ -140,6 +140,13 @@ public partial class HexGridManager : Node3D
     {
         if (ResolvePainterlyGrassMaterial() is ShaderMaterial g) yield return g;
         if (FlowerMaterial is ShaderMaterial f) yield return f;
+        if (!UseMeshSurfaceMaterials || FlowerMeshes == null)
+            yield break;
+        // The battlefield's flowers wear the materials baked into their meshes.
+        foreach (var mesh in FlowerMeshes)
+            for (int i = 0; mesh != null && i < mesh.GetSurfaceCount(); i++)
+                if (mesh.SurfaceGetMaterial(i) is ShaderMaterial baked)
+                    yield return baked;
     }
 
     /// <summary>Tide swell driver: one value pushes the water's rise_t and the

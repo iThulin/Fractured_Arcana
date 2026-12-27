@@ -81,7 +81,7 @@ public partial class CombatManager
 
     private string WeaponSwapBlockReason(Unit u)
     {
-        if (currentPhase != CombatPhase.PlayerTurn || isInDeploymentPhase)
+        if (!PlayerMayAct || isInDeploymentPhase)
             return "Not your turn.";
         if (!u.CanAct())
             return $"{u.Name} cannot act.";

@@ -28,7 +28,7 @@
 		"name": "Disruption Field",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Project a disruption zone (radius 2) on target tile for 3 turns: enemies inside take 3 damage and are Slowed each round.",
+		"rules_text": "Project a disruption zone (radius 2) on target tile within 4 for 3 turns: enemies inside take 3 damage and are Slowed each round.",
 		"tags": [],
 		"targeting": {
 			"type": "tile",
@@ -59,6 +59,16 @@
 					"half": "bottom",
 					"field": "effect.damage",
 					"value": 4
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Lattice Node on an empty tile within 2 (HP 9). Friendly constructs within 2 gain +2 damage each round."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Project a disruption zone (radius 2) on target tile within 4 for 3 turns: enemies inside take 4 damage and are Slowed each round."
 				}
 			]
 		},
@@ -72,6 +82,11 @@
 					"half": "top",
 					"field": "effect.count",
 					"value": 2
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy 2 Lattice Nodes on empty tiles within 2 (HP 9 each). Friendly constructs within 2 of a node gain +2 damage each round."
 				}
 			]
 		},
@@ -85,6 +100,11 @@
 					"half": "bottom",
 					"field": "effect.radius",
 					"value": 3
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Project a disruption zone (radius 3) on target tile within 4 for 3 turns: enemies inside take 4 damage and are Slowed each round."
 				}
 			]
 		},
@@ -98,6 +118,11 @@
 					"half": "top",
 					"field": "effect.hp_bonus",
 					"value": 5
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy 2 Lattice Nodes on empty tiles within 2 (HP 11 each). Friendly constructs within 2 of a node gain +2 damage each round."
 				}
 			]
 		},
@@ -111,6 +136,11 @@
 					"half": "bottom",
 					"field": "effect.damage",
 					"value": 5
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Project a disruption zone (radius 3) on target tile within 4 for 3 turns: enemies inside take 5 damage and are Slowed each round."
 				}
 			]
 		},
@@ -128,7 +158,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deploy 3 Lattice Nodes on empty tiles within 2. Friendly constructs within 2 of a node gain +2 damage each round."
+					"value": "Deploy 3 Lattice Nodes on empty tiles within 2 (HP 11 each). Friendly constructs within 2 of a node gain +2 damage each round."
 				}
 			]
 		},
@@ -147,6 +177,11 @@
 					"half": "bottom",
 					"field": "effect.damage",
 					"value": 5
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Project a disruption zone (radius 3) on target tile within 4 for 6 turns: enemies inside take 5 damage and are Slowed each round."
 				}
 			]
 		}

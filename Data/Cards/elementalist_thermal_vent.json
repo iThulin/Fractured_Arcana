@@ -53,27 +53,35 @@
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "retarget",
-			"targeting": {
-				"type": "line",
-				"length": 3,
-				"enemies_only": false,
-				"include_tiles": true
-			},
-			"do": {
-				"type": "sequence",
-				"steps": [
-					{
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "retarget",
+					"targeting": {
+						"type": "line",
+						"length": 3,
+						"enemies_only": false,
+						"include_tiles": true
+					},
+					"do": {
 						"type": "imbue_tile",
 						"element": "ice"
+					}
+				},
+				{
+					"type": "retarget",
+					"targeting": {
+						"type": "line",
+						"length": 3,
+						"enemies_only": true
 					},
-					{
+					"do": {
 						"type": "apply_status",
 						"status": "frozen",
 						"duration": 1
 					}
-				]
-			}
+				}
+			]
 		}
 	},
 	"upgrades": [
@@ -96,8 +104,38 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.do.steps[1].duration",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 3,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "ice"
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 3,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "apply_status",
+									"status": "frozen",
+									"duration": 2
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
@@ -161,37 +199,47 @@
 			"tier": 2,
 			"half": "bottom",
 			"bottom_name": "Conduit",
-			"description": "Conduit: Thermal Vent gains more mana and extends its detonation radius.",
+			"description": "Conduit: the line of Ice reaches 1 tile farther.",
 			"changes": [
 				{
-					"half": "top",
+					"half": "bottom",
 					"field": "effect",
 					"value": {
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "consume_element_tile",
-								"element": "fire",
-								"radius": 3,
-								"damage": 7
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 4,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "ice"
+								}
 							},
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "self"
+									"type": "line",
+									"length": 4,
+									"enemies_only": true
 								},
 								"do": {
-									"type": "mana_gain",
-									"amount": 2
+									"type": "apply_status",
+									"status": "frozen",
+									"duration": 2
 								}
 							}
 						]
 					}
 				},
 				{
-					"half": "top",
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Destroy a Fire tile (radius 3). Deal 7 damage. Gain 2 mana."
+					"value": "Imbue a line of 4 tiles with Ice. Enemies on it are Frozen for 2 turns."
 				}
 			]
 		},
@@ -267,18 +315,21 @@
 									"include_tiles": true
 								},
 								"do": {
-									"type": "sequence",
-									"steps": [
-										{
-											"type": "imbue_tile",
-											"element": "ice"
-										},
-										{
-											"type": "apply_status",
-											"status": "frozen",
-											"duration": 2
-										}
-									]
+									"type": "imbue_tile",
+									"element": "ice"
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 4,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "apply_status",
+									"status": "frozen",
+									"duration": 2
 								}
 							},
 							{
@@ -386,18 +437,21 @@
 									"include_tiles": true
 								},
 								"do": {
-									"type": "sequence",
-									"steps": [
-										{
-											"type": "imbue_tile",
-											"element": "ice"
-										},
-										{
-											"type": "apply_status",
-											"status": "frozen",
-											"duration": 2
-										}
-									]
+									"type": "imbue_tile",
+									"element": "ice"
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "line",
+									"length": 5,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "apply_status",
+									"status": "frozen",
+									"duration": 2
 								}
 							},
 							{

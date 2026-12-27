@@ -65,7 +65,7 @@ public partial class CombatManager
         string why = RemoteCasting.UnavailableReason(SaveManager.ActiveSave, reach);
         if (why != null)
             return why;
-        if (currentPhase != CombatPhase.PlayerTurn || isInDeploymentPhase)
+        if (!PlayerMayAct || isInDeploymentPhase)
             return "Not your turn.";
         if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive || !u.IsPlayerControlled
             || u.IsObjectiveWard || u.IsStructure || u.CurrentTile == null)
@@ -157,7 +157,13 @@ public partial class CombatManager
             || half.Targeting is SelectGlobalTarget || half.Targeting is SelectAreaTarget)
         {
             var targets = new TargetSet();
-            targets.Items.Add(Me);
+            if (!IsShapeTargeting(half.Targeting))
+                targets.Items.Add(Me);
+            else if (!BuildShapeTargets(u, half.Targeting, DefaultAim(u), out targets, out var shapeWhy))
+            {
+                combatUI?.AppendActionLog($"{half.Name}: {shapeWhy}.");
+                return;
+            }
             ResolveRemoteCast(u, half, targets);
             return;
         }

@@ -68,6 +68,13 @@ public sealed class PredicateContext
     /// <summary>Current target set. Replaced by <c>RetargetEffect</c> when chaining into a new targeter.</summary>
     public TargetSet Targets;
 
+    /// <summary>Where the first target stood when this cast began to resolve. A chain that
+    /// jumps from a target the first hit killed still knows where to jump from.</summary>
+    public Godot.Vector2I? OriginCoord;
+
+    /// <summary>Units a chain in this cast already picked, so each jump finds a new one.</summary>
+    public readonly HashSet<Unit> Struck = new();
+
     /// <summary>Previous target set in a sequence cast.</summary>
     public TargetSet LastRetargetedTargets = null;
 

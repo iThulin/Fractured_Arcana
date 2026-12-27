@@ -88,6 +88,17 @@ public static class ElementReactions
     /// <summary>Obstacle catalog kind used for the Glacier wall (8 HP, high, ice).</summary>
     public const string GlacierObstacleKind = "glacier";
 
+    /// <summary>The tile element a card or selector names. One vocabulary for every reader:
+    /// ice and frost are the same element, and so are stone and earth.</summary>
+    public static TileElementType ParseElement(string name) => name?.Trim().ToLowerInvariant() switch
+    {
+        "fire" => TileElementType.Fire,
+        "ice" or "frost" => TileElementType.Frost,
+        "storm" or "lightning" => TileElementType.Lightning,
+        "stone" or "earth" => TileElementType.Earth,
+        _ => TileElementType.None,
+    };
+
     /// <summary>Log sink for this combat. CombatManager points it at GameState.Log
     /// on combat start; null falls back to GD.Print.</summary>
     public static Action<string> Log;

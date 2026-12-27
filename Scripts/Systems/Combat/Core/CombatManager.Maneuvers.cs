@@ -152,7 +152,7 @@ public partial class CombatManager
     {
         if (unit?.AvailableStances == null || unit.AvailableStances.Count < 2)
             return null;
-        bool myTurn = currentPhase == CombatPhase.PlayerTurn && !isInDeploymentPhase;
+        bool myTurn = PlayerMayAct && !isInDeploymentPhase;
         var list = new List<TechniqueCardView>();
         foreach (var st in unit.AvailableStances)
         {
@@ -176,7 +176,7 @@ public partial class CombatManager
 
     private void OnTechniquePressed(string maneuverId)
     {
-        if (selectedUnit == null || currentPhase != CombatPhase.PlayerTurn || isInDeploymentPhase)
+        if (selectedUnit == null || !PlayerMayAct || isInDeploymentPhase)
             return;
         if (TryHandleItemCardPressed(maneuverId))   // Edge M6: "item:<instanceId>"
             return;
@@ -282,7 +282,7 @@ public partial class CombatManager
     /// <summary>Why the card is greyed, or null when it can be armed right now.</summary>
     private string ManeuverBlockReason(Unit u, ManeuverDefinition m)
     {
-        if (currentPhase != CombatPhase.PlayerTurn || isInDeploymentPhase)
+        if (!PlayerMayAct || isInDeploymentPhase)
             return "Not your turn.";
         if (!u.CanAct())
             return $"{u.Name} cannot act.";
@@ -776,7 +776,7 @@ public partial class CombatManager
         int markedBonus = 0;
         if (target.HasStatus("marked"))
         {
-            markedBonus = 3;
+            markedBonus = target.MarkBonus;
             target.RemoveStatus("marked");
             combatUI?.AppendActionLog($"[Mark] {target.Name} was marked, for +{markedBonus} damage!");
         }
@@ -787,22 +787,14 @@ public partial class CombatManager
         combatUI?.AppendActionLog(msg);
         CombatPresenter.EmitStrike(attacker, target, delivery);
 
-        int savedArmor = target.Stats.Armor;
         int savedChitin = target.ChitinAmount;
-        if (ignoreArmor)
-            target.Stats.Armor = 0;
         if (ignoreChitin)
             target.ChitinAmount = 0;
 
-        target.ApplyDamage(damage, attacker, delivery);
+        target.ApplyDamage(damage, attacker, delivery, armorIgnored: ignoreArmor ? int.MaxValue / 2 : 0);
 
-        if (target.Stats.IsAlive)
-        {
-            if (ignoreArmor)
-                target.Stats.Armor = savedArmor;
-            if (ignoreChitin)
-                target.ChitinAmount = savedChitin;
-        }
+        if (target.Stats.IsAlive && ignoreChitin)
+            target.ChitinAmount = savedChitin;
         if (ignoreArmor || ignoreChitin)
             combatUI?.AppendActionLog($"[{m.DisplayName}] " +
                 (ignoreArmor && ignoreChitin ? "Armor and chitin ignored."

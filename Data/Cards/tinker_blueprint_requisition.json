@@ -51,6 +51,16 @@
 					"half": "bottom",
 					"field": "effect.amount",
 					"value": 4
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Look at the top 6 cards of your deck. Keep a construct card. The rest go to the bottom."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair all constructs you control for 4 HP."
 				}
 			]
 		},
@@ -64,6 +74,11 @@
 					"half": "top",
 					"field": "effect.look",
 					"value": 7
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Look at the top 7 cards of your deck. Keep a construct card. The rest go to the bottom."
 				}
 			]
 		},
@@ -107,6 +122,11 @@
 					"half": "top",
 					"field": "mana",
 					"value": 0
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Look at the top 7 cards of your deck. Keep a construct card. The rest go to the bottom."
 				}
 			]
 		},
@@ -120,6 +140,11 @@
 					"half": "bottom",
 					"field": "effect.steps[0].amount",
 					"value": 6
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair all constructs you control for 6 HP. Gain 2 armor."
 				}
 			]
 		},

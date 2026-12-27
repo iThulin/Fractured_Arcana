@@ -31,7 +31,7 @@
 		"name": "Drawn Back",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Pull target enemy 2 tiles toward your wizard.",
+		"rules_text": "Pull the target 2 tiles toward you.",
 		"tags": [
 			"necrotic"
 		],
@@ -42,10 +42,8 @@
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "push",
-			"tiles": 2,
-			"direction": "toward_caster",
-			"collision_damage": 2
+			"type": "pull",
+			"tiles": 2
 		}
 	},
 	"upgrades": [
@@ -64,17 +62,20 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Immobilize target enemy for 2 turns. Requires a memorial or spirit within 2 of the target."
+					"value": "The target is Rooted for 2 turns. Requires a memorial or spirit within 2 of the target."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.tiles",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "pull",
+						"tiles": 3
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull target enemy 3 tiles toward your wizard."
+					"value": "Pull the target 3 tiles toward you."
 				}
 			]
 		},
@@ -106,7 +107,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Immobilize target for 2 turns. The target is Haunted (3 damage/turn) for 2 turns."
+					"value": "The target is Rooted and Haunted for 2 turns. Requires a memorial or spirit within 2 of the target."
 				}
 			]
 		},
@@ -127,7 +128,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull target enemy onto the nearest memorial tile within 6."
+					"value": "Drag the target onto the nearest memorial within 6 of it."
 				}
 			]
 		},
@@ -163,7 +164,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Immobilize 2 turns. Haunted for 2 turns. If target dies while affected, leaves a Strong memorial."
+					"value": "The target is Rooted and Haunted for 2 turns. When it dies, it leaves a Strong memorial. Requires a memorial or spirit within 2 of the target."
 				}
 			]
 		},
@@ -192,7 +193,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull all enemies within 3 one tile toward the nearest memorial."
+					"value": "Drag each enemy within 3 of you 1 tile toward its nearest memorial."
 				}
 			]
 		},
@@ -233,7 +234,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Bind target until your next turn: it cannot act or be freed. Haunted for 2 turns. Leaves a Strong memorial on death."
+					"value": "The target is Bound for 1 turn (it cannot move or act, and cleansing does not free it) and Haunted for 2 turns. When it dies, it leaves a Strong memorial."
 				}
 			]
 		},
@@ -262,7 +263,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull every enemy on the board 2 tiles toward the nearest memorial."
+					"value": "Drag every enemy 2 tiles toward its nearest memorial."
 				}
 			]
 		}

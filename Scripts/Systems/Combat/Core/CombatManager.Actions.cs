@@ -27,7 +27,7 @@ using System.Collections.Generic;
 // ============================================================
 
 /// <summary>What a bar button does when armed.</summary>
-public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, PhaseStep, FreeDefer, MageSight, GreaterMageSight }
+public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, FastForward, PhaseStep, FreeDefer, MageSight, GreaterMageSight }
 
 /// <summary>One button on the action bar.</summary>
 public sealed class UnitActionDef
@@ -51,12 +51,12 @@ public partial class CombatManager
         if (unit == null || !IsInstanceValid(unit) || !unit.IsPlayerControlled || !unit.Stats.IsAlive
             || unit.IsStructure || unit.IsObjectiveWard || unit.IsAwaitingArrival)
             return list;
-        bool myTurn = currentPhase == CombatPhase.PlayerTurn && !isInDeploymentPhase;
+        bool myTurn = PlayerMayAct && !isInDeploymentPhase;
 
         if (unit.IsMartial)
         {
             int baseReach = unit.AttackRange + (unit.ActiveStance?.AttackRangeBonus ?? 0);
-            bool ranged = baseReach > 1;
+            bool ranged = IsRangedWeapon(unit);
             int cost = ranged ? MartialAPCosts.AttackRanged : MartialAPCosts.AttackMelee;
             int shownReach = baseReach + HonedRangeBonus(unit, baseReach);   // Edge M2
             list.Add(new UnitActionDef
@@ -142,6 +142,20 @@ public partial class CombatManager
                 Armed = false,
             });
         }
+        var hurried = HurriableSpell(unit);
+        if (hurried != null)
+        {
+            string whyNot = WhyNoFastForward(unit, hurried);
+            list.Add(new UnitActionDef
+            {
+                Kind = UnitAction.FastForward,
+                Label = $"Fast-Forward ({hurried.HurryCost} Foresight)",
+                Tooltip = $"Resolve {hurried.Label} now instead of in {hurried.TurnsRemaining} turn(s)."
+                          + (whyNot != null ? $" Not now: {whyNot}." : ""),
+                Enabled = myTurn && whyNot == null,
+                Armed = false,
+            });
+        }
         var mageSight = MageSightAction(unit, myTurn);   // every caster's innate reveal (CombatManager.MageSight.cs)
         if (mageSight != null)
             list.Add(mageSight);
@@ -180,7 +194,7 @@ public partial class CombatManager
     private void OnUnitActionRequested(int kindRaw)
     {
         var kind = (UnitAction)kindRaw;
-        if (selectedUnit == null || currentPhase != CombatPhase.PlayerTurn)
+        if (selectedUnit == null || !PlayerMayAct)
             return;
         if (kind == UnitAction.Brace)
         {
@@ -192,6 +206,13 @@ public partial class CombatManager
         {
             DisarmAction(refresh: false);
             TrySnapToAnchor(selectedUnit);
+            RefreshSelectedUnitUI();
+            return;
+        }
+        if (kind == UnitAction.FastForward)
+        {
+            DisarmAction(refresh: false);
+            TryFastForward(selectedUnit);
             RefreshSelectedUnitUI();
             return;
         }

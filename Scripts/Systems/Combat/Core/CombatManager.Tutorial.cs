@@ -400,7 +400,7 @@ public partial class CombatManager
     {
         if (half == null || _tutorialSteps == null)
             return;
-        if (half.Speed == PlaySpeed.Reflex && _priorityWindowOpen && currentPhase == CombatPhase.EnemyTurn)
+        if (State.IsReflex(half, selectedUnit) && _priorityWindowOpen && currentPhase == CombatPhase.EnemyTurn)
             AdvanceTutorialStep(TutorialStepReflex, 1);
         if (currentPhase == CombatPhase.PlayerTurn)
         {

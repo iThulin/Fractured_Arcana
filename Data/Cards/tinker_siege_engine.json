@@ -60,6 +60,16 @@
 					"half": "bottom",
 					"field": "effect.blast",
 					"value": 7
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Siege Engine on an empty tile within 2 (HP 25 / DMG 12 / RNG 6). Immobile. 2 turns of setup."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Destroy all your constructs. Each detonates for 7 damage to adjacent enemies. Every loss advances your Schematics."
 				}
 			]
 		},
@@ -73,6 +83,11 @@
 					"half": "top",
 					"field": "effect.hp_bonus",
 					"value": 8
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Siege Engine on an empty tile within 2 (HP 28 / DMG 12 / RNG 6). Immobile. 2 turns of setup."
 				}
 			]
 		},
@@ -121,6 +136,11 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 3
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Siege Engine on an empty tile within 2 (HP 28 / DMG 13 / RNG 6). Immobile. 2 turns of setup."
 				}
 			]
 		},
@@ -134,6 +154,11 @@
 					"half": "bottom",
 					"field": "effect.steps[0].blast",
 					"value": 9
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Destroy all your constructs. Each detonates for 9 damage to adjacent enemies. Every loss advances your Schematics. Draw 1 card."
 				}
 			]
 		},
@@ -152,6 +177,11 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 4
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Siege Engine on an empty tile within 2 (HP 32 / DMG 14 / RNG 6). Immobile. 2 turns of setup."
 				}
 			]
 		},
@@ -182,7 +212,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Destroy all your constructs. Each detonates for 10 damage to adjacent enemies and advances your Schematics. Your next 2 constructs deploy with +2 HP and +2 damage."
+					"value": "Destroy all your constructs. Each detonates for 10 damage to adjacent enemies. Every loss advances your Schematics. Your next 2 constructs deploy with +2 HP and +2 damage."
 				}
 			]
 		}

@@ -8,7 +8,7 @@
 		"name": "Mire",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Seed growth within 2 of the target. Enemies on living ground there are Rooted for 1 turn.",
+		"rules_text": "Seed Saplings within 2 of the target. Enemies on living ground within 2 of the target are Rooted for 1 turn. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -77,7 +77,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed growth within 2, root enemies on living ground there for 2 turns."
+					"value": "Seed Saplings within 2 of the target. Enemies on living ground within 2 of the target are Rooted for 2 turns. Gain 1 Wilding."
 				},
 				{
 					"half": "bottom",
@@ -106,7 +106,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 2, root enemies there for 2 turns."
+					"value": "Seed Thicket within 2 of the target. Enemies on living ground within 2 of the target are Rooted for 2 turns. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Quagmire"
@@ -157,7 +157,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 3, root enemies there for 2 turns. Gain 1 Wilding."
+					"value": "Seed Thicket within 3 of the target. Enemies on living ground within 3 of the target are Rooted for 2 turns. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Sucking Bog"
@@ -222,7 +222,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 4, root enemies there for 3 turns. Gain 2 Wilding."
+					"value": "Seed Thicket within 4 of the target. Enemies on living ground within 4 of the target are Rooted for 3 turns. Gain 2 Wilding."
 				}
 			],
 			"top_name": "The Drowned Wood"

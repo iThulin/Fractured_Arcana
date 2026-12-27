@@ -8,7 +8,7 @@
 		"name": "Spell Stitch",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Bind: play both halves of your next card this turn. The top resolves, then the bottom.",
+		"rules_text": "Your next card this turn casts both halves: the one you play, then the other. You pay for both.",
 		"tags": [
 			"arcane"
 		],
@@ -47,13 +47,17 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.bottom_half_cost_reduction",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "queue_next_spell_modifier",
+						"both_halves": true,
+						"other_half_cost_reduction": 1
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Bind: play both halves of your next card this turn. The bottom half costs 1 less."
+					"value": "Your next card this turn casts both halves: the one you play, then the other. The other half costs 1 less."
 				},
 				{
 					"half": "bottom",
@@ -75,13 +79,17 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.bottom_half_cost_reduction",
-					"value": 99
+					"field": "effect",
+					"value": {
+						"type": "queue_next_spell_modifier",
+						"both_halves": true,
+						"other_half_cost_reduction": 99
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Bind: play both halves of your next card this turn. The bottom half is free."
+					"value": "Your next card this turn casts both halves: the one you play, then the other. The other half is free."
 				}
 			]
 		},
@@ -111,13 +119,18 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.return_to_hand",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "queue_next_spell_modifier",
+						"both_halves": true,
+						"return_to_hand": true,
+						"other_half_cost_reduction": 99
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Bind: play both halves of your next card this turn (bottom free). It returns to your hand instead of discarding."
+					"value": "Your next card this turn casts both halves: the one you play, then the other. The other half is free. The card returns to your hand."
 				}
 			]
 		},
@@ -147,13 +160,19 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.applies_to",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "queue_next_spell_modifier",
+						"both_halves": true,
+						"return_to_hand": true,
+						"applies_to": 2,
+						"other_half_cost_reduction": 99
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Bind: play both halves of your next 2 cards this turn (bottoms free). They return to hand."
+					"value": "Your next 2 cards this turn cast both halves: the one you play, then the other. The other halves are free. The cards return to your hand."
 				}
 			]
 		},

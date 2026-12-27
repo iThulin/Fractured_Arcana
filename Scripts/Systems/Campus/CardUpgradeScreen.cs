@@ -917,6 +917,20 @@ public partial class CardUpgradeScreen : Control
             return col;
         }
 
+        if (!CardUpgradeApplier.HasTier(_selectedOwned.BlueprintId, isTop, nextTier))
+        {
+            var endLabel = new Label
+            {
+                Text = "Fully upgraded. This half has no further upgrade.",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            endLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
+            endLabel.AddThemeColorOverride("font_color", UITheme.Gold);
+            col.AddChild(endLabel);
+            return col;
+        }
+
         string desc = isTop
             ? CardUpgradeApplier.GetTopUpgradeDescription(
                 _selectedOwned.BlueprintId, nextTier)
@@ -1005,7 +1019,7 @@ public partial class CardUpgradeScreen : Control
 
         int currentTier = isTop ? _selectedOwned.TopTier : _selectedOwned.BotTier;
         int nextTier = currentTier + 1;
-        if (nextTier > 4) return;
+        if (nextTier > 4 || !CardUpgradeApplier.HasTier(_selectedOwned.BlueprintId, isTop, nextTier)) return;
 
         if (FeverLocked(save, _selectedOwned)) return;
         int cost = CardUpgradeCosts.Half(save, nextTier);

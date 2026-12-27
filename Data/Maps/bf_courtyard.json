@@ -111,6 +111,7 @@
     {
       "kind": "wall_rises",
       "id": "portcullis",
+      "name": "the portcullis closing",
       "round": 3,
       "telegraph": 1,
       "at": "midpoint",
@@ -123,6 +124,7 @@
     {
       "kind": "wall_drops",
       "id": "portcullis_release",
+      "name": "the portcullis opening",
       "when": "event_fired:portcullis",
       "round": 1,
       "telegraph": 0,

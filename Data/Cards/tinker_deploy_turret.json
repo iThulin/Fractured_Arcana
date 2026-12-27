@@ -66,6 +66,44 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 1
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Turret on an empty tile within 2 (HP 13 / DMG 6 / RNG 3). It auto-attacks the nearest enemy at the end of your turn."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "construct_count",
+									"min": 2
+								},
+								"then": {
+									"type": "draw",
+									"count": 2
+								},
+								"else": {
+									"type": "draw",
+									"count": 1
+								}
+							},
+							{
+								"type": "armor",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Draw 1 card. If you control 2 or more constructs, draw 2 cards instead. Gain 2 armor."
 				}
 			]
 		},
@@ -84,6 +122,11 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 2
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Turret on an empty tile within 2 (HP 15 / DMG 7 / RNG 3). It auto-attacks the nearest enemy at the end of your turn."
 				}
 			]
 		},
@@ -95,8 +138,36 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.then.count",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "construct_count",
+									"min": 2
+								},
+								"then": {
+									"type": "draw",
+									"count": 3
+								},
+								"else": {
+									"type": "draw",
+									"count": 1
+								}
+							},
+							{
+								"type": "armor",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Draw 1 card. If you control 2 or more constructs, draw 3 cards instead. Gain 2 armor."
 				}
 			]
 		},
@@ -110,6 +181,11 @@
 					"half": "top",
 					"field": "effect.count",
 					"value": 2
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy 2 Turrets on empty tiles within 2 (HP 15 / DMG 7 / RNG 3 each). They auto-attack the nearest enemy at the end of your turn."
 				}
 			]
 		},
@@ -121,8 +197,36 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.else.count",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "construct_count",
+									"min": 2
+								},
+								"then": {
+									"type": "draw",
+									"count": 3
+								},
+								"else": {
+									"type": "draw",
+									"count": 2
+								}
+							},
+							{
+								"type": "armor",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Draw 2 cards. If you control 2 or more constructs, draw 3 cards instead. Gain 2 armor."
 				}
 			]
 		},
@@ -140,7 +244,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deploy 3 Turrets on empty tiles within 2. They auto-attack the nearest enemy at the end of your turn."
+					"value": "Deploy 3 Turrets on empty tiles within 2 (HP 15 / DMG 7 / RNG 3 each). They auto-attack the nearest enemy at the end of your turn."
 				}
 			]
 		},
@@ -154,14 +258,23 @@
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "draw",
-						"count": 3
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "draw",
+								"count": 3
+							},
+							{
+								"type": "armor",
+								"amount": 2
+							}
+						]
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Draw 3 cards."
+					"value": "Draw 3 cards. Gain 2 armor."
 				}
 			]
 		}

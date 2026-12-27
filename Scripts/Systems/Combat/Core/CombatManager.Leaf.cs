@@ -25,7 +25,10 @@ public partial class CombatManager
     private void InstallLeafHooks()
     {
         if (State != null)
+        {
             State.OnReciteOldest = u => ReciteOldestPage(u, "recites on demand");
+            State.FreeCast = (u, half, aim, scale) => ReciteHalf(u, half, preferEnemy: false, aim, scale);
+        }
     }
 
     // ── Casting from a page ─────────────────────────────────────────────
@@ -45,7 +48,7 @@ public partial class CombatManager
         }
         if (LeafCastIsFree(deck, card, isTop))
             return true;
-        if (selectedUnit.Attunement is ArcaneAttunement arc && arc.Charge >= 1)
+        if (selectedUnit.Attunement is ArcaneAttunement arc && arc.CanSpend(1))
             return true;
         why = "casting from your leaf costs 1 Charge";
         return false;
@@ -96,7 +99,7 @@ public partial class CombatManager
 
         if (deck.Memorized != null && unit.Attunement is ArcaneAttunement arc)
         {
-            if (arc.Charge < 1)
+            if (!arc.CanSpend(1))
                 LogLeaf($"{unit.Name}'s memorized page stays silent: no Charge.");
             else
             {
@@ -135,7 +138,7 @@ public partial class CombatManager
     /// <summary>Resolves a half for free at an automatic target: the nearest enemy for a
     /// hostile half, the lowest-HP ally for a helpful one (unless preferEnemy), the caster
     /// for a self half. Two-step halves can't be aimed automatically and fizzle.</summary>
-    private bool ReciteHalf(Unit unit, CardHalf half, bool preferEnemy)
+    private bool ReciteHalf(Unit unit, CardHalf half, bool preferEnemy, Unit aimAt = null, float damageScale = 1f)
     {
         if (unit?.CurrentTile == null || half?.Effects == null || half.Targeting is SelectTwoStepTarget)
             return false;
@@ -143,6 +146,11 @@ public partial class CombatManager
         Unit aimUnit = NearestEnemyOf(unit);
         if (!preferEnemy && HalfHelpsAllies(half))
             aimUnit = LowestHpAlly(unit) ?? unit;
+        if (aimAt != null && IsInstanceValid(aimAt) && aimAt.Stats.IsAlive && aimAt.CurrentTile != null
+            && half.Targeting is not SelectUnitTarget { constructsOnly: true }
+            && !(half.Targeting is SelectUnitTarget { enemyOnly: true } && aimAt.TeamId == unit.TeamId)
+            && !(half.Targeting is SelectUnitTarget { friendlyOnly: true } && aimAt.TeamId != unit.TeamId))
+            aimUnit = aimAt;
         var aimTile = aimUnit?.CurrentTile ?? unit.CurrentTile;
 
         var prevCaster = State.ActiveCasterUnit;
@@ -159,7 +167,12 @@ public partial class CombatManager
             State.RetargetOrigin = origin;
 
             TargetSet targets;
-            if (half.Targeting is SelectSelfTarget || half.Targeting is SelectGlobalTarget || half.Targeting == null)
+            if (IsShapeTargeting(half.Targeting))
+            {
+                if (!BuildShapeTargets(unit, half.Targeting, aimTile.Axial, out targets, out _))
+                    return false;
+            }
+            else if (half.Targeting is SelectSelfTarget || half.Targeting == null)
             {
                 targets = new TargetSet();
                 targets.Items.Add(Me);
@@ -177,7 +190,7 @@ public partial class CombatManager
                 targets.Items.Add(aimTile);
             }
 
-            var snap = new EffectSnapshot();
+            var snap = new EffectSnapshot { DamageMultiplier = damageScale };
             foreach (var e in half.Effects)
                 e?.Resolve(State, Me, targets, snap);
             while (!State.Stack.IsEmpty)

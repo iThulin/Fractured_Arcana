@@ -119,8 +119,7 @@ public partial class CombatManager
         bool scripted = SunderingArmed || ConvergenceFightState() != null;
         unit.FieldProfile = scripted || unit.TeamId == 0 ? "" : def.Id;
         unit.Abilities = def.Abilities;
-        if (!initial || !scripted)
-            unit.CasterSpell = def.CasterSpell;
+        unit.CasterSpell = def.CasterSpell;
         if (scripted)
         {
             string added = def.Id switch
@@ -135,6 +134,23 @@ public partial class CombatManager
             if (added != null)
                 unit.Abilities = def.Abilities.Where(a => a.Key != added).ToList();
         }
+    }
+
+    /// <summary>What the enemy panel says a unit does. The scripted hall and the finale switch
+    /// field actions off (SetEnemyAbilities), so units described by one say what is left.</summary>
+    private string EnemyIntel(UnitDefinition def)
+    {
+        if (!SunderingArmed && ConvergenceFightState() == null)
+            return def.IntelDescription;
+        return def.Id switch
+        {
+            "astrologer_foregone" => "Charges for 1 turn, then hits the marked tile. Move off that tile to avoid it. " +
+                                     "When it dies, a Sealkeeper takes its place.",
+            "astrologer_read_ahead" or "astrologer_sealkeeper" or "basalt_sentinel" or "clockwork_bulwark"
+                or "mirage_hunter" or "carrion_hound" or "mire_lurker"
+                => "In this fight it only moves and makes its basic attack.",
+            _ => def.IntelDescription,
+        };
     }
 
     private readonly HashSet<Vector2I> _fieldLandings = new();
