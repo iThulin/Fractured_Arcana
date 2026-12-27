@@ -93,13 +93,13 @@ public static class RemoteCasting
         "CreateRubbleEffect", "ImbueAreaEffect", "ImbuePathEffect",
         "SeedGrowthEffect", "AdvanceGrowthEffect", "SpreadGrowthEffect", "EntangleEffect",
         "CreatePhaseTilesEffect", "HallowTileEffect", "HallowAreaEffect",
-        "PlaceGlyphEffect", "PrepareGlyphEffect", "PrepareGlyphAreaEffect", "EtchWardEffect",
+        "PrepareGlyphEffect", "EtchWardEffect",
         "CreateMemorialEffect", "CreateMemorialGroundEffect", "CreateMemorialGroundAreaEffect",
         // Protection and mending
         "GiveShieldEffect", "GiveArmorEffect", "GiveTargetArmorEffect", "HealEffect", "TempBuffEffect",
         "CleanseDebuffsEffect",
         // Weakening and reading
-        "RemoveArmorEffect", "DispelEffect", "PeekIntentEffect",
+        "DispelEffect", "PeekIntentEffect",
     };
 
     /// <summary>Composites whose children decide.</summary>
@@ -112,7 +112,7 @@ public static class RemoteCasting
     /// tick damage: turning an enemy on its friends, and a geas that draws blood.</summary>
     private static readonly HashSet<string> DeniedStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
-        "dominated", "geas",
+        "geas",
     };
 
     /// <summary>Can this half be cast through the lens? No damage anywhere in

@@ -52,11 +52,6 @@ public partial class FogOfWarManager : Node2D
     public const int HillsSightBonus = 1;
     public const int MountainSightBonus = 2;
 
-    /// <summary>The reveal radius the last UpdateVision used, every modifier
-    /// included. A stride reads it to tell a sighting from ground that merely
-    /// streamed in at the window's edge.</summary>
-    public int LastRevealRange { get; private set; } = 1;
-
     public override void _Ready()
     {
         _grid = GetParent<OverworldHexGrid>();
@@ -80,7 +75,6 @@ public partial class FogOfWarManager : Node2D
             return;
         Model.Set(coord, state);
         hex.Fog = state;
-        hex.RefreshVisuals();
     }
 
     /// <summary>Rebuild the model to mirror the loaded window. Called after the
@@ -121,10 +115,6 @@ public partial class FogOfWarManager : Node2D
     /// compares like with like.</summary>
     private int HighGroundBonus(Vector2I partyCoord)
     {
-        if (PlayerSession.DebugClassicExploration)
-        {
-            return 0;
-        }
         OverworldHex.TerrainType? terrain = TerrainQuery?.Invoke(partyCoord);
         if (terrain == null && _grid != null && _grid.Hexes.TryGetValue(partyCoord, out var hex))
         {
@@ -152,7 +142,6 @@ public partial class FogOfWarManager : Node2D
         // clear day in a valley trade off on one scale.
         int revealRange = Mathf.Max(1, BaseVisionRadius + bonusRadius + VisionModifiers.ScryBonus
                                        + HighGroundBonus(partyCoord));
-        LastRevealRange = revealRange;
         int silhouetteRange = revealRange + 1;
 
         foreach (var kvp in _grid.Hexes)
@@ -176,7 +165,6 @@ public partial class FogOfWarManager : Node2D
 
             Model.Set(coord, fog);
             hex.Fog = fog;
-            hex.RefreshVisuals();
         }
     }
 
@@ -201,8 +189,6 @@ public partial class FogOfWarManager : Node2D
         {
             if (EffectiveFog(objCoord, objHex) == OverworldHex.FogState.Hidden)
                 SetFog(objCoord, OverworldHex.FogState.Silhouette);
-            else
-                objHex.RefreshVisuals();
         }
 
         RevealSecondaryLandmarks(objCoord);

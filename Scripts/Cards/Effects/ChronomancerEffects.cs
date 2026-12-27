@@ -795,38 +795,9 @@ public sealed class SetAnchorEffect : EffectBase
 }
 
 /// <summary>
-/// Teleports the caster to their stored anchor tile.
-/// No-ops if no anchor is set or the anchor tile is occupied.
-/// JSON: { "type": "teleport_to_anchor" }
-/// </summary>
-public sealed class TeleportToAnchorEffect : EffectBase
-{
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = s.ActiveCasterUnit;
-		if (casterUnit == null || casterUnit.AnchorCoord == null)
-		{
-			s.Log("[TeleportToAnchor] No anchor set. No-op.");
-			return;
-		}
-
-		var tile = s.Grid?.GetTile(casterUnit.AnchorCoord.Value);
-		if (tile == null || !tile.CanEnter(casterUnit))
-		{
-			s.Log("[TeleportToAnchor] Anchor tile unavailable.");
-			return;
-		}
-
-		casterUnit.CurrentTile?.ClearOccupant(casterUnit);
-		casterUnit.PlaceOnTile(tile);
-		s.Log($"[TeleportToAnchor] {casterUnit.Name} snapped back to {tile.Axial}.");
-	}
-}
-
-/// <summary>
 /// Registers up to <see cref="Count"/> tiles near the target as Phase tiles on
 /// GameState.PhaseTiles. The caster may teleport between them for free once per
-/// turn. The actual teleport is handled by <see cref="TeleportToPhaseTileEffect"/>.
+/// turn.
 /// A new network replaces the old one. Tiles: the targeted tile, then the caster's own
 /// tile, then empty tiles near the target (farthest first) until Count is reached. Only
 /// the caster may Phase Step (action bar, CombatManager.Anchors.cs).
@@ -923,47 +894,6 @@ public sealed class CreatePhaseTilesEffect : EffectBase
 }
 
 /// <summary>
-/// Teleports the caster to a phase tile.
-/// Used by the Temporal Anchor and Phase Anchor snap-back mechanics.
-/// JSON: { "type": "teleport_to_phase_tile" }
-/// </summary>
-public sealed class TeleportToPhaseTileEffect : EffectBase
-{
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = s.ActiveCasterUnit;
-		if (casterUnit == null || s.PhaseTiles == null || s.PhaseTiles.Count == 0)
-		{
-			s.Log("[PhaseTile] No phase tiles registered. No-op.");
-			return;
-		}
-
-		// Find the closest phase tile that isn't the caster's current position
-		Vector2I? best = null;
-		int bestDist = int.MaxValue;
-		foreach (var coord in s.PhaseTiles)
-		{
-			if (casterUnit.CurrentTile != null && coord == casterUnit.CurrentTile.Axial)
-				continue;
-			int dist = s.Grid?.Distance(casterUnit.CurrentTile?.Axial ?? coord, coord) ?? 0;
-			if (dist < bestDist)
-			{ bestDist = dist; best = coord; }
-		}
-
-		if (best == null)
-		{ s.Log("[PhaseTile] No valid destination."); return; }
-
-		var tile = s.Grid.GetTile(best.Value);
-		if (tile == null || !tile.CanEnter(casterUnit))
-		{ s.Log("[PhaseTile] Destination blocked."); return; }
-
-		casterUnit.CurrentTile?.ClearOccupant(casterUnit);
-		casterUnit.PlaceOnTile(tile);
-		s.Log($"[PhaseTile] {casterUnit.Name} teleported to {tile.Axial}.");
-	}
-}
-
-/// <summary>
 /// Directly re-resolves all effects of <c>GameState.LastResolvedItem</c>
 /// using the original targets. <see cref="ValueMult"/> is stored on the
 /// snapshot. DealDamageEffect reads <c>EffectSnapshot.DamageMultiplier</c>
@@ -994,46 +924,6 @@ public sealed class EchoLastEffect : EffectBase
 		s.Log($"[EchoLast] Echoing '{last.Ability?.Name}' at {ValueMult * 100f}% value.");
 		foreach (var eff in last.Ability.Effects)
 			eff.Resolve(s, last.Caster, last.Targets, echoSnap);
-	}
-}
-
-/// <summary>
-/// Re-resolves <c>GameState.LastResolvedItem</c>. When <see cref="Retarget"/>
-/// is true, uses the new targets passed into this effect instead of the
-/// original. Spends 1 Foresight.
-/// JSON: { "type": "rewind_last", "retarget": bool }
-/// </summary>
-public sealed class RewindLastEffect : EffectBase
-{
-	public bool Retarget;
-	public RewindLastEffect(bool retarget) { Retarget = retarget; }
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var last = s.LastResolvedItem;
-		if (last == null)
-		{
-			s.Log("[RewindLast] Nothing to rewind. No-op.");
-			return;
-		}
-
-		if (last.Ability?.Effects != null && last.Ability.Effects.OfType<RewindLastEffect>().Any())
-		{
-			s.Log("[RewindLast] Last spell contains a rewind. Cannot rewind a rewind. No-op.");
-			return;
-		}
-
-		var resolveTargets = Retarget ? targets : last.Targets;
-		s.Log($"[RewindLast] Rewinding '{last.Ability?.Name}'" +
-			  (Retarget ? " with new targets." : " with original targets."));
-
-		foreach (var eff in last.Ability.Effects)
-			eff.Resolve(s, last.Caster, resolveTargets, last.Snapshot);
-
-		// Spend 1 Foresight
-		var casterUnit = s.ActiveCasterUnit;
-		if (casterUnit?.Attunement is FateAttunement fate)
-			fate.SpendCharges(1);
 	}
 }
 
@@ -1125,73 +1015,6 @@ public sealed class RedirectEffect : EffectBase
 			default:
 				return null;
 		}
-	}
-}
-
-/// <summary>
-/// Redirects an enemy's current movement/charge target.
-/// Sets <c>Unit.RedirectedChargeTile</c> on the target unit.
-/// CombatManager's ActSoldier/ActBrute reads this field and moves there
-/// instead of toward the player. See wiring doc §12.
-/// JSON: { "type": "redirect_charge", "to": "chosen" }
-/// </summary>
-public sealed class RedirectChargeEffect : EffectBase
-{
-	public string To;
-	public RedirectChargeEffect(string to) { To = to; }
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		// Find the target enemy unit
-		var enemy = targets?.Items?.OfType<Unit>()
-			.FirstOrDefault(u => u != null && !u.IsPlayerControlled);
-
-		if (enemy == null)
-		{ s.Log("[RedirectCharge] No enemy target. No-op."); return; }
-
-		// Find redirect destination: target tile or random walkable tile
-		TileData dest = null;
-		switch (To)
-		{
-			case "chosen":
-				dest = targets?.Items?.OfType<TileData>().FirstOrDefault()
-					?? targets?.Items?.Skip(1).OfType<Unit>().FirstOrDefault()?.CurrentTile;
-				break;
-		}
-
-		if (dest != null && dest.CanEnter(enemy))
-		{
-			enemy.RedirectedChargeTile = dest.Axial;
-			s.Log($"[RedirectCharge] {enemy.Name} charge redirected to {dest.Axial}.");
-		}
-		else
-		{
-			s.Log("[RedirectCharge] No valid charge destination. No-op.");
-		}
-	}
-}
-
-/// <summary>
-/// Sets <c>GameState.RedirectAllTurnsRemaining</c> to <see cref="Turns"/>.
-/// CombatManager.FindNearestPlayerUnit checks this flag and returns a random
-/// other enemy unit instead of the nearest player unit. See wiring doc §13.
-/// JSON: { "type": "redirect_all", "to": "random_enemy"|"chosen", "turns": n }
-/// </summary>
-public sealed class RedirectAllEffect : EffectBase
-{
-	public string To;
-	public int Turns;
-
-	public RedirectAllEffect(string to, int turns)
-	{
-		To = to;
-		Turns = turns;
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		s.RedirectAllTurnsRemaining = Math.Max(s.RedirectAllTurnsRemaining, Turns);
-		s.Log($"[RedirectAll] All enemy actions redirected for {Turns} turn(s).");
 	}
 }
 

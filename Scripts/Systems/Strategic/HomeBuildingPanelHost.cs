@@ -235,16 +235,13 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         // refreshGold MUST be a no-op here: some panels (Training) call Ctx.RefreshGold
         // from INSIDE their Refresh(), so wiring it to _panel.Refresh() recurses to a stack
         // overflow. The float has no separate gold readout, so there is nothing to repaint;
-        // gold-dependent widgets redraw via requestRefreshAll after a purchase. The lifecycle
-        // verbs are unreachable for CanFloat panels, so they get inert fallbacks (EnterStrategicMap
-        // closes back to the city) rather than half-built shell logic.
+        // gold-dependent widgets redraw via requestRefreshAll after a purchase.
         var ctx = new CampusContext(
             host: _panelHost,
             toasts: toasts,
             showNarrative: enc => _showNarrative?.Invoke(enc),   // session one: real host
             requestRefreshAll: () => _panel?.Refresh(),
-            refreshGold: () => { },
-            enterStrategicMap: Close);
+            refreshGold: () => { });
 
         _panel = _panelId.HasValue ? CreatePanel(_panelId.Value) : null;
         if (_panel == null) return;   // strip-only host (building with no system panel)

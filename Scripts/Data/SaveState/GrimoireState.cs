@@ -61,10 +61,6 @@ public class GrimoireState
     /// caps (Retrace, Parley Compulsion in S3).</summary>
     public Dictionary<string, int> PerExpeditionCastCounts = new();
 
-    /// <summary>Wayfarer's Beacon marks, as world offset "col,row" strings.
-    /// Redrawn on scene build; cleared on fresh deploy.</summary>
-    public List<string> ActiveBeacons = new();
-
     // ── S3 expedition-scoped state ───────────────────────────────────────
 
     /// <summary>Remnants (Necromancer): world "col,row" of every combat the
@@ -102,7 +98,6 @@ public class GrimoireState
         EssenceMax = essenceMax;
         EssenceCurrent = essenceMax;
         PerExpeditionCastCounts.Clear();
-        ActiveBeacons.Clear();
         ActiveRemnants.Clear();
         ActiveWaystations.Clear();
         DealAnchors.Clear();
@@ -126,7 +121,6 @@ public class GrimoireState
         var probe = new GrimoireState { EssenceCurrent = 7, EssenceMax = 10 };
         probe.KnownSpellIds.Add("probe_spell");
         probe.PerExpeditionCastCounts["probe_spell"] = 2;
-        probe.ActiveBeacons.Add("12,34");
         probe.ScrollInventory["probe_scroll"] = 3;
         probe.ActiveRemnants.Add("56,78");
         probe.ActiveWaystations.Add("9,10");
@@ -141,7 +135,6 @@ public class GrimoireState
                   back.EssenceCurrent == 7 && back.EssenceMax == 10 &&
                   back.KnownSpellIds.Contains("probe_spell") &&
                   back.PerExpeditionCastCounts.TryGetValue("probe_spell", out int c) && c == 2 &&
-                  back.ActiveBeacons.Contains("12,34") &&
                   back.ScrollInventory.TryGetValue("probe_scroll", out int s) && s == 3 &&
                   back.ActiveRemnants.Contains("56,78") &&
                   back.ActiveWaystations.Contains("9,10") &&

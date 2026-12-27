@@ -159,7 +159,6 @@ public static class CardHalls
         card.TopTier = 0;
         card.BotTier = 0;
         card.PointsSpent = 0;
-        card.Grafts?.Clear();
         card.CastCount = 0;
         SaveManager.Save();
         GD.Print($"[Transmute] '{before}' became '{target.Id}' ({cost} splinters, {refund} refunded).");

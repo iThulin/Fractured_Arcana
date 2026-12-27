@@ -99,35 +99,6 @@ public sealed class DamagePerGlyphEffect : EffectBase
 }
 
 /// <summary>
-/// Relocate the target enemy onto the nearest friendly glyph (Unit.PlaceOnTile fires the glyph). 
-/// Simplified from directional push; refine once hex-step helpers are confirmed.
-/// JSON: { "type":"push_to_glyph","tiles":n } / "pull_to_glyph"
-/// </summary>
-public sealed class MoveToGlyphEffect : EffectBase
-{
-	private readonly string _label;
-	public MoveToGlyphEffect(string label) { _label = label; }
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var c = FindCasterUnit(s, caster);
-		int team = c?.TeamId ?? 0;
-		if (targets?.Items == null)
-			return;
-		foreach (var o in targets.Items)
-		{
-			var u = ResolveTargetUnit(s, o);
-			if (u == null)
-				continue;
-			var glyph = InterfaceHelpers.NearestFriendlyGlyph(s, team, u.CurrentTile?.Axial ?? default);
-			if (glyph != null && glyph.Occupant == null)
-			{ u.PlaceOnTile(glyph); s.Log($"[{_label}] moved {u.Name} onto a glyph."); }
-			else
-				s.Log($"[{_label}] no reachable friendly glyph for {u.Name}.");
-		}
-	}
-}
-
-/// <summary>
 /// Remove up to Count buff statuses from each target; if Steal, the caster gains them. 
 /// JSON: { "type":"dispel","count":n,"steal":bool }
 /// </summary>
@@ -613,41 +584,6 @@ public sealed class SpellAnchorEffect : EffectBase
 }
 
 /// <summary>
-/// Applies "dominated" status to each target enemy and spawns a DominateAura
-/// to enforce the forced-attack each turn.
-/// JSON: { "type": "dominate", "turns": n }
-/// </summary>
-public sealed class DominateEffect : EffectBase
-{
-	public int Turns;
-	public DominateEffect(int turns) { Turns = Math.Max(1, turns); }
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = FindCasterUnit(s, caster);
-		if (targets?.Items == null)
-			return;
-
-		bool dominated = false;
-		foreach (var o in targets.Items)
-		{
-			var u = ResolveTargetUnit(s, o);
-			if (u == null || u.TeamId == casterUnit?.TeamId)
-				continue;
-			u.ApplyStatus("dominated", Turns);
-			s.Log($"[Dominate] {u.Name} is dominated for {Turns} turn(s).");
-			dominated = true;
-		}
-
-		if (dominated && !s.HasActiveEffect<DominateAura>(caster))
-		{
-			s.ActiveEffects ??= new List<PersistentEffect>();
-			s.ActiveEffects.Add(new DominateAura(Turns, caster, casterUnit));
-		}
-	}
-}
-
-/// <summary>
 /// Maze of Mirrors: Count mirror copies of the caster on empty tiles nearby, each with Hp
 /// health and Attack damage, lasting Duration turns (99 = the rest of the fight). While
 /// copies stand, an enemy that picks the caster picks the caster or a copy at random
@@ -849,59 +785,6 @@ public sealed class SwapLocksEffect : EffectBase
 		if (err != null)
 			s.Log($"[SwapLocks] {err}.");
 	}
-}
-
-/// <summary>
-/// While active, finds all enemies with "dominated" status and forces each to
-/// deal its AttackDamage to its nearest ally at start of turn.
-/// Full AI control (commanding the dominated unit's actions from the player UI)
-/// is a deeper engine feature; this implements the "hurts own team" half.
-/// </summary>
-public sealed class DominateAura : PersistentEffect
-{
-    public Unit OwnerUnit;
-
-    public DominateAura(int turns, Entity owner, Unit ownerUnit)
-    {
-        TurnsRemaining = turns;
-        Owner = owner;
-        OwnerUnit = ownerUnit;
-    }
-
-    public override void Tick(GameState s)
-    {
-        TurnsRemaining--;
-        if (s?.Grid == null || OwnerUnit == null)
-            return;
-
-        foreach (var unit in s.UnitsInPlay.ToList())
-        {
-            if (unit == null || !unit.Stats.IsAlive || !unit.HasStatus("dominated"))
-                continue;
-            if (unit.TeamId == OwnerUnit.TeamId)
-                continue; // already on our side, so skip
-
-            // Find the nearest unit on the dominated unit's OWN team to attack
-            Unit target = null;
-            int bestD = int.MaxValue;
-            foreach (var ally in s.UnitsInPlay)
-            {
-                if (ally == null || !ally.Stats.IsAlive || ally.CurrentTile == null)
-                    continue;
-                if (ally.TeamId != unit.TeamId || ally == unit)
-                    continue;
-                int d = s.Grid.Distance(unit.CurrentTile?.Axial ?? default, ally.CurrentTile.Axial);
-                if (d < bestD)
-                { bestD = d; target = ally; }
-            }
-
-            if (target != null)
-            {
-                target.ApplyDamage(unit.AttackDamage);
-                s.Log($"[Dominate] {unit.Name} attacks own ally {target.Name} for {unit.AttackDamage}.");
-            }
-        }
-    }
 }
 
 public sealed class GrandDesignPersistentEffect : PersistentEffect

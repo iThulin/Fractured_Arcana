@@ -43,9 +43,6 @@ public static class SpellAcquisition
     /// authored SpellReward teaches an unknown learnable.</summary>
     public const float NarrativeDropChance = 0.30f;
 
-    /// <summary>Chance a Speak-with-the-Fallen cast also yields a working.</summary>
-    public const float SpeakFallenDropChance = 0.20f;
-
     /// <summary>Tuition-offer chance at table-open: Merchants and Scholars
     /// trade in knowledge; everyone else only sometimes thinks to offer.</summary>
     public const float DealOfferChanceKeen = 0.75f;

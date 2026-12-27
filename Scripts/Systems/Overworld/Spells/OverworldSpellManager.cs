@@ -59,13 +59,9 @@ public partial class OverworldSpellManager : Node2D
     private ExpeditionManager _expedition;
     private OverworldHexGrid _grid;
 
-    // ── Step 4b (convergence spec): injected queries + fog write seam ────
+    // ── Step 4b (convergence spec): injected queries ───────────────────────
     // Spell rules read DATA through these (wired by ExpeditionManager at
-    // creation); null falls back to node reads. FogWrite is load-bearing, not
-    // hygiene: the attunement senses used to write hex.Fog directly, which
-    // after Step 1 bypassed the fog MODEL; the next UpdateVision pass would
-    // stomp a sense's silhouette back to Hidden. Routing writes through the
-    // seam (model + mirror) fixes that regression.
+    // creation); null falls back to node reads.
 
     /// <summary>World tile at a grid-local coord, or null off-world.</summary>
     public System.Func<Vector2I, WorldTile?> TileQuery;
@@ -76,15 +72,13 @@ public partial class OverworldSpellManager : Node2D
     /// <summary>Effective overlay at a grid-local coord (the WindowOverlayModel).</summary>
     public System.Func<Vector2I, TileOverlay> OverlayQuery;
 
-    /// <summary>Write fog through FogOfWarManager.SetFog (model first, mirror second).</summary>
-    public System.Action<Vector2I, OverworldHex.FogState> FogWrite;
+
     private GrimoireState _grimoire;
     private string _school = "";
 
     private CastState _state = CastState.Idle;
     private OverworldSpellDefinition _targetingSpell;
     private readonly List<Vector2I> _validTargets = new();
-    private readonly List<OverworldHex> _highlighted = new();
 
     /// <summary>Raised whenever the targetable set changes: the tiles in local
     /// coords, or an empty list when targeting ends. The 2D grid paints its own
@@ -133,15 +127,6 @@ public partial class OverworldSpellManager : Node2D
         "identify",
     };
 
-    /// <summary>Attunement keys applied. All eight schools as of S3.</summary>
-    private static readonly HashSet<string> ImplementedAttunements = new()
-    {
-        "elemental_sense", "wildsense", "deathsight",     // fog effects
-        "foreboding", "true_names",                        // token-vision flags
-        "surveyors_eye", "arcane_literacy",                // tooltip extras
-        "versatility",                                     // tax waiver (+slot, S4 UI)
-    };
-    private bool _warnedUnbuiltAttunement = false;
 
     private bool IsAdept => _school == "Adept";
 
@@ -358,33 +343,12 @@ public partial class OverworldSpellManager : Node2D
         return node != null && node.IsLand;
     }
 
-    /// <summary>Fog at a grid-local coord: model when wired, node mirror otherwise.</summary>
-    private OverworldHex.FogState FogOf(Vector2I coord, OverworldHex node)
-        => FogQuery != null ? FogQuery(coord)
-         : node != null ? node.Fog
-         : OverworldHex.FogState.Hidden;
-
     /// <summary>Effective POI at a grid-local coord: overlay model when wired,
     /// node mirror otherwise.</summary>
     private TileOverlay OverlayOf(Vector2I coord, OverworldHex node)
         => OverlayQuery != null ? OverlayQuery(coord)
          : node != null ? new TileOverlay { Poi = node.POI, Consumed = node.POIConsumed }
          : TileOverlay.None;
-
-    /// <summary>Write fog through the model seam when wired (so it survives the next
-    /// UpdateVision), else straight to the node mirror as isolation fallback.</summary>
-    private void SetFogAt(Vector2I coord, OverworldHex node, OverworldHex.FogState state)
-    {
-        if (FogWrite != null)
-        {
-            FogWrite(coord, state);
-        }
-        else if (node != null)
-        {
-            node.Fog = state;
-            node.RefreshVisuals();
-        }
-    }
 
     /// <summary>Null when castable; otherwise the human-readable reason the
     /// Grimoire panel shows (and disables the button with).</summary>
@@ -419,9 +383,9 @@ public partial class OverworldSpellManager : Node2D
         {
             case "retrace" when !_expedition.CanRetrace:
                 return "no step to retrace";
-            case "ember_ward" when _expedition.SpellFieldRules && OverworldSpellEffects.ClearSkiesArmed:
+            case "ember_ward" when OverworldSpellEffects.ClearSkiesArmed:
                 return "already armed";
-            case "bone_scout" when _expedition.SpellFieldRules && OverworldSpellEffects.NextFightMult < 1f:
+            case "bone_scout" when OverworldSpellEffects.NextFightMult < 1f:
                 return "the fallen are already raised";
             case "bone_scout" when !NearRemnant():
                 return "no Remnant within reach";
@@ -598,21 +562,6 @@ public partial class OverworldSpellManager : Node2D
         _targetingSpell = def;
         _state = CastState.Targeting;
 
-        foreach (var coord in _validTargets)
-        {
-            if (!_grid.Hexes.TryGetValue(coord, out var hex))
-                continue;
-            var highlight = new Polygon2D
-            {
-                Polygon = OverworldHex.MakeHexPoints(OverworldHex.GetHexSize()),
-                Color = UITheme.SpellTargetHighlight,
-                ZIndex = 4,
-                Name = "SpellTargetHighlight",
-            };
-            hex.AddChild(highlight);
-            _highlighted.Add(hex);
-        }
-
         TargetTilesChanged?.Invoke(new List<Vector2I>(_validTargets));
 
         _expedition.SpellInfo($"{def.Name}: choose a target (right-click or Esc to cancel).");
@@ -633,8 +582,8 @@ public partial class OverworldSpellManager : Node2D
             if (def.Range > 0 && dist > def.Range)
                 continue;
 
-            // SP3: in the field these spells aim at sites, guards and ground.
-            if (_expedition.SpellFieldRules && FieldTarget(def, coord, dist, kvp.Value, into))
+            // SP3: these spells aim at sites, guards and ground.
+            if (FieldTarget(def, coord, dist, kvp.Value, into))
                 continue;
 
             switch (def.EffectKey)
@@ -646,20 +595,6 @@ public partial class OverworldSpellManager : Node2D
                         into.Add(coord);
                     break;
 
-                case "scrying_lens":
-                    // Any already-Charted (or Explored) tile within range,
-                    // the leapfrog anchor (G2: charts, never explores).
-                    if (window.TryLocalToWorld(coord, out int c, out int r) &&
-                        world.GetTile(c, r).Discovery != TileDiscovery.Unseen)
-                        into.Add(coord);
-                    break;
-
-                case "clockwork_skimmer":
-                    // Fire-and-forget: any loaded tile in range, no anchor
-                    // requirement. It pays for the freedom in reach.
-                    into.Add(coord);
-                    break;
-
                 case "thornwall":
                     // Adjacent land the wall can take root in.
                     if (dist == 1 && LandAt(coord, kvp.Value))
@@ -669,14 +604,6 @@ public partial class OverworldSpellManager : Node2D
                 case "stasis_snare":
                     // A visible patrol's tile.
                     if (_expedition.VisiblePatrolCoords().Contains(coord))
-                        into.Add(coord);
-                    break;
-
-                case "minor_working":
-                    // Glimpse: an adjacent world-Unseen hex.
-                    if (dist == 1 &&
-                        window.TryLocalToWorld(coord, out int mc, out int mr) &&
-                        world.GetTile(mc, mr).Discovery == TileDiscovery.Unseen)
                         into.Add(coord);
                     break;
 
@@ -700,8 +627,8 @@ public partial class OverworldSpellManager : Node2D
     }
 
     /// <summary>SP3: field targeting. True when this spell's targets are decided here (the
-    /// tile is added to <paramref name="into"/> when it is one), false to fall through to the
-    /// older rules.</summary>
+    /// tile is added to <paramref name="into"/> when it is one), false for a spell with an
+    /// ordinary target.</summary>
     private bool FieldTarget(OverworldSpellDefinition def, Vector2I coord, int dist,
                              OverworldHex node, List<Vector2I> into)
     {
@@ -848,11 +775,6 @@ public partial class OverworldSpellManager : Node2D
 
     private void CancelTargeting(string message)
     {
-        foreach (var hex in _highlighted)
-        {
-            hex.GetNodeOrNull("SpellTargetHighlight")?.QueueFree();
-        }
-        _highlighted.Clear();
         _validTargets.Clear();
         _targetingSpell = null;
         _state = CastState.Idle;
@@ -971,16 +893,10 @@ public partial class OverworldSpellManager : Node2D
     /// string for the info line, or null if the effect refused (no charge).</summary>
     private string Dispatch(OverworldSpellDefinition def, Vector2I target)
     {
-        var world = _expedition.WorldRef;
-        var window = _expedition.WindowRef;
-
         // SP3: in the field, the rewritten spells resolve here.
-        if (_expedition.SpellFieldRules)
-        {
-            string field = DispatchField(def, target, out bool handled);
-            if (handled)
-                return field;
-        }
+        string field = DispatchField(def, target, out bool handled);
+        if (handled)
+            return field;
 
         switch (def.EffectKey)
         {
@@ -1029,43 +945,6 @@ public partial class OverworldSpellManager : Node2D
                     ? "the waystation unfolds: one rest, and an anchor while it stands"
                     : null;
 
-            case "clockwork_skimmer":
-            {
-                if (!window.TryLocalToWorld(target, out int kc, out int kr))
-                    return null;
-                int charted = _expedition.SpellChartHexRadius(kc, kr, (int)def.Param("radius", 2));
-                return $"the skimmer lands: {charted} tile(s) charted";
-            }
-
-            case "speak_fallen":
-            {
-                int exposed = _expedition.SpellChartPatrolPositions();
-                string bearing = _expedition.SpellNearestUndiscoveredPoiBearing();
-
-                // S4 (§7c "occasionally yields lore"): sometimes the dead
-                // teach. Terrain-flavored roll at the party's tile, so at a
-                // ruin that means the Communion-adjacent pool leads.
-                string taught = "";
-                // Standing Orders O3b (D205): while the interval walks the dead teach nothing. The cast
-                // repeats with every dive, and any roll could keep a working for good.
-                if (!Interval.Walking(SaveManager.ActiveSave?.Cycle)
-                    && GD.Randf() < SpellAcquisition.SpeakFallenDropChance)
-                {
-                    // Step 4b: terrain from the world (Ruins fallback preserved).
-                    var terr = TileQuery != null && TileQuery(_expedition.PartyLocal) is { } sfTile
-                        ? sfTile.Terrain
-                        : (_grid.Hexes.TryGetValue(_expedition.PartyLocal, out var sfHex)
-                            ? sfHex.Terrain : OverworldHex.TerrainType.Ruins);
-                    string learned = SpellAcquisition.RollUnknownLearnable(_grimoire, terr);
-                    if (learned != "" && SpellAcquisition.Learn(_grimoire, learned))
-                        taught = $"; the dead also yield the working of " +
-                                 $"{OverworldSpellRegistry.Get(learned)?.Name}. You can prepare it when you next take the field";
-                }
-
-                return $"the dead speak: {exposed} patrol(s) betrayed" +
-                       (bearing == "" ? "" : $"; {bearing}") + taught;
-            }
-
             case "pallid_bargain":
             {
                 int hp = (int)def.Param("hp", 4);
@@ -1081,22 +960,11 @@ public partial class OverworldSpellManager : Node2D
                     case 0:
                         _expedition.SpellHealParty((int)def.Param("heal", 3));
                         return $"the party mends {(int)def.Param("heal", 3)} HP";
-                    case 1:
-                    {
-                        if (!window.TryLocalToWorld(target, out int ac, out int ar))
-                            return null;
-                        _expedition.SpellChartHexRadius(ac, ar, 0);
-                        return "a glimpse past the veil: 1 hex charted";
-                    }
                     default:
                         OverworldSpellEffects.AddDrainSuppression("Minor Working",
                             null, (int)def.Param("steps", 3));
                         return $"the ground's bite is dulled for {(int)def.Param("steps", 3)} steps";
                 }
-
-            case "attuned_recall":
-                return _expedition.SpellRecallBearings() is string b && b != ""
-                    ? b : null;
 
             case "identify":
                 // S4 (§7b): reveal a visible combat site's full composition
@@ -1110,56 +978,12 @@ public partial class OverworldSpellManager : Node2D
                     ? "the way is open: rough going, but passable"
                     : null;
 
-            case "tremorsense":
-            {
-                // W-track re-rule: "the window" → radius 12 of the party
-                // (stable under the sliding window).
-                var party = _expedition.PartyLocal;
-                if (!window.TryLocalToWorld(party, out int pc, out int pr))
-                    return null;
-                int charted = _expedition.SpellChartHexRadius(pc, pr,
-                    (int)def.Param("radius", 12),
-                    new List<OverworldHex.TerrainType>
-                    { OverworldHex.TerrainType.Mountain, OverworldHex.TerrainType.Hills });
-                return $"the earth speaks: {charted} highland tile(s) charted";
-            }
-
-            case "scrying_lens":
-            {
-                if (!window.TryLocalToWorld(target, out int tc, out int tr))
-                    return null;
-                int charted = _expedition.SpellChartHexRadius(tc, tr, (int)def.Param("radius", 3));
-                return $"{charted} tile(s) charted";
-            }
-
             case "verdant_passage":
                 OverworldSpellEffects.AddTerrainCostCap("Verdant Passage",
                     new List<OverworldHex.TerrainType>
                     { OverworldHex.TerrainType.Forest, OverworldHex.TerrainType.Swamp },
                     costCap: 1, steps: (int)def.Param("steps", 5));
                 return $"the green parts for {(int)def.Param("steps", 5)} steps";
-
-            case "ember_ward":
-                OverworldSpellEffects.AddDrainSuppression("Ember Ward",
-                    new List<OverworldHex.TerrainType> { OverworldHex.TerrainType.Volcanic },
-                    steps: (int)def.Param("steps", 8));
-                return $"volcanic ground holds no heat for {(int)def.Param("steps", 8)} steps";
-
-            case "ley_tap":
-            {
-                // §5 sanctioned conversion: 1 step → 2 Essence, on Arcane
-                // Ground only. The inverse is forbidden (G1).
-                // Step 4b: party-tile terrain from the world.
-                _grid.Hexes.TryGetValue(_expedition.PartyLocal, out var ltHex);
-                if (TerrainOf(_expedition.PartyLocal, ltHex)
-                    != OverworldHex.TerrainType.ArcaneGround)
-                { _expedition.SpellInfo("Ley Tap: must stand on Arcane Ground."); return null; }
-                if (_expedition.StepsRemaining < 1)
-                { _expedition.SpellInfo("Ley Tap: no steps left to tap."); return null; }
-                _expedition.StepsRemaining -= 1;
-                AddEssence(2, "Ley Tap");
-                return "1 step drawn down into 2 Essence";
-            }
 
             case "mending_cant":
                 _expedition.SpellHealParty((int)def.Param("heal", 5));
@@ -1169,15 +993,6 @@ public partial class OverworldSpellManager : Node2D
                 OverworldSpellEffects.AddCorruptionSuppression("Purifying Rite",
                     (int)def.Param("steps", 10));
                 return $"corruption held at bay for {(int)def.Param("steps", 10)} steps";
-
-            case "wayfarers_beacon":
-            {
-                var party = _expedition.PartyLocal;
-                if (!window.TryLocalToWorld(party, out int bc, out int br))
-                    return null;
-                _grimoire.ActiveBeacons.Add($"{bc},{br}");
-                return "the mark is set";
-            }
 
             case "campward":
                 OverworldSpellEffects.CampwardArmed = true;
@@ -1200,98 +1015,7 @@ public partial class OverworldSpellManager : Node2D
             return;
         // SP3: in the field no attunement thins fog. Each is read where it acts: sight and
         // sites in ExpeditionManager, patrols in the intent line. Elemental Sense wards here.
-        if (_expedition.SpellFieldRules)
-        {
-            OverworldSpellEffects.ElementalWard = att.EffectKey == "elemental_sense";
-            return;
-        }
-        if (!ImplementedAttunements.Contains(att.EffectKey))
-        {
-            if (!_warnedUnbuiltAttunement)
-            {
-                _warnedUnbuiltAttunement = true;
-                GD.Print($"[Grimoire] Attunement '{att.Id}' not built yet (S3), so it is inert.");
-            }
-            return;
-        }
-
-        switch (att.EffectKey)
-        {
-            case "elemental_sense":
-            {
-                // Volcanic / Arcane Ground / water / frozen terrain silhouettes
-                // within 3. "Ice" has no overworld terrain yet, so Snow stands in.
-                int radius = (int)att.Param("radius", 3);
-                foreach (var kvp in _grid.Hexes)
-                {
-                    // Step 4b: fog + terrain from the models; writes via FogWrite
-                    // (model first) so UpdateVision can't stomp the silhouette.
-                    if (FogOf(kvp.Key, kvp.Value) != OverworldHex.FogState.Hidden)
-                        continue;
-                    if (_grid.Distance(partyLocal, kvp.Key) > radius)
-                        continue;
-                    var t = TerrainOf(kvp.Key, kvp.Value);
-                    bool sensed = t == OverworldHex.TerrainType.Volcanic ||
-                                  t == OverworldHex.TerrainType.ArcaneGround ||
-                                  t == OverworldHex.TerrainType.Snow ||
-                                  TerrainClass.IsWater(t);
-                    if (!sensed)
-                        continue;
-                    SetFogAt(kvp.Key, kvp.Value, OverworldHex.FogState.Silhouette);
-                }
-                break;
-            }
-
-            case "wildsense":
-            {
-                // Forest/Swamp silhouette at extended range; Rest sites within
-                // 4 are revealed outright (the animals know where water is).
-                int silRadius = (int)att.Param("radius", 3);
-                int restRadius = (int)att.Param("restRadius", 4);
-                foreach (var kvp in _grid.Hexes)
-                {
-                    // Step 4b: reads via the models, writes via FogWrite.
-                    int d = _grid.Distance(partyLocal, kvp.Key);
-                    var t = TerrainOf(kvp.Key, kvp.Value);
-                    var fog = FogOf(kvp.Key, kvp.Value);
-                    if (fog == OverworldHex.FogState.Hidden && d <= silRadius &&
-                        (t == OverworldHex.TerrainType.Forest ||
-                         t == OverworldHex.TerrainType.Swamp ||
-                         t == OverworldHex.TerrainType.Marsh))
-                    {
-                        SetFogAt(kvp.Key, kvp.Value, OverworldHex.FogState.Silhouette);
-                    }
-                    var ov = OverlayOf(kvp.Key, kvp.Value);
-                    if (d <= restRadius && ov.Poi == OverworldHex.POIType.Rest &&
-                        !ov.Consumed &&
-                        fog != OverworldHex.FogState.Revealed)
-                    {
-                        SetFogAt(kvp.Key, kvp.Value, OverworldHex.FogState.Revealed);
-                    }
-                }
-                break;
-            }
-
-            case "deathsight":
-            {
-                // Ruins silhouette through fog within 3. (Grave-marked POIs
-                // don't exist yet; consumed-combat sites are usually already
-                // revealed, and the Remnant markers carry that half.)
-                int radius = (int)att.Param("radius", 3);
-                foreach (var kvp in _grid.Hexes)
-                {
-                    // Step 4b: reads via the models, writes via FogWrite.
-                    if (FogOf(kvp.Key, kvp.Value) != OverworldHex.FogState.Hidden)
-                        continue;
-                    if (_grid.Distance(partyLocal, kvp.Key) > radius)
-                        continue;
-                    if (TerrainOf(kvp.Key, kvp.Value) != OverworldHex.TerrainType.Ruins)
-                        continue;
-                    SetFogAt(kvp.Key, kvp.Value, OverworldHex.FogState.Silhouette);
-                }
-                break;
-            }
-        }
+        OverworldSpellEffects.ElementalWard = att.EffectKey == "elemental_sense";
     }
 
     // ════════════════════════════════════════════════════════════════════

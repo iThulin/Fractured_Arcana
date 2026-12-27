@@ -31,12 +31,6 @@ public static class TerrainRecipeMap
         _loaded = true;
     }
 
-    public static void Reload(string path = "res://Data/Maps/terrain_map.json")
-    {
-        _loaded = false;
-        EnsureLoaded(path);
-    }
-
     /// <summary>Resolves a terrain enum-name string to a recipe id; returns the fallback on any miss.</summary>
     public static string Resolve(string terrainName)
     {

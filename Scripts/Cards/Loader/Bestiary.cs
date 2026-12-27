@@ -43,12 +43,6 @@ public static class Bestiary
         _loaded = true;
     }
 
-    public static void Reload(string resPath = "res://Data/Bestiary/bestiary.json")
-    {
-        _loaded = false;
-        EnsureLoaded(resPath);
-    }
-
     /// <summary>Case-insensitive lookup. Returns false (and null) for unknown keys.</summary>
     public static bool TryGet(string key, out WildlifeDef def)
     {

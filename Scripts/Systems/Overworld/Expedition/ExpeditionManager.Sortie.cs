@@ -30,7 +30,6 @@ public partial class ExpeditionManager
     // SortieDetail.PendingKind values.
     private const string PendingAmbush = "ambush";
     private const string PendingEscalation = "escalation";
-    private const string PendingOverthrow = "overthrow";
     private const string PendingTable = "table";
 
     /// <summary>A fight or a table is being entered. The slot holds the run as it was at that moment, and
@@ -250,9 +249,6 @@ public partial class ExpeditionManager
                 break;
             case PendingEscalation:
                 LaunchNegotiationEscalation(coord, was.PendingId);
-                break;
-            case PendingOverthrow:
-                LaunchResolutionCombat(was.PendingId);
                 break;
             case PendingTable:
                 NegotiationEncounterData table = NegotiationEncounterLoader.Load(was.PendingId);

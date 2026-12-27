@@ -415,8 +415,6 @@ Both `top` and `bottom` use the same structure. The optional `channel` field ins
 | `adjacent` | - | All tiles immediately adjacent to caster |
 | `nearest_to_target` | `range` | Closest enemy to the previous target. Used for chain effects inside `retarget`. |
 | `adjacent_to_target` | `include_tiles` | Tiles/units adjacent to the previous target |
-| `element_tile` | `element`, `range` | An imbued tile of the specified element within range |
-| `by_tag` | `tag`, `enemies_only` | Units carrying a specific tag |
 
 **Parameter types:**
 
@@ -465,7 +463,6 @@ Both `top` and `bottom` use the same structure. The optional `channel` field ins
 | `imbue_tile` | `element`, `bonus_damage` | Imbue target tile. `bonus_damage` dealt to units crossing it each turn. |
 | `imbue_area` | `element`, `radius` | Imbue all tiles within radius |
 | `imbue_path` | `element`, `move`, `armor_per_tile` | Move caster, imbuing each tile traversed. Gain armor per tile. |
-| `remove_armor` | `amount` | Strip armor from target |
 | `consume_element_tile` | `element`, `radius`, `damage` | Destroy imbued tiles of element within radius, deal damage |
 | `create_rubble` | - | Convert target tile to rubble (difficult terrain) |
 | `raise_terrain` | `height` | Raise target tile's elevation |
@@ -476,11 +473,8 @@ Both `top` and `bottom` use the same structure. The optional `channel` field ins
 | Type | Key parameter(s) | Notes |
 |------|-----------------|-------|
 | `terraform` | `radius`, `damage` | Reshape terrain in radius, deal damage |
-| `elemental_convergence` | `radius`, `attunement_set_to` | Imbue tiles randomly, set all attunement counters |
-| `ragnarok` | `damage_per_element`, `half_to_allies` | Damage all units × unique elements on board. Purges tiles. |
 | `cataclysm` | `radius`, `damage_per_tile`, `tiles_per_draw` | Clear all imbued tiles, deal damage per tile cleared, draw cards |
 | `primordial_surge` | `radius` | Imbue all tiles in radius with random elements |
-| `tectonic_shatter` | `radius`, `damage_per_tile` | Shatter stone tiles for damage |
 | `avatar_transform` | `turns`, `bonus_damage`, `armor`, `bonus_speed` | Transform for N turns with stat bonuses |
 | `create_maelstrom` | `radius`, `damage`, `turns`, `freezes` | Persistent storm zone: damages, pushes clockwise, imbues Storm each turn |
 
@@ -495,12 +489,10 @@ Used inside `conditional` effects.
 
 | Type | Parameters | Description |
 |------|-----------|-------------|
-| `always_true` | - | Always branches to `then` |
 | `was_lethal` | - | True if the previous effect killed a unit |
 | `target_on_tile` | `tile` | True if the target is standing on a tile of the given element |
 | `caster_on_terrain` | `terrain` | True if the caster is on a tile of the given terrain type |
 | `target_adjacent_to_tile` | `tile` | True if the target is adjacent to a tile of the given element |
-| `has_elements_near_caster` | `elements: string[]`, `range` | True if tiles of all listed elements exist within range of the caster |
 | `unit_died_this_turn` | `enemy_only` | True if a unit (or an enemy, with `enemy_only`) died since this side's turn began. Dismissed spirits do not count |
 | `ally_hurt_this_round` | - | True if the caster or a person on their side took damage this round |
 | `target_below_half_hp` | - | True if the target is below half its HP |
@@ -601,10 +593,6 @@ Any C# file using `Action<T>`, `Dictionary<,>`, `Math`, `Func<>`, or `Enum` need
 ### Effect Types Must Be Registered
 
 New effect classes do nothing until registered in `CardScriptRegistry.RegisterBuiltins()` inside `JsonCardLoader.cs`. The loader will print `[CardLoader] Unknown effect type 'your_type'. Using EmptyEffect.` if you forget.
-
-### `attunement_set_to` vs `attunement_counters`
-
-The `elemental_convergence` effect reads `"attunement_set_to"` in `RegisterBuiltins`, but some card JSON files were authored with `"attunement_counters"`. Pick one name and make both the JSON and the registry entry match. Check `elementalist_ragnarok.json` specifically.
 
 ### Card School Enum Casing
 

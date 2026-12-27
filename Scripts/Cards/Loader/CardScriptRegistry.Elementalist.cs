@@ -32,21 +32,7 @@ public static partial class CardScriptRegistry
             }.WithTag("Terrain");
         });
 
-        // Elemental Convergence: { "type": "elemental_convergence", "radius": n, "attunement_set_to": m }
-        RegisterEffect("elemental_convergence", n =>
-        {
-            int radius = n.TryGetProperty("radius", out var r) ? r.GetInt32() : 3;
-            int attSet = n.TryGetProperty("attunement_set_to", out var a) ? a.GetInt32() : 3;
-            return new ElementalConvergenceEffect(radius, attSet).WithTag("Terrain");
-        });
 
-        // Ragnarok: { "type": "ragnarok", "damage_per_element": n, "half_to_allies": bool }
-        RegisterEffect("ragnarok", n =>
-        {
-            int dmgPer = n.TryGetProperty("damage_per_element", out var d) ? d.GetInt32() : 7;
-            bool half = n.TryGetProperty("half_to_allies", out var h) && h.GetBoolean();
-            return new RagnarokEffect(dmgPer, half).WithTag("Damage");
-        });
 
         // Cataclysm: { "type": "cataclysm", "radius": n, "damage_per_tile": m, "tiles_per_draw": t }
         RegisterEffect("cataclysm", n =>
@@ -68,13 +54,6 @@ public static partial class CardScriptRegistry
             }.WithTag("Terrain");
         });
 
-        // Tectonic Shatter: { "type": "tectonic_shatter", "radius": n, "damage_per_tile": m }
-        RegisterEffect("tectonic_shatter", n =>
-        {
-            int radius = n.TryGetProperty("radius", out var r) ? r.GetInt32() : 3;
-            int dmg = n.TryGetProperty("damage_per_tile", out var d) ? d.GetInt32() : 5;
-            return new TectonicShatterEffect(radius, dmg).WithTag("Terrain");
-        });
 
         // Avatar Transform: { "type": "avatar_transform", "turns": n, "bonus_damage": m, "armor": a, "bonus_speed": s }
         RegisterEffect("avatar_transform", n =>

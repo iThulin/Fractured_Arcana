@@ -1272,13 +1272,6 @@ public static class PrologueDirector
         }
     }
 
-    /// <summary>Testing hook: drop the loaded data so edited JSON reloads.</summary>
-    public static void ClearCache()
-    {
-        _panels = null;
-        _fights = null;
-    }
-
     // ════════════════════════════════════════════════════════════════════════
     //  Asserts (C4 item 9)
     // ════════════════════════════════════════════════════════════════════════

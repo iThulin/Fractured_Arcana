@@ -79,7 +79,7 @@ public static partial class CardVerifier
         "frozen", "rooted", "slowed", "stunned", "bound", "anchored", "poisoned", "burn",
         "haunted", "arcane_mark", "chaining", "empowered", "weakened", "hasted",
         "blinded", "shrouded", "immortal", "untargetable", "temporal_drag",
-        "ball_lightning", "wildlife", "dominated", "illusion", "marked", "decoy",
+        "ball_lightning", "wildlife", "illusion", "marked", "decoy",
         "wizard_charging", "colossus_absorb", "silenced", "cursed", "geas", "hexed",
         "mana_taxed",   // the bearer's spells land later
         // The Dance (last_rite tier 4): gates the free-swap gesture in
@@ -101,13 +101,13 @@ public static partial class CardVerifier
     /// </summary>
     private static readonly HashSet<string> KnownSummonKinds = new(StringComparer.OrdinalIgnoreCase)
     {
-        "stone_pillar", "boulder", "earth_elemental", "earth_elemental_armored",
+        "stone_pillar", "boulder",
         "colossus", "colossus_empowered", "colossus_iron", "colossus_fortress",
-        "decoy", "shield_wall", "shield_wall_heavy",
+        "decoy", "shield_wall",
         "spirit", "spirit_wall", "revenant", "revenant_champion", "revenant_elder",
         "covenant_elder", "ossuary", "ossuary_shrine", "ossuary_garden", "soul_well",
         "memorial_seat", "covenant_seat",
-        "arcaneconstruct", "arcane_construct", "livingspell", "living_spell", "illusion",
+        "illusion",
         "drone", "turret", "cannon", "grand_turret", "siege_engine", "sentinel",
         "lattice_node", "familiar", "tinker_barrier", "tinker_colossus", "foundry",
         // summon_wildlife sentinel. GrowthManager resolves it to a terrain-appropriate kind
@@ -412,9 +412,6 @@ public static partial class CardVerifier
         }
         else if (type == "not" && n.TryGetProperty("predicate", out var inner))
             WalkPredicate(inner, $"{path}.predicate", run);
-        else if (type == "has_elements_near_caster" && n.TryGetProperty("elements", out var els))
-            foreach (var e in els.EnumerateArray())
-                CheckElement(e.GetString(), path, run);
     }
 
     private static void WalkTargeter(JsonElement n, string path, RunState run)

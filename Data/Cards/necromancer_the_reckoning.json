@@ -161,17 +161,17 @@
 			"tier": 3,
 			"half": "top",
 			"top_name": "Thousand Voices",
-			"description": "Thousand Voices: Struck enemies are pushed 1 tile.",
+			"description": "Thousand Voices: Struck enemies are Haunted for 1 turn.",
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.push",
+					"field": "effect.haunt",
 					"value": 1
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Each memorial deals 6 damage to enemies adjacent to it and pushes them 1 tile."
+					"value": "Each memorial deals 6 damage to enemies adjacent to it. They are Haunted for 1 turn."
 				}
 			]
 		},
@@ -224,16 +224,16 @@
 					"value": {
 						"type": "memorial_strike_all",
 						"damage": 6,
-						"push": 1,
 						"leave_memorial": true,
 						"strikes": 2,
-						"global": true
+						"global": true,
+						"haunt": 1
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Each memorial deals 6 damage to every enemy twice and pushes each 1 tile away from it both times."
+					"value": "Each memorial deals 6 damage to every enemy twice. Each is Haunted for 1 turn."
 				}
 			]
 		},

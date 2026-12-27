@@ -192,8 +192,6 @@ public static class FirstLunation
     {
         if (cycle == null)
             return false;
-        if (cycle.CastleSortie != null && cycle.CastleSortie.Active)
-            return true;
         if (cycle.FieldParties != null)
             foreach (var p in cycle.FieldParties)
                 if (p?.Sortie != null && p.Sortie.Active)

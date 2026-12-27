@@ -155,7 +155,7 @@
 			"tier": 2,
 			"half": "bottom",
 			"bottom_name": "Sacred Earth",
-			"description": "Sacred Earth: Enemies entering hallowed ground are rooted for 1 turn.",
+			"description": "Sacred Earth: Enemies that enter hallowed ground are Haunted for 1 turn.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -166,7 +166,7 @@
 							{
 								"type": "hallow_tile",
 								"radius": 3,
-								"enter_status": "rooted",
+								"enter_status": "haunted",
 								"enter_turns": 1
 							},
 							{
@@ -178,7 +178,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn."
+					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Haunted for 1 turn."
 				}
 			]
 		},
@@ -234,7 +234,7 @@
 							{
 								"type": "hallow_tile",
 								"radius": 3,
-								"enter_status": "rooted",
+								"enter_status": "haunted",
 								"enter_turns": 1
 							},
 							{
@@ -247,7 +247,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn. Each enemy that dies on it gives your spirits +1 damage for the rest of the fight."
+					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Haunted for 1 turn. Each enemy that dies on it gives your spirits +1 damage for the rest of the fight."
 				}
 			]
 		},
@@ -310,7 +310,7 @@
 							{
 								"type": "hallow_tile",
 								"radius": 99,
-								"enter_status": "rooted",
+								"enter_status": "haunted",
 								"enter_turns": 1
 							},
 							{
@@ -323,7 +323,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn. Each enemy that dies gives your spirits +1 damage for the rest of the fight."
+					"value": "Hallow every tile for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Haunted for 1 turn. Each enemy that dies gives your spirits +1 damage for the rest of the fight."
 				}
 			]
 		}

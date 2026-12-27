@@ -46,7 +46,6 @@ public static partial class CardScriptRegistry
                     DeathGrief = Int(n, "on_death_grief", 0),
                     RisesAgain = Flag(n, "on_death_rise_again"),
                     Retaliate = Int(n, "on_hit_retaliate", 0),
-                    RetaliatePush = Int(n, "on_hit_push", 0),
                     AdjacentWeaken = Int(n, "weaken_adjacent", 0),
                     OneHpPerHit = Flag(n, "one_hp_per_hit"),
                     LastStand = Flag(n, "last_stand"),
@@ -134,14 +133,26 @@ public static partial class CardScriptRegistry
             return new HealFractionOfDamageEffect(frac).WithTag("Heal");
         });
 
+        // { "type": "spend_memorial_to_heal", "heal": 4, "range": 1 } plus "fraction" of the damage
+        // dealt ("strong_fraction" for a Strong memorial), "around_caster", "spirit_too", "grief"
+        RegisterEffect("spend_memorial_to_heal", n =>
+            new SpendMemorialToHealEffect
+            {
+                Heal = Int(n, "heal", 0),
+                Range = Int(n, "range", 1),
+                DamageFraction = Fraction(n, "fraction"),
+                StrongFraction = Fraction(n, "strong_fraction"),
+                AroundCaster = Flag(n, "around_caster"),
+                SpiritToo = Flag(n, "spirit_too"),
+                Grief = Int(n, "grief", 0),
+            }.WithTag("Heal"));
+
         // Every enemy within "range" of a spirit or memorial, or every enemy with "global"
         RegisterEffect("dirge_pulse", n =>
             new DirgePulseEffect(Int(n, "damage", 3))
             {
                 Range = Int(n, "range", 2),
                 Haunt = Int(n, "haunt", 0),
-                Push = Int(n, "push", 0),
-                CollisionDamage = Int(n, "collision_damage", 0),
                 Global = Flag(n, "global"),
                 AdjacentSpiritMultiplier = Int(n, "adjacent_spirit_multiplier", 1),
             }.WithTag("Damage"));
@@ -169,7 +180,7 @@ public static partial class CardScriptRegistry
         RegisterEffect("memorial_strike_all", n =>
             new MemorialStrikeAllEffect(Int(n, "damage", 4))
             {
-                Push = Int(n, "push", 0),
+                Haunt = Int(n, "haunt", 0),
                 Strikes = Int(n, "strikes", 1),
                 Range = Int(n, "range", 99),
                 LeaveMemorial = Flag(n, "leave_memorial"),
@@ -263,7 +274,7 @@ public static partial class CardScriptRegistry
         RegisterEffect("hollow_mantle", n =>
             new HollowMantleLeafEffect(Int(n, "turns", 3))
             {
-                GriefPerTurn = Int(n, "grief_per_turn", 0),
+                GriefOnSpiritDeath = Int(n, "grief_on_spirit_death", 0),
                 DrawOnSpiritDeath = Int(n, "draw_on_spirit_death", 0),
             }.WithTag("Transform"));
 
@@ -283,7 +294,7 @@ public static partial class CardScriptRegistry
                 SpiritRegenRange = Int(n, "spirit_regen_range", 2),
                 MemorialOnDeathRange = Int(n, "memorial_on_spirit_death_range", -1),
                 AutoRiseRange = Int(n, "auto_rise_range", 0),
-                GriefPerTurn = Int(n, "grief_per_turn", 0),
+                GriefOnSpiritDeath = Int(n, "grief_on_spirit_death", 0),
             }.WithTag("Persistent"));
 
         RegisterEffect("memorial_seat_aura", n =>
@@ -332,12 +343,6 @@ public static partial class CardScriptRegistry
                 n.TryGetProperty("range", out var r) ? r.GetInt32() : 3,
                 n.TryGetProperty("tiles", out var t) ? t.GetInt32() : 1).WithTag("Movement"));
 
-        // { "type": "push_all_from_memorial", "tiles": 2, "collision_damage": 2 }
-        RegisterEffect("push_all_from_memorial", n =>
-            new PushAllFromMemorialEffect(
-                n.TryGetProperty("tiles", out var t) ? t.GetInt32() : 2,
-                n.TryGetProperty("collision_damage", out var c) ? c.GetInt32() : 0).WithTag("Movement"));
-
         // { "type": "push_all_to_memorial", "damage_before": 5, "damage_on_land": 4 }
         RegisterEffect("push_all_to_memorial", n =>
             new PushAllToMemorialEffect(
@@ -373,11 +378,6 @@ public static partial class CardScriptRegistry
             new ArmorPerGriefSpentEffect(
                 n.TryGetProperty("amount_per", out var a) ? a.GetInt32() : 1).WithTag("Defense"));
 
-        // { "type": "grief_per_damage", "damage_per_grief": 3 }
-        RegisterEffect("grief_per_damage", n =>
-            new GriefPerDamageEffect(
-                n.TryGetProperty("damage_per_grief", out var d) ? d.GetInt32() : 3).WithTag("Grief"));
-
         // { "type": "heal_most_damaged_spirit", "amount": 4 }
         RegisterEffect("heal_most_damaged_spirit", n =>
             new HealMostDamagedSpiritEffect(
@@ -405,11 +405,11 @@ public static partial class CardScriptRegistry
             var spirit = ParseSpirit(n, "summon_on_kill") ?? new SpiritStats { Unit = null };
             return new LastRiteAoeEffect(Int(n, "damage", 7), Int(n, "spirit_strike", 0),
                 spirit.Unit, spirit.Hp, spirit.Damage, spirit.Speed)
-            { StrikeRoot = Int(n, "strike_root", 0) }.WithTag("Damage");
+            { StrikeTether = Int(n, "strike_tether", 0) }.WithTag("Damage");
         });
 
         RegisterEffect("mass_departure", n =>
-            new MassDepartureEffect(Int(n, "damage", 7), Int(n, "push", 2), Int(n, "collision_damage", 0),
+            new MassDepartureEffect(Int(n, "damage", 7), Int(n, "haunt", 0),
                 ParseStrength(n, "memorial_strength", MemorialStrength.Strong)).WithTag("Damage"));
 
         // { "type": "draw_per_memorial_global", "count_per": 1 }
@@ -562,6 +562,9 @@ public static partial class CardScriptRegistry
 
     private static int Int(JsonElement n, string key, int fallback) =>
         n.TryGetProperty(key, out var v) ? v.GetInt32() : fallback;
+
+    private static float Fraction(JsonElement n, string key) =>
+        n.TryGetProperty(key, out var v) ? v.GetSingle() : 0f;
 
     private static string Str(JsonElement n, string key, string fallback) =>
         n.TryGetProperty(key, out var v) ? v.GetString() : fallback;

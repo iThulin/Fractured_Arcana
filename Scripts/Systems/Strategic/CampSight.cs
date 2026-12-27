@@ -75,11 +75,6 @@ public static class CampSight
         {
             return 0;
         }
-        if (PlayerSession.DebugClassicExploration)
-        {
-            GD.Print($"[CampSight] off at ({x},{y}): Classic Exploration is on.");
-            return 0;
-        }
 
         int ground = HighGroundBonus(world, x, y);
         int lens = LensRoomManned(cycle) ? LensRoomBonus : 0;

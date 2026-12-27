@@ -37,7 +37,7 @@
 		"name": "Necrotic Surge",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Deal 4 damage. You heal half the damage dealt.",
+		"rules_text": "Deal 4 damage. If there is a memorial within 3 of you, consume the nearest one and you heal the damage dealt.",
 		"tags": [
 			"necrotic"
 		],
@@ -55,8 +55,10 @@
 					"amount": 4
 				},
 				{
-					"type": "heal_fraction_of_damage",
-					"fraction": 0.5
+					"type": "spend_memorial_to_heal",
+					"range": 3,
+					"around_caster": true,
+					"fraction": 1.0
 				}
 			]
 		}
@@ -90,8 +92,10 @@
 								"amount": 6
 							},
 							{
-								"type": "heal_fraction_of_damage",
-								"fraction": 0.5
+								"type": "spend_memorial_to_heal",
+								"range": 3,
+								"around_caster": true,
+								"fraction": 1.0
 							}
 						]
 					}
@@ -99,7 +103,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 6 damage. You heal half the damage dealt."
+					"value": "Deal 6 damage. If there is a memorial within 3 of you, consume the nearest one and you heal the damage dealt."
 				}
 			]
 		},
@@ -144,49 +148,32 @@
 			"tier": 2,
 			"half": "bottom",
 			"bottom_name": "Blood Memory",
-			"description": "Blood Memory: Heals full damage dealt if target is adjacent to a memorial.",
+			"description": "Blood Memory: Deals 7 damage. A Strong memorial heals twice the damage dealt.",
 			"changes": [
 				{
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "conditional",
-						"if": {
-							"type": "target_adjacent_to_tile",
-							"tile": "memorial"
-						},
-						"then": {
-							"type": "sequence",
-							"steps": [
-								{
-									"type": "damage",
-									"amount": 7
-								},
-								{
-									"type": "heal_fraction_of_damage",
-									"fraction": 1.0
-								}
-							]
-						},
-						"else": {
-							"type": "sequence",
-							"steps": [
-								{
-									"type": "damage",
-									"amount": 7
-								},
-								{
-									"type": "heal_fraction_of_damage",
-									"fraction": 0.5
-								}
-							]
-						}
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "spend_memorial_to_heal",
+								"range": 3,
+								"around_caster": true,
+								"fraction": 1.0,
+								"strong_fraction": 2.0
+							}
+						]
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 7 damage. You heal half the damage dealt, or all of it if the target is on or adjacent to a memorial."
+					"value": "Deal 7 damage. If there is a memorial within 3 of you, consume the nearest one and you heal the damage dealt, or twice that if it was Strong."
 				}
 			]
 		},
@@ -235,7 +222,7 @@
 			"tier": 3,
 			"half": "bottom",
 			"bottom_name": "Grief Drain",
-			"description": "Grief Drain: Gains 1 Grief per 3 damage dealt.",
+			"description": "Grief Drain: The memorial also gives 2 Grief.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -248,12 +235,11 @@
 								"amount": 7
 							},
 							{
-								"type": "heal_fraction_of_damage",
-								"fraction": 0.5
-							},
-							{
-								"type": "grief_per_damage",
-								"damage_per_grief": 3
+								"type": "spend_memorial_to_heal",
+								"range": 3,
+								"around_caster": true,
+								"fraction": 1.0,
+								"grief": 2
 							}
 						]
 					}
@@ -261,7 +247,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 7 damage. You heal half the damage dealt. Gain 1 Grief per 3 damage dealt."
+					"value": "Deal 7 damage. If there is a memorial within 3 of you, consume the nearest one and you heal the damage dealt and gain 2 Grief."
 				}
 			]
 		},
@@ -316,7 +302,7 @@
 			"tier": 4,
 			"half": "bottom",
 			"bottom_name": "Soul Flood",
-			"description": "Soul Flood: Deals 5 damage to all enemies. Heals for total damage dealt.",
+			"description": "Soul Flood: Deals 5 damage to every enemy and heals the total.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -337,7 +323,9 @@
 								}
 							},
 							{
-								"type": "heal_fraction_of_damage",
+								"type": "spend_memorial_to_heal",
+								"range": 3,
+								"around_caster": true,
 								"fraction": 1.0
 							}
 						]
@@ -353,7 +341,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 5 damage to every enemy. You heal the total damage dealt."
+					"value": "Deal 5 damage to every enemy. If there is a memorial within 3 of you, consume the nearest one and you heal the total damage dealt."
 				}
 			]
 		}

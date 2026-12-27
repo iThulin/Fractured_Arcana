@@ -164,10 +164,25 @@ Sections 2 to 5 are built. Where the text above left a gap, this is what the cod
 - Pallbearers moves the target and the strongest spirit adjacent to it. Borrow the Body raises the largest enemy that died. Last Call and The Long Table heal the nearest wounded ally, not one at full HP.
 - The upgrade steps of the 13 new cards had no ruling and are Claude's.
 
-**Checking it:** `python3 tools/combat_playtest/run.py necromancer --godot <path>`. Its first case casts both halves of all 13 cards on a staged board, checks the results, then plays the fight out with risen enemies in it.
+**Checking it:** `python3 tools/combat_playtest/run.py necromancer --godot <path>`. Its first case casts the new and reworked halves on a staged board and checks the results, casts every half of all 36 cards at tiers 1 to 4, then plays the fight out with risen enemies in it.
 
-**Still against section 1, not in the ruled list, and left alone:**
-- Heals without spending the dead: Communion (top), Necrotic Surge (Call to Purpose, bottom).
-- Pushes, all on upgrades: The Great Wave (The Honored Dead), Dirge (Unrest, tier 4), Last Line (Final Escort), The Departure at tiers 2 to 4, The Procession's bottom half at tiers 3 and 4, The Reckoning at tiers 3 and 4.
-- Roots, on upgrades: One Last Act (Last Rite), Mass Grave (Disturbed Rest).
-- Grief without a loss, on upgrades: The Soul Well (The Ossuary), Deep Mantle (Hollow Mantle), Grief Drain (Call to Purpose).
+## 7. The older cards brought into line (ruled 2026-12-27)
+
+Magos ruled that the older cards follow section 1, and that risen enemies keep only their attacks (they already did). Numbers and replacements are Claude's.
+
+| Was | Now |
+|---|---|
+| **Healing from damage or from standing near a memorial:** Communion (top), Necrotic Surge (Call to Purpose), Communion Strike (Grief Strike, tier 2) | Each consumes one memorial to heal. With none close enough, they only deal damage. |
+| **Pushes:** The Great Wave and its later tiers (The Honored Dead) | Pull each enemy 2 tiles toward its nearest memorial |
+| **Pushes:** Dirge (Unrest, tier 4), The Departure at tiers 2 to 4, The Reckoning at tiers 3 and 4 | Haunted for 1 turn |
+| **Pushes:** Last Line and The Covenant (Final Escort) | 6 damage to the attacker, up from 4 |
+| **Roots:** Last Rite at tiers 2 to 4, Mass Grave (Disturbed Rest) | The enemy cannot move away from the nearest memorial or spirit |
+| **Roots:** Hallowed Ground at tiers 2 to 4 (The Memorial Seat) | Haunted for 1 turn |
+| **Grief each turn:** The Soul Well (The Ossuary), Deep Mantle (Hollow Mantle) | 1 more Grief when one of your spirits falls |
+| **Grief from damage:** Grief Drain (Call to Purpose) | 2 Grief, for the memorial it consumes |
+
+- The healing rule is read as being about people. Structures that mend spirits (The Ossuary, The Memorial Seat) are unchanged.
+- A target killed by Communion leaves its memorial first, so that memorial can pay for the heal.
+- The Procession's upgrades drag enemies onto memorials, which section 1 allows. Their short descriptions said "pushed" and now say "dragged".
+
+**Open:** section 1 also says memorials are never created for free. Memorial Ground, the hallowing cards, Memorial Walk, Spirit Trail, Leave a Mark, Ghost Road and Full Crossing do that. They were not in the list Magos ruled on, so they are unchanged.

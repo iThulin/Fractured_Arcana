@@ -190,9 +190,6 @@ public static class SunderingScript
         return !string.IsNullOrEmpty(id) && _sets.TryGetValue(id, out var set) ? set : null;
     }
 
-    /// <summary>Testing hook: drop the loaded data so edited JSON reloads.</summary>
-    public static void ClearCache() => _sets = null;
-
     private static void EnsureLoaded()
     {
         if (_sets != null)

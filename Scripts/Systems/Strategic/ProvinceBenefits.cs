@@ -149,7 +149,7 @@ public static class ProvinceBenefits
     {
         var lines = new List<string>();
         var world = cycle.World;
-        if (world.Pois == null || PlayerSession.DebugClassicExploration)
+        if (world.Pois == null)
         {
             return lines;
         }

@@ -431,116 +431,6 @@ public sealed class DisintegrateEffect : EffectBase
 }
 
 /// <summary>
-/// Summons a Living Spell, a unit that embodies a spell and auto-casts it each
-/// turn against the nearest enemy. The auto-cast AI lives on the unit side (not
-/// in this effect); the effect handles the exile choice, the summoning, and stats.
-///
-/// (2026-07-29) The printed card says "Exile a spell from your hand … HP = mana x5,
-/// DMG = mana x2". Neither clause existed: nothing was exiled and the stats were
-/// flat defaults (the card's own hp_per_mana / damage_per_mana JSON was not even
-/// read by the loader). Now: the player chooses the card to exile via the choice
-/// seam; the construct's stats scale with the exiled card's top-half mana. With an
-/// empty hand it falls back to the flat stats and exiles nothing, which the log says.
-/// JSON: { "type": "summon_living_spell", "unit": "LivingSpell",
-///         "hp_per_mana": n, "damage_per_mana": n, "hp": n, "damage": n, "duration": n }
-/// </summary>
-public sealed class SummonLivingSpellEffect : EffectBase
-{
-	public string UnitKind;
-	public int HP, Damage, Duration;
-	public int HpPerMana, DamagePerMana;
-
-	public SummonLivingSpellEffect(string kind, int hp, int damage, int duration,
-								   int hpPerMana = 0, int damagePerMana = 0)
-	{
-		UnitKind = kind;
-		HP = hp;
-		Damage = damage;
-		Duration = duration;
-		HpPerMana = hpPerMana;
-		DamagePerMana = damagePerMana;
-	}
-
-	private void Summon(GameState s, Unit casterUnit, int team, int hp, int damage, string origin)
-	{
-		int bonusDmg = casterUnit?.BonusSpellDamage ?? 0;
-
-		TileData spawnTile = null;
-		if (casterUnit?.CurrentTile != null && s.Grid != null)
-			foreach (var coord in s.Grid.GetNeighbors(casterUnit.CurrentTile.Axial))
-			{
-				var t = s.Grid.GetTile(coord);
-				if (t != null && !t.IsBlocked && !t.IsOccupied)
-				{ spawnTile = t; break; }
-			}
-
-		if (spawnTile == null)
-		{ s.Log("[SummonLivingSpell] No spawn tile."); return; }
-
-		var spell = s.OnSummonRequested(UnitKind, spawnTile, team);
-		if (spell == null)
-			return;
-
-		spell.Stats.MaxHealth = hp;
-		spell.Stats.Health = hp;
-		spell.AttackDamage = damage + bonusDmg;
-
-		if (Duration > 0)
-			spell.ApplyStatus("living_spell", Duration);
-
-		s.Log($"[SummonLivingSpell] {UnitKind} ({origin}) manifested at {spawnTile.Axial} " +
-			  $"({hp}HP / {spell.AttackDamage}ATK). Auto-cast AI needs unit-side integration.");
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		if (s.OnSummonRequested == null)
-		{ s.Log("[SummonLivingSpell] No summon handler."); return; }
-
-		if (CombatSim.Active)
-			return;
-
-		var casterUnit = FindCasterUnit(s, caster);
-		int team = casterUnit?.TeamId ?? 0;
-
-		var hand = casterUnit?.DeckData?.Hand;
-		bool scales = HpPerMana > 0 || DamagePerMana > 0;
-		if (hand == null || hand.Count == 0 || !scales)
-		{
-			Summon(s, casterUnit, team, HP, Damage,
-				   hand == null || hand.Count == 0 ? "no card to exile" : "flat stats");
-			return;
-		}
-
-		var deck = casterUnit.DeckData;
-		var req = new CardChoiceRequest
-		{
-			Title = "Living Spell",
-			Prompt = $"Exile a spell from your hand. The Living Spell gets HP = mana x{HpPerMana}, " +
-					 $"DMG = mana x{DamagePerMana}.",
-			Candidates = new List<Card>(hand),
-			PickCount = 1,
-			Source = "LivingSpell",
-			OnChosen = chosen =>
-			{
-				var card = chosen != null && chosen.Count > 0 ? chosen[0] : null;
-				if (card == null || !deck.ExileFromHand(card))
-				{
-					Summon(s, casterUnit, team, HP, Damage, "exile failed, flat stats");
-					return;
-				}
-				int mana = Math.Max(1, card.TopHalf?.ManaCost ?? 1);
-				int hp = Math.Max(1, HpPerMana * mana);
-				int dmg = Math.Max(1, DamagePerMana * mana);
-				s.OnDrawCards?.Invoke(casterUnit);
-				Summon(s, casterUnit, team, hp, dmg, $"embodies '{card.CardName}' ({mana} mana)");
-			},
-		};
-		s.RequestCardChoice(req);
-	}
-}
-
-/// <summary>
 /// Queues a <see cref="QueuedSpellModifier"/> for the next N spells the caster casts this turn.
 /// JSON: { "type": "queue_next_spell_modifier", "applies_to": n, "bonus_damage": n,
 ///         "cost_reduction": n, "extra_draw": n, "echo_nearest": bool, "echo_all": bool,
@@ -683,50 +573,6 @@ public sealed class ArcaneApotheosisLeafEffect : EffectBase
 		if (ReflexFromCost is int from)
 			unit.ReflexFromCost = Math.Min(unit.ReflexFromCost ?? int.MaxValue, from);
 		s.Log("[ArcaneApotheosis] Permanent: every spell you cast generates charge.");
-	}
-}
-
-public sealed class BindCardLeafEffect : EffectBase
-{
-	public int Turns;
-	public BindCardLeafEffect(int turns) { Turns = Math.Max(1, turns); }
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var unit = FindCasterUnit(s, caster);
-		if (unit?.DeckData == null)
-			return;
-
-		if (CombatSim.Active)
-			return;
-
-		var hand = unit.DeckData.Hand;
-		if (hand.Count == 0)
-		{ s.Log("[BindCard] Hand is empty. Nothing to bind."); return; }
-
-		// (2026-07-29) "Exile A CARD from your hand" is the player's pick. This used
-		// to bind hand[0] with a "future feature" comment. Hand choices go through
-		// the same request seam as pile choices; only the Candidates differ.
-		var req = new CardChoiceRequest
-		{
-			Title = "Tome Bind",
-			Prompt = "Bind a card from your hand. Its top half auto-casts each turn while bound.",
-			Candidates = new List<Card>(hand),
-			PickCount = 1,
-			Source = "BindCard",
-			OnChosen = chosen =>
-			{
-				var card = chosen != null && chosen.Count > 0 ? chosen[0] : null;
-				if (card == null || !hand.Remove(card))
-				{ s.Log("[BindCard] the chosen card left the hand. Nothing bound."); return; }
-
-				s.ActiveEffects ??= new List<PersistentEffect>();
-				s.ActiveEffects.Add(new BoundCardAura(card, Turns, caster, unit));
-				s.OnDrawCards?.Invoke(unit);
-				s.Log($"[BindCard] '{card.CardName}' bound for {Turns} turns; auto-casts each turn start.");
-			},
-		};
-		s.RequestCardChoice(req);
 	}
 }
 
@@ -1214,38 +1060,6 @@ public sealed class ArcaneApotheosisAura : PersistentEffect
             arc.Add(ChargePerSpell);
             s.Log($"[ArcaneApotheosis] +{ChargePerSpell} charge from apotheosis (now {arc.Charge}).");
         }
-    }
-}
-
-public sealed class BoundCardAura : PersistentEffect
-{
-    public Card BoundCard;
-    public Unit OwnerUnit;
-
-    public BoundCardAura(Card card, int turns, Entity owner, Unit ownerUnit)
-    {
-        BoundCard = card;
-        TurnsRemaining = turns;
-        Owner = owner;
-        OwnerUnit = ownerUnit;
-    }
-
-    public override void Tick(GameState s)
-    {
-        TurnsRemaining--;
-        if (BoundCard?.TopHalf?.Effects == null || OwnerUnit == null)
-            return;
-
-        // Auto-cast the bound card's top half against the owner (self-cast; no targeting)
-        var selfTargets = new TargetSet();
-        if (selfTargets.Items == null)
-            selfTargets.Items = new List<object>();
-        selfTargets.Items.Add(OwnerUnit);
-
-        foreach (var eff in BoundCard.TopHalf.Effects)
-            eff.Resolve(s, Owner, selfTargets, null);
-
-        s.Log($"[BindCard] Bound '{BoundCard.CardName}' auto-casts. ({TurnsRemaining} turn(s) remaining)");
     }
 }
 

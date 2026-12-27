@@ -161,7 +161,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "One Last Act",
-			"description": "One Last Act: Adjacent strike also roots for 1 turn.",
+			"description": "One Last Act: The struck enemy cannot move away from the dead for 1 turn.",
 			"changes": [
 				{
 					"half": "top",
@@ -182,6 +182,10 @@
 									"type": "sequence",
 									"steps": [
 										{
+											"type": "create_memorial",
+											"strength": "solid"
+										},
+										{
 											"type": "retarget",
 											"targeting": {
 												"type": "adjacent_to_target",
@@ -196,16 +200,11 @@
 														"amount": 5
 													},
 													{
-														"type": "apply_status",
-														"status": "rooted",
+														"type": "tether",
 														"duration": 1
 													}
 												]
 											}
-										},
-										{
-											"type": "create_memorial",
-											"strength": "solid"
 										}
 									]
 								}
@@ -216,7 +215,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. If the target dies, deal 5 damage to 1 enemy adjacent to it, that enemy is Rooted for 1 turn, and leave a memorial."
+					"value": "Deal 7 damage. If the target dies, leave a memorial and deal 5 damage to 1 enemy adjacent to it. That enemy cannot move away from the nearest memorial or spirit for 1 turn."
 				}
 			]
 		},
@@ -292,6 +291,17 @@
 									"type": "sequence",
 									"steps": [
 										{
+											"type": "create_memorial",
+											"strength": "solid"
+										},
+										{
+											"type": "summon_spirit",
+											"unit": "Spirit",
+											"hp": 8,
+											"damage": 4,
+											"speed": 1
+										},
+										{
 											"type": "retarget",
 											"targeting": {
 												"type": "adjacent_to_target",
@@ -306,23 +316,11 @@
 														"amount": 5
 													},
 													{
-														"type": "apply_status",
-														"status": "rooted",
+														"type": "tether",
 														"duration": 1
 													}
 												]
 											}
-										},
-										{
-											"type": "create_memorial",
-											"strength": "solid"
-										},
-										{
-											"type": "summon_spirit",
-											"unit": "Spirit",
-											"hp": 8,
-											"damage": 4,
-											"speed": 1
 										}
 									]
 								}
@@ -333,7 +331,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. If the target dies, deal 5 damage to 1 enemy adjacent to it, that enemy is Rooted for 1 turn, and a Spirit rises where the target fell (HP 8 / DMG 4 / SPD 1)."
+					"value": "Deal 7 damage. If the target dies, a Spirit rises where it fell (HP 8 / DMG 4 / SPD 1) and 1 enemy adjacent to it takes 5 damage. That enemy cannot move away from the nearest memorial or spirit for 1 turn."
 				}
 			]
 		},
@@ -400,13 +398,13 @@
 						"type": "last_rite_aoe",
 						"damage": 7,
 						"spirit_strike": 5,
-						"strike_root": 1,
 						"summon_on_kill": {
 							"unit": "Spirit",
 							"hp": 8,
 							"damage": 4,
 							"speed": 1
-						}
+						},
+						"strike_tether": 1
 					}
 				},
 				{
@@ -419,7 +417,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage to every enemy. For each that dies, deal 5 damage to 1 enemy adjacent to it, that enemy is Rooted for 1 turn, and a Spirit rises where the target fell (HP 8 / DMG 4 / SPD 1)."
+					"value": "Deal 7 damage to every enemy. For each that dies, a Spirit rises where it fell (HP 8 / DMG 4 / SPD 1) and 1 enemy adjacent to it takes 5 damage. That enemy cannot move away from the nearest memorial or spirit for 1 turn."
 				}
 			]
 		},

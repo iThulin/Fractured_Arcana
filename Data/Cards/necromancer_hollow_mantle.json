@@ -94,7 +94,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "Deep Mantle",
-			"description": "Deep Mantle: Gains 2 Grief per turn while mantled.",
+			"description": "Deep Mantle: Spirits that fall while mantled give 1 more Grief.",
 			"changes": [
 				{
 					"half": "top",
@@ -109,7 +109,7 @@
 							{
 								"type": "hollow_mantle",
 								"turns": 4,
-								"grief_per_turn": 2
+								"grief_on_spirit_death": 1
 							}
 						]
 					}
@@ -117,7 +117,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. Gain 2 Grief at the start of each of those turns."
+					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. When one of your spirits falls during those turns, gain 1 more Grief."
 				}
 			]
 		},
@@ -162,8 +162,8 @@
 							{
 								"type": "hollow_mantle",
 								"turns": 4,
-								"grief_per_turn": 2,
-								"draw_on_spirit_death": 1
+								"draw_on_spirit_death": 1,
+								"grief_on_spirit_death": 1
 							}
 						]
 					}
@@ -171,7 +171,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. Gain 2 Grief at the start of each of those turns. Draw 1 card when one of your spirits falls."
+					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. When one of your spirits falls during those turns, gain 1 more Grief and draw 1 card."
 				}
 			]
 		},
