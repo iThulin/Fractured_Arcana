@@ -436,8 +436,6 @@ public partial class CampusScreen : Control
     /// through to PauseManager as before.</summary>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!DiegeticHubOnly)
-            return;
         if (!@event.IsActionPressed("ui_cancel"))
             return;
         if (OverlayLeaveHandler == null)

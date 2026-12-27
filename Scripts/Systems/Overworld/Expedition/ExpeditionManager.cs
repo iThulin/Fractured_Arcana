@@ -65,13 +65,6 @@ public partial class ExpeditionManager : Node2D
     [Export] public int FieldRations = 40;
     [Export] public int ExhaustionDamagePerStep = 10;
 
-    // Expedition v2 (ruled 2026-09-21): a battered castle owes a longer
-    // resupply, because work crews have to teleport in and rebuild what the
-    // march cost. Starting values; the whole point is that pushing past a dry
-    // furnace is paid for twice, in Hull now and in exposed lunations later.
-    // Resupply bounds in DAYS (2026-09-29); the exports were lunations.
-    [Export] public int MinRepairDays = ExpeditionAnchors.MinResupplyDays;
-    [Export] public int MaxRepairDays = ExpeditionAnchors.MaxResupplyDays;
 
     // ── Fuel refueling tuning (Mobile Fortress §3.2 / §13) ───────────────
     /// <summary>Fuel restored on resting at a refuge (§14.4 APPROVED). Watch note
@@ -141,20 +134,6 @@ public partial class ExpeditionManager : Node2D
     /// above it is left honest, exactly as before.</summary>
     public int MaxFuel { get; set; }
 
-    /// <summary>The active sortie's castle (Mobile Fortress §4), keyed by the founding
-    /// school. Its movement signature is pushed into OverworldMovementCost; its quirks
-    /// are read at the relevant sites (MaxFuel, rest refuel, corruption/weather drain,
-    /// scry). Set every Deploy.</summary>
-    /// <summary>True when this run is a FIELD PARTY sortie rather than the
-    /// fortress. The two share the whole run loop (window, fog, movement cost,
-    /// weather, patrols, encounters, extraction) and differ only where the
-    /// fiction differs: a handful of people on foot have no chassis, no crew
-    /// stations, no furnace and no ability to make camp as a waypoint.
-    ///
-    /// <para>Sharing the loop is the point. A parallel field-run scene would
-    /// have to re-derive fog, supply, ambush and loot, and the two would drift
-    /// within a month. Everything below branches on this flag instead.</para></summary>
-    private bool _fieldRun;
     private const int FieldWeatherTilesPerToll = 4;   // a day's walking
     private int _weatherTilesUnderFront;
     private bool _seepSeen, _seepWasIn;   // H2d
@@ -304,17 +283,9 @@ public partial class ExpeditionManager : Node2D
     /// would actually buy. Refreshed every UpdateUI; hidden on ordinary expeditions.</summary>
     private Label _objectiveLabel;
     private Button _extractButton, _returnButton, _ledgerButton;
-    private Button _roadFollowButton;                // Expedition v2: take the road
-    private Button _waypointButton;                  // Expedition v2: raise a built waypoint
     private Button _scryTableButton;                 // Expedition v2: aim the table at another force
-    private Button _makeCampButton;                  // 2026-09-23: park at any fuel level
     private bool _freshSortie;                       // this load began a sortie (not a return or resume)
 
-    /// <summary>Build materials a waypoint costs. A waystone is a real thing the
-    /// guild builds, and the cost is what stops the castle papering the map with
-    /// doors: at 40 a cycle's materials buy a handful, so each one is a claim
-    /// about where the field party will be working next, not a reflex.</summary>
-    [Export] public int WaypointMaterialCost = 40;
     private ConfirmationDialog _dryFurnaceConfirm;   // Expedition v2: the dry-furnace decision
     private bool _pushingOnDry;                      // the player chose Hull over camp this sortie
     private const float CameraPanSpeed = 400f;
@@ -361,18 +332,13 @@ public partial class ExpeditionManager : Node2D
         if (PlayerSession.ExpeditionWindowRadius > 0)
             WindowRadius = PlayerSession.ExpeditionWindowRadius;
 
-        // Expedition v2: which force is out. Read HERE, beside the rest of the
-        // deploy handoff and before ClearRunState, so the whole run can branch on
-        // a field rather than re-reading a static that later code may have reset.
-        // Removals Tier D (E1): every outing is a field party's. The castle marches, camps and
-        // casts on the strategic map and no longer runs this scene. _fieldRun stays as a field
-        // because a few conditions still read it, and it is always true.
+        // Every outing is a field party's. The castle marches, camps and casts on the
+        // strategic map and no longer runs this scene.
         if (PlayerSession.ExpeditionRunKind != ExpeditionRunKind.Field)
         {
             GD.PrintErr("[Expedition] The scene was entered as the castle. It runs as the field party.");
             PlayerSession.ExpeditionRunKind = ExpeditionRunKind.Field;
         }
-        _fieldRun = true;
         _fieldPartyId = PlayerSession.ExpeditionFieldPartyId;
         if (string.IsNullOrEmpty(_fieldPartyId))
         {
@@ -822,13 +788,10 @@ public partial class ExpeditionManager : Node2D
         // Fresh deploys reset the Essence pool / cast counts / beacons;
         // combat and negotiation returns keep them (they ride the save).
         _spells = new OverworldSpellManager { Name = "SpellManager" };
-        // Step 4b: spell rules read the same seams the manager gates on; fog
-        // writes (attunement senses) go through the model, so a later
-        // UpdateVision can't stomp a sense's silhouette.
+        // Step 4b: spell rules read the same seams the manager gates on.
         _spells.TileQuery = local => TryTileAt(local, out var st) ? st : (WorldTile?)null;
         _spells.FogQuery = local => _fog.FogAt(local);
         _spells.OverlayQuery = local => _overlay.OverlayAt(local);
-        _spells.FogWrite = (local, state) => _fog.SetFog(local, state);
         _spells.StrideLockQuery = () => _striding;   // §3.4: seal the Grimoire mid-stride
 
         // S2 in 3D: the 2D grid paints targeting onto its own hex nodes, which the
@@ -836,10 +799,6 @@ public partial class ExpeditionManager : Node2D
         // range is visible in the view the player actually uses.
         _spells.TargetTilesChanged = range =>
         {
-            // Both highlights are drawn into the same node list, so an armed
-            // spell would repaint over a pending road pick and leave the pick
-            // invisible but still eating clicks. Drop it instead.
-            CancelRoadPick(null);
             if (_window3D == null)
             {
                 return;
@@ -1582,50 +1541,6 @@ public partial class ExpeditionManager : Node2D
     private const int StridePoiPenalty = 6;
     private Vector2I _strideGoal;
 
-    /// <summary>Road-follow mode: the march has no destination, it simply takes
-    /// the road. Reuses the whole stride loop (pacing, fuel, momentum, weather,
-    /// patrol interception, every halt) and only swaps the next-tile chooser, so
-    /// following a road is as dangerous as walking one. Ruled 2026-09-21.</summary>
-    private bool _roadFollow;
-
-    /// <summary>Road-follow DIRECTION control (2026-09-21). The first cut of the
-    /// order took whichever road edge came first in HexCoord.AxialDirections,
-    /// which is a fixed compass preference wearing the costume of a decision: the
-    /// castle always left a junction the same way regardless of where the player
-    /// wanted it to go. Worse, RoadFollowShouldHalt announced "the road forks,
-    /// choose a way on" and then handed the player nothing to choose with.
-    ///
-    /// <para>One mechanism fixes both. When an order has more than one way on,
-    /// the view highlights each of them with a label naming where that branch
-    /// leads, and the next click picks one. The picked tile is seeded as the
-    /// first step; from there the corridor has exactly one answer per tile and
-    /// the autopilot takes over, never doubling back. A fork halt re-arms the
-    /// same pick, so the halt text is finally true.</para>
-    ///
-    /// <para>A single way on skips the ceremony and just goes: a prompt with one
-    /// option is a click tax, not a decision.</para></summary>
-    private bool _roadPick;
-
-    /// <summary>One-shot override for the first step of a road-follow. Consumed by
-    /// TryNextRoadTile, which otherwise reads the road edges. Cleared by EndStride
-    /// so a cancelled order cannot leak a direction into the next one.</summary>
-    private Vector2I? _roadSeed;
-
-    /// <summary>The tiles a pending pick will accept. Anything else cancels the
-    /// pick and falls through to a normal order, so the mode is never a trap.</summary>
-    private readonly List<Vector2I> _roadPickOptions = new();
-
-    /// <summary>Which settlement footprint the road-follow is currently inside,
-    /// so the march halts on ENTERING one rather than on every tile of it.
-    /// -1 is open country. Seeded at the order so starting inside a settlement
-    /// does not immediately announce the settlement you are standing in.</summary>
-    private int _roadSettlementIndex = -1;
-
-    /// <summary>How far a branch is traced to name it. The generator puts roughly
-    /// eleven tiles between settlements, so twenty reaches the next one on a
-    /// normal link and gives up on a long one rather than walking the map.</summary>
-    private const int RoadPeekTiles = 20;
-
     // Stride execution (F8b) + exploratory march (F8d)
     private bool _striding;
     private bool _strideHasMoved;   // don't halt on the tile we STARTED on (e.g. a staging outpost)
@@ -1633,21 +1548,7 @@ public partial class ExpeditionManager : Node2D
     private Vector2I _strideLastTile;  // the tile we came from (blind march no-backtrack)
     private int _strideBestDist;       // best hex distance to the goal achieved so far
     private int _strideStuck;          // blind steps without improving _strideBestDist
-    /// <summary>A sighting noted on the last step (ruled 2026-10-30: a stride stops
-    /// when a place comes into view). Read at the top of the next beat, once the
-    /// pawn has landed; cleared by EndStride so it never leaks into the next
-    /// order. Null when nothing is pending.</summary>
-    private string _strideSightNote;
     private Button _haltButton;
-    private const float StrideStepSeconds = 0.25f;   // pacing per tile (watchable)
-
-    /// <summary>Castle-role review, test 2 (2026-11-03): with the Resolve from Camp
-    /// A/B switch on, a field party's march walks briskly to its end and never stops
-    /// for a sighting. Each step is the same real move (rations, Hull, weather,
-    /// patrols, ambushes, every trouble halt). The walk stays visible, because
-    /// without movement the game reads as a spreadsheet (ruled 2026-11-03). The
-    /// castle's own sorties walk as before.</summary>
-    private bool BriskWalk => true;   // P1 (docs/province_field_v1.md, F2): always, in the field
 
     /// <summary>P1: in the field the budget is time. The counter underneath is the old ration
     /// count, four to a day (WorldClock.DaysPerRation), so the day clock and saves are unchanged.</summary>
@@ -1789,9 +1690,6 @@ public partial class ExpeditionManager : Node2D
     }
 
     // ── SP3: what the field's spells do (called by OverworldSpellManager) ──
-
-    /// <summary>True on a field run: the rewritten spells apply. In the interval too (TU2).</summary>
-    public bool SpellFieldRules => true;
 
     /// <summary>Tiles within which the party sees what a site is. Arcane Literacy: 5.</summary>
     private int FieldSight => _spells != null && _spells.HasAttunement("arcane_literacy") ? 5 : FieldSightRadius;
@@ -2410,402 +2308,6 @@ public partial class ExpeditionManager : Node2D
     }
 
     // ── Stride orders (§3.4): execution (F8b) + exploratory march (F8d) ──────
-    /// <summary>Begin a march to a distant tile, KNOWN or in the fog. The castle
-    /// paths across scried ground toward it, then presses on blind toward the
-    /// bearing (revealing as it goes), marching one tile at a time through the REAL
-    /// per-step move (fuel/Hull/vision/patrols/ambush all fire per step), paced
-    /// ~0.25 s and haltable. The next tile is chosen fresh each step, so newly
-    /// revealed ground re-routes the march automatically.</summary>
-    /// <summary>Take the road and keep going. Deliberately a STRIDE rather than a
-    /// march: the march is abstract and safe, and an abstract order into fog would
-    /// hand the player the map for free. Roads link settlements (the generator
-    /// builds a minimum spanning tree over them), and settlements are where
-    /// staging, services and courts live, so a free road-follow would be an
-    /// escalator to the best things on the map. As a stride it costs real fuel,
-    /// patrols can still catch it, and weather still bites.
-    ///
-    /// <para>It does NOT run until the furnace is dry. Dry means park, and a park
-    /// is an exposed camp, possibly in a kingdom the player has never seen.
-    /// Walking into that by default is a trap rather than a decision, so the
-    /// march halts at every place worth a decision and the player re-issues.</para></summary>
-    private void BeginRoadFollow()
-    {
-        if (_striding || !CanAcceptOrders())
-        {
-            return;
-        }
-
-        // Pressing the button again while a pick is pending means "never mind".
-        if (_roadPick)
-        {
-            CancelRoadPick("The castle holds the crossroads.");
-            return;
-        }
-
-        OfferRoadChoice(null);
-    }
-
-    /// <summary>Every viable way on from the castle's tile: a road edge that leads
-    /// somewhere loaded and dry. Water is excluded because the castle cannot swim,
-    /// and a road edge can point off the loaded window at its rim.</summary>
-    private List<Vector2I> RoadExits()
-    {
-        var exits = new List<Vector2I>();
-        if (!TryTileAt(_party.CurrentCoord, out var here) || here.RoadEdges == 0)
-        {
-            return exits;
-        }
-
-        for (int i = 0; i < 6; i++)
-        {
-            if ((here.RoadEdges & (1 << i)) == 0)
-            {
-                continue;
-            }
-            var (dq, dr) = HexCoord.AxialDirections[i];
-            var nb = new Vector2I(_party.CurrentCoord.X + dq, _party.CurrentCoord.Y + dr);
-            if (!_grid.Hexes.ContainsKey(nb))
-            {
-                continue;
-            }
-            if (TryTileAt(nb, out var nt) && nt.IsWater)
-            {
-                continue;
-            }
-            exits.Add(nb);
-        }
-        return exits;
-    }
-
-    /// <summary>Put the ways on in front of the player. One exit goes immediately;
-    /// several arm the pick. <paramref name="cameFrom"/> is the tile the castle
-    /// arrived by when this is a fork halt re-arming itself, and it is LABELLED
-    /// rather than hidden: turning around at a fork is a real option, and an
-    /// option silently removed is worse than one the player can see and skip.</summary>
-    private void OfferRoadChoice(Vector2I? cameFrom)
-    {
-        var exits = RoadExits();
-        if (exits.Count == 0)
-        {
-            ShowInfo("There is no road under the castle.");
-            return;
-        }
-        if (exits.Count == 1)
-        {
-            StartRoadFollow(exits[0]);
-            return;
-        }
-
-        _roadPickOptions.Clear();
-        var choices = new List<(Vector2I tile, string badge)>();
-        var lines = new List<string>();
-        for (int i = 0; i < exits.Count; i++)
-        {
-            var e = exits[i];
-            // LETTERS, not digits. RebuildMoveHints already paints a white
-            // fuel-cost digit on every adjacent tile, and a road junction's
-            // options ARE adjacent tiles, so numbered badges put a gold "2"
-            // beside a white "2" that means something else entirely (seen in
-            // a screenshot, 2026-09-21). Letters cannot be read as a cost.
-            string badge = ((char)('A' + i)).ToString();
-            string label = cameFrom.HasValue && e == cameFrom.Value
-                ? "back the way you came"
-                : RoadBranchLabel(_party.CurrentCoord, e);
-            _roadPickOptions.Add(e);
-            lines.Add($"{badge}: {label}");
-            if (_window != null && _window.TryLocalToWorld(e, out int wc, out int wr))
-            {
-                choices.Add((new Vector2I(wc, wr), badge));
-            }
-        }
-
-        _roadPick = true;
-        _window3D?.ShowRoadChoices(choices);
-        if (_roadFollowButton != null)
-        {
-            _roadFollowButton.Text = "Cancel";
-        }
-        // The LETTER goes on the map, the sentence goes here. Junctions are
-        // adjacent tiles by definition, so prose on the ground overlaps itself
-        // and the scatter between the tiles (reported 2026-09-21).
-        string options = string.Join("\n", lines);
-        ShowInfo($"The road runs {exits.Count} ways. Click one.");
-        // The card, not just the info line: the options list wraps here and can
-        // run to three lines without being cut off by the width of a HUD strip.
-        ShowHaltNotice("Choose the way on", options, HaltTone.Choice);
-    }
-
-    /// <summary>Trace one branch far enough to name it. Stops at the first
-    /// unrevealed tile, the next settlement, a further fork, or RoadPeekTiles,
-    /// whichever comes first. Fog-gated on purpose: the label must not hand the
-    /// player a settlement name it has not earned, which would turn the pick into
-    /// a free scouting report and make road-follow the escalator the design
-    /// deliberately refused it.</summary>
-    private string RoadBranchLabel(Vector2I from, Vector2I first)
-    {
-        // A settlement is an AREA: Settlements.Claim stamps SettlementIndex onto
-        // every tile of its footprint, not just the centre. The first cut asked
-        // SettlementAt about each tile and so reported the settlement the castle
-        // was ALREADY STANDING IN, which is how three different roads out of
-        // Ashfeld Crossing all came back "a settlement, 1 on" (reported
-        // 2026-09-21 from a screenshot). Only a DIFFERENT footprint counts.
-        int homeSettlement = TryTileAt(from, out var ft) ? ft.SettlementIndex : -1;
-
-        var prev = from;
-        var cur = first;
-
-        for (int step = 1; step <= RoadPeekTiles; step++)
-        {
-            if (_fog.FogAt(cur) != OverworldHex.FogState.Revealed)
-            {
-                return step == 1 ? "into unexplored ground" : $"unexplored ground, {step} on";
-            }
-
-            if (!TryTileAt(cur, out var t) || t.RoadEdges == 0)
-            {
-                return $"the road ends, {step} on";
-            }
-
-            if (t.SettlementIndex >= 0 && t.SettlementIndex != homeSettlement)
-            {
-                return $"{SettlementLabel(t.SettlementIndex)}, {step} on";
-            }
-
-            int spurs = 0;
-            for (int i = 0; i < 6; i++)
-            {
-                if ((t.RoadEdges & (1 << i)) != 0)
-                {
-                    spurs++;
-                }
-            }
-            if (spurs >= 3)
-            {
-                return $"a fork, {step} on";
-            }
-
-            bool moved = false;
-            for (int i = 0; i < 6; i++)
-            {
-                if ((t.RoadEdges & (1 << i)) == 0)
-                {
-                    continue;
-                }
-                var (dq, dr) = HexCoord.AxialDirections[i];
-                var nb = new Vector2I(cur.X + dq, cur.Y + dr);
-                if (nb == prev || !_grid.Hexes.ContainsKey(nb))
-                {
-                    continue;
-                }
-                if (TryTileAt(nb, out var nt) && nt.IsWater)
-                {
-                    continue;   // same refusal TryNextRoadTile makes, or the
-                }               // label describes a route the castle cannot take
-                prev = cur;
-                cur = nb;
-                moved = true;
-                break;
-            }
-            if (!moved)
-            {
-                return $"the road ends, {step} on";
-            }
-        }
-        return $"on past {RoadPeekTiles} tiles";
-    }
-
-    /// <summary>Name a settlement for a one-line label. Worldgen does not write
-    /// Settlement.Name (Settlements.cs never assigns it), so almost every one of
-    /// these falls through to the tier word. Saying "a city" beats saying "a
-    /// settlement" three times: the tier is what the player is choosing between,
-    /// because cities grant staging and towns do not. If a naming pass lands
-    /// later, the name takes over here with no other change.</summary>
-    private string SettlementLabel(int settlementIndex)
-    {
-        if (_world == null || settlementIndex < 0 || settlementIndex >= _world.Settlements.Count)
-        {
-            return "a settlement";
-        }
-        var s = _world.Settlements[settlementIndex];
-        if (!string.IsNullOrEmpty(s.Name))
-        {
-            return s.Name;
-        }
-        if (s.Tier == SettlementTier.City)
-        {
-            return s.GrantsStaging ? "a city (staging)" : "a city";
-        }
-        return "a town";
-    }
-
-    /// <summary>Drop a pending pick. Cheap and idempotent, because several things
-    /// legitimately interrupt it: the button, a click off the highlighted tiles,
-    /// arming a spell, or the run ending.</summary>
-    private void CancelRoadPick(string note)
-    {
-        if (!_roadPick)
-        {
-            return;
-        }
-        _roadPick = false;
-        _roadPickOptions.Clear();
-        _window3D?.ClearTargetTiles();
-        if (_roadFollowButton != null)
-        {
-            _roadFollowButton.Text = "Take the Road";
-        }
-        if (!string.IsNullOrEmpty(note))
-        {
-            ShowInfo(note);
-        }
-    }
-
-    /// <summary>Commit the order with its first step already decided. Everything
-    /// below this line is the stride loop untouched, which is the whole point: a
-    /// road-follow is as dangerous as walking one.</summary>
-    private void StartRoadFollow(Vector2I firstTile)
-    {
-        _roadPick = false;
-        _roadPickOptions.Clear();
-        _window3D?.ClearTargetTiles();
-        if (_roadFollowButton != null)
-        {
-            _roadFollowButton.Text = "Take the Road";
-        }
-
-        HideHaltNotice();
-        _roadSeed = firstTile;
-        _roadSettlementIndex = TryTileAt(_party.CurrentCoord, out var startTile)
-            ? startTile.SettlementIndex
-            : -1;
-        _roadFollow = true;
-        _strideGoal = _party.CurrentCoord;   // unused in road mode; kept sane
-        _striding = true;
-        _strideHasMoved = false;
-        _strideConsecutive = 0;
-        _strideLastTile = new Vector2I(int.MinValue, int.MinValue);
-        _strideBestDist = int.MaxValue;
-        _strideStuck = 0;
-        _window3D?.ClearStridePath();
-        SetHaltButton(true);
-        _grimoirePanel?.Refresh();
-        ShowInfo("The castle takes the road.");
-        StrideStep();
-    }
-
-    /// <summary>Should a road-follow stop on the tile it just reached? These are
-    /// the places a decision exists: a settlement, a fork, or the end of the road.
-    /// Measured before building: the generator lays a minimum spanning tree, so
-    /// forks come from settlements of degree three or more and from mid-route
-    /// merges where a later link snaps onto an existing road. Roughly eleven tiles
-    /// between settlements, which paces at a few halts per tank.</summary>
-    private bool RoadFollowShouldHalt(out string why, out bool refork, out string title)
-    {
-        why = null;
-        refork = false;
-        title = null;
-        if (!_strideHasMoved)
-        {
-            return false;   // the tile we started on is not a discovery
-        }
-
-        if (!TryTileAt(_party.CurrentCoord, out var here))
-        {
-            why = "The road runs out of charted ground.";
-            title = "Off the map";
-            return true;
-        }
-
-        // BUG (found 2026-09-21 while fixing the labels, never reported because
-        // nobody had marched into a town yet): this asked SettlementAt about the
-        // tile underfoot and halted whenever it answered. Settlements are AREAS,
-        // so a footprint of nine tiles halted the march NINE TIMES, once per
-        // step, and re-issuing walked one tile and halted again. Halt on ENTRY:
-        // when the footprint under the castle is a different one from the tile
-        // before. Leaving and coming back still halts, which is correct.
-        int settleHere = here.SettlementIndex;
-        if (settleHere != _roadSettlementIndex)
-        {
-            _roadSettlementIndex = settleHere;
-            if (settleHere >= 0)
-            {
-                why = $"The road reaches {SettlementLabel(settleHere)}.";
-                title = "Settlement reached";
-                return true;
-            }
-        }
-
-        int spurs = 0;
-        for (int i = 0; i < 6; i++)
-        {
-            if ((here.RoadEdges & (1 << i)) != 0)
-            {
-                spurs++;
-            }
-        }
-        if (spurs >= 3)
-        {
-            why = "The road forks. Choose a way on.";
-            title = "The road forks";
-            refork = true;   // and MEAN it: the caller re-arms the pick
-            return true;
-        }
-        if (spurs <= 1)
-        {
-            why = "The road ends here.";
-            title = "The road ends";
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>Next tile of a road-follow: the road edge we did not arrive by.
-    /// Junction and dead-end cases are handled by RoadFollowShouldHalt before this
-    /// is reached, so a corridor tile has exactly one answer.</summary>
-    private bool TryNextRoadTile(out Vector2I next)
-    {
-        next = default;
-
-        // The player chose the way on. One-shot: after this step the corridor
-        // has exactly one non-backtracking answer per tile, so the seed is only
-        // ever needed for the first hop out of a junction.
-        if (_roadSeed.HasValue)
-        {
-            var seed = _roadSeed.Value;
-            _roadSeed = null;
-            if (_grid.Hexes.ContainsKey(seed))
-            {
-                next = seed;
-                return true;
-            }
-        }
-
-        if (!TryTileAt(_party.CurrentCoord, out var here) || here.RoadEdges == 0)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < 6; i++)
-        {
-            if ((here.RoadEdges & (1 << i)) == 0)
-            {
-                continue;
-            }
-            var (dq, dr) = HexCoord.AxialDirections[i];
-            var nb = new Vector2I(_party.CurrentCoord.X + dq, _party.CurrentCoord.Y + dr);
-            if (nb == _strideLastTile || !_grid.Hexes.ContainsKey(nb))
-            {
-                continue;
-            }
-            if (TryTileAt(nb, out var nt) && nt.IsWater)
-            {
-                continue;
-            }
-            next = nb;
-            return true;
-        }
-        return false;
-    }
 
     private void BeginStride(Vector2I goalLocal)
     {
@@ -2858,44 +2360,16 @@ public partial class ExpeditionManager : Node2D
 
         // Wait for the previous hop's animation to land before issuing the next.
         if (_party.IsMoving)
-        { ScheduleStrideTick(BriskWalk ? 0f : 0.05f); return; }
+        { ScheduleStrideTick(0f); return; }
 
-        // A place came into view on the last step (2026-10-30). The march stops
-        // so the player chooses: press on, or turn aside. Checked before the
-        // arrival test so a sighting on the final step is still announced.
-        if (_strideSightNote != null)
-        {
-            string sighted = _strideSightNote;
-            _strideSightNote = null;
-            EndStride(sighted, "Something sighted", HaltTone.Choice);
-            return;
-        }
-
-        // Arrived at the ordered tile. A road-follow has no destination, so it
-        // stops at the places a decision exists instead.
-        if (_roadFollow)
-        {
-            if (RoadFollowShouldHalt(out string roadWhy, out bool refork, out string roadTitle))
-            {
-                var forkFrom = _strideLastTile;
-                EndStride(roadWhy, roadTitle, refork ? HaltTone.Choice : HaltTone.Neutral);
-                if (refork)
-                {
-                    // The halt claims the player gets to choose. Make that true
-                    // in the same beat, before the castle sits idle at a junction
-                    // waiting for the player to guess that a button would help.
-                    OfferRoadChoice(forkFrom);
-                }
-                return;
-            }
-        }
-        else if (_party.CurrentCoord == _strideGoal)
+        // Arrived at the ordered tile.
+        if (_party.CurrentCoord == _strideGoal)
         { EndStride("The party arrives.", "Arrived"); return; }   // P7a2
 
-        // Castle-role review, test 2 (2026-11-03): under BriskWalk the march never stops
-        // for a sighting, so it stops when it lands on a place on the way. That place's
+        // The march never stops for a sighting (castle-role review, 2026-11-03), so it
+        // stops when it lands on a place on the way. That place's
         // encounter has just opened, and the party must not walk on out from under it.
-        if (BriskWalk && _strideHasMoved)
+        if (_strideHasMoved)
         {
             var ovOnTheWay = _overlay.OverlayAt(_party.CurrentCoord);
             if (IsEncounterPoi(ovOnTheWay.Poi) && !ovOnTheWay.Consumed)
@@ -2903,19 +2377,6 @@ public partial class ExpeditionManager : Node2D
                 EndStride("The party comes upon a place on the way.", "Something here", HaltTone.Choice);
                 return;
             }
-        }
-
-        // An ENCOUNTER opened on a tile we ARRIVED on (scout report, narrative,
-        // negotiation, …) stops the march so the player decides. Only checked once
-        // the castle has actually moved, so deploying on a staging outpost (a benign
-        // POI) does not refuse the first step.
-        if (_strideHasMoved)
-        {
-            var ovHere = _overlay.OverlayAt(_party.CurrentCoord);
-            // Expedition v2 (ruled 2026-09-21): an encounter POI no longer halts
-            // the march. The castle cannot work one, so stopping to look is pure
-            // friction. StridePoiPenalty stays, because encounter ground draws
-            // patrols and routing wide of it is still worth the fuel.
         }
 
         // Safety halt: don't grind the Hull down to nothing on a long order.
@@ -2954,12 +2415,6 @@ public partial class ExpeditionManager : Node2D
             return;
         }
 
-        // A KNOWN encounter on the next tile (not the goal) stops the march before
-        // the castle walks into it. (Fog tiles are unknown, and that is the risk.)
-        var ovNext = _overlay.OverlayAt(next);
-        // Expedition v2: likewise, a known encounter POI on the next tile is not
-        // the castle's business and does not stop the march.
-
         // P4: the march stops beside a guard and offers the fight from there.
         if (IsGuardTile(next))
         {
@@ -2969,22 +2424,16 @@ public partial class ExpeditionManager : Node2D
         }
 
         var from = _party.CurrentCoord;
-        // Under BriskWalk the march does not stop for a sighting, so nothing is noted,
-        // and both pawns walk at the brisk pace.
-        HashSet<Vector2I> seenBefore = (PlayerSession.DebugClassicExploration || BriskWalk) ? null : VisiblePoiTiles();
-        _party.SpeedScale = BriskWalk ? BriskWalkSpeedScale : 1f;
+        // Both pawns walk at the brisk pace.
+        _party.SpeedScale = BriskWalkSpeedScale;
         if (_window3D != null)
         {
-            _window3D.PawnHopSeconds = BriskWalk ? BriskHopSeconds : NormalHopSeconds;
+            _window3D.PawnHopSeconds = BriskHopSeconds;
         }
         if (!_party.TryMoveTo(next))
         {
             EndStride("The way is blocked.", "Blocked", HaltTone.Trouble);
             return;
-        }
-        if (seenBefore != null)
-        {
-            NoteStrideSighting(seenBefore);
         }
         _strideLastTile = from;
         _strideHasMoved = true;
@@ -2992,21 +2441,16 @@ public partial class ExpeditionManager : Node2D
 
         // Bound a blind march that wanders: if several steps pass without getting
         // any closer than our best-yet distance, the bearing is lost. Halt.
-        // A road-follow has no bearing to lose; the road itself is the bound, and
-        // its halts are checked at the top of the next tick.
-        if (!_roadFollow)
+        int d = _grid.Distance(_party.CurrentCoord, _strideGoal);
+        if (d < _strideBestDist) { _strideBestDist = d; _strideStuck = 0; }
+        else if (++_strideStuck > 5)
         {
-            int d = _grid.Distance(_party.CurrentCoord, _strideGoal);
-            if (d < _strideBestDist) { _strideBestDist = d; _strideStuck = 0; }
-            else if (++_strideStuck > 5)
-            {
-                EndStride("The party cannot find a way there and stops.",
-                          "Bearing lost", HaltTone.Trouble);
-                return;
-            }
+            EndStride("The party cannot find a way there and stops.",
+                      "Bearing lost", HaltTone.Trouble);
+            return;
         }
 
-        ScheduleStrideTick(BriskWalk ? 0f : StrideStepSeconds);
+        ScheduleStrideTick(0f);
     }
 
     /// <summary>Pick the next tile of the march. First tries known-ground A* to the
@@ -3017,11 +2461,6 @@ public partial class ExpeditionManager : Node2D
     private bool TryNextStrideTile(out Vector2I next)
     {
         next = default;
-
-        if (_roadFollow)
-        {
-            return TryNextRoadTile(out next);
-        }
 
         var path = PlanStride(_strideGoal);
         if (path != null && path.Count > 0)
@@ -3071,7 +2510,6 @@ public partial class ExpeditionManager : Node2D
         if (!_striding)
             return;
         _striding = false;
-        _strideSightNote = null;   // a pending sighting dies with the order
         if (_party != null)
         {
             _party.SpeedScale = 1f;   // a step taken after the march walks at the normal pace
@@ -3080,8 +2518,6 @@ public partial class ExpeditionManager : Node2D
         {
             _window3D.PawnHopSeconds = NormalHopSeconds;
         }
-        _roadFollow = false;   // a halt ends the road order; the player re-issues
-        _roadSeed = null;      // and a cancelled order never leaks a direction
         _strideConsecutive = 0;
         SetHaltButton(false);
         _window3D?.ClearStridePath();
@@ -3094,101 +2530,6 @@ public partial class ExpeditionManager : Node2D
             // HUD could not tell them apart.
             ShowHaltNotice(headline ?? "The castle halts", note, tone);
         }
-    }
-
-    /// <summary>Does a place on this tile count as a sighting? Wild places only:
-    /// any kind but a settlement's or a seat's own marker, on a tile outside every
-    /// settlement footprint. A town's studs are part of the town you can already
-    /// see, and the road halt names the town on arrival, so walking past one must
-    /// not stop the march at every stud (the friction the 2026-09-21 ruling
-    /// removed). Wild outposts do count: an unclaimed forward base is a find.</summary>
-    private bool IsSighting(Vector2I local, OverworldHex.POIType kind)
-    {
-        if (kind == OverworldHex.POIType.None
-            || kind == OverworldHex.POIType.Settlement
-            || kind == OverworldHex.POIType.Seat)
-        {
-            return false;
-        }
-        return TryTileAt(local, out var st) && st.SettlementIndex < 0;
-    }
-
-    /// <summary>Tiles holding a live, visible place: the stride's picture of what
-    /// it could already see before a step.</summary>
-    private HashSet<Vector2I> VisiblePoiTiles()
-    {
-        var seen = new HashSet<Vector2I>();
-        foreach (var kvp in _overlay.All)
-        {
-            if (!kvp.Value.Consumed && IsSighting(kvp.Key, kvp.Value.Poi)
-                && _fog.FogAt(kvp.Key) == OverworldHex.FogState.Revealed)
-            {
-                seen.Add(kvp.Key);
-            }
-        }
-        return seen;
-    }
-
-    /// <summary>After a stride step: did the view just take in a place it could not
-    /// see before? Only tiles inside the sight the step used count, so ground that
-    /// streams in at the window's edge is never mistaken for a sighting. The
-    /// party's own tile opens its own encounter, and the goal is already the
-    /// order, so neither counts. Writes the halt's words to _strideSightNote.</summary>
-    private void NoteStrideSighting(HashSet<Vector2I> seenBefore)
-    {
-        if (_party == null || _fog == null || _grid == null)
-        {
-            return;
-        }
-        Vector2I here = _party.CurrentCoord;
-        int sight = _fog.LastRevealRange;
-        Vector2I? nearest = null;
-        int nearestDist = int.MaxValue;
-        int count = 0;
-        foreach (var kvp in _overlay.All)
-        {
-            Vector2I c = kvp.Key;
-            TileOverlay ov = kvp.Value;
-            if (ov.Consumed || seenBefore.Contains(c) || !IsSighting(c, ov.Poi))
-            {
-                continue;
-            }
-            if (c == here || (!_roadFollow && c == _strideGoal))
-            {
-                continue;
-            }
-            if (_fog.FogAt(c) != OverworldHex.FogState.Revealed)
-            {
-                continue;
-            }
-            int d = _grid.Distance(here, c);
-            if (d > sight)
-            {
-                continue;
-            }
-            count++;
-            if (d < nearestDist)
-            {
-                nearestDist = d;
-                nearest = c;
-            }
-        }
-        if (nearest == null)
-        {
-            return;
-        }
-        Vector2I at = nearest.Value;
-        string what = PoiSignal.Label(_overlay.OverlayAt(at).Poi, TerrainAt(at), SignalKey(at));
-        if (what.Length > 0)
-        {
-            what = char.ToUpperInvariant(what[0]) + what.Substring(1);
-        }
-        string range = nearestDist == 1 ? "one tile off" : $"{nearestDist} tiles off";
-        string more = count > 1 ? $" {count - 1} more in view." : "";
-        // Standing Orders O3c (D209): a held place halts the stride as any place does, and the note
-        // says it is out of order, so the party knows before it walks there.
-        string tail = HeldKindAt(at).Length > 0 ? Interval.HeldSightTail : "Press on, or turn aside.";
-        _strideSightNote = $"{what}, {range}.{more} {tail}";
     }
 
     private void SetHaltButton(bool show)
@@ -3749,21 +3090,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         if (!CanAcceptOrders())
         {
             return;
-        }
-
-        // A pending road pick outranks everything, because it was armed by an
-        // explicit press and the highlighted tiles are the only thing on screen
-        // asking to be clicked. A click OFF them is not an error: it drops the
-        // pick and falls through to whatever that click would normally have
-        // meant, so the mode can never strand the player.
-        if (_roadPick)
-        {
-            if (_roadPickOptions.Contains(local))
-            {
-                StartRoadFollow(local);
-                return;
-            }
-            CancelRoadPick(null);
         }
 
         if (_striding)
@@ -6649,11 +5975,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return;
         if (_striding) EndStride(null);   // a run-end cancels any march
 
-        // Section 2.2 turnaround: a recall DOCKS the castle, so it stands at
-        // the staging point and stops being a waypoint in the field.
-        // Parking (ruled 2026-09-21) is the other end path, below.
         RecordCastleWorldPosition(_stagingCol, _stagingRow);
-        DockCastle(bankHold: true);
         ExpeditionComplete = true;
         PlayerSession.IsOnExpedition = false;
         ChargeSortieDays();
@@ -6775,26 +6097,18 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // Tier D (E2): the castle's dry-furnace dialog that followed is removed.
     }
 
-    /// <summary>The OK button. Parks the castle, or walks the field party out:
-    /// the two are the same decision ("stop here") reached from different
-    /// fictions, so they share the dialog and split at the last moment.</summary>
+    /// <summary>The OK button: walk the field party out. The dry-rations dialog already
+    /// named the straggle cost, so this never asks a second time (2026-09-23).</summary>
     private void OnDryFurnaceMakeCamp()
     {
+        if (CanLeaveFreely())
         {
-            // ONE decision. The dry-rations dialog already named the straggle
-            // cost, so routing through the Emergency Extraction confirm asked
-            // the same question twice with different words (2026-09-23).
-            if (CanLeaveFreely())
-            {
-                Extract();
-            }
-            else
-            {
-                EmergencyExtract("Your party ran out of days and turned back.");
-            }
-            return;
+            Extract();
         }
-        // Tier D (E2): parking the castle from here is removed.
+        else
+        {
+            EmergencyExtract("Your party ran out of days and turned back.");
+        }
     }
 
     private void OnDryFurnacePushOn()
@@ -6804,89 +6118,13 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         LogRun("push_on_dry", "chose Hull over camp");
     }
 
-    /// <summary>Bring the fortress home: bank whatever is in the hold and stop
-    /// being a waypoint in the field. Failure forfeits the SORTIE's spoils (the
-    /// 2026-08-05 ruling, applied by BankResources) but leaves the hold alone,
-    /// because the hold is already aboard the castle rather than carried by the
-    /// run that just ended.</summary>
-    private void DockCastle(bool bankHold)
-    {
-        // A field party coming home does not dock the fortress. Docking
-        // would retire the castle's own staging point, refill its tank from the
-        // dock turnaround and clear its repair clock, none of which the party
-        // walking back to an anchor has any business doing. The party's own
-        // spoils bank through the ordinary expedition loot path.
-        {
-            return;
-        }
-        // Tier D (E2): the castle's docking that followed is removed.
-    }
-
-    /// <summary>Park the fortress where it stands (ruled 2026-09-21). The furnace
-    /// is shut down rather than run dry against the Hull: the castle becomes a
-    /// waypoint on this tile, refuels on the next sortie, and the crew stays in
-    /// the field.
-    ///
-    /// <para>Deliberately NOT a recall. No straggle lunation, no extraction
-    /// infirmary check (the crew has not come home, so ExpeditionHP persists into
-    /// the next sortie), and nothing banks: the spoils move into the castle's
-    /// hold and wait for something to carry them back.</para></summary>
-    /// <summary>The Make Camp button: the same decision the dry-furnace dialog
-    /// forces, offered at any fuel level. Confirms, because it ends the sortie.</summary>
-    private void OnMakeCampPressed()
-    {
-        if (ExpeditionComplete || _fieldRun || !CanAcceptOrders())
-        {
-            return;
-        }
-        int repair = ExpeditionAnchors.ResupplyDaysFor(Hull, MaxHull, MinRepairDays, MaxRepairDays);
-        var dlg = new ConfirmationDialog
-        {
-            Title = "Make camp here",
-            OkButtonText = "Make camp",
-            CancelButtonText = "Keep going",
-            Exclusive = true,
-            DialogText =
-                $"Shut the furnace down with {StepsRemaining} fuel still in it and make camp on this ground.\n\n"
-                + "The castle becomes a waypoint the field parties can step to. It burns nothing while it "
-                + $"waits. Work crews teleport in to refuel, restock and repair: {repair} day(s), "
-                + "and the castle is exposed for every one of them.\n\n"
-                + "This ends the sortie. Everything earned on it rides in the hold until a party carries it home.",
-        };
-        dlg.Confirmed += () => { dlg.QueueFree(); ParkCastle(); };
-        dlg.Canceled += () => dlg.QueueFree();
-        _hudCanvas.AddChild(dlg);
-        dlg.PopupCentered();
-    }
-
-    private void ParkCastle()
-    {
-        if (ExpeditionComplete)
-        {
-            return;
-        }
-        {
-            // Last-ditch guard. OnDryFurnaceMakeCamp already splits, but this is
-            // the method that turns a tile into a waypoint and marks the castle
-            // parked there, and a field party must never be able to reach it.
-            GD.PrintErr("[Expedition] ParkCastle reached on a field run. Extracting instead.");
-            OnExtractPressed();
-            return;
-        }
-        // Tier D (E2): the castle's parking that followed is removed.
-    }
-
     private void Extract()
     {
         if (ExpeditionComplete)
             return;
         if (_striding) EndStride(null);   // a run-end cancels any march
 
-        // Section 2.2 turnaround: a recall DOCKS the castle, so it stands at
-        // the staging point and stops being a waypoint in the field.
-        // Parking (ruled 2026-09-21) is the other end path, below.
         RecordCastleWorldPosition(_stagingCol, _stagingRow);
-        DockCastle(bankHold: true);
         ExpeditionComplete = true;
         PlayerSession.IsOnExpedition = false;
         ChargeSortieDays();
@@ -6942,11 +6180,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return;
         if (_striding) EndStride(null);   // a run-end cancels any march
 
-        // Section 2.2 turnaround: a recall DOCKS the castle, so it stands at
-        // the staging point and stops being a waypoint in the field.
-        // Parking (ruled 2026-09-21) is the other end path, below.
         RecordCastleWorldPosition(_stagingCol, _stagingRow);
-        DockCastle(bankHold: false);
         ExpeditionComplete = true;
         PlayerSession.IsOnExpedition = false;
         ChargeSortieDays();
@@ -7166,59 +6400,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _extractButton.Pressed += OnExtractPressed;
         _hudCanvas.AddChild(_extractButton);
 
-        // Road-follow. Appears only when the castle actually stands on a road, so
-        // it teaches its own precondition instead of sitting dead most of the
-        // time. Row four: Extract 12, Ledger 60, Switch to 2D 108, this 156.
-        _roadFollowButton = new Button
-        {
-            Text = "Take the Road",
-            AnchorLeft = 1f,
-            AnchorTop = 0f,
-            AnchorRight = 1f,
-            AnchorBottom = 0f,
-            GrowHorizontal = Control.GrowDirection.Begin,
-            OffsetLeft = -150,
-            OffsetRight = -12,
-            OffsetTop = 156 + HudManager.BarHeight,
-            OffsetBottom = 196 + HudManager.BarHeight,
-            Visible = false,
-            TooltipText = "March along the road, charted or not, halting at settlements, forks and the road's end. "
-                        + "Where the road runs more than one way, pick the way on from the highlighted tiles. "
-                        + "Roads spare the castle the terrain's bite and the supply line's drag, but they are "
-                        + "the obvious route: patrols watch them.",
-        };
-        _roadFollowButton.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize);
-        UITheme.ApplyButtonStyle(_roadFollowButton, isPrimary: false);
-        _roadFollowButton.Pressed += BeginRoadFollow;
-        _hudCanvas.AddChild(_roadFollowButton);
-
-        // Raise a waypoint. Castle only, and only standing on a charted site:
-        // this is the fortress SPENDING itself to leave a door behind, which is
-        // the whole reason built waypoints exist as a separate anchor kind.
-        // Row five: Extract 12, Ledger 60, Switch to 2D 108, Take the Road 156,
-        // this 204.
-        _waypointButton = new Button
-        {
-            Text = "Raise Waypoint",
-            AnchorLeft = 1f,
-            AnchorTop = 0f,
-            AnchorRight = 1f,
-            AnchorBottom = 0f,
-            GrowHorizontal = Control.GrowDirection.Begin,
-            OffsetLeft = -150,
-            OffsetRight = -12,
-            OffsetTop = 204 + HudManager.BarHeight,
-            OffsetBottom = 244 + HudManager.BarHeight,
-            Visible = false,
-        };
-        _waypointButton.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize);
-        UITheme.ApplyButtonStyle(_waypointButton, isPrimary: false);
-        _waypointButton.Pressed += OnRaiseWaypointPressed;
-        _hudCanvas.AddChild(_waypointButton);
-        _uiHoverBlockers.Add(_waypointButton);
-
-        // The scrying table's aim. Row six: Extract 12, Ledger 60, Switch to 2D
-        // 108, Take the Road 156, Raise Waypoint 204, this 252.
+        // The scrying table's aim.
         _scryTableButton = new Button
         {
             Text = "Aim the Table",
@@ -7240,36 +6422,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _hudCanvas.AddChild(_scryTableButton);
         _uiHoverBlockers.Add(_scryTableButton);
 
-        // Make camp (row eight). Castle only. Until 2026-09-23 the ONLY road to
-        // the parked state ran through the dry-furnace dialog, so a player who
-        // wanted the castle to sit beside a zone as the parties' anchor had to
-        // burn the tank to get there. Now it is an order like any other, and
-        // the frozen-sortie upkeep rule is honest: you pay for leaving the
-        // fires lit, never for waiting.
-        _makeCampButton = new Button
-        {
-            Text = "Make Camp",
-            AnchorLeft = 1f,
-            AnchorTop = 0f,
-            AnchorRight = 1f,
-            AnchorBottom = 0f,
-            GrowHorizontal = Control.GrowDirection.Begin,
-            OffsetLeft = -150,
-            OffsetRight = -12,
-            OffsetTop = 348 + HudManager.BarHeight,
-            OffsetBottom = 388 + HudManager.BarHeight,
-            Visible = false,   // Tier D (E2): the castle's Make Camp is never offered
-            TooltipText = "Shut the furnace down here and make camp. The castle becomes a waypoint the "
-                        + "field parties can step to, burns no fuel while it waits, and is exposed while "
-                        + "the crews resupply it. This ends the sortie.",
-        };
-        _makeCampButton.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize);
-        UITheme.ApplyButtonStyle(_makeCampButton, isPrimary: false);
-        _makeCampButton.Pressed += OnMakeCampPressed;
-        _hudCanvas.AddChild(_makeCampButton);
-        _uiHoverBlockers.Add(_makeCampButton);
-
-        // Look Up (row nine) and the desk panel. See ExpeditionManager.ScryDesk.
+        // Look Up and the desk panel. See ExpeditionManager.ScryDesk.
         BuildScryDeskHud();
 
         BuildHaltNotice();
@@ -7367,7 +6520,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // (Modal panels (scout report, narrative) are caught by the
         // hovered-control query; listing them too costs nothing.)
         _uiHoverBlockers.Add(_extractButton);
-        _uiHoverBlockers.Add(_roadFollowButton);
         _uiHoverBlockers.Add(_ledgerButton);
         _uiHoverBlockers.Add(_returnButton);
         _uiHoverBlockers.Add(_scoutPanel);
@@ -7386,10 +6538,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         if (_extractButton != null)
             _extractButton.Visible = false;
-        if (_roadFollowButton != null)
-            _roadFollowButton.Visible = false;
-        if (_makeCampButton != null)
-            _makeCampButton.Visible = false;
         if (_ledgerButton != null)
             _ledgerButton.Visible = false;
         if (_ledgerPanel != null)
@@ -7755,13 +6903,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _hpLabel.Text = $"Health: {Hull} / {MaxHull}";
         _hpLabel.Modulate = Hull > MaxHull / 3 ? Colors.White : UITheme.OverworldLowResourceWarning;
         RefreshElsewhere();
-        if (_makeCampButton != null)
-        {
-            // Re-decided here rather than trusted from build time, the same
-            // lesson as the strategic chrome: a flag read once at construction
-            // is a flag read at whatever moment construction happened to be.
-            _makeCampButton.Visible = false;
-        }
 
         // Mobile Fortress weather (W1): the front over the castle. Severe
         // fronts (severity ≥ 3) read in the warning tint; milder ones stay plain.
@@ -7836,27 +6977,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             _extractButton.Text = CanLeaveFreely()
                 ? ("Leave the Field")   // P7a3
                 : ("Emergency Escape");
-
-        // Road-follow shows only with a road underfoot and no march already
-        // running, so its precondition is visible rather than explained.
-        if (_roadFollowButton != null)
-        {
-            // Castle only. "Take the road until the furnace runs dry" is a
-            // fortress order: it exists because the castle is slow, expensive to
-            // steer and covers ground in a straight line. A field party is here
-            // to work the POIs within six tiles of an anchor, and an autopilot
-            // that walks them off the edge of their own window is a trap.
-            bool onRoad = !_fieldRun && !ExpeditionComplete && !_striding
-                          && TryTileAt(_party.CurrentCoord, out var roadHere)
-                          && roadHere.RoadEdges != 0;
-            _roadFollowButton.Visible = onRoad;
-            if (!onRoad && _roadPick)
-            {
-                CancelRoadPick(null);   // the road moved out from under the pick
-            }
-        }
-
-        RefreshWaypointButton();
 
         if (_scryTableButton != null)
         {
@@ -8100,105 +7220,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         PostScryMessage(ScryChannel.Sending, "The Conjunction draws near",
             $"The wardens at the campus reach you through the stone. {when} "
             + "Whatever the guild will hold when the cycle ends, it must be in hand before then.");
-    }
-
-    /// <summary>Raise a waystone on this tile. The castle's contribution to the
-    /// OTHER force: a built waypoint is a destination the field party can travel
-    /// to and dive from, so the fortress's exploring turns directly into the
-    /// party's reach.
-    ///
-    /// <para>Charged in materials rather than fuel because the fortress is not
-    /// moving; this is work done while standing still.</para></summary>
-    private void OnRaiseWaypointPressed()
-    {
-        if (_fieldRun || ExpeditionComplete || _party == null)
-        {
-            return;
-        }
-
-        var cycle = SaveManager.ActiveSave?.Cycle;
-        if (cycle == null || _window == null
-            || !_window.TryLocalToWorld(_party.CurrentCoord, out int wx, out int wy))
-        {
-            return;
-        }
-
-        if (!ExpeditionAnchors.CanConjureWaypoint(cycle, wx, wy, out string why))
-        {
-            ShowInfo(why ?? "A waypoint cannot stand here.");
-            return;
-        }
-
-        var save = SaveManager.ActiveSave;
-        if (save.BuildMaterials < WaypointMaterialCost)
-        {
-            ShowInfo($"A waystone costs {WaypointMaterialCost} materials; the guild holds {save.BuildMaterials}.");
-            return;
-        }
-
-        string line = ExpeditionAnchors.ConjureWaypoint(cycle, wx, wy);
-        if (string.IsNullOrEmpty(line))
-        {
-            return;
-        }
-
-        save.BuildMaterials -= WaypointMaterialCost;
-        SaveManager.MarkDirty();
-        LogRun("waypoint_raised", $"({wx},{wy}) for {WaypointMaterialCost} materials");
-        ShowInfo(line);
-        ShowHaltNotice("Waystone raised", line, HaltTone.Neutral);
-        PostScryMessage(ScryChannel.Note, "A waystone stands",
-            line + " The field party can step through to it from anywhere.");
-        RefreshWaypointButton();
-    }
-
-    /// <summary>Show the waypoint control only where it would work, and wear the
-    /// refusal as a tooltip everywhere else it could plausibly be wanted. A
-    /// button that is present but disabled teaches the rule; one that vanishes
-    /// teaches nothing.</summary>
-    private void RefreshWaypointButton()
-    {
-        if (_waypointButton == null)
-        {
-            return;
-        }
-        if (_fieldRun || ExpeditionComplete || _striding || _party == null || _window == null)
-        {
-            _waypointButton.Visible = false;
-            return;
-        }
-
-        var cycle = SaveManager.ActiveSave?.Cycle;
-        if (cycle == null || !_window.TryLocalToWorld(_party.CurrentCoord, out int wx, out int wy))
-        {
-            _waypointButton.Visible = false;
-            return;
-        }
-
-        var poi = cycle.World?.PoiAt(wx, wy);
-        if (poi == null || !poi.Discovered)
-        {
-            // Nothing to anchor to. Hidden rather than disabled: on ordinary
-            // ground the control is not refused, it is irrelevant, and a
-            // permanently greyed button on 95% of tiles is furniture.
-            _waypointButton.Visible = false;
-            return;
-        }
-
-        bool can = ExpeditionAnchors.CanConjureWaypoint(cycle, wx, wy, out string why);
-        int materials = SaveManager.ActiveSave?.BuildMaterials ?? 0;
-        bool afford = materials >= WaypointMaterialCost;
-
-        _waypointButton.Visible = true;
-        _waypointButton.Disabled = !can || !afford;
-        _waypointButton.Text = $"Raise Waypoint ({WaypointMaterialCost})";
-        _waypointButton.TooltipText = !can
-            ? why
-            : !afford
-                ? $"Costs {WaypointMaterialCost} materials; the guild holds {materials}."
-                : $"Leave a waystone over this site: {ExpeditionAnchors.WaypointChargesFromModules()} "
-                  + "dive(s) for the field party before it closes. Costs "
-                  + $"{WaypointMaterialCost} materials.";
     }
 
     // ── Halt notice (2026-09-21) ─────────────────────────────────────────
@@ -9318,7 +8339,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     {
         var rings = new List<(Vector2I center, int radius, string label)>();
         var cycle = SaveManager.ActiveSave?.Cycle;
-        if (cycle?.Leads == null || _world?.Pois == null || PlayerSession.DebugClassicExploration)
+        if (cycle?.Leads == null || _world?.Pois == null)
         {
             return rings;
         }
@@ -9398,8 +8419,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// errand's place is a beacon; held places still show (O3b, D201).</summary>
     private void StampSighted()
     {
-        if (_world?.Pois == null || _grid == null || _window == null || _fog == null
-            || PlayerSession.DebugClassicExploration)
+        if (_world?.Pois == null || _grid == null || _window == null || _fog == null)
         {
             return;
         }
