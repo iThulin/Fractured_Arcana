@@ -1364,14 +1364,6 @@ public partial class CampusScreen : Control
             HandleCampusResolutionChoice(encounter.ArchmageId, choice.ResolutionKind))
             return;
 
-        // A campus beat that stages a real fight (Step 9's round trip).
-        if (!string.IsNullOrEmpty(choice.LaunchGuardian))
-        {
-            LaunchCampusCombat(BuildCampusGuardianEncounter(choice.LaunchGuardian),
-                               guardianKey: choice.LaunchGuardian);
-            return;
-        }
-
         var before = QuestNotifier.Snapshot(save);
 
         if (choice.GoldDelta != 0)
@@ -1495,35 +1487,6 @@ public partial class CampusScreen : Control
         string relic = ArchmageRelics.TryGrant(archmageId, "torn from the fallen seat");
         if (relic != null)
             _campusToasts?.Push(relic, QuestToastKind.Unlock);
-    }
-
-    /// <summary>Step 9: a themed Boss composition for a campus-launched trial
-    /// (mirrors ExpeditionManager.BuildGuardianEncounter for the campus host).</summary>
-    private EncounterDefinition BuildCampusGuardianEncounter(string key)
-    {
-        string[] arch = key switch
-        {
-            "primal"    => new[] { "Brute", "Wizard", "Wizard" },
-            "axiom"     => new[] { "Wizard", "Wizard", "Defender" },
-            "moment"    => new[] { "Ranger", "Wizard", "Ranger" },
-            "binding"   => new[] { "Wizard", "Wizard", "Soldier" },
-            "schema"    => new[] { "Defender", "Brute", "Soldier" },
-            "deathless" => new[] { "Brute", "Wizard", "Defender" },
-            _           => new[] { "Brute", "Wizard", "Soldier" },
-        };
-        float mult = 1.6f * CampaignEscalation.CombatDifficultyMult(SaveManager.ActiveSave?.Cycle);
-        var def = new EncounterDefinition
-        {
-            Id = $"campus_guardian_{key}",
-            DisplayName = "The Warden",
-            Tier = EncounterTier.Boss,
-            TerrainType = "Plains",
-            DifficultyMult = mult,
-        };
-        foreach (var a in arch)
-            if (UnitRegistry.TryResolveId(a, out var uid))
-                def.Enemies.Add(new EnemySlot(uid, mult));
-        return def.Enemies.Count > 0 ? def : null;
     }
 
     /// <summary>Step 9: launch a combat FROM the campus. Sets the router's

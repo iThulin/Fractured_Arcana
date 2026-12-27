@@ -224,7 +224,7 @@ public partial class StrategicView
         {
             _partyDeployBtn, _interveneBtn, _marchModeBtn,
             _maneuverBtn, _armyBtn,   // provinces 7j: the castle's font and army, with its other orders
-            _postBtn, _audienceBtn, _stopWorkBtn, _collectBtn, _recallBtn, _bankFurnaceBtn,
+            _postBtn, _audienceBtn, _stopWorkBtn, _collectBtn, _recallBtn,
         };
         foreach (var b in verbs)
         {
@@ -1086,7 +1086,7 @@ public partial class StrategicView
     /// undoes the selection and flies out over it.</summary>
     private void OnMapDoubleClicked()
     {
-        if (_atlas3D == null || _atlas3D.CityMode || _deployUi != null)
+        if (_atlas3D == null || _atlas3D.CityMode)
         {
             return;
         }
@@ -1107,10 +1107,6 @@ public partial class StrategicView
     private void OnAtlasPiecePicked(string pieceId, int col, int row)
     {
         if (_atlas3D != null && _atlas3D.CityMode)
-        {
-            return;
-        }
-        if (_deployUi != null)
         {
             return;
         }

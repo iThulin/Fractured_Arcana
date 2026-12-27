@@ -106,8 +106,7 @@ public partial class StrategicView
     /// <summary>True when the card must give way: city view; a panel, a card or a march that
     /// takes the map; or one of the map's own drawers, which dock where the card does.</summary>
     private bool ProvinceCardBlocked()
-        => _atlas3D == null || !IsInstanceValid(_atlas3D) || _atlas3D.CityMode || !_atlas3D.AcceptInput
-           || _deployUi != null || _warfrontUi != null || _supplyUi != null;
+        => _atlas3D == null || !IsInstanceValid(_atlas3D) || _atlas3D.CityMode || !_atlas3D.AcceptInput || _warfrontUi != null || _supplyUi != null;
 
     /// <summary>Per frame, from _Process: an open card gives way when it must, and re-reads
     /// its province a couple of times a second.</summary>

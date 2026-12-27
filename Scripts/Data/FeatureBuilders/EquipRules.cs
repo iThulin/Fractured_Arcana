@@ -114,10 +114,6 @@ public static class EquipRules
                     ? null
                     : $"{party.Name} is {away}. Gear is set before a party leaves.";
             }
-            case Station.Crew:
-                return cycle.CastleSortie != null && cycle.CastleSortie.IsLive()
-                    ? "The castle is in the field. The crew's gear stays aboard until it is home."
-                    : null;
             default:
                 return null;
         }

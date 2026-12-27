@@ -4,27 +4,16 @@ using System.Collections.Generic;
 // ============================================================
 // StrategicView.cs
 //
-// Purpose:        The cheap whole-world renderer (Phase 1b). Paints
-//                 one quad per WorldTile via a single MultiMesh:
-//                 ~9,216 instances, one draw call, zero Area2D /
-//                 Label / per-tile nodes. Per-tile color encodes
-//                 discovery first (Unseen = void), then faction
-//                 tint over terrain, then corruption wash.
-//                 Discovered POIs draw as markers in a second
-//                 MultiMesh. Camera frames the world with zoom +
-//                 drag-pan. Recolor is live: MarkTileDiscovered /
-//                 MarkPoiDiscovered recolor single instances so the
-//                 map fills in as expeditions reveal it (Phase 1c).
+// Purpose:        The strategic map screen: hosts the 3D world map
+//                 (WorldAtlas3D), the strategic HUD, the map lenses,
+//                 marches and orders, the passing of time, and the
+//                 home city view that opens over the map. All drawing
+//                 and tile picking belong to WorldAtlas3D.
 // Layer:          UI (strategic view)
-// Collaborators:  WorldData.cs (the data it paints),
-//                 UITheme.cs (all colors, incl. FactionColor),
-//                 WorldGenerator.cs (standalone self-generation),
-//                 OverworldHex.TerrainType (shared terrain colors)
+// Collaborators:  WorldAtlas3D.cs (renders the world, reports picks),
+//                 WorldData.cs (the world it shows),
+//                 UITheme.cs (colours and styles)
 // See:            single_world_refactor_v2.docx §4.2, §4.3
-//
-// Standalone: with no world supplied, _Ready generates one from a
-// fixed seed so the scene renders in complete isolation (open the
-// scene, press F6). SetWorld(world) injects the real cycle world.
 // ============================================================
 
 /// <summary>Map lenses. Each colors the strategic map to answer a different
@@ -41,19 +30,6 @@ public enum StrategicLens
 
 public partial class StrategicView : Node2D
 {
-    [Export] public float TilePx = 10f;          // world-space size of one tile quad
-    [Export] public int StandaloneSeed = 12345;  // used only when self-generating
-    [Export] public string StandaloneSchool = "Elementalist";
-
-    /// <summary>When true, _Ready generates a throwaway world for isolated testing.
-    /// When false (the real strategic scene), it reads SaveManager.ActiveSave.Cycle.World
-    /// and enables staging-point deploy.</summary>
-    [Export] public bool Standalone = true;
-
-    // For standalone testing: reveal the whole world so colors are visible
-    // without running expeditions. Leave false to see true discovery (mostly void).
-    [Export] public bool RevealAllForTesting = true;
-
     /// <summary>Window radius for a FIELD PARTY expedition.
     ///
     /// <para>WAS 6, on a model where the party made small "dives" around an
@@ -81,25 +57,13 @@ public partial class StrategicView : Node2D
 
     private WorldData _world;
     private System.Collections.Generic.Dictionary<string, KingdomState> _kingdoms = new();
-    private Node2D _labelLayer;
-    private const float ArchmageNameZoomThreshold = 1.4f; // ruler line appears past this zoom
     private bool _debugReveal = false;   // debug full-map view (non-destructive)
     private StrategicLens _lens = StrategicLens.Terrain;  // active map lens (default: Terrain)
-    private MultiMeshInstance2D _tileLayer;
-    private MultiMeshInstance2D _poiLayer;
-    private Node2D _shardZoneLayer;
-    private MultiMeshInstance2D _settlementLayer;
-    private Node2D _edgeLayer;
-    private Node2D _borderLayer;
-    private Camera2D _camera;
 
-    // ── 3D strategic map (renderer swap) ─────────────────────────────────
-    // The real scene renders the world via WorldAtlas3D (orthographic strategic
-    // view) instead of the 2D MultiMesh layers. ONLY the render + tile picking
-    // move to 3D; every controller flow (deploy, the lunation tick, the
-    // Convergence finale, the _Ready lifecycle mutators, all dialogs and the HUD)
-    // is unchanged. Standalone/debug keeps the 2D path. When _atlas3D is non-null
-    // the 2D layers are never built, so their recolor paths short-circuit.
+    // ── 3D strategic map ─────────────────────────────────────────────────
+    // WorldAtlas3D (orthographic strategic view) renders the world and picks
+    // tiles. Every controller flow (deploy, the lunation tick, the Convergence
+    // finale, the _Ready lifecycle mutators, all dialogs and the HUD) lives here.
     private CanvasLayer _atlas3DLayer;
     private WorldAtlas3D _atlas3D;
     private Node _campusOverlay;   // Stage 3: campus hosted in-scene as an overlay (no scene swap)
@@ -145,7 +109,6 @@ public partial class StrategicView : Node2D
     private HFlowContainer _forcesRows;   // provinces 7f (PR40): the roster's chips
     private Button _turnMoonBtn;
     private Button _partyDeployBtn;
-    private Button _bankFurnaceBtn;    // 2026-09-23: park a frozen castle from the map
     private Button _stopWorkBtn;       // 2026-09-23: recall a working party
     private Button _postBtn;           // 2026-09-24: Field Party v1, the posting sheet
     private Button _collectBtn;        // 2026-09-24: fold a detachment back in, standing with it
@@ -200,22 +163,6 @@ public partial class StrategicView : Node2D
     private System.Collections.Generic.List<string> _reenterContractToasts;  // contract completions from the fight
     private bool _suppressServicesOnce;       // skip the services auto-open for one city entry (fight return)
     private const int DistrictAnnexCost = 250;   // placeholder gold cost to annex a district; tune in playtest
-    [Export] public bool Use3DStrategicMap = true;
-
-    // Camera control
-    private bool _dragging;
-    private Vector2 _dragLast;
-    private float _zoom = 1f;
-    private const float ZoomMin = 0.25f, ZoomMax = 4f, ZoomStep = 1.15f;
-
-    // Index bookkeeping for live recolor.
-    private readonly Dictionary<int, int> _poiInstanceOfPoi = new(); // poiIndex → poi MultiMesh instance
-
-    // ── Standalone continent-style debug selector ────────────────────────
-    private ContinentStyle? _standaloneStyle = null;   // null = seed-rolled
-    private int _standaloneSeed;
-    private CanvasLayer _debugControls;
-    private Label _debugInfoLabel;
 
     public override void _Ready()
     {
@@ -241,211 +188,194 @@ public partial class StrategicView : Node2D
         // Provinces 7j: every dialog this screen opens wears the HUD's colours (StrategicView.Notices).
         ChildEnteredTree += StyleNewDialog;
 
-        if (_world == null)
+        // THE HUB (2026-08-19): this scene is the game's main screen, so its
+        // boot must be self-sufficient. The jobs CampusScreen._Ready used to
+        // do on the way in happen here. Cards are already primed by the
+        // GameBootstrap autoload; the save is autoloaded, seeded, and its
+        // cycle world generated on demand. A cold boot with NO save routes to
+        // the title screen (Found a Guild, Load Game) since 2026-11-05.
+        if (SaveManager.ActiveSave == null)
         {
-            if (Standalone)
-            {
-                // Isolated testing: generate a throwaway world so the scene renders alone.
-                _standaloneSeed = StandaloneSeed;
-                GenerateStandaloneWorld();
-            }
-            else
-            {
-                // THE HUB (2026-08-19): this scene is the game's main screen, so its
-                // boot must be self-sufficient. The jobs CampusScreen._Ready used to
-                // do on the way in happen here. Cards are already primed by the
-                // GameBootstrap autoload; the save is autoloaded, seeded, and its
-                // cycle world generated on demand. A cold boot with NO save routes to
-                // the title screen (Found a Guild, Load Game) since 2026-11-05.
-                if (SaveManager.ActiveSave == null)
-                {
-                    SaveManager.AutoLoadLast();
-                    if (SaveManager.ActiveSave != null)
-                        PlayerSession.StartInCityOnOpen = true;   // cold boot lands in the city
-                }
-                if (SaveManager.ActiveSave == null)
-                {
-                    CallDeferred(nameof(RouteToCampusFallback));
-                    return;
-                }
-                CycleInitializer.EnsureSaveSeeded();
-                CycleInitializer.EnsureCycleWorld();
-                // The session's school follows the save, as CampusScreen._Ready does: a cold
-                // boot straight into the hub (Continue) left it at its Elementalist default, and
-                // the wizard fights in PlayerSession.SelectedSchool.
-                if (System.Enum.TryParse<CardSchool>(SaveManager.ActiveSave.SelectedSchool, true, out var savedSchool))
-                    PlayerSession.SelectedSchool = savedSchool;
-
-                // C4: a save still inside the examination hall (P1 to P4) goes back to it,
-                // and resumes where its flags say it stands.
-                if (PrologueDirector.NeedsHall(SaveManager.ActiveSave))
-                {
-                    CallDeferred(nameof(RouteToPrologue));
-                    return;
-                }
-                // Anchors: a timeline already lost has only its ending left (TimelineEndScreen).
-                if (SaveManager.ActiveSave.Cycle?.TimelineLost == true)
-                {
-                    PlayerSession.CycleEndedByConjunction = true;
-                    CallDeferred(nameof(RouteToTimelineEnd));
-                    return;
-                }
-                FirstLunation.AssertOnce();   // S5: logs only, once per process
-                StandingOrders.AssertOnce();  // Standing Orders O1b: the same
-
-                // Real strategic scene: read the resident cycle world.
-                var cycle = SaveManager.ActiveSave?.Cycle;
-                if (cycle == null || cycle.World == null || cycle.World.Tiles.Length == 0)
-                {
-                    GD.PrintErr("StrategicView: no active cycle/world after init. Routing to campus.");
-                    CallDeferred(nameof(RouteToCampusFallback));
-                    return;
-                }
-                // A guild saved out in the field goes back there, not to a map its party has left
-                // (docs/save_and_session_v1.md).
-                if (SortieResume.PlayingParty(cycle) != null)
-                {
-                    CallDeferred(nameof(RouteToOpenExpedition));
-                    return;
-                }
-                _world = cycle.World;
-                _kingdoms = cycle.Kingdoms;
-                _debugReveal = PlayerSession.DebugMode && PlayerSession.DebugRevealStrategicMap;
-
-                // The declaration exam (DisciplineExam, R7e) takes its own return first. It is
-                // keyed on the exam's pending school, so no other fight's return is touched;
-                // StrategicView.Exam.cs shows the outcome at the first quiet moment.
-                ConsumeExamReturn();
-
-                // W3: pay the emergency-extraction debt BEFORE anything renders.
-                // The straggle lunations advance the calendar and tick the
-                // world, and the HUD/markers must show the post-tick state.
-                ProcessPendingStraggle(cycle);
-
-                // A returned warfront-intervention expedition applies its outcome
-                // to the front here, before anything renders, so markers, control
-                // colours, and the frontier report reflect the post-intervention
-                // state the moment the map comes up.
-                // Guild screen part B5 (2026-11-05): the last expedition's result, which the
-                // Grand Hall showed until then, is one line on the map. Read before the warfront
-                // resolution can clear it, and cleared after, so it shows once.
-                string expeditionResult = RunResultData.HasResults ? ExpeditionResultLine() : "";
-                ResolveReturnedWarfrontIntervention(cycle);
-                if (expeditionResult.Length > 0)
-                {
-                    RunResultData.Clear();
-                    _expeditionResultToast = expeditionResult;
-                    CallDeferred(nameof(PushExpeditionResult));
-                }
-                // B3: a school that has turned declarable is said once (StrategicView.GuildScreen.cs).
-                CallDeferred(nameof(NoteDeclarableSchools));
-
-                // A guardian trial or an overthrow launched from the campus overlay.
-                ConsumeCampusFightReturn();
-                // Marginalia counts every fight won, and the fights launched from this scene
-                // (defences, districts, portal strikes, the finale) all come back here.
-                CommitMapFightKills();
-
-                // A returning Convergence combat resolves the finale before
-                // anything renders, so the outcome beat lands on the map the
-                // player left rather than after a frame of normal play.
-                ConvergenceOnReturn(cycle);
-
-                // A returning district FIGHT (Phase 3 explore) resolves here the
-                // same way: bank rewards, clear the district on victory, and queue
-                // the re-entry so BuildAtlas3D lands back inside the fought city.
-                ConsumeDistrictFightReturn(cycle);
-
-                // Mid-finale reload: once the Anchorhold is open, the Convergence
-                // is the only thing left in this timeline (spec §2). Route back to
-                // the gate rather than letting the player wander the map.
-                // A finished finale has only its outcome left, and a year that has run out has
-                // only the year-end choice: both are asked again after a reload.
-                if (cycle.Convergence != null && cycle.Convergence.Resolved)
-                    CallDeferred(nameof(ShowConvergenceOutcome));
-                else if ((cycle.Convergence != null && cycle.Convergence.InProgress)
-                         || cycle.Calendar?.ConjunctionReached == true)
-                    CallDeferred(nameof(ShowConjunction));
-
-                // Supply caches: idempotent seed so pre-feature saves (and fresh
-                // worlds) get their per-kingdom caches before markers render.
-                SupplyCacheSystem.EnsureSeeded(cycle);
-                // Rest sites regrow (2026-09-28); idempotent like the seed above.
-                HarvestSites.EnsureSeeded(cycle);
-
-                // Expedition v2: idempotent, same role as the cache seed above.
-                // BackfillPostings reconstructs the castle crew on a save written
-                // before the force split (ActivePartyCompanionIds WAS the crew);
-                // it no-ops once any posting exists. BeginLunation rolls the
-                // one-move-plus-K-dives budget, and runs AFTER ProcessPendingStraggle
-                // so a straggled lunation is already on the calendar.
-                // Standing Orders O1: while the interval walks, the castle starts on the
-                // road. Before the dock siting below, which then leaves it where this put it.
-                Interval.EnsureStarted(cycle);
-                Interval.AssertHeld(cycle, "the map's load");
-                ExpeditionAnchors.EnsureCastleSited(cycle);
-                ExpeditionAnchors.BackfillPostings(cycle);
-                ExpeditionAnchors.ReconcilePostings(cycle);
-                // After the castle: the party starts where the fortress is, so
-                // it needs a sited castle to copy. Without this the party sits at
-                // (-1,-1), PartyIsAt is false everywhere, and the drawer offers
-                // travel to the tile they are already standing on.
-                ExpeditionAnchors.EnsureFieldPartySited(cycle);
-                // Waystones that spent their last charge on the dive we just
-                // came back from. Closed HERE, on the way in, rather than at the
-                // moment the charge was spent: see PruneSpentWaypoints.
-                ExpeditionAnchors.PruneSpentWaypoints(cycle);
-                // Sortie slots marked Active with nothing resumable in them
-                // (saves from the slot-ordering bug). Cleared on the way in so
-                // the roster never says "in the field, 0/0 fuel" about a force
-                // standing in the dock.
-                ExpeditionAnchors.PruneDeadSorties(cycle);
-                cycle.ExpeditionTurn ??= new ExpeditionTurnState();
-                cycle.ExpeditionTurn.BeginLunation(cycle.Calendar?.CurrentLunation ?? 1);
-
-                // Expedition v2: a castle defence resolves BEFORE anything else
-                // reads the camp, then any still-owed assault asks to be fought.
-                // Order matters: resolving first means the offer below never
-                // re-asks about a fight that just happened.
-                ConsumeCastleDefenseReturn(cycle);
-                // A defense that never came back (quit or crash mid-combat) stays
-                // OWED, not stuck: OfferPendingCastleDefense refuses while the
-                // launched marker is set, so a stale one is cleared here (the same
-                // fix as the portal strike's below, 2026-09-29).
-                bool castleNoReturn = EncounterRouter.Instance == null || !EncounterRouter.Instance.HasPendingReturn;
-                if (cycle.CastleDefenseLaunched && castleNoReturn)
-                    cycle.CastleDefenseLaunched = false;
-                if (!string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId))
-                    CallDeferred(nameof(OfferPendingCastleDefense));
-                // The same for a fight owed at a posting (2026-09-28). The
-                // castle's is asked first; a posting's waits its turn.
-                ConsumePostingDefenseReturn(cycle);
-                if (cycle.PostingDefenseLaunched
-                    && (EncounterRouter.Instance == null || !EncounterRouter.Instance.HasPendingReturn))
-                    cycle.PostingDefenseLaunched = false;
-                if (string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId)
-                    && !string.IsNullOrEmpty(cycle.PendingPostingAssaultForceId))
-                    CallDeferred(nameof(OfferPendingPostingDefense));
-                // And a portal strike through the Teleport Sigil (2026-09-29),
-                // asked last: the castle's and a posting's fights come first.
-                ConsumePortalStrikeReturn(cycle);
-                // A strike fight that never came back (quit or crash mid-combat)
-                // stays OWED, not stuck: clear the launched marker so it is offered again.
-                if (cycle.PortalStrikeLaunched
-                    && (EncounterRouter.Instance == null || !EncounterRouter.Instance.HasPendingReturn))
-                    cycle.PortalStrikeLaunched = false;
-                if (string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId)
-                    && string.IsNullOrEmpty(cycle.PendingPostingAssaultForceId)
-                    && !string.IsNullOrEmpty(cycle.PendingPortalStrikeKingdomId))
-                    CallDeferred(nameof(OfferPendingPortalStrike));
-            }
+            SaveManager.AutoLoadLast();
+            if (SaveManager.ActiveSave != null)
+                PlayerSession.StartInCityOnOpen = true;   // cold boot lands in the city
         }
+        if (SaveManager.ActiveSave == null)
+        {
+            CallDeferred(nameof(RouteToCampusFallback));
+            return;
+        }
+        CycleInitializer.EnsureSaveSeeded();
+        CycleInitializer.EnsureCycleWorld();
+        // The session's school follows the save, as CampusScreen._Ready does: a cold
+        // boot straight into the hub (Continue) left it at its Elementalist default, and
+        // the wizard fights in PlayerSession.SelectedSchool.
+        if (System.Enum.TryParse<CardSchool>(SaveManager.ActiveSave.SelectedSchool, true, out var savedSchool))
+            PlayerSession.SelectedSchool = savedSchool;
 
-        // The 2D Camera2D is only for the 2D render path. In 3D-real mode we skip
-        // it. WorldAtlas3D owns its own camera, and _UnhandledInput/FrameCamera
-        // both early-return on a null _camera, so all 2D pan/zoom auto-disables.
-        if (Standalone || !Use3DStrategicMap)
-            BuildCamera();
+        // C4: a save still inside the examination hall (P1 to P4) goes back to it,
+        // and resumes where its flags say it stands.
+        if (PrologueDirector.NeedsHall(SaveManager.ActiveSave))
+        {
+            CallDeferred(nameof(RouteToPrologue));
+            return;
+        }
+        // Anchors: a timeline already lost has only its ending left (TimelineEndScreen).
+        if (SaveManager.ActiveSave.Cycle?.TimelineLost == true)
+        {
+            PlayerSession.CycleEndedByConjunction = true;
+            CallDeferred(nameof(RouteToTimelineEnd));
+            return;
+        }
+        FirstLunation.AssertOnce();   // S5: logs only, once per process
+        StandingOrders.AssertOnce();  // Standing Orders O1b: the same
+
+        // Real strategic scene: read the resident cycle world.
+        var cycle = SaveManager.ActiveSave?.Cycle;
+        if (cycle == null || cycle.World == null || cycle.World.Tiles.Length == 0)
+        {
+            GD.PrintErr("StrategicView: no active cycle/world after init. Routing to campus.");
+            CallDeferred(nameof(RouteToCampusFallback));
+            return;
+        }
+        // A guild saved out in the field goes back there, not to a map its party has left
+        // (docs/save_and_session_v1.md).
+        if (SortieResume.PlayingParty(cycle) != null)
+        {
+            CallDeferred(nameof(RouteToOpenExpedition));
+            return;
+        }
+        _world = cycle.World;
+        _kingdoms = cycle.Kingdoms;
+        _debugReveal = PlayerSession.DebugMode && PlayerSession.DebugRevealStrategicMap;
+
+        // The declaration exam (DisciplineExam, R7e) takes its own return first. It is
+        // keyed on the exam's pending school, so no other fight's return is touched;
+        // StrategicView.Exam.cs shows the outcome at the first quiet moment.
+        ConsumeExamReturn();
+
+        // W3: pay the emergency-extraction debt BEFORE anything renders.
+        // The straggle lunations advance the calendar and tick the
+        // world, and the HUD/markers must show the post-tick state.
+        ProcessPendingStraggle(cycle);
+
+        // A returned warfront-intervention expedition applies its outcome
+        // to the front here, before anything renders, so markers, control
+        // colours, and the frontier report reflect the post-intervention
+        // state the moment the map comes up.
+        // Guild screen part B5 (2026-11-05): the last expedition's result, which the
+        // Grand Hall showed until then, is one line on the map. Read before the warfront
+        // resolution can clear it, and cleared after, so it shows once.
+        string expeditionResult = RunResultData.HasResults ? ExpeditionResultLine() : "";
+        ResolveReturnedWarfrontIntervention(cycle);
+        if (expeditionResult.Length > 0)
+        {
+            RunResultData.Clear();
+            _expeditionResultToast = expeditionResult;
+            CallDeferred(nameof(PushExpeditionResult));
+        }
+        // B3: a school that has turned declarable is said once (StrategicView.GuildScreen.cs).
+        CallDeferred(nameof(NoteDeclarableSchools));
+
+        // A guardian trial or an overthrow launched from the campus overlay.
+        ConsumeCampusFightReturn();
+        // Marginalia counts every fight won, and the fights launched from this scene
+        // (defences, districts, portal strikes, the finale) all come back here.
+        CommitMapFightKills();
+
+        // A returning Convergence combat resolves the finale before
+        // anything renders, so the outcome beat lands on the map the
+        // player left rather than after a frame of normal play.
+        ConvergenceOnReturn(cycle);
+
+        // A returning district FIGHT (Phase 3 explore) resolves here the
+        // same way: bank rewards, clear the district on victory, and queue
+        // the re-entry so BuildAtlas3D lands back inside the fought city.
+        ConsumeDistrictFightReturn(cycle);
+
+        // Mid-finale reload: once the Anchorhold is open, the Convergence
+        // is the only thing left in this timeline (spec §2). Route back to
+        // the gate rather than letting the player wander the map.
+        // A finished finale has only its outcome left, and a year that has run out has
+        // only the year-end choice: both are asked again after a reload.
+        if (cycle.Convergence != null && cycle.Convergence.Resolved)
+            CallDeferred(nameof(ShowConvergenceOutcome));
+        else if ((cycle.Convergence != null && cycle.Convergence.InProgress)
+                 || cycle.Calendar?.ConjunctionReached == true)
+            CallDeferred(nameof(ShowConjunction));
+
+        // Supply caches: idempotent seed so pre-feature saves (and fresh
+        // worlds) get their per-kingdom caches before markers render.
+        SupplyCacheSystem.EnsureSeeded(cycle);
+        // Rest sites regrow (2026-09-28); idempotent like the seed above.
+        HarvestSites.EnsureSeeded(cycle);
+
+        // Expedition v2: idempotent, same role as the cache seed above.
+        // BackfillPostings reconstructs the castle crew on a save written
+        // before the force split (ActivePartyCompanionIds WAS the crew);
+        // it no-ops once any posting exists. BeginLunation rolls the
+        // one-move-plus-K-dives budget, and runs AFTER ProcessPendingStraggle
+        // so a straggled lunation is already on the calendar.
+        // Standing Orders O1: while the interval walks, the castle starts on the
+        // road. Before the dock siting below, which then leaves it where this put it.
+        Interval.EnsureStarted(cycle);
+        Interval.AssertHeld(cycle, "the map's load");
+        ExpeditionAnchors.EnsureCastleSited(cycle);
+        ExpeditionAnchors.BackfillPostings(cycle);
+        ExpeditionAnchors.ReconcilePostings(cycle);
+        // After the castle: the party starts where the fortress is, so
+        // it needs a sited castle to copy. Without this the party sits at
+        // (-1,-1), PartyIsAt is false everywhere, and the drawer offers
+        // travel to the tile they are already standing on.
+        ExpeditionAnchors.EnsureFieldPartySited(cycle);
+        // Waystones that spent their last charge on the dive we just
+        // came back from. Closed HERE, on the way in, rather than at the
+        // moment the charge was spent: see PruneSpentWaypoints.
+        ExpeditionAnchors.PruneSpentWaypoints(cycle);
+        // Sortie slots marked Active with nothing resumable in them
+        // (saves from the slot-ordering bug). Cleared on the way in so
+        // the roster never says "in the field, 0/0 fuel" about a force
+        // standing in the dock.
+        ExpeditionAnchors.PruneDeadSorties(cycle);
+        cycle.ExpeditionTurn ??= new ExpeditionTurnState();
+        cycle.ExpeditionTurn.BeginLunation(cycle.Calendar?.CurrentLunation ?? 1);
+
+        // Expedition v2: a castle defence resolves BEFORE anything else
+        // reads the camp, then any still-owed assault asks to be fought.
+        // Order matters: resolving first means the offer below never
+        // re-asks about a fight that just happened.
+        ConsumeCastleDefenseReturn(cycle);
+        // A defense that never came back (quit or crash mid-combat) stays
+        // OWED, not stuck: OfferPendingCastleDefense refuses while the
+        // launched marker is set, so a stale one is cleared here (the same
+        // fix as the portal strike's below, 2026-09-29).
+        bool castleNoReturn = EncounterRouter.Instance == null || !EncounterRouter.Instance.HasPendingReturn;
+        if (cycle.CastleDefenseLaunched && castleNoReturn)
+            cycle.CastleDefenseLaunched = false;
+        if (!string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId))
+            CallDeferred(nameof(OfferPendingCastleDefense));
+        // The same for a fight owed at a posting (2026-09-28). The
+        // castle's is asked first; a posting's waits its turn.
+        ConsumePostingDefenseReturn(cycle);
+        if (cycle.PostingDefenseLaunched
+            && (EncounterRouter.Instance == null || !EncounterRouter.Instance.HasPendingReturn))
+            cycle.PostingDefenseLaunched = false;
+        if (string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId)
+            && !string.IsNullOrEmpty(cycle.PendingPostingAssaultForceId))
+            CallDeferred(nameof(OfferPendingPostingDefense));
+        // And a portal strike through the Teleport Sigil (2026-09-29),
+        // asked last: the castle's and a posting's fights come first.
+        ConsumePortalStrikeReturn(cycle);
+        // A strike fight that never came back (quit or crash mid-combat)
+        // stays OWED, not stuck: clear the launched marker so it is offered again.
+        if (cycle.PortalStrikeLaunched
+            && (EncounterRouter.Instance == null || !EncounterRouter.Instance.HasPendingReturn))
+            cycle.PortalStrikeLaunched = false;
+        if (string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId)
+            && string.IsNullOrEmpty(cycle.PendingPostingAssaultForceId)
+            && !string.IsNullOrEmpty(cycle.PendingPortalStrikeKingdomId))
+            CallDeferred(nameof(OfferPendingPortalStrike));
+
         CallDeferred(nameof(BuildRender));
     }
 
@@ -589,34 +519,10 @@ public partial class StrategicView : Node2D
         if (_world == null)
             return;
 
-        // 3D-real path: render via WorldAtlas3D and route its tile picks into the
-        // existing staging/supply dialogs. The HUD (calendar clock, siege news,
-        // lens bar, hint) is a renderer-agnostic CanvasLayer and carries over as-is.
-        // Every 2D map/marker layer is skipped. The "2D system" retires here.
-        if (Use3DStrategicMap && !Standalone)
-        {
-            BuildAtlas3D();
-            BuildHud();
-            return;
-        }
-
-        BuildTileLayer();
-        BuildSettlementLayer();
-        BuildBorderLayer();
-        BuildEdgeLayer();
-        BuildPoiLayer();
-        BuildShardZoneMarkers();
-        if (!Standalone)
-        {
-            BuildStagingMarkers();
-            BuildSupplyMarkers();
-            BuildWarfrontMarkers();
-            BuildHud();
-        }
-        if (Standalone)
-            BuildDebugControls();
-        FrameCamera();
-        BuildLabelLayer();   // last: needs the framed _zoom for correct counter-scale
+        // WorldAtlas3D's tile picks route into the staging and supply dialogs. The HUD
+        // (calendar clock, siege news, lens bar, hint) is a CanvasLayer over it.
+        BuildAtlas3D();
+        BuildHud();
     }
 
     // ── 3D strategic map host + pick routing ─────────────────────────────
@@ -992,10 +898,6 @@ public partial class StrategicView : Node2D
         if (cycle.CastleRepairLunations > 0)
         {
             return $"resupply {WorldClock.ResupplyDaysLeft(cycle)} day(s)";
-        }
-        if (cycle.CastleSortie != null && cycle.CastleSortie.IsLive())
-        {
-            return $"in the field, {cycle.CastleSortie.StepsRemaining}/{cycle.CastleSortie.MaxFuel} fuel";
         }
         if (WorldClock.CastleBusy(cycle))
         {
@@ -1440,11 +1342,6 @@ public partial class StrategicView : Node2D
                       + "table opens before their first step."
                     : courtWhy;
             }
-            if (_bankFurnaceBtn != null)
-            {
-                _bankFurnaceBtn.Visible = CastleSelected && !cityNow
-                                          && cycle?.CastleSortie != null && cycle.CastleSortie.IsLive();
-            }
             if (canField)
             {
                 bool busy = WorldClock.PartyBusy(cycle, party);
@@ -1663,13 +1560,6 @@ public partial class StrategicView : Node2D
         // Deploy drawer open: the map is live for RETARGETING only. A click near
         // another staging beacon moves the drawer there; caches/warfronts wait
         // until the drawer closes (no dialog stacking over the launch screen).
-        if (_deployUi != null)
-        {
-            // 2026-09-24: the confirm belongs to the castle's own tile, so
-            // there is nothing to retarget to. The map stays live to look at;
-            // clicks do nothing until the confirm closes.
-            return;
-        }
 
         // Supply cache first, on the EXACT tile (caches are denser than staging, so no
         // snap: an exact click opens the cache; a near click falls through to the
@@ -3396,12 +3286,6 @@ public partial class StrategicView : Node2D
         _partyDeployBtn.Visible = false;
         _partyDeployBtn.Pressed += OnPartyTakeTheField;
 
-        // Bank the furnace: a frozen castle makes camp where it stands without
-        // the stone being aimed at it. See ExpeditionAnchors.BankFrozenCastle.
-        _bankFurnaceBtn = MakeCityChromeButton("\u2302  Bank the furnace", primary: false);
-        _bankFurnaceBtn.Visible = false;
-        _bankFurnaceBtn.Pressed += OnBankFurnacePressed;
-
         // Field work (skeleton). Stop is real; the debug starter stands in for
         // the zones until they exist.
         _stopWorkBtn = MakeCityChromeButton("\u25A0  Stop work", primary: false);
@@ -3620,559 +3504,7 @@ public partial class StrategicView : Node2D
         UpdateLensKey();    // provinces 7d: the lens key
     }
 
-    private void BuildTileLayer()
-    {
-        _tileLayer?.QueueFree();
-
-        var quad = MakeQuadMesh(TilePx);
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform2D,
-            UseColors = true,
-            // GL Compatibility can collapse per-instance COLOR when only one of
-            // UseColors / UseCustomData is set. Enabling both keeps the color
-            // buffer live on the Compatibility renderer.
-            UseCustomData = true,
-            Mesh = quad,
-            InstanceCount = _world.Width * _world.Height,
-        };
-
-        for (int y = 0; y < _world.Height; y++)
-        {
-            for (int x = 0; x < _world.Width; x++)
-            {
-                int i = y * _world.Width + x;
-                mm.SetInstanceTransform2D(i,
-                    new Transform2D(0f, HexCoord.OffsetRenderPosition(x, y, TilePx)));
-                mm.SetInstanceColor(i, TileColor(_world.Tiles[i]));
-                mm.SetInstanceCustomData(i, Colors.White); // keep custom-data buffer non-zero
-            }
-        }
-
-        _tileLayer = new MultiMeshInstance2D { Name = "TileLayer", Multimesh = mm };
-        AddChild(_tileLayer);
-    }
-
-    private void BuildPoiLayer()
-    {
-        _poiLayer?.QueueFree();
-        _poiInstanceOfPoi.Clear();
-
-        // Count discovered POIs first (MultiMesh needs a fixed instance count).
-        // Debug reveal shows every POI regardless of discovery.
-        var visible = new List<int>();
-        for (int i = 0; i < _world.Pois.Count; i++)
-            if (_debugReveal || _world.Pois[i].Discovered)
-                visible.Add(i);
-
-        // Markers are diamonds, a bit larger than a tile so they read when zoomed out.
-        var marker = MakeDiamondMesh(TilePx * 1.4f);
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform2D,
-            UseColors = true,
-            UseCustomData = true,
-            Mesh = marker,
-            InstanceCount = Mathf.Max(1, visible.Count),
-        };
-
-        if (visible.Count == 0)
-        {
-            // Keep a valid (invisible) instance so the MultiMesh is well-formed.
-            mm.SetInstanceTransform2D(0, new Transform2D(0f, new Vector2(-9999, -9999)));
-            mm.SetInstanceColor(0, new Color(0, 0, 0, 0));
-            mm.SetInstanceCustomData(0, Colors.White);
-        }
-        else
-        {
-            for (int n = 0; n < visible.Count; n++)
-            {
-                int poiIndex = visible[n];
-                var poi = _world.Pois[poiIndex];
-                Vector2 pos = HexCoord.OffsetRenderPosition(poi.X, poi.Y, TilePx)
-                              + new Vector2(TilePx * 0.5f, TilePx * 0.5f);
-                mm.SetInstanceTransform2D(n, new Transform2D(0f, pos));
-                mm.SetInstanceColor(n, ProvinceField.KindHidden(poi) ? UITheme.TextDim : PoiColor(poi.Kind));   // SP1
-                mm.SetInstanceCustomData(n, Colors.White);
-                _poiInstanceOfPoi[poiIndex] = n;
-            }
-        }
-
-        _poiLayer = new MultiMeshInstance2D { Name = "PoiLayer", Multimesh = mm };
-        _poiLayer.ZIndex = 1;
-        AddChild(_poiLayer);
-    }
-
-    /// <summary>River/road overlay for the strategic zoom. Each tile draws a half-
-    /// segment from its centre toward each river/road edge's shared boundary; the two
-    /// tiles' halves meet, tracing the network as a route (a center-path simplification;
-    /// the window draws true hex edges). Respects fog. Rivers blue, roads tan; a road
-    /// over a river draws second, reading as a crossing.</summary>
-    private void BuildEdgeLayer()
-    {
-        _edgeLayer?.QueueFree();
-        _edgeLayer = new Node2D { Name = "EdgeLayer" };   // over settlement tint, under POIs (z=1)
-        AddChild(_edgeLayer);
-        if (_world == null)
-            return;
-
-        float half = TilePx * 0.5f;
-        var center = new Vector2(half, half);
-        float riverW = Mathf.Max(1f, TilePx * 0.20f);
-        float roadW = Mathf.Max(1f, TilePx * 0.13f);
-        float springW = Mathf.Max(1f, TilePx * 0.11f);
-
-        for (int y = 0; y < _world.Height; y++)
-        {
-            for (int x = 0; x < _world.Width; x++)
-            {
-                var t = _world.GetTile(x, y);
-                if (t.RiverEdges == 0 && t.RoadEdges == 0 && t.SpringEdges == 0)
-                    continue;
-                if (t.IsWater)
-                    continue;   // never originate a line in water; kills the ocean overshoot
-
-                var disc = _debugReveal ? TileDiscovery.Explored : t.Discovery;
-                if (disc == TileDiscovery.Unseen)
-                    continue;
-
-                Vector2 c = HexCoord.OffsetRenderPosition(x, y, TilePx) + center;
-                var (q, r) = HexCoord.OffsetToAxial(x, y);
-
-                for (int d = 0; d < 6; d++)
-                {
-                    bool spring = (t.SpringEdges & (1 << d)) != 0;
-                    bool river = (t.RiverEdges & (1 << d)) != 0;
-                    bool road = (t.RoadEdges & (1 << d)) != 0;
-                    if (!spring && !river && !road)
-                        continue;
-
-                    var (dq, dr) = HexCoord.AxialDirections[d];
-                    var (nc, nr) = HexCoord.AxialToOffset(q + dq, r + dr);
-                    if (!_world.InBounds(nc, nr))
-                        continue;
-
-                    Vector2 nCenter = HexCoord.OffsetRenderPosition(nc, nr, TilePx) + center;
-                    Vector2 dir = nCenter - c;
-                    float dist = dir.Length();
-                    // Clamp to half a tile so the segment stays inside this tile's
-                    // footprint; two tiles' halves still meet near the shared edge.
-                    Vector2 end = c + dir / dist * Mathf.Min(dist * 0.5f, TilePx * 0.5f);
-
-                    if (spring && !river)
-                        AddEdgeSegment(c, end, springW, UITheme.TerrainLake);   // thin, lighter blue
-                    if (river)
-                        AddEdgeSegment(c, end, riverW, UITheme.TerrainWater);
-                    if (road)
-                        AddEdgeSegment(c, end, roadW, UITheme.TerrainRoad);
-                }
-            }
-        }
-    }
-
-    /// <summary>Kingdom boundaries, Political lens only. Instead of stroking edges
-    /// (which exposes the hex stairstep and drifts on the square-quad renderer), this
-    /// TINTS the boundary tiles (a tile whose neighbour is a different kingdom, ocean,
-    /// or off-map) with a dark band, using the SAME quad transform as the tile layer
-    /// so it lands exactly on grid. Mirrors BuildSettlementLayer's rim technique.</summary>
-    private void BuildBorderLayer()
-    {
-        _borderLayer?.QueueFree();
-        if (_world == null || _lens != StrategicLens.Political)
-        {
-            _borderLayer = new Node2D { Name = "BorderLayer" }; // empty placeholder so the ref is valid
-            AddChild(_borderLayer);
-            return;
-        }
-
-        var rim = new List<(int x, int y)>();
-        for (int y = 0; y < _world.Height; y++)
-        {
-            for (int x = 0; x < _world.Width; x++)
-            {
-                var t = _world.GetTile(x, y);
-                if (!t.IsLand || string.IsNullOrEmpty(t.KingdomId))
-                    continue;
-
-                var disc = _debugReveal ? TileDiscovery.Explored : t.Discovery;
-                if (disc == TileDiscovery.Unseen)
-                    continue;
-
-                var (q, r) = HexCoord.OffsetToAxial(x, y);
-                bool onBorder = false;
-                for (int d = 0; d < 6; d++)
-                {
-                    var (dq, dr) = HexCoord.AxialDirections[d];
-                    var (nc, nr) = HexCoord.AxialToOffset(q + dq, r + dr);
-                    if (!_world.InBounds(nc, nr))
-                    { onBorder = true; break; }
-                    var nt = _world.GetTile(nc, nr);
-                    if (nt.IsWater || nt.KingdomId != t.KingdomId)
-                    { onBorder = true; break; }
-                }
-                if (onBorder)
-                    rim.Add((x, y));
-            }
-        }
-
-        if (rim.Count == 0)
-        {
-            _borderLayer = new Node2D { Name = "BorderLayer" };
-            AddChild(_borderLayer);
-            return;
-        }
-
-        var quad = MakeQuadMesh(TilePx);
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform2D,
-            UseColors = true,
-            UseCustomData = true,
-            Mesh = quad,
-            InstanceCount = rim.Count,
-        };
-        for (int n = 0; n < rim.Count; n++)
-        {
-            var (x, y) = rim[n];
-            mm.SetInstanceTransform2D(n,
-                new Transform2D(0f, HexCoord.OffsetRenderPosition(x, y, TilePx)));
-            mm.SetInstanceColor(n, UITheme.KingdomBorder);
-            mm.SetInstanceCustomData(n, Colors.White);
-        }
-
-        _borderLayer = new MultiMeshInstance2D
-        {
-            Name = "BorderLayer",
-            Multimesh = mm,
-            ZIndex = 0, // above tiles, below POIs; same band as settlement rim
-        };
-        AddChild(_borderLayer);
-    }
-
-    private void AddEdgeSegment(Vector2 a, Vector2 b, float width, Color color)
-    {
-        _edgeLayer.AddChild(new Line2D
-        {
-            Points = new[] { a, b },
-            Width = width,
-            DefaultColor = color,
-            BeginCapMode = Line2D.LineCapMode.Round,
-            EndCapMode = Line2D.LineCapMode.Round,
-        });
-    }
-
-    /// <summary>Tints the boundary tiles of each settlement (a one-tile rim) so a
-    /// city/town's extent reads without hiding the terrain underneath. A tile is on
-    /// the rim if any hex neighbour belongs to a different settlement (or none), or
-    /// if it sits on the map edge. Respects fog: Unseen tiles aren't rimmed. Cities
-    /// gold, towns bronze. Aligns to the tile layer exactly (same transform/mesh).</summary>
-    private void BuildSettlementLayer()
-    {
-        _settlementLayer?.QueueFree();
-        if (_world == null || _world.Settlements.Count == 0)
-            return;
-
-        var fill = new List<(int x, int y, SettlementTier tier)>();
-        for (int i = 0; i < _world.Settlements.Count; i++)
-        {
-            var s = _world.Settlements[i];
-            foreach (var (tx, ty) in s.Tiles)
-            {
-                var disc = _debugReveal ? TileDiscovery.Explored : _world.GetTile(tx, ty).Discovery;
-                if (disc == TileDiscovery.Unseen)
-                    continue;
-                fill.Add((tx, ty, s.Tier));
-            }
-        }
-        if (fill.Count == 0)
-            return;
-
-        var quad = MakeQuadMesh(TilePx);
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform2D,
-            UseColors = true,
-            UseCustomData = true,
-            Mesh = quad,
-            InstanceCount = fill.Count,
-        };
-        for (int n = 0; n < fill.Count; n++)
-        {
-            var (x, y, tier) = fill[n];
-            mm.SetInstanceTransform2D(n,
-                new Transform2D(0f, HexCoord.OffsetRenderPosition(x, y, TilePx)));
-            mm.SetInstanceColor(n, tier == SettlementTier.City
-                ? UITheme.SettlementCityBorder
-                : UITheme.SettlementTownBorder);
-            mm.SetInstanceCustomData(n, Colors.White);
-        }
-
-        _settlementLayer = new MultiMeshInstance2D
-        {
-            Name = "SettlementLayer",
-            Multimesh = mm,
-            ZIndex = 0,   // above tiles (added later in tree), below POIs (z=1)
-        };
-        AddChild(_settlementLayer);
-    }
-
-    /// <summary>Per-kingdom name labels, anchored at each kingdom's seat (capital).
-    /// Political lens only; the ruler line is zoom-gated so the far-out view stays
-    /// readable. Drawn above POIs with a dark backing pill for legibility over the
-    /// faction wash.</summary>
-    private void BuildLabelLayer()
-    {
-        _labelLayer?.QueueFree();
-        _labelLayer = new Node2D { Name = "LabelLayer", ZIndex = 3 }; // above POIs (z=1), staging (z=2)
-        AddChild(_labelLayer);
-
-        if (_world == null || _lens != StrategicLens.Political)
-            return;
-
-        bool showRuler = _zoom >= ArchmageNameZoomThreshold;
-
-        // Anchor each kingdom's label at its Seat POI (the capital/seat city centre).
-        foreach (var poi in _world.Pois)
-        {
-            if (poi.Kind != PoiKind.Seat && poi.Kind != PoiKind.Convergence)
-                continue;
-
-            var disc = _debugReveal ? TileDiscovery.Explored : _world.GetTile(poi.X, poi.Y).Discovery;
-            if (disc == TileDiscovery.Unseen)
-                continue; // don't name kingdoms the player hasn't found
-
-            if (string.IsNullOrEmpty(poi.KingdomId) ||
-                !_kingdoms.TryGetValue(poi.KingdomId, out var ks))
-                continue;
-
-            string place = string.IsNullOrEmpty(ks.DisplayName) ? poi.KingdomId : ks.DisplayName;
-            string ruler = null;
-            if (showRuler && !string.IsNullOrEmpty(ks.ArchmageId))
-                ruler = ArchmageRegistry.Get(ks.ArchmageId)?.DisplayName;
-
-            Vector2 at = HexCoord.OffsetRenderPosition(poi.X, poi.Y, TilePx)
-                         + new Vector2(TilePx * 0.5f, TilePx * 0.5f);
-            AddKingdomLabel(at, place, ruler, ominous: poi.Kind == PoiKind.Convergence);
-        }
-    }
-
-    private void AddKingdomLabel(Vector2 center, string place, string ruler, bool ominous = false)
-    {
-        float inv = _zoom > 0.001f ? 1f / _zoom : 1f;
-
-        var holder = new Node2D
-        {
-            Position = center,
-            Scale = new Vector2(inv, inv),
-        };
-        _labelLayer.AddChild(holder);
-
-        var plate = new PanelContainer();
-        var plateStyle = UITheme.MakePanelStyle(
-            new Color(UITheme.BgBase.R, UITheme.BgBase.G, UITheme.BgBase.B, 0.78f),
-            ominous ? UITheme.StrategicCorruption : UITheme.Violet);
-        plateStyle.ContentMarginLeft = plateStyle.ContentMarginRight = 8;
-        plateStyle.ContentMarginTop = plateStyle.ContentMarginBottom = 3;
-        plate.AddThemeStyleboxOverride("panel", plateStyle);
-        holder.AddChild(plate);
-
-        var vbox = new VBoxContainer();
-        vbox.AddThemeConstantOverride("separation", 0);
-        plate.AddChild(vbox);
-
-        var nameLbl = new Label
-        {
-            Text = Spaced(place.ToUpperInvariant()),
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        nameLbl.AddThemeFontSizeOverride("font_size", UITheme.StrategicLabelFontSize);
-        nameLbl.AddThemeColorOverride("font_color",
-            ominous ? new Color(0.95f, 0.55f, 0.62f) : UITheme.Gold);
-        nameLbl.AddThemeColorOverride("font_outline_color", UITheme.WorldDeep);
-        nameLbl.AddThemeConstantOverride("outline_size", 4);
-        vbox.AddChild(nameLbl);
-
-        if (!string.IsNullOrEmpty(ruler))
-        {
-            var rulerLbl = new Label
-            {
-                Text = ruler,
-                HorizontalAlignment = HorizontalAlignment.Center,
-            };
-            rulerLbl.AddThemeFontSizeOverride("font_size", UITheme.StrategicLabelFontSize - 5);
-            rulerLbl.AddThemeColorOverride("font_color", UITheme.TextSecondary);
-            rulerLbl.AddThemeColorOverride("font_outline_color", UITheme.WorldDeep);
-            rulerLbl.AddThemeConstantOverride("outline_size", 3);
-            vbox.AddChild(rulerLbl);
-        }
-
-        CallDeferred(nameof(RecenterLabelPlate), plate);
-    }
-
-    /// <summary>Re-position a label plate so it's horizontally centred on, and sitting
-    /// just above, its holder's origin (the seat). Deferred because a Control's size
-    /// isn't known until after it lays out.</summary>
-    private void RecenterLabelPlate(PanelContainer plate)
-    {
-        if (!IsInstanceValid(plate))
-            return;
-        Vector2 size = plate.Size;
-        // Centre horizontally; lift the plate up so its bottom edge clears the seat
-        // diamond (which is ~TilePx*1.4 tall, drawn at the anchor).
-        plate.Position = new Vector2(-size.X * 0.5f, -size.Y - TilePx * 1.1f);
-    }
-
-    /// <summary>Insert thin spaces between characters for a letter-spaced, map-label
-    /// feel (Godot Labels have no native tracking control).</summary>
-    private static string Spaced(string s)
-    {
-        if (string.IsNullOrEmpty(s))
-            return s;
-        // U+2009 THIN SPACE between each character; a hair of tracking, not a full gap.
-        return string.Join("\u2009", s.ToCharArray());
-    }
-
     // ── Color logic ──────────────────────────────────────────────────────
-    private Color TileColor(WorldTile t)
-    {
-        // Debug full-map reveal: treat every tile as Explored for DISPLAY only;
-        // the saved discovery state is never touched. Lets corruption + the whole
-        // world be inspected during testing.
-        var discovery = _debugReveal ? TileDiscovery.Explored : t.Discovery;
-
-        // Discovery first: unexplored is void (all lenses respect fog).
-        if (discovery == TileDiscovery.Unseen)
-            return UITheme.StrategicUnseen;
-
-        // Charted-but-unexplored: dim hint of the active lens's read.
-        if (discovery == TileDiscovery.Charted)
-        {
-            Color hint = LensBaseColor(t);
-            return hint.Lerp(UITheme.StrategicCharted, 0.55f);
-        }
-
-        // Explored: the active lens decides how the tile reads.
-        return LensColor(t);
-    }
-
-    /// <summary>The fully-saturated color for a tile under the active lens
-    /// (explored tiles). Each lens answers a different question about the tile.</summary>
-    private Color LensColor(WorldTile t)
-    {
-        switch (_lens)
-        {
-            case StrategicLens.Terrain:
-                return TerrainLensColor(t);
-            case StrategicLens.Corruption:
-                return CorruptionLensColor(t);
-            case StrategicLens.Reach:
-                return ReachLensColor(t);
-            default:
-                return PoliticalLensColor(t);
-        }
-    }
-
-    /// <summary>The base (un-dimmed) color used for the charted-tile hint, per lens.</summary>
-    private Color LensBaseColor(WorldTile t)
-    {
-        switch (_lens)
-        {
-            case StrategicLens.Terrain:
-                return TerrainColorOf(t);
-            case StrategicLens.Corruption:
-                return CorruptionLensColor(t);
-            case StrategicLens.Reach:
-                return ReachLensColor(t);
-            default:
-                bool ownedLand = t.IsLand && !string.IsNullOrEmpty(t.KingdomId);
-                return ownedLand ? KingdomColor(t.KingdomId) : TerrainColorOf(t);
-        }
-    }
-
-    // ── Political lens (default): faction control + terrain luminance + corruption wash ──
-    private Color PoliticalLensColor(WorldTile t)
-    {
-        bool isLand = t.IsLand;
-        Color c;
-        if (isLand && !string.IsNullOrEmpty(t.KingdomId))
-        {
-            Color bloc = KingdomColor(t.KingdomId);
-            float lum = TerrainLuminance(t.Terrain);
-            c = new Color(
-                Mathf.Clamp(bloc.R * lum, 0f, 1f),
-                Mathf.Clamp(bloc.G * lum, 0f, 1f),
-                Mathf.Clamp(bloc.B * lum, 0f, 1f),
-                1f);
-        }
-        else
-        {
-            c = TerrainColorOf(t);
-        }
-        if (t.Corruption > 0)
-        {
-            // Political lens: corruption is a STAIN over the kingdom color, not a
-            // recolor: the territory's identity must survive underneath. Capped low
-            // and darkened (vs the loud Corruption-lens red) so a heavily corrupted
-            // kingdom reads as "this kingdom, corrupted," not "the red kingdom."
-            float k = Mathf.Clamp(t.Corruption / 100f, 0f, 1f) * 0.35f;
-            c = c.Lerp(UITheme.StrategicCorruptionWash, k);
-        }
-        return c;
-    }
-
-    // ── Terrain lens: pure region terrain, no faction tint. Shows the
-    //    per-region terrain identity (the whole point of terrain-per-region). ──
-    private Color TerrainLensColor(WorldTile t) => TerrainColorOf(t);
-
-    /// <summary>Terrain color for a whole tile, with ocean shaded shallow→deep by
-    /// distance from shore instead of one flat blue. Use this wherever a tile's
-    /// terrain color is wanted; TerrainColor(TerrainType) stays for type-only lookups.</summary>
-    private static Color TerrainColorOf(WorldTile t)
-        => t.Terrain == OverworldHex.TerrainType.Water
-            ? UITheme.OceanColor(t.OceanDepth)
-            : TerrainColor(t.Terrain);
-
-    // ── Corruption lens: a heat map. Clean land reads cool/neutral, corruption
-    //    ramps through warning to full corruption color. Makes the spread legible. ──
-    private Color CorruptionLensColor(WorldTile t)
-    {
-        if (t.IsWater)
-            return UITheme.TerrainWater.Darkened(0.3f);
-        float k = Mathf.Clamp(t.Corruption / 100f, 0f, 1f);
-        // Cool clean -> hot corrupted, via a two-stop ramp for readability.
-        Color clean = new Color(0.18f, 0.26f, 0.22f);          // dim green-grey
-        Color mid = new Color(0.65f, 0.45f, 0.15f);            // amber
-        Color hot = UITheme.StrategicCorruption;               // full corruption
-        return k < 0.5f
-            ? clean.Lerp(mid, k / 0.5f)
-            : mid.Lerp(hot, (k - 0.5f) / 0.5f);
-    }
-
-    // ── Reach lens: the guild's footprint. Each territory's STANDING colour
-    //    (Hostile red -> Neutral slate -> Allied green) fills in from the void
-    //    in proportion to PlayerInfluence (0-100), so reach you've built reads
-    //    bright and reach you haven't stays dark. Secured staging points also
-    //    render as gold beacons on top (BuildStagingMarkers). ──
-    private Color ReachLensColor(WorldTile t)
-    {
-        if (t.IsWater)
-            return UITheme.TerrainWater.Darkened(0.55f);
-
-        int influence = 0;
-        var stance = KingdomStance.Neutral;
-        if (!string.IsNullOrEmpty(t.KingdomId))
-        {
-            if (_kingdoms != null && _kingdoms.TryGetValue(t.KingdomId, out var ks))
-                influence = Mathf.Clamp(ks.PlayerInfluence, 0, 100);
-            var cyc = SaveManager.ActiveSave?.Cycle;
-            if (cyc != null)
-                stance = CouncilQueries.StanceFor(cyc, t.KingdomId);
-        }
-
-        Color voidDim = new Color(0.10f, 0.10f, 0.13f);
-        float f = influence / 100f;
-        return voidDim.Lerp(StanceColor(stance), f);
-    }
 
     /// <summary>Standing -> colour ramp for the Reach lens.</summary>
     private static Color StanceColor(KingdomStance s) => s switch
@@ -4185,144 +3517,19 @@ public partial class StrategicView : Node2D
         _                        => new Color(0.48f, 0.50f, 0.55f),
     };
 
-    private static Color TerrainColor(OverworldHex.TerrainType t) => t switch
-    {
-        OverworldHex.TerrainType.Grassland => UITheme.TerrainGrassland,
-        OverworldHex.TerrainType.Forest => UITheme.TerrainForest,
-        OverworldHex.TerrainType.Road => UITheme.TerrainRoad,
-        OverworldHex.TerrainType.Ruins => UITheme.TerrainRuins,
-        OverworldHex.TerrainType.Mountain => UITheme.TerrainMountain,
-        OverworldHex.TerrainType.Swamp => UITheme.TerrainSwamp,
-        OverworldHex.TerrainType.ArcaneGround => UITheme.TerrainArcaneGround,
-        OverworldHex.TerrainType.Volcanic => UITheme.TerrainVolcanic,
-        OverworldHex.TerrainType.Water => UITheme.TerrainWater,
-        OverworldHex.TerrainType.Hills => UITheme.TerrainHills,
-        OverworldHex.TerrainType.Coast => UITheme.TerrainCoast,
-        OverworldHex.TerrainType.Lake => UITheme.TerrainLake,
-        OverworldHex.TerrainType.Desert => UITheme.TerrainDesert,
-        OverworldHex.TerrainType.Tundra => UITheme.TerrainTundra,
-        OverworldHex.TerrainType.Snow => UITheme.TerrainSnow,
-        OverworldHex.TerrainType.Marsh => UITheme.TerrainMarsh,
-        _ => UITheme.Neutral,
-    };
-
-    /// <summary>Brightness multiplier per terrain so terrain reads as texture
-    /// WITHIN a faction-colored territory without overriding the faction hue.</summary>
-    private static float TerrainLuminance(OverworldHex.TerrainType t) => t switch
-    {
-        OverworldHex.TerrainType.Grassland => 1.10f,
-        OverworldHex.TerrainType.Road => 1.15f,
-        OverworldHex.TerrainType.ArcaneGround => 1.05f,
-        OverworldHex.TerrainType.Ruins => 0.95f,
-        OverworldHex.TerrainType.Forest => 0.78f,
-        OverworldHex.TerrainType.Swamp => 0.72f,
-        OverworldHex.TerrainType.Mountain => 0.88f,
-        OverworldHex.TerrainType.Volcanic => 0.85f,
-        OverworldHex.TerrainType.Hills => 0.95f,
-        OverworldHex.TerrainType.Coast => 1.12f,
-        OverworldHex.TerrainType.Desert => 0.80f,
-        OverworldHex.TerrainType.Tundra => 0.62f,
-        OverworldHex.TerrainType.Snow => 0.95f,
-        OverworldHex.TerrainType.Marsh => 0.40f,
-        _ => 1.0f,
-    };
-
-    private static Color PoiColor(PoiKind kind) => kind switch
-    {
-        PoiKind.Combat => UITheme.POICombat,
-        PoiKind.Rest => UITheme.POIRest,
-        PoiKind.Narrative => UITheme.POINarrative,
-        PoiKind.Negotiation => UITheme.POINegotiation,
-        PoiKind.Outpost => UITheme.POIOutpost,
-        PoiKind.Seat => UITheme.Gold,          // archmage seats: gold
-        PoiKind.Settlement => UITheme.ArcaneBlue,
-        PoiKind.Convergence => UITheme.POIConvergence,
-        PoiKind.Stash => UITheme.Gold,
-        PoiKind.Shrine => UITheme.ArcaneBlue,
-        PoiKind.SupplyCache => UITheme.Success,   // provisions read green; the
-                                                  // marker layer carries the owner color
-        _ => UITheme.TextPrimary,
-    };
-
-    /// <summary>A stable, visually distinct fill color per kingdom, keyed off the
-    /// kingdom INDEX so the ten territories spread evenly around the hue wheel and
-    /// adjacent ids never collide. This is the political-lens unit: one kingdom =
-    /// one color = one bordered bloc, regardless of which faction controls it
-    /// (faction is a separate layer; coloring by it merges distinct territories).</summary>
-    private Color KingdomColor(string kingdomId)
-    {
-        if (string.IsNullOrEmpty(kingdomId))
-            return UITheme.Neutral;
-
-        int idx = -1;
-        int us = kingdomId.LastIndexOf('_');
-        if (us >= 0 && us + 1 < kingdomId.Length)
-            int.TryParse(kingdomId.Substring(us + 1), out idx);
-        if (idx < 0)
-        {
-            uint hsh = 2166136261u;
-            foreach (char ch in kingdomId)
-            { hsh ^= ch; hsh *= 16777619u; }
-            idx = (int)(hsh % (uint)UITheme.KingdomPalette.Length);
-        }
-
-        return UITheme.KingdomPalette[idx % UITheme.KingdomPalette.Length];
-    }
-
     // ── Live recolor (Phase 1c hooks) ────────────────────────────────────
 
-    /// <summary>Switch the active map lens and recolor every tile. Cheap: only
-    /// rewrites instance colors, no rebuild.</summary>
+    /// <summary>Switch the active map lens. WorldAtlas3D does the recolour.</summary>
     public void SetLens(StrategicLens lens)
     {
         if (_lens == lens)
             return;
         _lens = lens;
-        // 3D mode: the lens is a recolor on WorldAtlas3D; the 2D layers don't exist,
-        // so skip their recolor/border/label passes (they'd no-op or null-ref).
-        if (_atlas3D != null)
-        {
-            _atlas3D.SetLens(lens);
-            UpdateLensButtons();
-            return;
-        }
-        RecolorAllTiles();
-        BuildBorderLayer();
-        BuildLabelLayer();
+        _atlas3D?.SetLens(lens);
         UpdateLensButtons();
     }
 
-    private void RecolorAllTiles()
-    {
-        if (_tileLayer?.Multimesh == null || _world == null)
-            return;
-        var mm = _tileLayer.Multimesh;
-        for (int i = 0; i < _world.Tiles.Length; i++)
-            mm.SetInstanceColor(i, TileColor(_world.Tiles[i]));
-    }
-
     // ── Camera ───────────────────────────────────────────────────────────
-    private void BuildCamera()
-    {
-        _camera = new Camera2D { Name = "StrategicCamera" };
-        AddChild(_camera);
-        _camera.CallDeferred("make_current");
-    }
-
-    private void FrameCamera()
-    {
-        if (_camera == null || _world == null)
-            return;
-        float w = _world.Width * TilePx;
-        float h = _world.Height * TilePx;
-        _camera.Position = new Vector2(w * 0.5f, h * 0.5f);
-
-        // Fit the world to the viewport with a margin.
-        var vp = GetViewportRect().Size;
-        float fit = Mathf.Min(vp.X / w, vp.Y / h) * 0.9f;
-        _zoom = Mathf.Clamp(fit, ZoomMin, ZoomMax);
-        _camera.Zoom = new Vector2(_zoom, _zoom);
-    }
 
     public override void _Process(double delta)
     {
@@ -4355,7 +3562,7 @@ public partial class StrategicView : Node2D
         if (_chronicleWait > 0)
             return;
         _chronicleWait = 1.0;
-        if (Standalone || !ChronicleQuiet())
+        if (!ChronicleQuiet())
             return;
         // A declaration exam's outcome (StrategicView.Exam.cs) comes before the chronicle.
         if (ShowPendingExamOutcome())
@@ -4404,7 +3611,7 @@ public partial class StrategicView : Node2D
             return false;   // a panel, a card or a march owns the map
         if (_campusOverlay != null || _floatingPanel != null || _constructCard != null || _cityServices != null)
             return false;
-        if (_deployUi != null || _warfrontUi != null || _supplyUi != null || _maneuverLayer != null)
+        if (_warfrontUi != null || _supplyUi != null || _maneuverLayer != null)
             return false;
         if (_cityNarrativePanel != null && _cityNarrativePanel.Visible)
             return false;
@@ -4434,323 +3641,25 @@ public partial class StrategicView : Node2D
 
         // Escape: up from the city (2026-09-24). Only when nothing modal is up,
         // so a dialog's own Escape still means "cancel that".
-        if (e.IsActionPressed("ui_cancel") && _atlas3D != null && _atlas3D.CityMode
-            && _deployUi == null && _warfrontUi == null && _supplyUi == null)
+        if (e.IsActionPressed("ui_cancel") && _atlas3D != null && _atlas3D.CityMode && _warfrontUi == null && _supplyUi == null)
         {
             _atlas3D.LeaveCityMode();
             GetViewport().SetInputAsHandled();
             return;
         }
-
-        if (_camera == null)
-            return;
-
-        if (e is InputEventMouseButton mb)
-        {
-            if (mb.ButtonIndex == MouseButton.WheelUp && mb.Pressed)
-                ApplyZoom(ZoomStep);
-            else if (mb.ButtonIndex == MouseButton.WheelDown && mb.Pressed)
-                ApplyZoom(1f / ZoomStep);
-            else if (mb.ButtonIndex == MouseButton.Left || mb.ButtonIndex == MouseButton.Middle)
-            {
-                _dragging = mb.Pressed;
-                _dragLast = mb.Position;
-            }
-        }
-        else if (e is InputEventMouseMotion mm && _dragging)
-        {
-            // Pan opposite the drag, scaled by zoom.
-            _camera.Position -= (mm.Position - _dragLast) / _camera.Zoom;
-            _dragLast = mm.Position;
-        }
-    }
-
-    private void ApplyZoom(float factor)
-    {
-        _zoom = Mathf.Clamp(_zoom * factor, ZoomMin, ZoomMax);
-        _camera.Zoom = new Vector2(_zoom, _zoom);
-        BuildLabelLayer(); // re-evaluate the ruler-line zoom gate
     }
 
     // ── Meshes ───────────────────────────────────────────────────────────
-    private static QuadMesh MakeQuadMesh(float size)
-        => new QuadMesh { Size = new Vector2(size, size) };
-
-    /// <summary>A small diamond (rotated square) for POI markers, built as an
-    /// ArrayMesh so it reads distinctly from the square tiles.</summary>
-    private static ArrayMesh MakeDiamondMesh(float size)
-    {
-        float h = size * 0.5f;
-        var verts = new Vector3[]
-        {
-            new(0, -h, 0), new(h, 0, 0), new(-h, 0, 0),
-            new(h, 0, 0), new(0, h, 0), new(-h, 0, 0),
-        };
-        var arrays = new Godot.Collections.Array();
-        arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = verts;
-
-        var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return mesh;
-    }
-
-    // ── Standalone helper ────────────────────────────────────────────────
-    private void RevealAll()
-    {
-        for (int i = 0; i < _world.Tiles.Length; i++)
-            _world.Tiles[i].Discovery = TileDiscovery.Explored;
-        foreach (var poi in _world.Pois)
-            poi.Discovered = true;
-    }
-
-    // ── Standalone continent-style selector (debug only) ─────────────────
-
-    /// <summary>(Re)generate the disposable standalone world from the current
-    /// debug seed + style override. Never touches a save; Standalone only.</summary>
-    private void GenerateStandaloneWorld()
-    {
-        var p = new WorldGenerator.Params { ContinentStyleOverride = _standaloneStyle };
-        var g = WorldGenerator.Generate(_standaloneSeed, StandaloneSchool, p);
-        _world = g.World;
-        _kingdoms = g.Kingdoms;
-        if (RevealAllForTesting)
-            RevealAll();
-    }
-
-    /// <summary>Regenerate + repaint the data layers in place. Leaves the debug
-    /// panel and camera node alone so the OptionButton selection is preserved.</summary>
-    private void RegenerateStandalone()
-    {
-        GenerateStandaloneWorld();
-        BuildTileLayer();
-        BuildSettlementLayer();
-        BuildBorderLayer();
-        BuildEdgeLayer();
-        BuildPoiLayer();
-        FrameCamera();
-        BuildLabelLayer();   // match BuildRender: framed zoom first, then labels
-        UpdateDebugInfo();
-    }
-
-    private void BuildDebugControls()
-    {
-        _debugControls?.QueueFree();
-        _debugControls = new CanvasLayer { Name = "StandaloneDebugControls" };
-        AddChild(_debugControls);
-
-        var panel = new PanelContainer
-        {
-            AnchorLeft = 0f,
-            AnchorTop = 0f,
-            AnchorRight = 0f,
-            AnchorBottom = 0f,
-            OffsetLeft = 16,
-            OffsetTop = 16,
-            OffsetRight = 300,
-            OffsetBottom = 224,
-        };
-        panel.AddThemeStyleboxOverride("panel",
-            UITheme.MakePanelStyle(UITheme.BgRaised, UITheme.Violet));
-        _debugControls.AddChild(panel);
-
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 12);
-        margin.AddThemeConstantOverride("margin_right", 12);
-        margin.AddThemeConstantOverride("margin_top", 10);
-        margin.AddThemeConstantOverride("margin_bottom", 10);
-        panel.AddChild(margin);
-
-        var vbox = new VBoxContainer();
-        vbox.AddThemeConstantOverride("separation", 6);
-        margin.AddChild(vbox);
-
-        var title = new Label { Text = "Continent (debug)" };
-        title.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize - 2);
-        title.AddThemeColorOverride("font_color", UITheme.Gold);
-        vbox.AddChild(title);
-
-        var opt = new OptionButton();
-        opt.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize - 2);
-        opt.AddItem("Seed-rolled", 0);
-        opt.AddItem("Pangaea", 1);
-        opt.AddItem("Continents", 2);
-        opt.AddItem("Archipelago", 3);
-        opt.Select(_standaloneStyle switch
-        {
-            ContinentStyle.Pangaea => 1,
-            ContinentStyle.Continents => 2,
-            ContinentStyle.Archipelago => 3,
-            _ => 0,
-        });
-        opt.ItemSelected += OnStyleSelected;
-        vbox.AddChild(opt);
-
-        var rerollBtn = new Button { Text = "Reroll seed" };
-        rerollBtn.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize - 2);
-        UITheme.ApplyButtonStyle(rerollBtn, isPrimary: false);
-        rerollBtn.Pressed += () =>
-        {
-            _standaloneSeed = (int)GD.Randi();
-            RegenerateStandalone();
-        };
-        vbox.AddChild(rerollBtn);
-
-        _debugInfoLabel = new Label();
-        _debugInfoLabel.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize - 3);
-        _debugInfoLabel.AddThemeColorOverride("font_color", new Color(1f, 1f, 1f, 0.6f));
-        vbox.AddChild(_debugInfoLabel);
-
-        // ── Lens toggles (debug parity with the real strategic HUD) ──────
-        vbox.AddChild(new HSeparator());
-
-        var viewLabel = new Label { Text = "View" };
-        viewLabel.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize - 2);
-        viewLabel.AddThemeColorOverride("font_color", UITheme.Gold);
-        vbox.AddChild(viewLabel);
-
-        _lensButtons.Clear();
-        var lensRow = new HBoxContainer();
-        lensRow.AddThemeConstantOverride("separation", 6);
-        vbox.AddChild(lensRow);
-
-        AddLensButton(lensRow, "Political", StrategicLens.Political);
-        AddLensButton(lensRow, "Terrain", StrategicLens.Terrain);
-        AddLensButton(lensRow, "Corruption", StrategicLens.Corruption);
-        AddLensButton(lensRow, "Reach", StrategicLens.Reach);
-        UpdateLensButtons();
-
-        UpdateDebugInfo();
-    }
-
-    private void OnStyleSelected(long idx)
-    {
-        _standaloneStyle = idx switch
-        {
-            1 => ContinentStyle.Pangaea,
-            2 => ContinentStyle.Continents,
-            3 => ContinentStyle.Archipelago,
-            _ => (ContinentStyle?)null,
-        };
-        RegenerateStandalone();
-    }
-
-    private void UpdateDebugInfo()
-    {
-        if (_debugInfoLabel == null || _world == null)
-            return;
-        string rolled = string.IsNullOrEmpty(_world.ContinentStyle) ? "?" : _world.ContinentStyle;
-        _debugInfoLabel.Text = $"seed {_standaloneSeed} · {rolled}";
-    }
 
     // ════════════════════════════════════════════════════════════════════
     // Staging-point deploy (real mode only)
     // ════════════════════════════════════════════════════════════════════
 
-    private Node2D _stagingLayer;
-    private Node2D _warfrontLayer;
     private CanvasLayer _deployUi;
     private const float SidebarWidth = 420f;   // deploy drawer width
     private CanvasLayer _warfrontUi;
     private CanvasLayer _hud;
     private StagingPoint _pendingStaging;
-
-    /// <summary>One clickable marker per available staging point. Staging points
-    /// are few, so a handful of Area2D markers is cheap (unlike per-tile nodes).</summary>
-    /// <summary>P3: a distinct arcane beacon on each DISCOVERED shard sub-region,
-    /// drawn at the vault centre. Not clickable: a vault is reached by expedition,
-    /// not by deploy. Reads apart from staging (gold) and POIs (flat diamonds) via a
-    /// violet octagon + arcane-blue diamond core; dims once the shard is collected.</summary>
-    private void BuildShardZoneMarkers()
-    {
-        _shardZoneLayer?.QueueFree();
-        _shardZoneLayer = new Node2D { Name = "ShardZoneMarkers", ZIndex = 2 };
-        AddChild(_shardZoneLayer);
-
-        if (_world?.ShardZones == null)
-            return;
-
-        foreach (var z in _world.ShardZones)
-        {
-            if (!_debugReveal && !z.Discovered)
-                continue;
-
-            var center = HexCoord.OffsetRenderPosition(z.CenterX, z.CenterY, TilePx)
-                         + new Vector2(TilePx * 0.5f, TilePx * 0.5f);
-            var marker = new Node2D { Position = center };
-
-            var ring = new Polygon2D
-            {
-                Polygon = MakeRing(TilePx * 1.7f),
-                Color = z.ShardCollected ? UITheme.VioletDark : UITheme.Violet,
-            };
-            marker.AddChild(ring);
-
-            float c = TilePx * 0.9f;
-            var core = new Polygon2D
-            {
-                Polygon = new[]
-                {
-                    new Vector2(0, -c), new Vector2(c, 0),
-                    new Vector2(0, c), new Vector2(-c, 0),
-                },
-                Color = z.ShardCollected ? UITheme.TextSecondary : UITheme.ArcaneBlue,
-            };
-            marker.AddChild(core);
-
-            _shardZoneLayer.AddChild(marker);
-        }
-    }
-
-    private void BuildStagingMarkers()
-    {
-        _stagingLayer?.QueueFree();
-        _stagingLayer = new Node2D { Name = "StagingMarkers", ZIndex = 2 };
-        AddChild(_stagingLayer);
-
-        foreach (var sp in _world.StagingPoints)
-        {
-            if (!sp.Available)
-                continue;
-
-            var center = HexCoord.OffsetRenderPosition(sp.X, sp.Y, TilePx)
-                         + new Vector2(TilePx * 0.5f, TilePx * 0.5f);
-
-            // Visual: a ringed beacon so it stands out from POI diamonds.
-            var marker = new Node2D { Position = center };
-
-            var ring = new Polygon2D
-            {
-                Polygon = MakeRing(TilePx * 1.6f),
-                Color = UITheme.Gold,
-            };
-            marker.AddChild(ring);
-
-            var core = new Polygon2D
-            {
-                Polygon = MakeRing(TilePx * 0.7f),
-                Color = UITheme.TextPrimary,
-            };
-            marker.AddChild(core);
-
-            // Clickable area sized to the ring.
-            var area = new Area2D();
-            var shape = new CollisionShape2D
-            {
-                Shape = new CircleShape2D { Radius = TilePx * 1.8f },
-            };
-            area.AddChild(shape);
-            var captured = sp;
-            area.InputEvent += (viewport, evt, idx) =>
-            {
-                if (evt is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
-                    OnStagingClicked(captured);
-            };
-            marker.AddChild(area);
-
-            _stagingLayer.AddChild(marker);
-        }
-    }
 
     private void OnStagingClicked(StagingPoint sp)
     {
@@ -4792,96 +3701,7 @@ public partial class StrategicView : Node2D
 
     // ── Supply caches: markers + control/overseer/siege dialog ──────────────
 
-    private Node2D _supplyLayer;
     private CanvasLayer _supplyUi;
-
-    /// <summary>One marker per discovered supply cache: a square "crate" in the
-    /// CONTROLLER's color (guild green, else the holding faction's color) with a
-    /// yield tag, the at-a-glance "who is harvesting this, and how hard"
-    /// indication. Clicking opens the cache dialog. An active siege additionally
-    /// shows the standard red warfront marker on the same tile (Z above this).</summary>
-    private void BuildSupplyMarkers()
-    {
-        if (_atlas3D != null)
-        {
-            return;   // 2D fallback only: the 3D map draws its own depots
-        }
-        _supplyLayer?.QueueFree();
-        _supplyLayer = new Node2D { Name = "SupplyMarkers", ZIndex = 2 };
-        AddChild(_supplyLayer);
-
-        var cycle = SaveManager.ActiveSave?.Cycle;
-        if (cycle?.World == null)
-            return;
-
-        for (int i = 0; i < _world.Pois.Count; i++)
-        {
-            var poi = _world.Pois[i];
-            if (poi.Kind != PoiKind.SupplyCache || (!poi.Discovered && !_debugReveal))
-                continue;
-
-            string ctrl = SupplyCacheSystem.ControllerOf(poi);
-            Color ctrlColor = CacheControllerColor(cycle, ctrl);
-
-            var center = HexCoord.OffsetRenderPosition(poi.X, poi.Y, TilePx)
-                         + new Vector2(TilePx * 0.5f, TilePx * 0.5f);
-            var marker = new Node2D { Position = center };
-
-            float c = TilePx * 1.1f;
-            marker.AddChild(new Polygon2D
-            {
-                Polygon = new[]
-                {
-                    new Vector2(-c, -c), new Vector2(c, -c),
-                    new Vector2(c, c), new Vector2(-c, c),
-                },
-                Color = ctrlColor,
-            });
-            float k = TilePx * 0.55f;
-            marker.AddChild(new Polygon2D
-            {
-                Polygon = new[]
-                {
-                    new Vector2(-k, -k), new Vector2(k, -k),
-                    new Vector2(k, k), new Vector2(-k, k),
-                },
-                Color = UITheme.BgDeep,
-            });
-
-            // Harvest tag: the per-lunation draw, in the controller's color;
-            // overseer-boosted caches visibly pay more.
-            var lbl = new Label
-            {
-                Text = $"+{SupplyCacheSystem.YieldOf(poi)}",
-                Position = new Vector2(-TilePx * 0.9f, -TilePx * 3.0f),
-            };
-            lbl.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize - 3);
-            lbl.AddThemeColorOverride("font_color", ctrlColor);
-            marker.AddChild(lbl);
-
-            var area = new Area2D();
-            area.AddChild(new CollisionShape2D { Shape = new CircleShape2D { Radius = TilePx * 1.5f } });
-            int captured = i;
-            area.InputEvent += (viewport, evt, idx) =>
-            {
-                if (evt is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
-                    ShowSupplyCacheDialog(captured);
-            };
-            marker.AddChild(area);
-
-            _supplyLayer.AddChild(marker);
-        }
-    }
-
-    private Color CacheControllerColor(CycleState cycle, string controllerId)
-    {
-        if (controllerId == KingdomTickSimulation.GuildFactionId)
-            return UITheme.Success;
-        if (cycle.Kingdoms != null && cycle.Kingdoms.TryGetValue(controllerId, out var k)
-            && !string.IsNullOrEmpty(k.ControllingFactionId))
-            return UITheme.FactionColor(k.ControllingFactionId);
-        return UITheme.Neutral;
-    }
 
     /// <summary>The cache dialog: who harvests it, what it pays, who watches it,
     /// plus the contextual action (view the siege / manage the overseer / lay
@@ -5083,67 +3903,6 @@ public partial class StrategicView : Node2D
 
     // ── Warfronts: markers + three-sided intervention ────────────────────────
 
-    /// <summary>Render a clickable crossed-front marker for each open warfront at
-    /// its border tile, the deploy target for intervention.</summary>
-    private void BuildWarfrontMarkers()
-    {
-        _warfrontLayer?.QueueFree();
-        _warfrontLayer = new Node2D { Name = "WarfrontMarkers", ZIndex = 3 };
-        AddChild(_warfrontLayer);
-
-        var cycle = SaveManager.ActiveSave?.Cycle;
-        if (cycle?.Warfronts == null)
-            return;
-
-        foreach (var wf in cycle.Warfronts)
-        {
-            if (wf.Closed || !wf.HasFocus)
-                continue;
-
-            var center = HexCoord.OffsetRenderPosition(wf.FocusCol, wf.FocusRow, TilePx)
-                         + new Vector2(TilePx * 0.5f, TilePx * 0.5f);
-            var marker = new Node2D { Position = center };
-
-            // A red diamond ring reads as conflict, distinct from gold staging beacons.
-            var ring = new Polygon2D { Polygon = MakeRing(TilePx * 1.7f), Color = UITheme.Danger };
-            marker.AddChild(ring);
-            var core = new Polygon2D { Polygon = MakeRing(TilePx * 0.8f), Color = UITheme.TextPrimary };
-            marker.AddChild(core);
-
-            // Advance bar as a tiny label above the marker. Cache sieges sit ON
-            // the cache tile, whose supply marker already carries a "+N" tag at
-            // -3.0 tiles; lift the siege label clear of it.
-            var lbl = new Label
-            {
-                Text = $"⚔ {wf.Advance}%",
-                Position = new Vector2(-TilePx * 1.6f,
-                    -TilePx * (wf.IsCacheSiege ? 4.4f : 3.2f)),
-            };
-            lbl.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize - 3);
-            lbl.AddThemeColorOverride("font_color", UITheme.Danger);
-            marker.AddChild(lbl);
-
-            // Cache sieges get NO clickable area: the supply marker underneath
-            // owns the click (its dialog routes to "Go to the siege"). Two
-            // overlapping Area2Ds would both receive the click (Godot picking
-            // doesn't stop at the topmost) and stack two modal backdrops.
-            if (!wf.IsCacheSiege)
-            {
-                var area = new Area2D();
-                area.AddChild(new CollisionShape2D { Shape = new CircleShape2D { Radius = TilePx * 1.9f } });
-                var captured = wf;
-                area.InputEvent += (viewport, evt, idx) =>
-                {
-                    if (evt is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
-                        ShowWarfrontIntervene(captured);
-                };
-                marker.AddChild(area);
-            }
-
-            _warfrontLayer.AddChild(marker);
-        }
-    }
-
     /// <summary>The three-sided intervention dialog. Each side sets the pending
     /// intervention on the cycle and deploys an expedition to the front tile (reusing
     /// Deploy(), so it costs a lunation like any sortie); the outcome is applied on
@@ -5338,7 +4097,6 @@ public partial class StrategicView : Node2D
         var ui = _deployUi;
         _deployUi = null;
         _pendingStaging = null;
-        if (_atlas3D != null) _atlas3D.SuppressCityEntry = false;
         CloseDrawer(panel, ui);
     }
 
@@ -5369,7 +4127,6 @@ public partial class StrategicView : Node2D
         header.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
         header.AddThemeColorOverride("font_color", UITheme.Gold);
         vbox.AddChild(header);
-
 
         foreach (var kv in byDef)
         {
@@ -5654,10 +4411,6 @@ public partial class StrategicView : Node2D
                 return FieldPostings.IsDetachment(other) ? $"posted with {other.Name}" : $"in {other.Name}";
             }
         }
-        if (c.Posting == CompanionPosting.Crew && cycle.CastleSortie != null && cycle.CastleSortie.IsLive())
-        {
-            return "aboard the castle";
-        }
         return null;
     }
 
@@ -5703,53 +4456,7 @@ public partial class StrategicView : Node2D
     /// foot. The tile decides, not a second mode, because "go there" is one
     /// intention and making the player pick the travel method first is asking
     /// them to know the answer before they have looked at the map.</summary>
-    // ── Bank the furnace / field work verbs (2026-09-23) ──────────────────
-
-    private void OnBankFurnacePressed()
-    {
-        var cycle = SaveManager.ActiveSave?.Cycle;
-        var slot = cycle?.CastleSortie;
-        if (slot == null || !slot.IsLive())
-        {
-            return;
-        }
-        int repair = ExpeditionAnchors.ResupplyDaysFor(slot.CurrentHP, slot.MaxHP,
-            ExpeditionAnchors.MinResupplyDays, ExpeditionAnchors.MaxResupplyDays);
-        var dlg = new ConfirmationDialog
-        {
-            Title = "Bank the furnace",
-            OkButtonText = "Make camp",
-            DialogText =
-                $"The castle holds at ({slot.X},{slot.Y}) with {slot.StepsRemaining}/{slot.MaxFuel} fuel and "
-                + $"{slot.CurrentHP}/{slot.MaxHP} Hull.\n\n"
-                + "Shut the furnace down there and make camp. The sortie ends; what it earned rides in the "
-                + "hold until a party carries it home. The castle becomes a waypoint, burns nothing while it "
-                + $"waits, and is exposed for {repair} day(s) of resupply.",
-        };
-        dlg.Confirmed += () =>
-        {
-            dlg.QueueFree();
-            string name = CastleTypes.For(PlayerSession.SelectedSchool)?.Name ?? "The castle";
-            string line = ExpeditionAnchors.BankFrozenCastle(cycle, name,
-                ExpeditionAnchors.MinResupplyDays, ExpeditionAnchors.MaxResupplyDays);
-            if (string.IsNullOrEmpty(line))
-            {
-                return;
-            }
-            var save = SaveManager.ActiveSave;
-            if (save != null)
-            {
-                save.TotalRuns++;   // the sortie counts, as the scene's park counts it
-            }
-            SaveManager.MarkDirty();
-            SaveManager.SaveIfDirty();
-            RefreshPieceChrome();
-            ShowStrategicNotice("The furnace is banked", line);
-        };
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
-    }
+    // ── Field work verbs (2026-09-23) ─────────────────────────────────────
 
     private void OnStopWorkPressed()
     {
@@ -7246,16 +5953,4 @@ public partial class StrategicView : Node2D
         return ProvinceControl.RealmName(SaveManager.ActiveSave?.Cycle, factionId);
     }
 
-    /// <summary>A simple filled ring (octagon approximation) for staging markers.</summary>
-    private static Vector2[] MakeRing(float radius)
-    {
-        const int n = 8;
-        var pts = new Vector2[n];
-        for (int i = 0; i < n; i++)
-        {
-            float a = Mathf.Tau * i / n;
-            pts[i] = new Vector2(radius * Mathf.Cos(a), radius * Mathf.Sin(a));
-        }
-        return pts;
-    }
 }

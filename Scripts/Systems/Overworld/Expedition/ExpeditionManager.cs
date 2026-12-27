@@ -4288,32 +4288,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 spoils.Add(("The guardian falls. The way to the fragment is open.", UITheme.Violet));
             }
 
-            // Step 9: archmage resolution boss felled → Overthrown.
-            if (!string.IsNullOrEmpty(router.SavedResolutionArchmageId))
-            {
-                string rid = router.SavedResolutionArchmageId;
-                router.SavedResolutionArchmageId = "";
-                var rCampaign = SaveManager.ActiveSave?.Cycle?.Campaign;
-                var rDef = ArchmageRegistry.Get(rid);
-                if (rCampaign != null)
-                {
-                    rCampaign.SetDisposition(rid, ArchmageDisposition.Overthrown);
-                    string rRegion = rCampaign.GetRegionForArchmage(rid);
-                    foreach (var qt in QuestEvents.Raise(QuestEvents.ArchmageOverthrown, rRegion, rid))
-                        _toasts?.Push(qt.Text, qt.Kind);
-                    SaveManager.MarkDirty();
-                }
-                _toasts?.Push($"{rDef?.DisplayName ?? "The archmage"} is overthrown. Their shard answers you now.",
-                              QuestToastKind.Progress);
-                // Q4.2 (§7c): Overthrow drops the archmage's authored relic.
-                string relicLine = ArchmageRelics.TryGrant(rid, "torn from the fallen seat");
-                if (relicLine != null)
-                {
-                    _toasts?.Push(relicLine, QuestToastKind.Progress);
-                    spoils.Add((relicLine, UITheme.RarityColor("Legendary")));
-                }
-            }
-
             GoldEarned += router.GoldReward;
             SplinterEarned += router.SplinterReward;
             MaterialEarned += router.MaterialReward;
@@ -5312,103 +5286,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         return def;
     }
 
-    /// <summary>Step 9: apply a resolution verb chosen in an audience
-    /// encounter. Returns true when the verb was consumed (unite/coerce
-    /// resolved, or the overthrow boss launched); false for unknown kinds so
-    /// the caller falls through to ordinary choice processing.</summary>
-    private bool HandleResolutionChoice(string archmageId, string kind)
-    {
-        var campaign = SaveManager.ActiveSave?.Cycle?.Campaign;
-        if (campaign == null) return false;
-        var def = ArchmageRegistry.Get(archmageId);
-        string region = campaign.GetRegionForArchmage(archmageId);
-
-        switch (kind.ToLowerInvariant())
-        {
-            case "unite":
-                campaign.SetDisposition(archmageId, ArchmageDisposition.Allied);
-                foreach (var qt in QuestEvents.Raise(QuestEvents.ArchmageUnited, region, archmageId))
-                    _toasts?.Push(qt.Text, qt.Kind);
-                _toasts?.Push($"{def?.DisplayName ?? "The archmage"} stands with the guild.",
-                              QuestToastKind.Progress);
-                // K5 (§5a): the united school seconds one adept.
-                string unitedAdept = RecruitmentSources.OnArchmageUnited(archmageId);
-                if (unitedAdept != null) _toasts?.Push(unitedAdept, QuestToastKind.Progress);
-                SaveManager.MarkDirty();
-                SaveManager.SaveIfDirty();
-                UpdateUI();
-                return true;
-
-            case "coerce":
-                campaign.SetDisposition(archmageId, ArchmageDisposition.Coerced);
-                foreach (var qt in QuestEvents.Raise(QuestEvents.ArchmageCoerced, region, archmageId))
-                    _toasts?.Push(qt.Text, qt.Kind);
-                _toasts?.Push($"{def?.DisplayName ?? "The archmage"} yields to the accord, for now.",
-                              QuestToastKind.Progress);
-                SaveManager.MarkDirty();
-                SaveManager.SaveIfDirty();
-                UpdateUI();
-                return true;
-
-            case "overthrow":
-                LaunchResolutionCombat(archmageId);
-                return true;
-        }
-        return false;
-    }
-
-    /// <summary>Step 9: launch the archmage resolution boss fight. Falls back
-    /// to resolving directly if combat can't be staged, so the resolution arc
-    /// never dead-ends (the guardian-fallback pattern).</summary>
-    private void LaunchResolutionCombat(string archmageId)
-    {
-        var save = SaveManager.ActiveSave;
-        var campaign = save?.Cycle?.Campaign;
-        var def = ResolutionEncounterBuilder.BuildOverthrowCombat(
-            campaign, archmageId, save?.Cycle?.SelectedSchool);
-        var router = EncounterRouter.Instance;
-        if (router == null || def == null)
-        {
-            if (campaign != null)
-            {
-                campaign.SetDisposition(archmageId, ArchmageDisposition.Overthrown);
-                foreach (var qt in QuestEvents.Raise(QuestEvents.ArchmageOverthrown,
-                         campaign.GetRegionForArchmage(archmageId), archmageId))
-                    _toasts?.Push(qt.Text, qt.Kind);
-            }
-            string relic = ArchmageRelics.TryGrant(archmageId, "torn from the fallen seat");
-            if (relic != null)
-                _toasts?.Push(relic, QuestToastKind.Progress);
-            SaveManager.MarkDirty();
-            ShowInfo("The seat falls without a fight. The shard is yours.");
-            UpdateUI();
-            return;
-        }
-        ShowInfo("The archmage rises to meet you!");
-        string terrain = "Plains";
-        if (_grid != null && _party != null &&
-            _grid.Hexes.ContainsKey(_party.CurrentCoord))
-            terrain = TerrainAt(_party.CurrentCoord).ToString();   // Step 3
-        CommitCombat(_party.CurrentCoord, def, terrain, pendingKind: PendingOverthrow, pendingId: archmageId);
-        router.SavedResolutionArchmageId = archmageId; // after CommitCombat, per the patrol pattern
-    }
-
     private void OnNarrativeCompleted(NarrativeEncounterData encounter, EncounterChoice choice,
                                       OverworldHex.TerrainType terrain)
     {
         if (choice == null)
             return;
-
-        // Step 9: resolution verbs on an audience encounter resolve the
-        // archmage in place (unite/coerce) or launch the boss (overthrow).
-        // Unrecognized kinds (withdraw) fall through to normal processing.
-        if (!string.IsNullOrEmpty(choice.ResolutionKind) &&
-            !string.IsNullOrEmpty(encounter.ArchmageId) &&
-            HandleResolutionChoice(encounter.ArchmageId, choice.ResolutionKind))
-        {
-            LogRun("archmage_resolution", $"{encounter.ArchmageId}: {choice.ResolutionKind}");
-            return;
-        }
 
         if (!string.IsNullOrEmpty(choice.LaunchGuardian))
         {
@@ -6751,40 +6633,31 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _elsewhereBox.AddChild(header);
 
         {
-            var slot = cycle.CastleSortie;
-            if (slot != null && slot.IsLive())
+            string status;
+            if (!string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId))
             {
-                AddElsewhereEntry("Castle", UITheme.ArcaneBlue, $"({slot.X},{slot.Y})  {HoldingWord(slot)}",
-                                  "Fuel", slot.StepsRemaining, slot.MaxFuel, "Hull", slot.CurrentHP, slot.MaxHP);
+                status = $"({cycle.CastleX},{cycle.CastleY})  under attack";
+            }
+            else if (cycle.CastleRepairLunations > 0)
+            {
+                status = $"({cycle.CastleX},{cycle.CastleY})  resupply, {WorldClock.ResupplyDaysLeft(cycle)} day(s)";
+            }
+            else if (WorldClock.CastleBusy(cycle))
+            {
+                status = $"returning, {cycle.CastleBusyUntilDay - WorldClock.Now(cycle)} day(s)";
+            }
+            else if (cycle.CastleParked)
+            {
+                // P7a: where it stands, by name.
+                string castleAt = ProvinceControl.Name(cycle.World?.ProvinceAt(cycle.CastleX, cycle.CastleY));
+                status = castleAt.Length > 0 ? $"parked in {castleAt}" : "parked";
             }
             else
             {
-                string status;
-                if (!string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId))
-                {
-                    status = $"({cycle.CastleX},{cycle.CastleY})  under attack";
-                }
-                else if (cycle.CastleRepairLunations > 0)
-                {
-                    status = $"({cycle.CastleX},{cycle.CastleY})  resupply, {WorldClock.ResupplyDaysLeft(cycle)} day(s)";
-                }
-                else if (WorldClock.CastleBusy(cycle))
-                {
-                    status = $"returning, {cycle.CastleBusyUntilDay - WorldClock.Now(cycle)} day(s)";
-                }
-                else if (cycle.CastleParked)
-                {
-                    // P7a: where it stands, by name.
-                    string castleAt = ProvinceControl.Name(cycle.World?.ProvinceAt(cycle.CastleX, cycle.CastleY));
-                    status = castleAt.Length > 0 ? $"parked in {castleAt}" : "parked";
-                }
-                else
-                {
-                    status = "at the dock";
-                }
-                AddElsewhereEntry("Castle", UITheme.ArcaneBlue, status,
-                                  "Fuel", cycle.CastleFuel, cycle.CastleMaxFuel, "Hull", 0, 0);
+                status = "at the dock";
             }
+            AddElsewhereEntry("Castle", UITheme.ArcaneBlue, status,
+                              "Fuel", cycle.CastleFuel, cycle.CastleMaxFuel, "Hull", 0, 0);
             entries++;
         }
 
@@ -7882,59 +7755,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         return result;
     }
 
-    /// <summary>Speak with the Fallen: chart the ground under every patrol
-    /// (radius 1) so their ghosted tokens surface. Returns patrols exposed.</summary>
-    public int SpellChartPatrolPositions()
-    {
-        if (_factionManager == null)
-            return 0;
-        int exposed = 0;
-        foreach (var c in _factionManager.GetPatrolPositions())
-        {
-            if (_window.TryLocalToWorld(c, out int col, out int row))
-            {
-                SpellChartHexRadius(col, row, 1);
-                exposed++;
-            }
-        }
-        RefreshWindowSilhouettes();
-        return exposed;
-    }
-
-    /// <summary>Compass bearing + distance from the party to a world coord.</summary>
-    public string SpellBearingTo(int col, int row, string label)
-    {
-        if (!_window.TryLocalToWorld(_party.CurrentCoord, out int pc, out int pr))
-            return "";
-        int dist = _world.HexDistance(pc, pr, col, row);
-        int dx = col - pc, dy = row - pr;
-        string ns = dy < 0 ? "north" : dy > 0 ? "south" : "";
-        string ew = dx < 0 ? "west" : dx > 0 ? "east" : "";
-        string dir = (ns + (ns != "" && ew != "" ? "-" : "") + ew);
-        if (dir == "") dir = "here";
-        return $"{label}: {dist} hexes {dir}";
-    }
-
-    /// <summary>Attuned Recall: bearings to the staging tile and the nearest
-    /// Available staging point that isn't the staging tile.</summary>
-    public string SpellRecallBearings()
-    {
-        string home = SpellBearingTo(_stagingCol, _stagingRow, "Staging point");
-        StagingPoint nearest = null;
-        int bestD = int.MaxValue;
-        if (_window.TryLocalToWorld(_party.CurrentCoord, out int pc, out int pr))
-            foreach (var sp in _world.StagingPoints)
-            {
-                if (!sp.Available || (sp.X == _stagingCol && sp.Y == _stagingRow))
-                    continue;
-                int d = _world.HexDistance(pc, pr, sp.X, sp.Y);
-                if (d < bestD) { bestD = d; nearest = sp; }
-            }
-        return nearest == null
-            ? home
-            : home + "  ·  " + SpellBearingTo(nearest.X, nearest.Y, nearest.Name);
-    }
-
     // ── S4 façade additions ──────────────────────────────────────────────
 
     /// <summary>S4 (Identify): rolled encounter compositions pinned by
@@ -8097,23 +7917,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return "";
         var data = PinnedNegotiationFor(local);
         return data == null ? "" : $"  ·  a {data.Archetype} holds this table";
-    }
-
-    /// <summary>Nearest undiscovered POI's bearing (Speak with the Fallen).</summary>
-    public string SpellNearestUndiscoveredPoiBearing()
-    {
-        if (!_window.TryLocalToWorld(_party.CurrentCoord, out int pc, out int pr))
-            return "";
-        WorldPoi best = null;
-        int bestD = int.MaxValue;
-        foreach (var poi in _world.Pois)
-        {
-            if (poi.Discovered || poi.Consumed)
-                continue;
-            int d = _world.HexDistance(pc, pr, poi.X, poi.Y);
-            if (d < bestD) { bestD = d; best = poi; }
-        }
-        return best == null ? "" : SpellBearingTo(best.X, best.Y, "Something undiscovered lies");
     }
 
     /// <summary>World coords the last Auspice flagged. Static so the marks survive a fight,

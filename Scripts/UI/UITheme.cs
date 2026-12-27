@@ -53,7 +53,6 @@ public static class UITheme
     //    side of a negotiation, shards). No longer a chrome colour.
     public static readonly Color Violet = new Color(0.48f, 0.30f, 0.82f, 1f); // #7A4DD1
     public static readonly Color VioletDim = new Color(0.32f, 0.20f, 0.55f, 1f); // #52338C
-    public static readonly Color VioletDark = new Color(0.20f, 0.13f, 0.35f, 1f); // #332159
 
     // ── Button fills ──────────────────────────────────────────────
     public static readonly Color ButtonPrimary = new Color(0.361f, 0.271f, 0.110f, 1f); // #5C451C selected or active fill, under light text
@@ -123,7 +122,6 @@ public static class UITheme
         "Legendary" => RarityLegendary,
         _ => RarityCommon,
     };
-
 
     // ── Card face typography (CardUI.tscn + CardUi.cs) ────────────
     // Ink is the one dark on the parchment face. Keywords get a plum ink so a
@@ -397,7 +395,6 @@ public static class UITheme
     // factionless monsters (spec-ruled hex #1A3A5C).
     public static readonly Color ValenceBlight = new Color("#1A3A5C");
 
-
     // Unit nameplates (UnitNameplate.cs, screen-space, one per unit).
     // Condition families: the chip colour says what KIND of condition it is
     // before the text is read (see StatusTone in StatusCatalog.cs).
@@ -457,8 +454,6 @@ public static class UITheme
     public static readonly Color TerrainTundra = new Color(0.62f, 0.66f, 0.60f); // cold grey-green
     public static readonly Color TerrainSnow = new Color(0.90f, 0.93f, 0.96f); // near-white
     public static readonly Color TerrainMarsh = new Color(0.34f, 0.46f, 0.40f); // waterlogged green (keep distinct from Swamp)
-    public static readonly Color SettlementCityBorder = new Color(0.95f, 0.80f, 0.30f, 1f); // gold wash
-    public static readonly Color SettlementTownBorder = new Color(0.80f, 0.55f, 0.30f, 1f); // bronze wash
 
     public static readonly Color TerrainWaterShallow = new Color(0.17f, 0.34f, 0.50f); // muted steel shelf
     public static readonly Color TerrainWaterDeep = new Color(0.05f, 0.14f, 0.29f);    // deep navy
@@ -521,11 +516,9 @@ public static class UITheme
     public static readonly Color MagnitudeGrand = Gold;
     public static readonly Color BeaconMark = Gold;
 
-
     // ════════════════════════════════════════════════════════════
     // FACTION COLORS
     // ════════════════════════════════════════════════════════════
-
 
     private static readonly System.Collections.Generic.Dictionary<string, Color> _factionColorCache = new();
 
@@ -546,10 +539,6 @@ public static class UITheme
         return c;
     }
 
-    // Strategic-view discovery tones (read by StrategicView).
-    public static readonly Color StrategicUnseen = WorldDeep;                       // unexplored void (2D fallback map only)
-    public static readonly Color StrategicCharted = new Color(0.16f, 0.14f, 0.20f, 1f); // dim known-shape (2D fallback map only)
-
     // Painterly discovery, "the unpainted world" (art pass A6, 2026-08-12). The 3D
     // renderers (WorldAtlas3D + ExpeditionWindow3D) render undiscovered ground as raw
     // canvas instead of a dark void: exploration literally paints the world in.
@@ -559,7 +548,6 @@ public static class UITheme
     public static readonly Color StrategicCorruption = new Color(0.78f, 0.12f, 0.20f, 1f); // red wash, blended by level
     public static readonly Color StrategicCorruptionWash = new Color(0.42f, 0.10f, 0.16f, 1f); // dark stain for the political-lens overlay
     public static readonly Color POIConvergence = new Color(0.72f, 0.18f, 0.62f, 1f); // endgame seat: corrupt magenta-violet
-    public static readonly Color KingdomBorder = new Color(0.06f, 0.05f, 0.09f, 0.55f); // dark boundary-tile tint // near-black political boundary
 
     // Kingdom/territory fill colors, tuned to the overworld palette's register
     // (values ~0.55, muted) so blocs read as tinted GROUND beneath the POI/label
@@ -582,8 +570,6 @@ public static class UITheme
         new Color(0.52f, 0.48f, 0.40f), // taupe
     };
 
-    public static int StrategicLabelFontSize = 15;
-
     /// <summary>Ocean colour by depth-from-shore: shallow teal near land grading to
     /// deep navy out to sea.</summary>
     public static Color OceanColor(int depth)
@@ -591,7 +577,6 @@ public static class UITheme
         float t = Mathf.Clamp((float)depth / OceanDepthForFullDark, 0f, 1f);
         return TerrainWaterShallow.Lerp(TerrainWaterDeep, t);
     }
-
 
     // ════════════════════════════════════════════════════════════
     // DRUID VISUALS

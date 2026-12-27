@@ -262,14 +262,6 @@ public partial class StrategicView
         {
             _atlas3D.LeaveCityMode();
         }
-        if (cycle.CastleSortie != null && cycle.CastleSortie.Active)
-        {
-            FocusForce("");
-            ShowStrategicNotice("The castle is still in the field",
-                "End the sortie in the field: extract it from a supply anchor. Or press Bank the furnace here, "
-                + "which ends the sortie and makes camp where the castle stands.");
-            return;
-        }
         var party = cycle.FieldParties?.Find(p => p?.Sortie != null && p.Sortie.Active);
         if (party != null)
         {
