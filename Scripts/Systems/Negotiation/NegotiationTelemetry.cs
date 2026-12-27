@@ -1,6 +1,5 @@
 using Godot;
 using System.Collections.Generic;   // GetValueOrDefault extension
-using System.Text;
 
 // ============================================================
 // NegotiationTelemetry.cs
@@ -35,51 +34,29 @@ public static class NegotiationTelemetry
     {
         try
         {
-            bool fresh = !FileAccess.FileExists(PATH);
-            using var file = fresh
-                ? FileAccess.Open(PATH, FileAccess.ModeFlags.Write)
-                : FileAccess.Open(PATH, FileAccess.ModeFlags.ReadWrite);
-            if (file == null)
+            var fields = new List<string>
             {
-                GD.PrintErr($"NegotiationTelemetry: cannot open {PATH}");
-                return;
-            }
-            if (fresh) file.StoreLine(HEADER);
-            else file.SeekEnd();
-
-            var sb = new StringBuilder();
-            sb.Append(record.When).Append(',');
-            sb.Append(state.School).Append(',');
-            sb.Append(record.Archetype).Append(',');
-            sb.Append(record.EncounterId).Append(',');
-            sb.Append(record.Outcome).Append(',');
-            sb.Append(record.Stars).Append(',');
-            sb.Append(record.Score).Append(',');
-            sb.Append(state.Par).Append(',');
-            sb.Append(record.Gold).Append(',');
-            sb.Append(record.Reputation).Append(',');
-            sb.Append(record.Supplies).Append(',');
-            sb.Append(record.Zone).Append(',');
-            sb.Append(record.Turns).Append(',');
-            sb.Append(state.Goodwill).Append(',');
-            sb.Append(state.Patience).Append(',');
-            sb.Append(state.HasGrievance ? 1 : 0).Append(',');
-            sb.Append(state.SqueezeWasOffered ? 1 : 0).Append(',');
-            sb.Append(state.SqueezeWasHeld ? 1 : 0).Append(',');
-            sb.Append(state.SqueezeDidBlink ? 1 : 0).Append(',');
-            sb.Append(state.SchoolMoveUsed ? 1 : 0).Append(',');
+                $"{record.When}", $"{state.School}", $"{record.Archetype}", $"{record.EncounterId}",
+                $"{record.Outcome}", $"{record.Stars}", $"{record.Score}", $"{state.Par}",
+                $"{record.Gold}", $"{record.Reputation}", $"{record.Supplies}", $"{record.Zone}",
+                $"{record.Turns}", $"{state.Goodwill}", $"{state.Patience}",
+                state.HasGrievance ? "1" : "0",
+                state.SqueezeWasOffered ? "1" : "0",
+                state.SqueezeWasHeld ? "1" : "0",
+                state.SqueezeDidBlink ? "1" : "0",
+                state.SchoolMoveUsed ? "1" : "0",
+            };
             var toks = new[]
             {
                 LeverageToken.Charm, LeverageToken.Persuade, LeverageToken.Connections,
                 LeverageToken.Intimidate, LeverageToken.Demonstration,
                 LeverageToken.Offering, LeverageToken.Insight, LeverageToken.Patience,
             };
-            for (int i = 0; i < toks.Length; i++)
+            foreach (var tok in toks)
             {
-                sb.Append(state.PlayedCounts.GetValueOrDefault(toks[i]));
-                if (i < toks.Length - 1) sb.Append(',');
+                fields.Add($"{state.PlayedCounts.GetValueOrDefault(tok)}");
             }
-            file.StoreLine(sb.ToString());
+            CsvSink.AppendLine(PATH, HEADER, CsvSink.Row(fields.ToArray()), "NegotiationTelemetry");
         }
         catch (System.Exception e)
         {

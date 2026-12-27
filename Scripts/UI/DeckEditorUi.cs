@@ -633,12 +633,8 @@ public partial class DeckEditorUi : Control
 
         string topHalfName = bp?.Prebuilt?.TopHalf?.Name ?? owned.BlueprintId;
         string botHalfName = bp?.Prebuilt?.BottomHalf?.Name ?? "";
-        int topMana = bp?.Prebuilt?.TopHalf?.ManaCost ?? 0;
-        int botMana = bp?.Prebuilt?.BottomHalf?.ManaCost ?? 0;
-        var rarity = bp?.Rarity ?? CardRarity.Common;
         var school = bp?.School ?? CardSchool.Adept;
         Color accent = SchoolColors.GetBorderColor(school);
-        Color dark = SchoolColors.GetDarkColor(school);
 
         // How many sibling copies of this blueprint exist in the same zone?
         // Used only for the disambiguation badge; no longer used for grouping.
@@ -663,23 +659,7 @@ public partial class DeckEditorUi : Control
         row.CustomMinimumSize = new Vector2(0, 46);
         row.MouseFilter = MouseFilterEnum.Stop;
 
-        var normalStyle = new StyleBoxFlat
-        {
-            BgColor = UITheme.SurfaceLight,
-            BorderColor = accent,
-            BorderWidthLeft = 3,
-            BorderWidthTop = 1,
-            BorderWidthBottom = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = UITheme.CornerRadius - 1,
-            CornerRadiusTopRight = UITheme.CornerRadius - 1,
-            CornerRadiusBottomLeft = UITheme.CornerRadius - 1,
-            CornerRadiusBottomRight = UITheme.CornerRadius - 1,
-            ContentMarginLeft = 10,
-            ContentMarginRight = 8,
-            ContentMarginTop = 7,
-            ContentMarginBottom = 7,
-        };
+        var normalStyle = CardRowHelpers.RowStyle(UITheme.SurfaceLight, accent);
         var hoverStyle = normalStyle.Duplicate() as StyleBoxFlat;
         hoverStyle.BgColor = new Color(
             Mathf.Min(UITheme.SurfaceLight.R * 1.3f, 1f),
@@ -690,113 +670,10 @@ public partial class DeckEditorUi : Control
         row.NormalStyle = normalStyle;
         row.HoverStyle = hoverStyle;
 
-        var hbox = new HBoxContainer();
-        hbox.AddThemeConstantOverride("separation", 6);
-        hbox.MouseFilter = MouseFilterEnum.Ignore;
-        row.AddChild(hbox);
-
-        // Class label: fixed width
         // Stash rows are compact: the right column has a fixed width, and the full-width
         // active-deck layout (150 + 340 + 340 px of minimums) used to force it to ~950 px
-        // the moment any card sat in the stash. The school still shows as the border.
-        bool compact = !isActive;
-        var classLbl = new Label { Text = school.ToString(), Visible = !compact };
-        classLbl.CustomMinimumSize = new Vector2(compact ? 0 : 150, 0);
-        classLbl.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        classLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
-        classLbl.AddThemeColorOverride("font_color", accent);
-        classLbl.MouseFilter = MouseFilterEnum.Ignore;
-        classLbl.VerticalAlignment = VerticalAlignment.Center;
-        classLbl.ClipContents = true;
-        classLbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        hbox.AddChild(classLbl);
-
-        var div1 = new ColorRect
-        {
-            Color = new Color(0, 0, 0, 0.20f),
-            CustomMinimumSize = new Vector2(1, 0),
-            SizeFlagsVertical = SizeFlags.ExpandFill,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        div1.Visible = !compact;          // no class label to divide from in a stash row
-        hbox.AddChild(div1);
-
-        // Top half block
-        var topBlock = new HBoxContainer();
-        topBlock.CustomMinimumSize = new Vector2(compact ? 0 : 340, 0);
-        topBlock.SizeFlagsHorizontal = compact ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin;
-        topBlock.SizeFlagsStretchRatio = 1f;   // even split with the bottom half in stash rows
-        topBlock.AddThemeConstantOverride("separation", 4);
-        topBlock.MouseFilter = MouseFilterEnum.Ignore;
-        hbox.AddChild(topBlock);
-
-        topBlock.AddChild(CardRowHelpers.MakePip(topMana.ToString(), dark));
-        var topLbl = new Label { Text = topHalfName };
-        topLbl.SizeFlagsHorizontal = compact ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin;
-        topLbl.CustomMinimumSize = new Vector2(compact ? 60 : 150, 0);
-        topLbl.ClipContents = true;
-        topLbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        topLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
-        topLbl.AddThemeColorOverride("font_color", UITheme.RarityColor(rarity.ToString()));
-        topLbl.MouseFilter = MouseFilterEnum.Ignore;
-        topLbl.AutowrapMode = TextServer.AutowrapMode.Off;
-        topBlock.AddChild(topLbl);
-        CardRowHelpers.AddElementTags(topBlock, bp?.Prebuilt?.TopHalf);
-
-        // Divider between halves
-        if (!string.IsNullOrEmpty(botHalfName))
-        {
-            var div = new ColorRect
-            {
-                Color = new Color(0, 0, 0, 0.20f),
-                CustomMinimumSize = new Vector2(1, 0),
-                SizeFlagsVertical = SizeFlags.ExpandFill,
-                MouseFilter = MouseFilterEnum.Ignore,
-            };
-            div.AddThemeConstantOverride("margin_left", 4);
-            div.AddThemeConstantOverride("margin_right", 4);
-            hbox.AddChild(div);
-
-            var botBlock = new HBoxContainer();
-            botBlock.CustomMinimumSize = new Vector2(compact ? 0 : 340, 0);
-            botBlock.SizeFlagsHorizontal = compact ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin;
-            botBlock.SizeFlagsStretchRatio = 1f;
-            botBlock.AddThemeConstantOverride("separation", 4);
-            botBlock.MouseFilter = MouseFilterEnum.Ignore;
-            hbox.AddChild(botBlock);
-
-            botBlock.AddChild(CardRowHelpers.MakePip(botMana.ToString(), dark));
-            var botLbl = new Label { Text = botHalfName };
-            botLbl.SizeFlagsHorizontal = compact ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin;
-            botLbl.CustomMinimumSize = new Vector2(compact ? 60 : 110, 0);
-            botLbl.ClipContents = true;
-            botLbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            botLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
-            botLbl.AddThemeColorOverride("font_color", UITheme.RarityColor(rarity.ToString()));
-            botLbl.MouseFilter = MouseFilterEnum.Ignore;
-            botLbl.AutowrapMode = TextServer.AutowrapMode.Off;
-            botBlock.AddChild(botLbl);
-            CardRowHelpers.AddElementTags(botBlock, bp?.Prebuilt?.BottomHalf);
-        }
-
-        var div2 = new ColorRect
-        {
-            Color = new Color(0, 0, 0, 0.20f),
-            CustomMinimumSize = new Vector2(1, 0),
-            SizeFlagsVertical = SizeFlags.ExpandFill,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        hbox.AddChild(div2);
-
-        // Spacer: pushes everything after it to the right
-        var spacer = new Control();
-        // Stash rows: the two halves take all the free width, split evenly, so the
-        // buttons sit flush right and the names get the room. The spacer would
-        // otherwise claim a third of it.
-        spacer.SizeFlagsHorizontal = compact ? SizeFlags.Fill : SizeFlags.ExpandFill;
-        spacer.Visible = !compact;
-        spacer.MouseFilter = MouseFilterEnum.Ignore;
-        hbox.AddChild(spacer);
+        // the moment any card sat in the stash.
+        var hbox = CardRowHelpers.AddCardColumns(row, bp, owned.BlueprintId, 150, compact: !isActive);
 
         // Badges
         var badges = new HBoxContainer();
@@ -953,14 +830,7 @@ public partial class DeckEditorUi : Control
 
         if (card == null) return;
 
-        _previewCard = CardUIScene.Instantiate<CardUi>();
-        _previewZone.AddChild(_previewCard);
-        _previewCard.SetCard(card.TopHalf, card.BottomHalf);
-        _previewCard.Modulate = Colors.White;
-        _previewCard.Position = Vector2.Zero;
-        _previewCard.Rotation = 0f;
-        _previewCard.Scale = Vector2.One;
-        _previewCard.SetProcess(false);
+        _previewCard = CardUi.AddPreview(_previewZone, CardUIScene, card.TopHalf, card.BottomHalf, 1f, mouse: true);
 
         CallDeferred(nameof(LayoutPreviewCard));
     }

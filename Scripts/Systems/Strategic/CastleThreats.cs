@@ -145,14 +145,7 @@ public static class CastleThreats
         // own land reads as Allied, land no one rules as Neutral, the wilds as before.
         var stance = ProvinceControl.StanceAt(cycle, cycle.CastleX, cycle.CastleY, KingdomStance.Hostile);
 
-        int chance = BaseChancePercent + stance switch
-        {
-            KingdomStance.Hostile => HostileBonus,
-            KingdomStance.Unfriendly => UnfriendlyBonus,
-            KingdomStance.Friendly => FriendlyPenalty,
-            KingdomStance.Allied => AlliedPenalty,
-            _ => 0,
-        };
+        int chance = BaseChancePercent + ThreatRules.StanceShift(stance, HostileBonus, UnfriendlyBonus, FriendlyPenalty, AlliedPenalty);
         // Provinces 7i (PR45): in a province held for its benefits the locals warn the
         // crews, as an ally's would.
         if (ProvinceBenefits.HeldForBenefitsAt(cycle, cycle.CastleX, cycle.CastleY))
@@ -243,10 +236,10 @@ public static class CastleThreats
             return result;
         }
 
-        int gold = Take(ref hold.Gold, RaidTakePercent);
-        int spl = Take(ref hold.Splinters, RaidTakePercent);
-        int mat = Take(ref hold.Materials, RaidTakePercent);
-        int sup = Take(ref hold.Supplies, RaidTakePercent);
+        int gold = ThreatRules.Take(ref hold.Gold, RaidTakePercent);
+        int spl = ThreatRules.Take(ref hold.Splinters, RaidTakePercent);
+        int mat = ThreatRules.Take(ref hold.Materials, RaidTakePercent);
+        int sup = ThreatRules.Take(ref hold.Supplies, RaidTakePercent);
 
         result.Report = $"Raiders hit the camp and were gone before the crew formed up. " +
                         $"The hold is lighter by {gold}g {spl}sp {mat}mat {sup}sup.";
@@ -272,10 +265,10 @@ public static class CastleThreats
         int gold = 0, spl = 0, mat = 0, sup = 0;
         if (hold != null && !hold.IsEmpty)
         {
-            gold = Take(ref hold.Gold, AssaultSpoilPercent);
-            spl = Take(ref hold.Splinters, AssaultSpoilPercent);
-            mat = Take(ref hold.Materials, AssaultSpoilPercent);
-            sup = Take(ref hold.Supplies, AssaultSpoilPercent);
+            gold = ThreatRules.Take(ref hold.Gold, AssaultSpoilPercent);
+            spl = ThreatRules.Take(ref hold.Splinters, AssaultSpoilPercent);
+            mat = ThreatRules.Take(ref hold.Materials, AssaultSpoilPercent);
+            sup = ThreatRules.Take(ref hold.Supplies, AssaultSpoilPercent);
         }
 
         string spoils = (gold + spl + mat + sup) > 0
@@ -300,40 +293,12 @@ public static class CastleThreats
         return 1.0 - Math.Pow(1.0 - p, 1.0 / CalendarState.DaysPerLunation);
     }
 
-    /// <summary>Remove a percentage (at least 1 when there is anything at all)
-    /// and return what was taken.</summary>
-    private static int Take(ref int pool, int percent)
-    {
-        if (pool <= 0)
-        {
-            return 0;
-        }
-        int taken = pool * percent / 100;
-        if (taken < 1)
-        {
-            taken = 1;
-        }
-        if (taken > pool)
-        {
-            taken = pool;
-        }
-        pool -= taken;
-        return taken;
-    }
-
     /// <summary>Deterministic per DAY and per parking spot, so reloading
     /// cannot reroll a raid away.</summary>
     private static Random RngFor(CycleState cycle)
     {
-        unchecked
-        {
-            int seed = cycle.WorldSeed;
-            seed = (seed * 397) ^ (cycle.Calendar?.AbsoluteDay ?? 0);
-            seed = (seed * 397) ^ cycle.CastleX;
-            seed = (seed * 397) ^ cycle.CastleY;
-            seed = (seed * 397) ^ cycle.CastleRepairLunations;
-            return new Random(seed);
-        }
+        return ThreatRules.Roll(cycle.WorldSeed, cycle.Calendar?.AbsoluteDay ?? 0,
+                                cycle.CastleX, cycle.CastleY, cycle.CastleRepairLunations);
     }
 
     private static string KingdomAtCastle(CycleState cycle)

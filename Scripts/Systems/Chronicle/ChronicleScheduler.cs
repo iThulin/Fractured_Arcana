@@ -54,13 +54,6 @@ public static class ChronicleScheduler
     private const string PrologueEncounterFile = "prologue";
     private const string PrologueRecapId = "prologue_skip_recap";
 
-    // Mirrors NarrativeEncounterLoader, so the panel files read exactly as the pools do.
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
-
     /// <summary>A {token} or {arg}: lower case, digits and underscores, as the reference reads them.</summary>
     private static readonly Regex TokenRx = new(@"\{([a-z_][a-z0-9_]*)\}", RegexOptions.Compiled);
 
@@ -1196,43 +1189,15 @@ public static class ChronicleScheduler
 
         AssertRoundTripOnce();
 
-        // DirAccess.Open returns null for a missing directory, in the editor and in an export.
-        using var dir = DirAccess.Open(STORY_DIR);
-        if (dir == null)
-        {
-            GD.Print($"ChronicleScheduler: no story directory at {STORY_DIR}");
-            return;
-        }
-        var names = new List<string>();
-        dir.ListDirBegin();
-        for (string fn = dir.GetNext(); fn != ""; fn = dir.GetNext())
-        {
-            if (dir.CurrentIsDir() || !fn.EndsWith(".json"))
-                continue;
-            names.Add(fn);
-        }
-        dir.ListDirEnd();
-        names.Sort(StringComparer.Ordinal);
-
         var loaded = new List<ChronicleFile>();
-        foreach (var fn in names)
+        foreach (var fn in JsonData.Files(STORY_DIR, "ChronicleScheduler", sorted: true))
         {
-            try
-            {
-                using var f = FileAccess.Open($"{STORY_DIR}{fn}", FileAccess.ModeFlags.Read);
-                if (f == null)
-                    continue;
-                var file = JsonSerializer.Deserialize<ChronicleFile>(f.GetAsText(), JsonOptions);
-                if (file == null)
-                    continue;
-                file.Name = fn.Substring(0, fn.Length - ".json".Length);
-                Normalize(file);
-                loaded.Add(file);
-            }
-            catch (Exception e)
-            {
-                GD.PrintErr($"ChronicleScheduler: error loading {fn}: {e.Message}");
-            }
+            var file = JsonData.Read<ChronicleFile>($"{STORY_DIR}{fn}", "ChronicleScheduler");
+            if (file == null)
+                continue;
+            file.Name = fn.Substring(0, fn.Length - ".json".Length);
+            Normalize(file);
+            loaded.Add(file);
         }
 
         // Load order: part files by number, then every other file by name. Beats are evaluated
@@ -1368,28 +1333,12 @@ public static class ChronicleScheduler
     private static Dictionary<string, NarrativeEncounterData> LoadPanels(string fileNoExt)
     {
         var map = new Dictionary<string, NarrativeEncounterData>();
-        string path = $"{ENCOUNTERS_DIR}{fileNoExt}.json";
-        if (!FileAccess.FileExists(path))
-        {
-            GD.PushError($"ChronicleScheduler: panel file {path} is missing.");
+        var list = JsonData.Read<List<NarrativeEncounterData>>($"{ENCOUNTERS_DIR}{fileNoExt}.json", "ChronicleScheduler");
+        if (list == null)
             return map;
-        }
-        try
-        {
-            using var f = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (f == null)
-                return map;
-            var list = JsonSerializer.Deserialize<List<NarrativeEncounterData>>(f.GetAsText(), JsonOptions);
-            if (list == null)
-                return map;
-            foreach (var p in list)
-                if (p != null && !string.IsNullOrEmpty(p.Id) && !map.ContainsKey(p.Id))
-                    map[p.Id] = p;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"ChronicleScheduler: error loading {path}: {e.Message}");
-        }
+        foreach (var p in list)
+            if (p != null && !string.IsNullOrEmpty(p.Id) && !map.ContainsKey(p.Id))
+                map[p.Id] = p;
         return map;
     }
 

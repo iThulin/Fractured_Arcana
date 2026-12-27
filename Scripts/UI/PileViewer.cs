@@ -249,21 +249,7 @@ public partial class PileViewer : Control
 
         if (scene != null && card != null)
         {
-            var cardUi = scene.Instantiate<CardUi>();
-            wrapper.AddChild(cardUi);
-            cardUi.SetCard(card);
-            cardUi.SetProcess(false);
-
-            // CardUi parks itself off-screen and transparent for its draw-in tween in
-            // _Ready. A short timer lets that finish, then the face is pinned in place.
-            SceneTreeTimer timer = GetTree().CreateTimer(0.05f);
-            timer.Timeout += () =>
-            {
-                if (IsInstanceValid(cardUi))
-                {
-                    cardUi.SetStaticDisplay(CardScale);
-                }
-            };
+            CardUi.AddPreview(wrapper, scene, card, CardScale, mouse: true, hover: true);
         }
 
         var label = new Label { Text = caption, HorizontalAlignment = HorizontalAlignment.Center };

@@ -1,6 +1,5 @@
 using Godot;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // QuestLoader.cs. Loads QuestDefinitions from Data/Quests/*.json.
@@ -13,43 +12,19 @@ public static class QuestLoader
     private const string QUESTS_DIR = "res://Data/Quests/";
     private static List<QuestDefinition> _cache;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     public static List<QuestDefinition> LoadAll()
     {
         if (_cache != null) return _cache;
         _cache = new List<QuestDefinition>();
 
-        // Open res:// directly: GlobalizePath on res:// does not work in an exported build.
-        using var dir = DirAccess.Open(QUESTS_DIR);
-        if (dir == null)
+        foreach (string filename in JsonData.Files(QUESTS_DIR, "QuestLoader"))
         {
-            GD.Print($"QuestLoader: no quests directory at {QUESTS_DIR}");
-            return _cache;
-        }
-
-        dir.ListDirBegin();
-        for (string fn = dir.GetNext(); fn != ""; fn = dir.GetNext())
-        {
-            if (dir.CurrentIsDir() || !fn.EndsWith(".json")) continue;
-            try
+            var list = JsonData.Read<List<QuestDefinition>>($"{QUESTS_DIR}{filename}", "QuestLoader");
+            if (list != null)
             {
-                using var f = FileAccess.Open($"{QUESTS_DIR}{fn}", FileAccess.ModeFlags.Read);
-                if (f == null) continue;
-                var list = JsonSerializer.Deserialize<List<QuestDefinition>>(f.GetAsText(), JsonOptions);
-                if (list != null) _cache.AddRange(list);
-            }
-            catch (System.Exception e)
-            {
-                GD.PrintErr($"QuestLoader: error loading {fn}: {e.Message}");
+                _cache.AddRange(list);
             }
         }
-        dir.ListDirEnd();
 
         GD.Print($"QuestLoader: loaded {_cache.Count} quest(s).");
         return _cache;

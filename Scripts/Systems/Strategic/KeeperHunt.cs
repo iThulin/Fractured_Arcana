@@ -120,38 +120,13 @@ public static class KeeperHunt
         return centre.Index == province || centre.Neighbors.Contains(province) ? CutSupplyCost : 0;
     }
 
-    /// <summary>Hops from one province to every other on the graph; -1 where none reaches.</summary>
-    private static int[] Distances(WorldData world, int from)
-    {
-        var dist = new int[world.Provinces.Count];
-        for (int i = 0; i < dist.Length; i++)
-            dist[i] = -1;
-        if (from < 0 || from >= dist.Length)
-            return dist;
-        dist[from] = 0;
-        var queue = new Queue<int>();
-        queue.Enqueue(from);
-        while (queue.Count > 0)
-        {
-            int u = queue.Dequeue();
-            foreach (int v in world.Provinces[u].Neighbors)
-            {
-                if (v < 0 || v >= dist.Length || dist[v] >= 0)
-                    continue;
-                dist[v] = dist[u] + 1;
-                queue.Enqueue(v);
-            }
-        }
-        return dist;
-    }
-
     /// <summary>One hop from <paramref name="from"/> toward <paramref name="to"/> on the
     /// shortest way (the lower index on a tie); <paramref name="from"/> when none leads there.</summary>
     private static int Step(WorldData world, int from, int to)
     {
         if (from == to)
             return from;
-        var dist = Distances(world, to);
+        var dist = WorldRoutes.ProvinceHops(world, to);
         if (from < 0 || dist[from] <= 0)
             return from;
         int best = -1;
@@ -192,7 +167,7 @@ public static class KeeperHunt
         int castle = CastleHops.CastleProvince(cycle);
         if (where == null || castle < 0)
             return;
-        int hops = Distances(cycle.World, where.Index)[castle];
+        int hops = WorldRoutes.ProvinceHops(cycle.World, where.Index)[castle];
         if (hops >= 0 && hops <= sight)
             cycle.Keeper.KnownCastleProvinceId = cycle.World.Provinces[castle].Id;
     }
@@ -284,7 +259,7 @@ public static class KeeperHunt
         int castle = CastleHops.CastleProvince(cycle);
         if (castle < 0)
             return null;
-        var dist = Distances(world, castle);
+        var dist = WorldRoutes.ProvinceHops(world, castle);
         int best = -1;
         for (int i = 0; i < dist.Length; i++)
         {
@@ -314,7 +289,7 @@ public static class KeeperHunt
     /// <summary>Rouse a Front: the open front nearest the Keeper gains RouseAdvance.</summary>
     private static string Rouse(CycleState cycle, Province here)
     {
-        var dist = Distances(cycle.World, here.Index);
+        var dist = WorldRoutes.ProvinceHops(cycle.World, here.Index);
         Warfront best = null;
         int bestHops = int.MaxValue;
         foreach (var wf in cycle.Warfronts ?? new List<Warfront>())
@@ -385,7 +360,7 @@ public static class KeeperHunt
         int castle = CastleHops.CastleProvince(cycle);
         if (castle < 0)
             return null;
-        var dist = Distances(cycle.World, castle);
+        var dist = WorldRoutes.ProvinceHops(cycle.World, castle);
         int pick = -1;
         for (int i = 0; i < dist.Length; i++)
         {

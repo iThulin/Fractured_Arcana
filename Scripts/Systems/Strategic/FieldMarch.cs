@@ -245,7 +245,7 @@ public static class FieldMarch
 
             party.X = nx;
             party.Y = ny;
-            ChartCorridor(cycle.World, fromX, fromY, nx, ny);
+            WorldRoutes.ChartCorridor(cycle.World, fromX, fromY, nx, ny, ChartRadius);
             ChronicleScheduler.RaisePartyStepped(cycle, party, fromX, fromY);   // C1: on_shard_zone
 
             int remaining = cycle.World.HexDistance(party.X, party.Y, party.DestX, party.DestY);
@@ -683,33 +683,9 @@ public static class FieldMarch
             return _days;
         }
         var reach = CastleManeuvers.Reach(cycle);
-        var dist = new int[world.Width * world.Height];
-        System.Array.Fill(dist, -1);
-        var frontier = new System.Collections.Generic.PriorityQueue<(int x, int y), int>();
-        dist[toY * world.Width + toX] = 0;
-        frontier.Enqueue((toX, toY), 0);
-        while (frontier.TryDequeue(out var cell, out int soFar))
-        {
-            if (soFar > dist[cell.y * world.Width + cell.x])
-            {
-                continue;
-            }
-            foreach (var (nx, ny) in HexCoord.Neighbors(cell.x, cell.y, world.Width, world.Height))
-            {
-                if (!Standable(world, nx, ny))
-                {
-                    continue;
-                }
-                // The march runs the other way: from the neighbour onto this tile.
-                int total = soFar + StepDays(cycle, reach, nx, ny, cell.x, cell.y);
-                int at = ny * world.Width + nx;
-                if (dist[at] < 0 || total < dist[at])
-                {
-                    dist[at] = total;
-                    frontier.Enqueue((nx, ny), total);
-                }
-            }
-        }
+        var dist = WorldRoutes.CostsTo(world, toX, toY,
+            (x, y) => Standable(world, x, y),
+            (fx, fy, tx, ty) => StepDays(cycle, reach, fx, fy, tx, ty));
         _daysCycle = cycle;
         _daysToX = toX;
         _daysToY = toY;
@@ -786,26 +762,7 @@ public static class FieldMarch
         {
             return _pathDist;
         }
-        var dist = new int[world.Width * world.Height];
-        System.Array.Fill(dist, -1);
-        var queue = new System.Collections.Generic.Queue<(int x, int y)>();
-        dist[toY * world.Width + toX] = 0;
-        queue.Enqueue((toX, toY));
-        while (queue.Count > 0)
-        {
-            var (cx, cy) = queue.Dequeue();
-            int next = dist[cy * world.Width + cx] + 1;
-            foreach (var (nx, ny) in HexCoord.Neighbors(cx, cy, world.Width, world.Height))
-            {
-                int at = ny * world.Width + nx;
-                if (dist[at] >= 0 || !Standable(world, nx, ny))
-                {
-                    continue;
-                }
-                dist[at] = next;
-                queue.Enqueue((nx, ny));
-            }
-        }
+        var dist = WorldRoutes.CostsTo(world, toX, toY, (x, y) => Standable(world, x, y), (_, _, _, _) => 1);
         _pathWorld = world;
         _pathToX = toX;
         _pathToY = toY;
@@ -839,34 +796,4 @@ public static class FieldMarch
         return best != int.MaxValue;
     }
 
-    /// <summary>Chart a thin corridor along the leg just walked. Unseen to
-    /// Charted only, never Explored: walking past a place is not working it.</summary>
-    private static void ChartCorridor(WorldData world, int fromX, int fromY, int toX, int toY)
-    {
-        int steps = world.HexDistance(fromX, fromY, toX, toY);
-        if (steps <= 0)
-        {
-            return;
-        }
-
-        var (aq, ar) = HexCoord.OffsetToAxial(fromX, fromY);
-        var (bq, br) = HexCoord.OffsetToAxial(toX, toY);
-
-        for (int i = 0; i <= steps; i++)
-        {
-            float t = (float)i / steps;
-            int q = Mathf.RoundToInt(Mathf.Lerp(aq, bq, t));
-            int r = Mathf.RoundToInt(Mathf.Lerp(ar, br, t));
-            var (col, row) = HexCoord.AxialToOffset(q, r);
-
-            foreach (var (cx, cy) in world.Disc(col, row, ChartRadius))
-            {
-                if (world.TryIndex(cx, cy, out int idx)
-                    && world.Tiles[idx].Discovery == TileDiscovery.Unseen)
-                {
-                    world.Tiles[idx].Discovery = TileDiscovery.Charted;
-                }
-            }
-        }
-    }
 }

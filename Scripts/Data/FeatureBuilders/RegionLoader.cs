@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // RegionLoader.cs
@@ -25,12 +24,6 @@ public static class RegionLoader
 
     private static readonly Dictionary<string, RegionDefinition> _cache = new();
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
-
     /// <summary>
     /// Load a region by id. Returns null if not found.
     /// </summary>
@@ -40,31 +33,12 @@ public static class RegionLoader
         if (_cache.TryGetValue(regionId, out var cached)) return cached;
 
         string path = $"{REGIONS_DIR}{regionId}.json";
-        if (!FileAccess.FileExists(path))
-        {
-            GD.PrintErr($"RegionLoader: No region file at {path}");
-            return null;
-        }
+        var region = JsonData.Read<RegionDefinition>(path, "RegionLoader", optional: true);
+        if (region == null) return null;
 
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null) return null;
-
-            var region = JsonSerializer.Deserialize<RegionDefinition>(
-                file.GetAsText(), JsonOptions);
-
-            if (region == null) return null;
-
-            _cache[regionId] = region;
-            GD.Print($"RegionLoader: Loaded '{region.DisplayName}' from {path}");
-            return region;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"RegionLoader: Error loading {path}: {e.Message}");
-            return null;
-        }
+        _cache[regionId] = region;
+        GD.Print($"RegionLoader: Loaded '{region.DisplayName}' from {path}");
+        return region;
     }
 
     /// <summary>
@@ -83,26 +57,11 @@ public static class RegionLoader
     {
         var results = new List<RegionDefinition>();
 
-        using var dir = DirAccess.Open(REGIONS_DIR);
-        if (dir == null)
+        foreach (string filename in JsonData.Files(REGIONS_DIR, "RegionLoader"))
         {
-            GD.PrintErr($"RegionLoader: Could not open {REGIONS_DIR}");
-            return results;
+            var region = Load(filename.Replace(".json", ""));
+            if (region != null) results.Add(region);
         }
-
-        dir.ListDirBegin();
-        string filename = dir.GetNext();
-        while (filename != "")
-        {
-            if (!dir.CurrentIsDir() && filename.EndsWith(".json"))
-            {
-                string regionId = filename.Replace(".json", "");
-                var region = Load(regionId);
-                if (region != null) results.Add(region);
-            }
-            filename = dir.GetNext();
-        }
-        dir.ListDirEnd();
 
         GD.Print($"RegionLoader: Loaded {results.Count} regions.");
         return results;

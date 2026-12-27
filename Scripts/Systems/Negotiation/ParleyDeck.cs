@@ -247,21 +247,7 @@ public static class ParleyCardLibrary
         if (_file != null) return;
         _file = new FileShape();
         _byId = new Dictionary<string, ParleyCard>();
-        if (!FileAccess.FileExists(PATH))
-        {
-            GD.PrintErr($"[ParleyDeck] {PATH} missing. The parley deck will be empty.");
-            return;
-        }
-        try
-        {
-            using var f = FileAccess.Open(PATH, FileAccess.ModeFlags.Read);
-            var parsed = JsonSerializer.Deserialize<FileShape>(f.GetAsText(), JsonOptions);
-            if (parsed != null) _file = parsed;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"[ParleyDeck] failed to parse {PATH}: {e.Message}");
-        }
+        _file = JsonData.Read<FileShape>(PATH, "ParleyDeck", JsonOptions) ?? _file;
         foreach (var c in _file.Cards)
             if (!string.IsNullOrEmpty(c.Id)) _byId[c.Id] = c;
         GD.Print($"[ParleyDeck] {_byId.Count} cards loaded.");

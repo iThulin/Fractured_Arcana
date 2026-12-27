@@ -1,6 +1,5 @@
 using Godot;
 using System.Collections.Generic;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 // ============================================================
@@ -38,34 +37,12 @@ public static class EncounterAssembler
     private static readonly Regex TokenRx =
         new(@"\{([a-zA-Z0-9_]+)\}", RegexOptions.Compiled);
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private static void EnsureLoaded()
     {
         if (_slots != null) return;
-        _slots = new Dictionary<string, List<EncounterFragment>>();
-        if (!FileAccess.FileExists(FRAGMENTS_PATH))
-        {
-            GD.Print($"EncounterAssembler: no fragment library at {FRAGMENTS_PATH}");
-            return;
-        }
-        try
-        {
-            using var f = FileAccess.Open(FRAGMENTS_PATH, FileAccess.ModeFlags.Read);
-            var parsed = JsonSerializer.Deserialize<Dictionary<string, List<EncounterFragment>>>(
-                f.GetAsText(), JsonOptions);
-            if (parsed != null) _slots = parsed;
-            GD.Print($"EncounterAssembler: loaded {_slots.Count} fragment slot(s).");
-        }
-        catch (System.Exception e)
-        {
-            GD.PrintErr($"EncounterAssembler: error loading fragments: {e.Message}");
-        }
+        _slots = JsonData.Read<Dictionary<string, List<EncounterFragment>>>(FRAGMENTS_PATH, "EncounterAssembler", optional: true)
+                 ?? new Dictionary<string, List<EncounterFragment>>();
+        GD.Print($"EncounterAssembler: loaded {_slots.Count} fragment slot(s).");
     }
 
     /// <summary>Replace {slot} tokens in <paramref name="body"/> with fragments

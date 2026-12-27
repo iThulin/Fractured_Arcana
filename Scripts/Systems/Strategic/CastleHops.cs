@@ -394,26 +394,7 @@ public static class CastleHops
     {
         if (world?.Provinces == null || from < 0 || to < 0 || from >= world.Provinces.Count || to >= world.Provinces.Count)
             return -1;
-        var dist = new int[world.Provinces.Count];
-        for (int i = 0; i < dist.Length; i++)
-            dist[i] = -1;
-        dist[from] = 0;
-        var queue = new Queue<int>();
-        queue.Enqueue(from);
-        while (queue.Count > 0)
-        {
-            int u = queue.Dequeue();
-            if (u == to)
-                return dist[u];
-            foreach (int v in world.Provinces[u].Neighbors)
-            {
-                if (v < 0 || v >= dist.Length || dist[v] >= 0)
-                    continue;
-                dist[v] = dist[u] + 1;
-                queue.Enqueue(v);
-            }
-        }
-        return -1;
+        return WorldRoutes.ProvinceHops(world, from)[to];
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -460,7 +441,7 @@ public static class CastleHops
         {
             var (ax, ay) = plan.Waypoints[i - 1];
             var (bx, by) = plan.Waypoints[i];
-            CastleMarch.ChartCorridor(world, ax, ay, bx, by);
+            WorldRoutes.ChartCorridor(world, ax, ay, bx, by, CastleMarch.ChartRadius);
         }
     }
 
