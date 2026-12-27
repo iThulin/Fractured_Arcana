@@ -576,6 +576,7 @@ public partial class CombatManager
             EndDeploymentPhase();
         if (currentPhase != CombatPhase.PlayerTurn)
             return false;
+        OnChoiceCancelled();   // the opening hand is kept
         foreach (Unit unit in playerUnits.Where(u => u.IsPlayerControlled))
             unit.Stats.Health = unit.Stats.MaxHealth = 5000;
         return true;
@@ -648,7 +649,7 @@ public partial class CombatManager
         }
     }
 
-    private async System.Threading.Tasks.Task FinaleWalkUse(string id)
+    internal async System.Threading.Tasks.Task FinaleWalkUse(string id)
     {
         await Pass(() => ConvergencePowersReady);
         UseConvergencePower(id);

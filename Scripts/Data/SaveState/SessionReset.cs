@@ -49,6 +49,8 @@ public static class SessionReset
         NegotiationContext.Clear();
         RunResultData.Clear();
         SiegeBlightReport.Clear();
+        ConvergenceState.LastFightParty = null;
+        ConvergenceState.UsedThisFight.Clear();
         CombatManager.NextCombatIsCastleDefense = false;
         CastMasteryTracker.DropInterval();
         SchoolSeats.ClearWeatherCarry();

@@ -33,6 +33,7 @@ public partial class CombatManager
         State.RaiseFallen = RaiseFallen;
         Unit.LethalStandIn = unit => (State != null && StandInEffect.TrySave(State, unit)) || ConvergenceSaves(unit);
         Unit.OnUnitEnteredTile += EnterHallowedGround;
+        Unit.DamageResolved += NoteConvergenceDamage;   // CombatManager.ConvergencePowers.cs
     }
 
     private void UninstallSpiritHooks()
@@ -40,6 +41,7 @@ public partial class CombatManager
         Unit.AttackShift = null;
         Unit.LethalStandIn = null;
         Unit.OnUnitEnteredTile -= EnterHallowedGround;
+        Unit.DamageResolved -= NoteConvergenceDamage;
     }
 
     /// <summary>Damage the board adds to or takes from this unit's attacks. Elders do not
@@ -90,7 +92,7 @@ public partial class CombatManager
             var fell = new GameState.FallenRecord(CanRise(unit) ? unit.DefinitionId : "",
                 unit.DisplayName?.Length > 0 ? unit.DisplayName : unit.Name, unit.TeamId, unit.Stats.MaxHealth, tile);
             State.FallenThisTurn.Add(fell);
-            _convergenceFallen.Add(fell);   // the finale's Conductor raises from the whole fight
+            NoteConvergenceFallen(unit, fell);   // the finale's Conductor raises from the whole fight
         }
         if (unit.HasStatus("exiled"))
         {

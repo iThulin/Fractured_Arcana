@@ -51,15 +51,13 @@ public partial class CombatManager
     private Unit _convergenceTurret;
     private int _convergenceTurretsBuilt;
     private int _convergenceSaves;
-    private string _powersShown = "";
+    [NotSaved] private string _powersShown = "";
 
     // ── The fight opens and ends ─────────────────────────────────────────
 
     private void ConvergencePowersBegin()
     {
         GuildSaveData save = SaveManager.ActiveSave;
-        Unit.DamageResolved -= NoteConvergenceDamage;
-        Unit.DamageResolved += NoteConvergenceDamage;
         foreach (string id in ConvergencePowers.PostedNow(save))
         {
             ArchmageDefinition who = ArchmageRegistry.Get(id);
@@ -88,12 +86,23 @@ public partial class CombatManager
         }
     }
 
-    private void ConvergencePowersEnd() => Unit.DamageResolved -= NoteConvergenceDamage;
-
     private void NoteConvergenceDamage(Unit victim, Unit source, int healthLost, int absorbed)
     {
-        if (source != null && victim != null && source.TeamId != 0 && victim.TeamId == 0)
+        if (source != null && victim != null && source.TeamId != 0 && source.Stats.IsAlive && victim.TeamId == 0)
             _convergenceDealt[source] = _convergenceDealt.GetValueOrDefault(source) + healthLost + absorbed;
+    }
+
+    /// <summary>From LeaveMemorials: a unit fell. The Conductor may raise it, and nothing here
+    /// goes on pointing at it.</summary>
+    private void NoteConvergenceFallen(Unit unit, GameState.FallenRecord record)
+    {
+        if (record != null)
+            _convergenceFallen.Add(record);
+        _convergenceDealt.Remove(unit);
+        _convergenceSilenced.Remove(unit);
+        _convergenceRaised.Remove(unit);
+        if (_convergenceTurret == unit)
+            _convergenceTurret = null;
     }
 
     // ── The archmages posted here ────────────────────────────────────────
@@ -215,7 +224,8 @@ public partial class CombatManager
 
     // ── The one-use powers ───────────────────────────────────────────────
 
-    private bool ConvergencePowersReady => PlayerMayAct && !_triggerDrainRunning && !_priorityWindowOpen && State.Stack.IsEmpty;
+    private bool ConvergencePowersReady => PlayerMayAct && !_triggerDrainRunning
+        && !_priorityWindowOpen && _activeChoice == null && _choiceQueue.Count == 0 && State.Stack.IsEmpty;
 
     /// <summary>On the slow tick: offer the powers in hand, with the reason when none can be
     /// used now. The list is rebuilt only when something in it changed.</summary>

@@ -1,7 +1,7 @@
 # Convergence finale v3: the siege
 
 **Status:** ruled by Magos on 2026-12-27, all thirteen rulings (CF3-1 to CF3-13) as
-recommended. Stage 1 is built. Stages 2 to 4 are not.
+recommended. All four stages are built (2026-12-27). None has been played by hand.
 
 This spec replaces the v2 and v3 that older code comments cite. Neither was ever
 written. It builds on `convergence_finale_spec_v1.md` (R-F1 to R-F6) and on
@@ -105,14 +105,14 @@ Sealkeepers and 1 Read-Ahead.
 - **Changing form.** On Restoration and Dominion he changes at half health and keeps
   the same share of it. `ApplyPendingProfile` resets maximum health to the unscaled
   number, so that is fixed first.
-- **The titan's rule.** The draft gave it a burst on death. The fight ends when he falls,
+- **The titan's rule (accepted by Magos, 2026-12-27).** The draft gave it a burst on death. The fight ends when he falls,
   so that rule could never act. The shell replaces it.
 - **Synthesis.** He falls, `reckoning_mid` plays, and a second fight starts against the
   last form with 1 Sealkeeper and 1 Read-Ahead. Party health carries over.
 - **Corrupted seats.** The elite of a Corrupted seat joins the first fight if the front its
   column attacked was lost, at most 2 (CF3-5). The panel for the lost front says so. The `corrupted` ledger line is reworded to match CF3-5.
 
-## 6. What earlier choices give you
+## 6. What earlier choices give you (built, stage 4)
 
 A screen called What You Carry In lists each power before the walls, with its effect
 and its source.
@@ -127,11 +127,43 @@ and its source.
 | Learned Aurel's annotation | The Anchor starts the Fracture at full health |
 | Learned the seventh layer | Turns back the group from the Long Stair at the Fracture (built) |
 
-- At most 2 archmages per place. They are not on the board and take no party slot.
+- At most 2 archmages per place. They are not on the board and take no party slot. The
+  walls cannot begin until every archmage is posted.
 - A coerced traitor's power stops at the mirror scene, and 2 of their units join the
   Fracture. The posting screen warns that their loyalty is not certain.
 - A shard power works once in the whole finale, or twice with the Binding Thread.
-- Powers that bind or disable last 1 round on Kassian and never skip his turn.
+- Powers that bind or disable last 1 round on Kassian and never skip his turn. He still
+  changes form at half health when his abilities are off.
+- Dominion's Threshold allows each shard once for free, a spent one included.
+- A power costs no mana and no action, and is used on the player's turn from the Powers
+  button. Uses are spent when the fight counts: every wall fight, and a hall fight that is
+  won. A lost hall fight is refought with the powers it began with.
+- A fight that is saved half way keeps the powers used in it (`scene_moment_v1.md`).
+
+**Each power.** The numbers are first estimates for the balance pass. "Joins you" means a
+unit that acts by itself after the player's turn.
+
+| Archmage | Posted, at the start of your turn | Overthrown, once |
+|---|---|---|
+| Wenna | 1 random card of the wizard's school to the wizard's hand (any school for an Adept) | The wizard draws 5 cards |
+| Aurel | The enemy with the most health has no abilities for 1 round | The next 3 spells cost no mana |
+| Hess | Every plan is shown, and each of your units heals 2 | 3 dire wolves join you |
+| Joren | Imbues the ground under and beside the enemy with the most health: fire, frost, lightning, earth, by round | Imbues every free tile, 10 damage to every enemy |
+| Cael | The enemy with the highest damage deals half damage and cannot move for 1 round | No enemy moves or acts for 1 round. Kassian only deals half damage and cannot move |
+| Ondria | Raises the last enemy that fell at half health, at most 2 standing | Every enemy takes the damage it has dealt in this fight |
+| Bram | A turret beside the wizard when none stands: 22 health, 6 damage, range 4, and 3 more damage for each one after the first | A Grand Turret joins you at the centre |
+
+| Shard | Its power |
+|---|---|
+| Primal Shard | As Joren's one-use power |
+| Axiom Stone | No enemy has abilities for 1 round |
+| Moment Eternal | The next time the wizard or a companion would fall in this fight, they stay up at half health |
+| Binding Thread | None of its own. The others can be used twice |
+| Schema Core | A Grand Turret joins you at the centre |
+| Deathless Covenant | 2 honored dead join you, under the names of your own dead |
+
+The code is `ConvergencePowers.cs` (who, when and how many) and
+`CombatManager.ConvergencePowers.cs` (what each does).
 
 ## 7. Numbers
 
@@ -176,7 +208,7 @@ health before gear, and a Foregone hits for 19 at 2.4.
 2. **Kassian.** The boss, his forms, the form change fix and the second Synthesis fight. Built.
 3. **Thresholds.** The three fights and the shard arrivals. Built. `capture` was tried in
    the Ceremony Hall and works there.
-4. **Powers.** Archmage posting, the Invoke list, the Warden's Watch and What You Carry In.
+4. **Powers.** Archmage posting, the Invoke list, the Warden's Watch and What You Carry In. Built.
 
 Every stage runs the build gate, `tools/verify_content.py`, `--verify-saves` with each
 new saved field, and `tools/verify_finale.py`, which plays the finale from first panel to

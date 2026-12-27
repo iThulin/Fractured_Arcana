@@ -385,7 +385,6 @@ public partial class CombatManager : Node3D
         UninstallAnchorHooks();
         UninstallEnchanterHooks();
         UninstallSpiritHooks();
-        ConvergencePowersEnd();
         UninstallAnnotatorHooks();
         ElementReactions.Log = null;
         StopTutorialMoments();   // a checklist stops listening with its fight

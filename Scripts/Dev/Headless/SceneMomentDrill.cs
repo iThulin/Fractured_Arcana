@@ -166,7 +166,17 @@ public partial class SceneMomentDrill : Node
         await SpecialFight("an exam", () => PrologueDirector.LaunchExam(GetTree(), "Druid", SaveManager.ActiveSave,
             SaveSlotsPanel.StrategicScenePath, null));
         await SpecialFight("the Convergence", () =>
-            ((StrategicView)GetTree().CurrentScene).LaunchTestConvergence());
+            ((StrategicView)GetTree().CurrentScene).LaunchTestConvergence(), async fight =>
+        {
+            while (!fight.FinaleWalkReady())
+            {
+                await Frames(1);
+            }
+            foreach (string power in new[] { "aurel", "hess", Pinnacles.Athenaeum, Pinnacles.StilledHour })
+            {
+                await fight.FinaleWalkUse(power);
+            }
+        });
         map = await CloseAndLoad<StrategicView>();
         cycle = SaveManager.ActiveSave.Cycle;
         map.DeployTestParty(cycle, ExpeditionAnchors.EnsurePrimaryParty(cycle));
@@ -335,20 +345,26 @@ public partial class SceneMomentDrill : Node
     }
 
     /// <summary>A fight with a launcher and rules of its own: it must come back the same after a restart.</summary>
-    private async Task SpecialFight(string name, Action launch)
+    private async Task SpecialFight(string name, Action launch, Func<CombatManager, Task> play = null)
     {
         await CloseAndLoad<StrategicView>();
         string before = Path.Combine(_copy, "..", "saves_special");
         CopyFolder(Folder, before);
         launch();
         CombatManager fight = await Arrive<CombatManager>();
-        for (int i = 0; i < 1200 && SceneMoments.Current == null; i++)
+        SceneMoment opening = null;
+        if (play != null)
+        {
+            await play(fight);
+            opening = SceneMoments.Current;
+        }
+        for (int i = 0; i < 1200 && ReferenceEquals(SceneMoments.Current, opening); i++)
         {
             await Frames(1);
             fight.RecordMoment();
         }
         SceneMoment kept = SceneMoments.Current;
-        if (kept == null)
+        if (ReferenceEquals(kept, opening))
         {
             Check($"{name} is recorded", false, fight.TestStanding());
         }
@@ -403,9 +419,21 @@ public partial class ExpeditionManager
 
 public partial class StrategicView
 {
+    /// <summary>Kassian's fight with three archmages posted, two overthrown and every shard held.</summary>
     internal void LaunchTestConvergence()
     {
-        SaveManager.ActiveSave.Cycle.Convergence = new ConvergenceState { Phase = 1, Path = "Synthesis", Step = FightReckoning };
+        var finale = new ConvergenceState { Phase = 1, Path = "Synthesis", Step = FightReckoning };
+        finale.ArchmagePostings[ConvergenceState.HallPosting] = new() { "conductor", "engineer", "namer" };
+        foreach (string id in finale.ArchmagePostings[ConvergenceState.HallPosting])
+        {
+            SaveManager.ActiveSave.Cycle.Campaign.SetDisposition(id, ArchmageDisposition.Allied);
+        }
+        foreach (string id in new[] { "aurel", "hess" })
+        {
+            SaveManager.ActiveSave.Cycle.Campaign.SetDisposition(id, ArchmageDisposition.Overthrown);
+        }
+        FinaleDebug.HoldAllShards();
+        SaveManager.ActiveSave.Cycle.Convergence = finale;
         SaveManager.MarkDirty();
         ConvergenceLaunch(FightReckoning);
     }
