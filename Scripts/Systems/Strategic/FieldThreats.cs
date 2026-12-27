@@ -223,18 +223,10 @@ public static class FieldThreats
         var stance = ProvinceControl.StanceAt(cycle, party.X, party.Y, KingdomStance.Hostile);
 
         int escort = FieldPostings.AbleCount(cycle, party);
-        int reduction = Math.Min(MaxEscortReduction,
-                                 Math.Max(0, escort - 1) * EscortPercentEach);
+        int reduction = ThreatRules.CompanyReduction(escort, EscortPercentEach, MaxEscortReduction);
 
         int chance = TileChancePercent
-                   + stance switch
-                     {
-                         KingdomStance.Hostile => HostileBonus,
-                         KingdomStance.Unfriendly => UnfriendlyBonus,
-                         KingdomStance.Friendly => FriendlyPenalty,
-                         KingdomStance.Allied => AlliedPenalty,
-                         _ => 0,
-                     }
+                   + ThreatRules.StanceShift(stance, HostileBonus, UnfriendlyBonus, FriendlyPenalty, AlliedPenalty)
                    - reduction;
         chance = Math.Clamp(chance, MinTileChancePercent, MaxTileChancePercent);
 
@@ -265,14 +257,10 @@ public static class FieldThreats
         string took = "nothing worth taking";
         if (hadGoods)
         {
-            int g = Share(carrying.Gold);
-            int s = Share(carrying.Splinters);
-            int m = Share(carrying.Materials);
-            int u = Share(carrying.Supplies);
-            carrying.Gold -= g;
-            carrying.Splinters -= s;
-            carrying.Materials -= m;
-            carrying.Supplies -= u;
+            int g = ThreatRules.Take(ref carrying.Gold, PatrolTakePercent);
+            int s = ThreatRules.Take(ref carrying.Splinters, PatrolTakePercent);
+            int m = ThreatRules.Take(ref carrying.Materials, PatrolTakePercent);
+            int u = ThreatRules.Take(ref carrying.Supplies, PatrolTakePercent);
             took = $"{g}g {s}sp {m}mat {u}sup";
         }
 
@@ -325,9 +313,6 @@ public static class FieldThreats
 
     // ── Helpers ──────────────────────────────────────────────────────────
 
-    private static int Share(int amount)
-        => amount <= 0 ? 0 : Math.Max(1, amount * PatrolTakePercent / 100);
-
     /// <summary>Hurt the first able member. Returns the name, or empty if the
     /// party is the wizard alone, in which case the lost march IS the whole
     /// cost and no one is invented to bleed.</summary>
@@ -342,7 +327,7 @@ public static class FieldThreats
             var c = cycle.Companions.Find(x => x != null && x.Id == id);
             if (c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured)
             {
-                c.InjuredLunationsRemaining = KingdomInjuryLunations;
+                ThreatRules.Injure(c, KingdomInjuryLunations);
                 return c.Name;
             }
         }
@@ -354,15 +339,8 @@ public static class FieldThreats
     /// is not a threat table.</summary>
     private static Random RngFor(CycleState cycle, FieldParty party)
     {
-        unchecked
-        {
-            int seed = cycle.WorldSeed;
-            seed = (seed * 397) ^ (cycle.Calendar?.AbsoluteDay ?? 0);
-            seed = (seed * 397) ^ party.X;
-            seed = (seed * 397) ^ party.Y;
-            seed = (seed * 397) ^ party.TravelPhasesRemaining;
-            seed = (seed * 397) ^ (party.Id == null ? 0 : (int)GlyphCipher.Fnv1a32(party.Id));
-            return new Random(seed);
-        }
+        return ThreatRules.Roll(cycle.WorldSeed, cycle.Calendar?.AbsoluteDay ?? 0,
+                                party.X, party.Y, party.TravelPhasesRemaining,
+                                ThreatRules.IdPart(party.Id, 0));
     }
 }

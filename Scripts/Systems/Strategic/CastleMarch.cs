@@ -231,7 +231,7 @@ public static class CastleMarch
         }
         else
         {
-            ChartCorridor(cycle.World, fromX, fromY, x, y);
+            WorldRoutes.ChartCorridor(cycle.World, fromX, fromY, x, y, ChartRadius);
         }
         CastleHops.LastPlan = plan;
 
@@ -264,39 +264,4 @@ public static class CastleMarch
                $"Fuel {cycle.CastleFuel}/{cycle.CastleMaxFuel}. {camp}";
     }
 
-    /// <summary>Write Charted along the route. Sampled by interpolating axial
-    /// coordinates rather than walking a true hex line: this paints a fog
-    /// corridor, not a path, and being a tile out at the edges of it changes
-    /// nothing a player can perceive. Never downgrades Explored ground.</summary>
-    internal static void ChartCorridor(WorldData world, int fromX, int fromY, int toX, int toY)
-    {
-        int steps = world.HexDistance(fromX, fromY, toX, toY);
-        if (steps <= 0)
-        {
-            return;
-        }
-
-        var (aq, ar) = HexCoord.OffsetToAxial(fromX, fromY);
-        var (bq, br) = HexCoord.OffsetToAxial(toX, toY);
-
-        for (int i = 0; i <= steps; i++)
-        {
-            float t = (float)i / steps;
-            int q = Mathf.RoundToInt(Mathf.Lerp(aq, bq, t));
-            int r = Mathf.RoundToInt(Mathf.Lerp(ar, br, t));
-            var (col, row) = HexCoord.AxialToOffset(q, r);
-
-            foreach (var (cx, cy) in world.Disc(col, row, ChartRadius))
-            {
-                if (!world.TryIndex(cx, cy, out int idx))
-                {
-                    continue;
-                }
-                if (world.Tiles[idx].Discovery == TileDiscovery.Unseen)
-                {
-                    world.Tiles[idx].Discovery = TileDiscovery.Charted;
-                }
-            }
-        }
-    }
 }

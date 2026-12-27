@@ -66,17 +66,10 @@ public static class PostingThreats
         string kid = ProvinceControl.KingdomAt(cycle, force.X, force.Y);
         var stance = ProvinceControl.StanceAt(cycle, force.X, force.Y, KingdomStance.Neutral);
         int able = FieldPostings.AbleCount(cycle, force);
-        int reduction = Math.Min(MaxDefenderReduction, Math.Max(0, able - 1) * DefenderPercentEach);
+        int reduction = ThreatRules.CompanyReduction(able, DefenderPercentEach, MaxDefenderReduction);
 
         int chance = BaseChancePercent
-                   + stance switch
-                     {
-                         KingdomStance.Hostile => HostileBonus,
-                         KingdomStance.Unfriendly => UnfriendlyBonus,
-                         KingdomStance.Friendly => FriendlyPenalty,
-                         KingdomStance.Allied => AlliedPenalty,
-                         _ => 0,
-                     }
+                   + ThreatRules.StanceShift(stance, HostileBonus, UnfriendlyBonus, FriendlyPenalty, AlliedPenalty)
                    + (force.WorkStalled ? StalledBonus : 0)
                    - reduction
                    // A Warden keeps watch (Vocations, 2026-09-25).
@@ -132,7 +125,7 @@ public static class PostingThreats
         else if (hurt != null)
         {
             int moons = physician >= 2 ? Vocations.PhysicianInjuryMoons : InjuryLunations;
-            hurt.InjuredLunationsRemaining = Math.Max(hurt.InjuredLunationsRemaining, moons);
+            ThreatRules.Injure(hurt, moons);
             result.LosesEffect = true;
             result.Report = $"{hurt.Name} is hurt in a skirmish at {place}, out for {moons} moon(s). "
                           + $"{force.Name} lose the moon's work.";
@@ -169,7 +162,7 @@ public static class PostingThreats
             return $"{force.Name} give ground at {place} and nobody is hurt.";
         }
         int moons = physician >= 2 ? Vocations.PhysicianInjuryMoons : InjuryLunations;
-        hurt.InjuredLunationsRemaining = Math.Max(hurt.InjuredLunationsRemaining, moons);
+        ThreatRules.Injure(hurt, moons);
         return $"{force.Name} give ground at {place}; {hurt.Name} is hurt covering them, out for {moons} moon(s).";
     }
 
@@ -189,7 +182,7 @@ public static class PostingThreats
             {
                 break;
             }
-            hurt.InjuredLunationsRemaining = Math.Max(hurt.InjuredLunationsRemaining, InjuryLunations);
+            ThreatRules.Injure(hurt, InjuryLunations);
             names.Add(hurt.Name);
         }
         if (force.State == FieldPartyState.Working)
@@ -289,15 +282,7 @@ public static class PostingThreats
     /// threat table you can reload away is not a threat table.</summary>
     private static Random RngFor(CycleState cycle, int x, int y, string kind, string forceId)
     {
-        unchecked
-        {
-            int seed = cycle.WorldSeed;
-            seed = (seed * 397) ^ (cycle.Calendar?.CurrentLunation ?? 0);
-            seed = (seed * 397) ^ x;
-            seed = (seed * 397) ^ y;
-            seed = (seed * 397) ^ (kind == null ? 5 : (int)GlyphCipher.Fnv1a32(kind));
-            seed = (seed * 397) ^ (forceId == null ? 17 : (int)GlyphCipher.Fnv1a32(forceId));
-            return new Random(seed);
-        }
+        return ThreatRules.Roll(cycle.WorldSeed, cycle.Calendar?.CurrentLunation ?? 0, x, y,
+                                ThreatRules.IdPart(kind, 5), ThreatRules.IdPart(forceId, 17));
     }
 }

@@ -195,19 +195,11 @@ public static class SortieThreats
         int defenders = isCastle
             ? ExpeditionAnchors.Crew(cycle).Count
             : FieldPostings.AbleCount(cycle, cycle.FieldParties?.Find(p => p != null && p.Id == forceId));
-        int reduction = Math.Min(MaxDefenderReduction,
-                                 Math.Max(0, defenders - 1) * DefenderPercentEach);
+        int reduction = ThreatRules.CompanyReduction(defenders, DefenderPercentEach, MaxDefenderReduction);
 
         int chance = BaseChancePercent
                    + slot.LunationsFrozen * PerLunationFrozenChance
-                   + stance switch
-                     {
-                         KingdomStance.Hostile => HostileBonus,
-                         KingdomStance.Unfriendly => UnfriendlyBonus,
-                         KingdomStance.Friendly => FriendlyPenalty,
-                         KingdomStance.Allied => AlliedPenalty,
-                         _ => 0,
-                     }
+                   + ThreatRules.StanceShift(stance, HostileBonus, UnfriendlyBonus, FriendlyPenalty, AlliedPenalty)
                    - reduction;
         chance = Math.Clamp(chance, MinChancePercent, 90);
 
@@ -290,19 +282,12 @@ public static class SortieThreats
     /// is untouched: a raid on a force in the field robs the force.</summary>
     private static string Rob(SortieState slot)
     {
-        int g = Share(slot.GoldEarned);
-        int s = Share(slot.SplinterEarned);
-        int m = Share(slot.MaterialEarned);
-        int u = Share(slot.SuppliesEarned);
-        slot.GoldEarned -= g;
-        slot.SplinterEarned -= s;
-        slot.MaterialEarned -= m;
-        slot.SuppliesEarned -= u;
+        int g = ThreatRules.Take(ref slot.GoldEarned, RaidTakePercent);
+        int s = ThreatRules.Take(ref slot.SplinterEarned, RaidTakePercent);
+        int m = ThreatRules.Take(ref slot.MaterialEarned, RaidTakePercent);
+        int u = ThreatRules.Take(ref slot.SuppliesEarned, RaidTakePercent);
         return g + s + m + u == 0 ? "nothing worth taking" : $"{g}g {s}sp {m}mat {u}sup";
     }
-
-    private static int Share(int amount)
-        => amount <= 0 ? 0 : Math.Max(1, amount * RaidTakePercent / 100);
 
     // ── Messages ─────────────────────────────────────────────────────────
 
@@ -326,15 +311,8 @@ public static class SortieThreats
 
     private static Random RngFor(CycleState cycle, SortieState slot, string forceId)
     {
-        unchecked
-        {
-            int seed = cycle.WorldSeed;
-            seed = (seed * 397) ^ (cycle.Calendar?.CurrentLunation ?? 0);
-            seed = (seed * 397) ^ slot.X;
-            seed = (seed * 397) ^ slot.Y;
-            seed = (seed * 397) ^ slot.LunationsFrozen;
-            seed = (seed * 397) ^ (forceId == null ? 17 : (int)GlyphCipher.Fnv1a32(forceId));
-            return new Random(seed);
-        }
+        return ThreatRules.Roll(cycle.WorldSeed, cycle.Calendar?.CurrentLunation ?? 0,
+                                slot.X, slot.Y, slot.LunationsFrozen,
+                                ThreatRules.IdPart(forceId, 17));
     }
 }

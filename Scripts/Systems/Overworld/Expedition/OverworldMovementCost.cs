@@ -119,6 +119,12 @@ public static class OverworldMovementCost
     public static int StepCost(OverworldHex.TerrainType destTerrain,
                                OverworldHex fromHex, Vector2I from, Vector2I to,
                                int pathfinderReduction = 0)
+        => StepCost(destTerrain, fromHex?.RoadEdges ?? 0, fromHex?.RiverEdges ?? 0, from, to, pathfinderReduction);
+
+    /// <summary>The sum behind both overloads: the edge masks are those of the tile being
+    /// left, and 0 for a tile off the window.</summary>
+    private static int StepCost(OverworldHex.TerrainType destTerrain, byte roadEdges, byte riverEdges,
+                                Vector2I from, Vector2I to, int pathfinderReduction)
     {
         int cost = TerrainStep(destTerrain) - Mathf.Max(0, pathfinderReduction);
 
@@ -128,19 +134,11 @@ public static class OverworldMovementCost
         // within a bounded window, never a refund).
         cost = OverworldSpellEffects.AdjustTerrainStep(destTerrain, cost);
 
-        int d = EdgeDirection(from, to);
-        if (d >= 0 && fromHex != null)
-        {
-            int bit = 1 << d;
-            bool road = (fromHex.RoadEdges & bit) != 0;
-            bool river = (fromHex.RiverEdges & bit) != 0;
-            bool bridge = road && river;   // road over a river
-
-            if (road)
-                cost -= RoadDiscount;
-            if (river && !bridge)
-                cost += FordPenalty;
-        }
+        // A road over a river is a bridge: it takes the discount and skips the ford.
+        if (OnEdge(roadEdges, from, to))
+            cost -= RoadDiscount;
+        else if (OnEdge(riverEdges, from, to))
+            cost += FordPenalty;
 
         // Weather (W2): a front over the destination raises the burn. Applied
         // HERE, in the single source of truth, so the preview ribbon and the
@@ -148,6 +146,13 @@ public static class OverworldMovementCost
         cost += WeatherCatalog.Def(WeatherSystem.WeatherAt(to)).FuelPerTile;
 
         return Mathf.Max(1, cost);
+    }
+
+    /// <summary>True when an edge mask carries the step from `from` to adjacent `to`.</summary>
+    private static bool OnEdge(byte edges, Vector2I from, Vector2I to)
+    {
+        int d = EdgeDirection(from, to);
+        return d >= 0 && (edges & (1 << d)) != 0;
     }
 
     // ── Step 3 (convergence spec): WorldTile overloads ───────────────────
@@ -160,65 +165,24 @@ public static class OverworldMovementCost
     public static int StepCost(OverworldHex.TerrainType destTerrain,
                                WorldTile? fromTile, Vector2I from, Vector2I to,
                                int pathfinderReduction = 0)
-    {
-        int cost = TerrainStep(destTerrain) - Mathf.Max(0, pathfinderReduction);
-        cost = OverworldSpellEffects.AdjustTerrainStep(destTerrain, cost);
-
-        int d = EdgeDirection(from, to);
-        if (d >= 0 && fromTile.HasValue)
-        {
-            int bit = 1 << d;
-            bool road = (fromTile.Value.RoadEdges & bit) != 0;
-            bool river = (fromTile.Value.RiverEdges & bit) != 0;
-            bool bridge = road && river;   // road over a river
-
-            if (road)
-                cost -= RoadDiscount;
-            if (river && !bridge)
-                cost += FordPenalty;
-        }
-
-        // Weather (W2): same front surcharge as the node overload. Preview
-        // and charge read the identical WeatherAt(to), so they cannot diverge.
-        cost += WeatherCatalog.Def(WeatherSystem.WeatherAt(to)).FuelPerTile;
-
-        return Mathf.Max(1, cost);
-    }
+        => StepCost(destTerrain, fromTile?.RoadEdges ?? 0, fromTile?.RiverEdges ?? 0, from, to, pathfinderReduction);
 
     /// <summary>WorldTile overload of the node EdgeHasRoad.</summary>
     public static bool EdgeHasRoad(WorldTile? fromTile, Vector2I from, Vector2I to)
-    {
-        int d = EdgeDirection(from, to);
-        return d >= 0 && fromTile.HasValue && (fromTile.Value.RoadEdges & (1 << d)) != 0;
-    }
+        => OnEdge(fromTile?.RoadEdges ?? 0, from, to);
 
     /// <summary>WorldTile overload of the node EdgeHasUnbridgedRiver.</summary>
     public static bool EdgeHasUnbridgedRiver(WorldTile? fromTile, Vector2I from, Vector2I to)
-    {
-        int d = EdgeDirection(from, to);
-        if (d < 0 || !fromTile.HasValue)
-            return false;
-        int bit = 1 << d;
-        return (fromTile.Value.RiverEdges & bit) != 0 && (fromTile.Value.RoadEdges & bit) == 0;
-    }
+        => OnEdge(fromTile?.RiverEdges ?? 0, from, to) && !OnEdge(fromTile?.RoadEdges ?? 0, from, to);
 
     /// <summary>True if a road runs along the edge from `from` to `to`.</summary>
     public static bool EdgeHasRoad(OverworldHex fromHex, Vector2I from, Vector2I to)
-    {
-        int d = EdgeDirection(from, to);
-        return d >= 0 && fromHex != null && (fromHex.RoadEdges & (1 << d)) != 0;
-    }
+        => OnEdge(fromHex?.RoadEdges ?? 0, from, to);
 
     /// <summary>True if an UNBRIDGED river runs along the edge (a ford). A bridge
     /// (a road on the same edge) is not a ford.</summary>
     public static bool EdgeHasUnbridgedRiver(OverworldHex fromHex, Vector2I from, Vector2I to)
-    {
-        int d = EdgeDirection(from, to);
-        if (d < 0 || fromHex == null)
-            return false;
-        int bit = 1 << d;
-        return (fromHex.RiverEdges & bit) != 0 && (fromHex.RoadEdges & bit) == 0;
-    }
+        => OnEdge(fromHex?.RiverEdges ?? 0, from, to) && !OnEdge(fromHex?.RoadEdges ?? 0, from, to);
 
     // ── Hex direction ────────────────────────────────────────────────────
 

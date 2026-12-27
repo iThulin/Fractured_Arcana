@@ -2636,15 +2636,11 @@ public partial class WorldAtlas3D : Node3D
             return;
         }
 
-        var (aq, ar) = HexCoord.OffsetToAxial(from.X, from.Y);
-        var (bq, br) = HexCoord.OffsetToAxial(to.X, to.Y);
-        for (int i = 1; i <= steps; i++)
+        int i = -1;
+        foreach (var (col, row) in WorldRoutes.StraightLine(_world, from.X, from.Y, to.X, to.Y))
         {
-            float t = (float)i / steps;
-            int q = Mathf.RoundToInt(Mathf.Lerp(aq, bq, t));
-            int r = Mathf.RoundToInt(Mathf.Lerp(ar, br, t));
-            var (col, row) = HexCoord.AxialToOffset(q, r);
-            if (!_world.InBounds(col, row))
+            i++;
+            if (i == 0 || !_world.InBounds(col, row))
             {
                 continue;
             }

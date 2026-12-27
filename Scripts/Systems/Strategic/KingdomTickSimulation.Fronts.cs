@@ -163,28 +163,13 @@ public static partial class KingdomTickSimulation
     /// one it cannot reach (an island). From no province (-1), every distance is 0.</summary>
     private static int[] GraphDistances(WorldData world, int from)
     {
-        var provinces = world.Provinces;
-        var distance = new int[provinces.Count];
-        if (from < 0 || from >= provinces.Count)
-            return distance;
+        if (from < 0 || from >= world.Provinces.Count)
+            return new int[world.Provinces.Count];
+        var distance = WorldRoutes.ProvinceHops(world, from);
         for (int i = 0; i < distance.Length; i++)
-            distance[i] = int.MaxValue;
-        distance[from] = 0;
-        var frontier = new List<int> { from };
-        while (frontier.Count > 0)
         {
-            var next = new List<int>();
-            foreach (int p in frontier)
-            {
-                foreach (int q in provinces[p].Neighbors)
-                {
-                    if (q < 0 || q >= distance.Length || distance[q] != int.MaxValue)
-                        continue;
-                    distance[q] = distance[p] + 1;
-                    next.Add(q);
-                }
-            }
-            frontier = next;
+            if (distance[i] < 0)
+                distance[i] = int.MaxValue;
         }
         return distance;
     }
