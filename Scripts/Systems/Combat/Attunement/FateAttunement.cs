@@ -55,9 +55,9 @@ public class FateAttunement : ISchoolAttunement
     public const int BurstThreshold = 4;
 
     // ── Events for UI and card effects ──────────────────────────────
-    public event Action<int> OnChargeChanged;   // new charge value
-    public event Action<ForesightTier> OnTierReached;     // tier crossed upward
-    public event Action OnBurstTriggered;  // burst fired
+    [field: NotSaved] public event Action<int> OnChargeChanged;   // new charge value
+    [field: NotSaved] public event Action<ForesightTier> OnTierReached;     // tier crossed upward
+    [field: NotSaved] public event Action OnBurstTriggered;  // burst fired
 
     // ── Burst state, queried by RulesManager ─────────────────────────
     /// <summary>True after a burst until consumed by one free Reaction cast.</summary>

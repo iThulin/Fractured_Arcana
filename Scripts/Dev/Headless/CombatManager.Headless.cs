@@ -22,6 +22,15 @@ public partial class CombatManager
     private int _playedRound;
     private int _idleRounds;
     private int _reflexAttempts;
+
+    // Where the player of this file stands inside a round, so a reloaded fight goes on from there.
+    private List<Unit> _playParty;
+    private List<Unit> _playOrder;
+    private HashSet<Vector2I> _playUsed;
+    private int _playTurn, _playStep, _playBefore;
+    private bool _playInRound;
+    [NotSaved] private bool _playLeft;   // this scene was left for a reload, and its loop stops
+    [NotSaved] private bool _playReopened;
     private string PlayStyle => HeadlessCombat.Case.Approach;
     private bool PlayFinished => HeadlessCombat.Result != null;
     private static Vector2I PlayPosition(Unit unit) => unit.CurrentTile.Axial;
@@ -67,6 +76,35 @@ public partial class CombatManager
         hp = unit.Stats.Health, at = unit.CurrentTile?.Axial.ToString(),
         hand = unit.DeckData?.Hand.Select(c => c.BlueprintId).ToArray()
     };
+
+    /// <summary>With FA_MOMENTS set, save the fight here. With "reload", also close it and open it again: the
+    /// new scene's player goes on from this point, and this one stops.</summary>
+    private async Task PlayMoment()
+    {
+        if (HeadlessCombat.Moments.Length == 0 || PlayFinished)
+            return;
+        for (int i = 0; i < 30 && !FightIsQuiet; i++)
+            await PlayFrame();
+        if (!FightIsQuiet)
+            return;
+        RecordMoment();
+        if (_momentFailed)
+            throw new InvalidOperationException("The fight could not be recorded.");
+        if (HeadlessCombat.Moments != "reload")
+            return;
+        _playLeft = true;
+        HeadlessCombat.Reopen(GetTree());
+    }
+
+    /// <summary>A fight put back and recorded again must give the same record.</summary>
+    private void CheckReopened()
+    {
+        SceneMoment was = SceneMoments.Current;
+        RecordMoment();
+        if (SceneMoments.Current != was)
+            throw new InvalidOperationException("The reopened fight differs: "
+                + HeadlessCombat.FirstDifference(was.State, SceneMoments.Current.State));
+    }
 
     // Deliberate stress case. The standard sequence never moves deployed units.
     private void PlayCloseStart(List<Unit> party)
@@ -130,23 +168,27 @@ public partial class CombatManager
             if (ReachActive || CaptureActive || _objective?.Kind == CombatObjectiveDef.KindHoldZone)
                 EnsureObjectiveZone();
 
+            if (_playReopened)
+                CheckReopened();
             string encounter = EncounterContextCarrier.Current?.Id;
             bool campaign = HeadlessCombat.OnCampaign;
-            List<Unit> party = campaign ? _fieldDeployment : PlayParty();
+            if (!_playReopened)
+                _playParty = campaign ? _fieldDeployment : PlayParty();
+            List<Unit> party = _playParty;
             bool pool = test.Pool != null;
-            if ((!campaign && !pool && (EncounterDirector.ActiveId != test.Map || grid.MapSeed != test.Seed)) ||
+            if (!_playReopened && ((!campaign && !pool && (EncounterDirector.ActiveId != test.Map || grid.MapSeed != test.Seed)) ||
                 (pool && (encounter != HeadlessCombat.PoolEncounterId || !string.IsNullOrEmpty(EncounterDirector.ActiveId) ||
                     grid.MapSeed != test.Seed)) ||
                 party?.Count != 2 || party[0].CompanionId != "wizard" || party[0].School.ToString() != test.School ||
                 party[1].CompanionId != (campaign ? HeadlessCombat.Ally.Id : test.Companion) ||
-                !Mathf.IsEqualApprox(ScenarioEnemyMult(), test.Difficulty))
+                !Mathf.IsEqualApprox(ScenarioEnemyMult(), test.Difficulty)))
                 throw new InvalidOperationException("The actual deployment differs from the requested setup.");
-            if (test.Attrition && test.WizardStart > 0 &&
+            if (!_playReopened && test.Attrition && test.WizardStart > 0 &&
                 (party[0].Stats.Health != test.WizardStart || party[1].Stats.Health != test.CompanionStart))
                 throw new InvalidOperationException("Expedition HP did not carry into deployment.");
-            if (PlayStyle == "close")
+            if (PlayStyle == "close" && !_playReopened)
                 PlayCloseStart(party);
-            if (test.Drill == "necromancer")
+            if (test.Drill == "necromancer" && !_playReopened)
             {
                 await WaitForPlayStack();
                 await RunNecromancerDrill();
@@ -156,22 +198,32 @@ public partial class CombatManager
             {
                 if (currentPhase != CombatPhase.PlayerTurn)
                     throw new InvalidOperationException($"Unexpected combat phase {currentPhase}.");
-                await WaitForPlayStack();
-                if (PlayFinished)
-                    break;
-                _playedRound = roundNumber;
-                PlayLedgerRound();
-                _playRounds.Add(new
+                if (!_playInRound)
                 {
-                    round = roundNumber, banner = ObjectiveBannerText(),
-                    party = PlayParty().Select(PlaySnapshot).ToArray(),
-                    foes = PlayFoes().Select(PlaySnapshot).ToArray(),
-                    breaches = _breaches, capture = _captureRounds, caches = _cachesOut, stage = _placeStageNext
-                });
-                int before = _playActions.Count;
+                    await WaitForPlayStack();
+                    if (PlayFinished)
+                        break;
+                    _playedRound = roundNumber;
+                    PlayLedgerRound();
+                    _playRounds.Add(new
+                    {
+                        round = roundNumber, banner = ObjectiveBannerText(),
+                        party = PlayParty().Select(PlaySnapshot).ToArray(),
+                        foes = PlayFoes().Select(PlaySnapshot).ToArray(),
+                        breaches = _breaches, capture = _captureRounds, caches = _cachesOut, stage = _placeStageNext
+                    });
+                    _playBefore = _playActions.Count;
+                    _playInRound = true;
+                    await PlayMoment();
+                    if (_playLeft)
+                        return;
+                }
                 await PlayRound();
+                if (_playLeft)
+                    return;
                 await WaitForPlayStack();
-                _idleRounds = _playActions.Count == before ? _idleRounds + 1 : 0;
+                _playInRound = false;
+                _idleRounds = _playActions.Count == _playBefore ? _idleRounds + 1 : 0;
                 if (PlayFinished)
                     break;
                 _playOpen.Clear();
@@ -195,7 +247,7 @@ public partial class CombatManager
                 throw new InvalidOperationException($"Unexpected completion count {HeadlessCombat.Completions}.");
 
             if (test.Attrition && result?.Result == CombatResult.Victory &&
-                party[0].Stats.Health > 0 && party[1].Stats.Health > 0)
+                PlayHealth(party[0]) > 0 && PlayHealth(party[1]) > 0)
             {
                 Companion saved = SaveManager.ActiveSave.Companions.Single(c => c.Id == test.Companion);
                 if (PlayerSession.WizardExpeditionHP != party[0].Stats.Health ||
@@ -205,12 +257,12 @@ public partial class CombatManager
 
             var report = new
             {
-                encounter, encounterName = EncounterContextCarrier.Current?.DisplayName, fieldCompanion = party[1].CompanionId, recipe = grid.MapRecipeId, template = EncounterDirector.ActiveId,
+                encounter, encounterName = EncounterContextCarrier.Current?.DisplayName, fieldCompanion = campaign ? HeadlessCombat.Ally.Id : test.Companion, recipe = grid.MapRecipeId, template = EncounterDirector.ActiveId,
                 mapSeed = grid.MapSeed, shuffleSeed = HeadlessCombat.FieldShuffle,
                 layout = grid.ActiveFightId, objective = result?.ObjectiveKind ?? _objective?.Kind ?? EncounterDirector.Active?.Objective.Kind,
                 outcome = result?.Result.ToString() ?? "Limit", reason = result?.EndKind.ToString() ?? "RoundLimit",
                 rounds = _playedRound, completions = HeadlessCombat.Completions, moves = _playtestMoves,
-                wizardHp = party[0].Stats.Health, companionHp = party[1].Stats.Health,
+                wizardHp = PlayHealth(party[0]), companionHp = PlayHealth(party[1]),
                 kills = _outcomeEnemiesKilled, left = CountEnemiesLeft(), breaches = _breaches,
                 capture = _captureRounds, caches = _cachesOut, exits = _leftThrough.Count,
                 actions = _playActions, turns = _playRounds, sources = PlaySourceRows(), enemies = PlayFoeRows()

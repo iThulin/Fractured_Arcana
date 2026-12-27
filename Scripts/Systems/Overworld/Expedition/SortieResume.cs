@@ -20,7 +20,6 @@ using System.Collections.Generic;
 public static class SortieResume
 {
     public const string FieldScenePath = "res://Scenes/Overworld/ExpeditionScene.tscn";
-    private const string CardRewardScenePath = "res://Scenes/UI/CardRewardScreen.tscn";
 
     /// <summary>The party whose outing the player is in, or null.</summary>
     public static FieldParty PlayingParty(CycleState cycle)
@@ -58,7 +57,7 @@ public static class SortieResume
         {
             // The reward screen reads its line from the router and goes on to the field map.
             Restore(EncounterRouter.Instance, slot);
-            return CardRewardScenePath;
+            return CardRewardScreen.ScenePath;
         }
         return FieldScenePath;
     }

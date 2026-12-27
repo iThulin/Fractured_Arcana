@@ -301,6 +301,7 @@ public partial class EncounterRouter : Node
             GD.Print("EncounterRouter: The fight has already ended. A second result is ignored.");
             return;
         }
+        SceneMoments.Forget();   // the fight's record goes stale with the save below
         EncounterContextCarrier.Clear();
         CombatWon = playerWon;
         bool wizardFielded = WizardFieldedThisFight;
@@ -335,6 +336,7 @@ public partial class EncounterRouter : Node
         if (SuppressRewards)
         {
             SaveManager.SaveIfDirty();
+            SceneMoments.RecordReturn(ReturnScenePath);
             // C4: a scripted fight has no reward screen, and a loss is not a defeat
             // (noDefeat): either way it goes back to its host, which reads the outcome.
             string title = ScriptedReturnTitle ?? "";
@@ -351,6 +353,7 @@ public partial class EncounterRouter : Node
             MaterialReward = 0;
             SortieResume.Record(this, withdrew: false, cardOwed: false);
             SaveManager.SaveIfDirty();
+            KeepResult(ReturnScenePath);
             GetTree().CreateTimer(2.0f).Timeout += () =>
                 SceneTransition.Go(GetTree(), ReturnScenePath, "Past the guard",
                     "You got past the guard. No rewards. No standing lost.");
@@ -361,9 +364,10 @@ public partial class EncounterRouter : Node
         {
             SortieResume.Record(this, withdrew: false, cardOwed: true);
             SaveManager.SaveIfDirty();
+            KeepResult(CardRewardScreen.ScenePath);
             // Show card reward screen. It routes to ReturnScenePath when done. The Adept
             // drafts like every other school (class_identity_adept_v1 §3): no stipend.
-            SceneTransition.Go(GetTree(), "res://Scenes/UI/CardRewardScreen.tscn", "Victory",
+            SceneTransition.Go(GetTree(), CardRewardScreen.ScenePath, "Victory",
                 $"You gain {GoldReward} gold and {SplinterReward} Arcane Splinters. Choose a card to add to your deck.");
         }
         else
@@ -395,8 +399,19 @@ public partial class EncounterRouter : Node
                     SceneTransition.Go(GetTree(), TimelineEndScreen.ScenePath, "Timeline Lost", lossLine);
                 return;
             }
+            KeepResult(ReturnScenePath);
             GetTree().CreateTimer(2.0f).Timeout += () =>
                 SceneTransition.Go(GetTree(), ReturnScenePath, withdrew ? "Withdrawn" : "Defeat", lossLine);
+        }
+    }
+
+    /// <summary>Keep a finished fight's result until the screen that pays it has saved. An expedition keeps
+    /// its own (SortieResume.Record), so this is for the fights that go back anywhere else.</summary>
+    private void KeepResult(string payingScene)
+    {
+        if (ReturnSceneOverride.Length > 0)
+        {
+            SceneMoments.RecordReturn(payingScene);
         }
     }
 

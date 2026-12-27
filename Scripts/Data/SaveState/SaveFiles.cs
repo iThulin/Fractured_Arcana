@@ -63,6 +63,8 @@ public sealed class SaveSlotFiles
     public readonly string Ledger;
     public readonly string Cycle;
     public readonly string Info;
+    /// <summary>Where the player stands inside a fight or a negotiation (SceneMoment).</summary>
+    public readonly string Moment;
     private readonly string _legacy;
 
     public SaveSlotFiles(string folder, int slot)
@@ -70,6 +72,7 @@ public sealed class SaveSlotFiles
         Ledger = $"{folder}slot_{slot}_ledger.json";
         Cycle = $"{folder}slot_{slot}_cycle.json";
         Info = $"{folder}slot_{slot}_info.json";
+        Moment = $"{folder}slot_{slot}_moment.json";
         _legacy = $"{folder}slot_{slot}.json";
     }
 
@@ -80,6 +83,10 @@ public sealed class SaveSlotFiles
         {
             yield return Ledger + suffix;
             yield return Cycle + suffix;
+        }
+        foreach (string suffix in new[] { "", SaveFiles.NewSuffix, SaveFiles.BackupSuffix })
+        {
+            yield return Moment + suffix;
         }
         yield return Info;
         yield return _legacy;
@@ -324,6 +331,39 @@ public static class SaveFiles
             GD.PrintErr($"SaveFiles: {ledger.Path} with {cycle?.Path ?? "no cycle file"} did not read: {e.Message}");
             return false;
         }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // The moment inside a scene
+    // ═══════════════════════════════════════════════════════════════════
+
+    /// <summary>Write a moment beside the last one, then swap them. It is written after every action, so it
+    /// is not parsed again here: its last line shows whether it is whole.</summary>
+    public static bool WriteMoment(string path, string contents)
+    {
+        using (var file = FileAccess.Open(path + NewSuffix, FileAccess.ModeFlags.Write))
+        {
+            file?.StoreString(contents);
+            if (file == null || file.GetError() != Error.Ok)
+            {
+                return false;
+            }
+        }
+        return Swap(path);
+    }
+
+    /// <summary>The newest whole moment that belongs to this save, or null.</summary>
+    public static SceneMoment ReadMoment(string path, long serial)
+    {
+        foreach (string suffix in new[] { NewSuffix, "", BackupSuffix })
+        {
+            SceneMoment moment = FileAccess.FileExists(path + suffix) ? SceneMoment.FromText(ReadText(path + suffix)) : null;
+            if (moment != null && moment.SaveSerial == serial)
+            {
+                return moment;
+            }
+        }
+        return null;
     }
 
     // ═══════════════════════════════════════════════════════════════════

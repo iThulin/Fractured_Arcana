@@ -289,6 +289,9 @@ public partial class ExpeditionManager
     /// begun to load: what that fight uses up is already spent in memory.</summary>
     public bool SafeToSave => !ChoiceOpen && !_leftForEncounter && !_ambushPending;
 
+    /// <summary>The party has come to a stop, so a write of the run costs no stutter.</summary>
+    public bool StandsStill => _party != null && !_party.IsMoving && !_striding;
+
     /// <summary>The outing has ended and only the way home is left.</summary>
     public bool RunOver => ExpeditionComplete;
 

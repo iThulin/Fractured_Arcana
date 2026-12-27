@@ -11,15 +11,18 @@ using System;
 //                 here, so closing the window costs no more than
 //                 pressing Quit.
 //
-//                 A fight, a table, a card reward and an open choice are
-//                 not saved half way. The last save, made as they began,
-//                 stands, and a load goes back to it.
+//                 A fight and a table are saved where they stand
+//                 (docs/scene_moment_v1.md). A card reward and an open
+//                 choice are not saved half way: the last save, made as
+//                 they began, stands, and a load goes back to it.
+//
+//                 KeepUp writes the same things while the player plays.
 // Layer:          System
 // Collaborators:  SaveManager.cs, PauseManager.cs (what the scene is),
 //                 ExpeditionManager.Sortie.cs (SafeToSave),
 //                 GameBootstrap.cs (the window's close request),
 //                 PauseMenu.cs, TitleScreen.cs, CampusScreen.cs
-// See:            docs/save_and_session_v1.md
+// See:            docs/save_and_session_v1.md, docs/scene_moment_v1.md
 // ============================================================
 
 public static class GameExit
@@ -65,6 +68,30 @@ public static class GameExit
         dialog.PopupCentered();
     }
 
+    /// <summary>Called while nothing has been clicked for a moment (GameBootstrap): write what changed since the
+    /// last save, so a power cut costs at most the last thing done. False when the scene cannot be written yet.</summary>
+    internal static bool KeepUp(Node scene)
+    {
+        if (SaveManager.ActiveSave == null)
+        {
+            return true;
+        }
+        if (scene is ExpeditionManager field && !(field.SafeToSave && field.StandsStill))
+        {
+            return false;
+        }
+        switch (PauseManager.ContextOf(scene))
+        {
+            case PauseManager.PauseContext.InCombat:
+            case PauseManager.PauseContext.Negotiation:   // these two keep their own record
+            case PauseManager.PauseContext.CardReward:
+                return true;
+            default:
+                SaveManager.SaveIfDirty();
+                return true;
+        }
+    }
+
     /// <summary>Write the guild in play if the scene can be saved as it stands. False only when a write was
     /// tried and failed.</summary>
     private static bool SaveScene(Node scene)
@@ -80,7 +107,11 @@ public static class GameExit
         switch (PauseManager.ContextOf(scene))
         {
             case PauseManager.PauseContext.InCombat:
+                (scene.GetNodeOrNull("GameRunner") as CombatManager)?.RecordMoment();
+                return SceneMoments.Written;
             case PauseManager.PauseContext.Negotiation:
+                (scene as NegotiationManager)?.RecordMoment();
+                return SceneMoments.Written;
             case PauseManager.PauseContext.CardReward:
                 return true;   // it starts again from the save made as it began
             case PauseManager.PauseContext.Hub:

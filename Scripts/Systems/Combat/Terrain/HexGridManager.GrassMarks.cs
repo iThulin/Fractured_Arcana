@@ -23,11 +23,11 @@ public partial class HexGridManager : Node3D
     // One texel per playable tile, so a mark covers exactly its own tile. Tufts carry
     // the number of the tile they stand on. 0 is no tile, for grass outside the board.
     private readonly Dictionary<Vector2I, int> _markNumbers = new();
-    private readonly HashSet<int> _markedTiles = new();
+    [NotSaved] private readonly HashSet<int> _markedTiles = new();
     private Image _markImage;
     private ImageTexture _markTexture;
     private ShaderMaterial _markMaterial;
-    private bool _marksChanged;
+    [NotSaved] private bool _marksChanged;
 
     // How much of a blade still stands close to an element's form (HexGridManager.GrassTracks.cs).
     private const float GrassLeftAroundForm = 0.3f;

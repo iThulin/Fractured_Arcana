@@ -112,6 +112,8 @@ public static class CardUpgradeApplier
             upgraded.BottomHalf.Name = botName;
 
         upgraded.Rarity = bp.Rarity;
+        upgraded.TopTier = topTier;
+        upgraded.BottomTier = botTier;
         return upgraded;
     }
 
