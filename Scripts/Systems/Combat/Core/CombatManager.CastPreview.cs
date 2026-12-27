@@ -58,7 +58,7 @@ public partial class CombatManager
             return;
         if (_castZone == null)
         {
-            _castZone = new MovementZoneRenderer { Name = "CastEnvelopeRenderer", HexRadius = grid.HexRadius, PlayerLipHeight = 0.16f, LineWidth = 0.11f };
+            _castZone = new MovementZoneRenderer { Name = "CastEnvelopeRenderer", HexRadius = grid.HexRadius, PlayerLipHeight = 0.16f };
             grid.AddChild(_castZone);
         }
         if (_aimZone == null)
@@ -83,7 +83,6 @@ public partial class CombatManager
             return;
         EnsureCastRenderers();
 
-        _lastHighlightedHalf = half;
         var center = selectedUnit.CurrentTile.Axial;
 
         var envelope = CastEnvelope(half.Targeting, center);
@@ -118,7 +117,6 @@ public partial class CombatManager
             tileView?.SetRangeHighlight(false, false);
         }
         _targetHighlightTiles.Clear();
-        _lastHighlightedHalf = null;
     }
 
     private void ClearCastAim()

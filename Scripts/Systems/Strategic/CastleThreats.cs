@@ -45,7 +45,7 @@ using System;
 //                 ExpeditionAnchors.Crew (who is aboard to fight),
 //                 WorldClock.StepDay (the caller, once a day since
 //                 2026-09-29; RunLunationTick before that)
-// See:            docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md
+// See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
 
 /// <summary>What came for the castle.</summary>
@@ -63,13 +63,7 @@ public enum CastleThreatKind
 public sealed class CastleThreatResult
 {
     public CastleThreatKind Kind = CastleThreatKind.None;
-    public string AttackerKingdomId = "";
     public string Report = "";
-
-    /// <summary>True when a tactical castle defence is owed. The assault has
-    /// already applied its strategic cost either way, so a player who never
-    /// answers it is set back rather than let off.</summary>
-    public bool RoutesToCombat = false;
 
     public bool Happened => Kind != CastleThreatKind.None;
 }
@@ -230,7 +224,6 @@ public static class CastleThreats
         var result = new CastleThreatResult
         {
             Kind = CastleThreatKind.PatrolRaid,
-            AttackerKingdomId = kingdomId,
         };
 
         int crew = ExpeditionAnchors.Crew(cycle).Count;
@@ -269,8 +262,6 @@ public static class CastleThreats
         var result = new CastleThreatResult
         {
             Kind = CastleThreatKind.KingdomAssault,
-            AttackerKingdomId = kingdomId,
-            RoutesToCombat = true,
         };
 
         cycle.CastleRepairLunations = Math.Min(

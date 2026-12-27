@@ -33,10 +33,6 @@ using System.Collections.Generic;
 
 public partial class NewGameScreen : Control
 {
-    // ── Overlay callbacks (when hosted inside CampusScreen) ─────────────
-    public Action<CardSchool, string> OnComplete;
-    public Action OnCancel;
-
     // ── School data ──────────────────────────────────────────────────────
     // NOTE before quoting these next to DeclarationService output elsewhere:
     // several identities contradict roster canon (e.g. "Ondria Vell" below vs
@@ -621,11 +617,6 @@ public partial class NewGameScreen : Control
         StyleGhostButton(backBtn);
         backBtn.Pressed += () =>
         {
-            if (OnCancel != null)
-            {
-                OnCancel.Invoke();
-                return;
-            }
             // Back to the title, where New Game and Load Game are (2026-11-05). The campus
             // was the slot picker until then, and with no guild loaded it is a dead end now.
             GetTree().ChangeSceneToFile("res://Scenes/UI/TitleScreen.tscn");
@@ -945,15 +936,9 @@ public partial class NewGameScreen : Control
             ? sc : CardSchool.Adept;
 
         PlayerSession.SelectedSchool = startingSchool;
-        // Carry the founding scenario for hosts that take the OnComplete path (they
-        // create the save themselves); EnsureCycleWorld reads this as a fallback
+        // Carry the founding scenario; EnsureCycleWorld reads this as a fallback
         // when the ledger's FoundingScenario is still unset.
         PlayerSession.PendingStartScenarioId = _selectedScenarioId;
-
-        // A host on this path creates the save and records no intention, so the
-        // Examiner asks for one (the prologue's fallback).
-        if (OnComplete != null)
-        { OnComplete.Invoke(startingSchool, guildName); return; }
 
         var save = SaveManager.NewGame(_targetSlot, guildName, startingSchool.ToString());
         if (save == null)

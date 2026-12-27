@@ -157,9 +157,6 @@ group_uniforms distance_fade;
 /** Fade far canopy out instead of letting it alias into shimmering noise. */
 uniform bool  use_distance_fade = true;
 
-/** DEPRECATED (v1.1): dithered discard is now the only fade path — writing ALPHA put the canopy in the transparent pass on GL Compatibility (the tile-order overwrite bug, see grass v7.2). Kept only so existing materials load without warnings; the value is ignored. */
-uniform bool  use_dither_fade = false;
-
 /** Camera distance where canopy begins fading. */
 uniform float fade_start : hint_range(1.0, 120.0) = 47.0;
 

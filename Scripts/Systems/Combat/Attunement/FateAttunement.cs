@@ -162,9 +162,6 @@ public class FateAttunement : ISchoolAttunement
         SetCharges(Math.Clamp(value, 0, MaxCharges));
     }
 
-    /// <summary>Current tier for UI display and effect queries.</summary>
-    public ForesightTier CurrentTier => ChargeToTier(Charges);
-
     // ── Private helpers ──────────────────────────────────────────────
     private void SetCharges(int value)
     {

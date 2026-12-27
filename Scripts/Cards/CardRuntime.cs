@@ -5,16 +5,22 @@ using System;
 //
 // Purpose:        Runtime card model used by combat: Card, CardHalf,
 //                 Ability, and the PlaySpeed enum. This is the file
-//                 combat code talks to; CardData.cs is the legacy path.
+//                 combat code talks to. Also holds the shared enums
+//                 CardSchool and CardRarity.
 // Layer:          Runtime
-// Collaborators:  CardData.cs (enums), JsonCardLoader.cs (builds these),
+// Collaborators:  JsonCardLoader.cs (builds these),
 //                 DeckManager.cs (zones / lifecycle),
 //                 ScriptingInterfaces.cs (ICost, ICondition, IEffect, ITargetSelector),
 //                 GameState.cs, Entity.cs
 // See:            README §3 (Architecture Overview),
-//                 README §5 (Card Schema Reference),
-//                 README §7 ("CardData.cs vs CardRuntime.cs")
+//                 README §5 (Card Schema Reference)
 // ============================================================
+
+/// <summary>Wizard school. Must match the `school` field in card JSON exactly (case-insensitive on load). Adding a school requires updating JSON cards, the card schema enum, and any UI that lists schools. Schools: Druid, Tinker, Chronomancer, Necromancer, Enchanter, Elementalist, Arcanist.</summary>
+public enum CardSchool { Adept, Elementalist, Druid, Necromancer, Tinker, Enchanter, Arcanist, Chronomancer }
+
+/// <summary>Card rarity tier. Drives loot tables, draft rates, and UI border colour.</summary>
+public enum CardRarity { Common, Uncommon, Rare, Legendary }
 
 /// <summary>
 /// When an ability can be played (two-speed ruling, 2026-07-10).

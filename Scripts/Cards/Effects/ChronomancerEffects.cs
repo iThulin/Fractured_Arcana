@@ -115,7 +115,6 @@ public sealed class ScryEffect : EffectBase
 					? $"Keep {keep} of {look} (kept cards cost {Discount} less). The rest go to the bottom of your deck."
 					: $"Keep {keep} of {look}. The rest go to the bottom of your deck."
 				: $"Put {keep} of {look} back on top. The rest go to the bottom.",
-			Owner = casterUnit,
 			Candidates = revealed,
 			PickCount = keep,
 			// Reorder mode: putting N back on top in a chosen order IS the decision.
@@ -324,8 +323,8 @@ public sealed class PeekIntentEffect : EffectBase
 
 /// <summary>
 /// Grants a named stat boost for <see cref="Turns"/> turns.
-/// Movement: adds directly to MovePoints this turn; registers a cleanup
-///   callback on GameState.OnTurnEndCleanups for multi-turn restoration.
+/// Movement: adds to Stats.BonusMoveRange this turn; longer buffs re-apply
+///   through MovementBuffEffect.
 /// Action: adds to CurrentActionPoints immediately.
 /// Damage: adds to BonusSpellDamage; registers cleanup.
 /// JSON: { "type": "temp_buff", "stat": "movement"|"action"|"damage", "amount": n, "turns": n }

@@ -38,8 +38,6 @@ public sealed class CityWindowResult
     public (int q, int r) EnemyAnchor;
     public List<(int q, int r)> GateGap = new();
     public List<(int q, int r)> WallTiles = new();
-    public List<(int q, int r)> RampartTiles = new();
-    public List<(int q, int r)> StairTiles = new();
     public Dictionary<(int q, int r), string> StampTiles = new();
 }
 
@@ -556,8 +554,6 @@ public static class CityBattlemapCompiler
                     stairs.Add(cands[0]);
             }
         }
-        result.RampartTiles = rampart.ToList();
-        result.StairTiles = stairs.ToList();
 
         foreach (var t in boundary)
             if (!gap.Contains(t) && !rampart.Contains(t))

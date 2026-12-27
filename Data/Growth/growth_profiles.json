@@ -1,8 +1,6 @@
 {
-	"baseSpreadChance": 0.35,
 	"advanceAgeThreshold": 2,
 	"carcassFertileTicks": 3,
-	"carcassSpreadBonus": 0.4,
 	"wildingPerTick": 1,
 	"riotWildlifeCap": 2,
 	"profiles": {

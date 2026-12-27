@@ -8,7 +8,7 @@ retired in favour of Grant's 3D `CampusGridManager` (`489d95d`).
 
 ## 0. Correction to the merge analysis: the geometry never changed
 
-`docs/campus_merge_analysis_2026-08-03.md` characterised the two campus schemas
+The 2026-08-03 merge analysis (deleted, in git history) characterised the two campus schemas
 as **disc (radius 5) vs rectangle (11×11)**. That was wrong, and the decision to
 adopt Grant's system was made partly on that false premise.
 

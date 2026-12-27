@@ -43,8 +43,8 @@ public static class NegotiationTuning
     public const int SweetenNpcValueMax = 5;
     /// <summary>v3.2 sweeps: how many slips a Reach=Some card touches (random pick).</summary>
     public const int SweepSomeCount = 2;
-    /// <summary>Bundle: at most this many of their slips in one category-ask.</summary>
-    public const int BundleMaxSlips = 3;
+    /// <summary>Claim: at most this many of their slips locked by one card.</summary>
+    public const int ClaimMaxSlips = 3;
 
     // ── v3.3 The Contested Table (docs/negotiation_contested_table_spec_v3_3.md) ──
     /// <summary>v3.5: the track runs −TrackMax (theirs) … 0 (contested) … +TrackMax (yours).</summary>
@@ -65,10 +65,6 @@ public static class NegotiationTuning
     /// <summary>Terms they pull back per turn (their top want).</summary>
     public const int TheirPullPerTurn = 1;
 
-    // ── Legacy token economy (kept for BuildingDefinition / telemetry keys) ─
-    public const int SchoolTokenCount = 2;
-    public const int BaseOfferingFloor = 1;
-    public const int UniversalPersuade = 1;
 
     // ── Goodwill (spec §2b/§2c) ───────────────────────────────────────────
     // Moves: how much free Credit a table opens with; how often Warm closes.
@@ -86,8 +82,6 @@ public static class NegotiationTuning
     public const int StandingFriendlyBonus = 1;
     public const int StandingUnfriendlyPenalty = 1;
     public const int StandingHostilePenalty = 2;
-    /// <summary>Court standing pre-load (Trusted) bonus.</summary>
-    public const int CourtTrustedBonus = 3;
 
     // ── Reactions (spec §4a–§4c) ──────────────────────────────────────────
     // Moves: how forgiving a near-miss Ask is; how much a wild Ask costs.

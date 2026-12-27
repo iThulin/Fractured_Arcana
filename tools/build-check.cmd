@@ -2,7 +2,7 @@
 REM ============================================================
 REM  build-check.cmd  -  compile-only verification for Fractured Arcana
 REM
-REM  Requires: .NET 8 SDK  (winget install Microsoft.DotNet.SDK.8)
+REM  Requires: .NET 10 SDK  (winget install Microsoft.DotNet.SDK.10)
 REM  Does NOT require the Godot editor. Godot.NET.Sdk and GodotSharp
 REM  restore from NuGet, so this surfaces real C# compile errors.
 REM
@@ -16,7 +16,7 @@ cd /d "%~dp0.."
 where dotnet >nul 2>&1
 if errorlevel 1 (
   echo [build-check] dotnet not found on PATH.
-  echo [build-check] Install it with:  winget install Microsoft.DotNet.SDK.8
+  echo [build-check] Install it with:  winget install Microsoft.DotNet.SDK.10
   echo [build-check] Then open a NEW terminal and run this again.
   pause
   exit /b 9009

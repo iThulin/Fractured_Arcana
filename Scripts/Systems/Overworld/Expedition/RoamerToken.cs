@@ -114,14 +114,6 @@ public partial class RoamerToken : Node2D
 
     public bool IsOnSameHex(Vector2I coord) => CurrentCoord == coord;
 
-    public void TeleportTo(Vector2I coord)
-    {
-        CurrentCoord = coord;
-        _prevCoord = coord;
-        if (_grid != null) { Position = _grid.AxialToWorld(coord); _visualTarget = Position; }
-        _isAnimating = false;
-    }
-
     private void MoveTo(Vector2I coord)
     {
         _prevCoord = CurrentCoord;

@@ -1760,8 +1760,8 @@ public sealed class TriggerFloodEffect : EffectBase
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// Upgrade-tier backlog implementations (2026-07-06). JSON contracts in
-// docs/card_effect_backlog.md; registrations in CardScriptRegistry.Necromancer.cs.
+// Upgrade-tier backlog implementations (2026-07-06). JSON contracts and
+// registrations are in CardScriptRegistry.Necromancer.cs.
 // ════════════════════════════════════════════════════════════════════════════
 
 /// <summary>Shared helpers for the memorial-movement family of effects.</summary>

@@ -39,7 +39,6 @@ public class CityContract
     public bool Accepted = false;
     public bool Completed = false;
 
-    public int PostedLunation = 0;
 }
 
 /// <summary>One city's contracts board: its posted offers plus the lazy

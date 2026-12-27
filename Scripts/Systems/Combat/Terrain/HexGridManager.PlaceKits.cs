@@ -5,40 +5,23 @@ using System.Collections.Generic;
 // ============================================================
 // HexGridManager.PlaceKits.cs  (partial of HexGridManager)
 //
-// Purpose:        Place kits: the recipe features that make a
-//                 battlefield read as a particular place, and their
-//                 grey blockout shapes. Six features:
-//
-//                   path          a strip of ground from one point to
-//                                 another, cleared of obstacles
-//                   structure     a building, `length` by `width` tiles.
-//                                 Blocks movement and sight (full cover)
-//                                 and cannot be broken. Drawn as one
-//                                 blockout shape over its footprint
-//                   edge_walls    cliff on every tile along the board's
-//                                 two long sides, and a rising mass of
-//                                 rock drawn beyond them, off the board
-//                   kit_line      a wall or fence run, with gaps
-//                   kit_obstacle  one obstacle on one tile
-//                   kit_patch     a patch of ground (a field)
+// Purpose:        A place's buildings: their footprints on the board
+//                 and their grey blockout shapes. A building blocks
+//                 movement and sight (full cover), cannot be broken,
+//                 and is drawn as one shape over its footprint.
 //
 //                 Scale: one tile is about 2 metres across, so a house
 //                 is 3 tiles by 4 with 3 metre walls. A unit fights
 //                 between buildings, not over them.
 //
-//                 Coords take `<key>_axis` / `<key>_flank` offsets from
-//                 the usual token (default the board's midpoint), since
-//                 the plain tokens cannot combine the two.
-//
 //                 The shapes are placeholders. Finished art replaces
 //                 BuildStructureShape style by style; footprints and
 //                 rules do not change.
 // Layer:          Systems / Combat / Terrain
-// Collaborators:  HexGridManager.Recipes.cs (ExecuteFeature dispatch,
-//                   RunRecipeFeatures clears the lists),
+// Collaborators:  HexGridManager.Recipes.cs (RunRecipeFeatures clears
+//                   the list),
 //                 HexGridManager.Visuals.cs (SpawnObstacleVisuals skips
 //                   structure tiles and calls SpawnPlacedStructures),
-//                 Data/Maps/tp_*.json (the recipes that use them)
 //                 HexGridManager.Places.cs (a place's buildings come
 //                   through PlaceStructureAt, in metres)
 // See:            docs/place_kits_blockout_v1.md, docs/place_first_maps_v1.md
@@ -68,31 +51,16 @@ public partial class HexGridManager
 
     private readonly List<PlacedStructure> _placedStructures = new();
 
-    /// <summary>Rock drawn past the board's edge: (where, the edge tile it rises behind, how many rows out).</summary>
-    private readonly List<(Vector2I coord, Vector2I edge, int row)> _kitBackdrop = new();
-
     /// <summary>From RunRecipeFeatures at the start of each (re)generation.</summary>
     private void ClearPlacedStructures()
     {
         _placedStructures.Clear();
-        _kitBackdrop.Clear();
     }
 
     /// <summary>Centre-to-centre distance between neighbouring tiles.</summary>
     private float KitTileSpacing => HexRadius * Mathf.Sqrt(3f);
 
     // ── Coordinates ─────────────────────────────────────────────────────────
-
-    /// <summary>A recipe coord (the usual tokens under `key`, default the board's
-    /// midpoint) shifted by `key_axis` tiles along the player-enemy axis (negative =
-    /// toward the player) and `key_flank` tiles across it.</summary>
-    private Vector2I KitCoord(FeatureOp op, string key)
-    {
-        Vector2I at = CoordFromOp(op, key, GetMidpoint(PlayerLayoutAnchor, EnemyLayoutAnchor));
-        int along = op.GetInt(key + "_axis", 0);
-        int across = op.GetInt(key + "_flank", 0);
-        return at + HexDirs[_layoutAxis] * along + HexDirs[(_layoutAxis + 2) % 6] * across;
-    }
 
     /// <summary>The tile a point in the grid's own space falls on (the inverse of
     /// AxialToWorld), whether or not there is a tile there.</summary>
@@ -111,70 +79,6 @@ public partial class HexGridManager
     }
 
     // ── Features ────────────────────────────────────────────────────────────
-
-    /// <summary>A strip of `terrain` from `start` to `goal`, `width` tiles to each
-    /// side, cleared of obstacles. Water is paved over too, which makes a ford.
-    /// It goes round structures. Author it after the walls it has to pass through.</summary>
-    private void PaintPath(Vector2I start, Vector2I goal, int width, TileTerrainType terrain)
-    {
-        Vector2I current = start;
-        int guard = 0;
-        while (guard++ < 512)
-        {
-            PavePathTiles(current, width, terrain);
-            if (current == goal)
-                break;
-
-            int dq = goal.X - current.X;
-            int dr = goal.Y - current.Y;
-            Vector2I step = current;
-            if (Math.Abs(dq) > Math.Abs(dr))
-                step = new Vector2I(current.X + Math.Sign(dq), current.Y);
-            else if (dr != 0)
-                step = new Vector2I(current.X, current.Y + Math.Sign(dr));
-            if (step == current)
-                break;
-            current = step;
-        }
-    }
-
-    private void PavePathTiles(Vector2I center, int width, TileTerrainType terrain)
-    {
-        foreach (var kv in Tiles)
-        {
-            if (Distance(center, kv.Key) > width)
-                continue;
-            TileData tile = kv.Value;
-            if (tile == null)
-                continue;
-            if (tile.ObstacleKind != null && tile.ObstacleKind.StartsWith(StructureKindPrefix))
-                continue;   // a road goes round a building, not through it
-            ApplyTerrainType(tile, terrain);
-            tile.IsWalkable = true;
-            tile.MoveCost = 1;
-        }
-    }
-
-    /// <summary>A building `length` tiles long from `start` along `direction` and
-    /// `width` tiles wide, centred on that line. The first tile's centre sits half a
-    /// tile inside the near wall.</summary>
-    private void PaintStructure(Vector2I start, Vector2I direction, int length, int width, string style)
-    {
-        length = Math.Max(1, length);
-        width = Math.Max(1, width);
-        float spacing = KitTileSpacing;
-
-        Vector3 origin = AxialToWorld(start);
-        Vector3 along = AxialToWorld(start + direction) - origin;
-        along.Y = 0f;
-        if (along.LengthSquared() < 0.0001f)
-            return;
-        along = along.Normalized();
-
-        float lengthWorld = length * spacing;
-        Vector3 centre = origin + along * ((lengthWorld - spacing) * 0.5f);
-        PlaceStructureAt(centre, along, lengthWorld, width * spacing, style, keepOffBoard: false);
-    }
 
     /// <summary>A building by its centre, the direction its long side runs, and its
     /// size in metres. The footprint is every board tile whose centre lies inside
@@ -254,49 +158,6 @@ public partial class HexGridManager
         return Mathf.Abs(a) <= length * 0.5f + slack && Mathf.Abs(b) <= width * 0.5f + slack;
     }
 
-    /// <summary>Cliff along the board's two long sides: every tile with no
-    /// neighbour on a flank side becomes `kind`, and `rows` of rock are drawn
-    /// beyond it, off the board. With a board that is a narrow strip along the
-    /// axis this is what makes a pass: there is no ground outside the walls.</summary>
-    private void PaintEdgeWalls(string kind, int rows)
-    {
-        int[] sideDirs =
-        {
-            (_layoutAxis + 1) % 6, (_layoutAxis + 2) % 6,
-            (_layoutAxis + 4) % 6, (_layoutAxis + 5) % 6,
-        };
-        Vector2I out1 = HexDirs[(_layoutAxis + 2) % 6];
-        Vector2I out2 = HexDirs[(_layoutAxis + 5) % 6];
-        var drawn = new HashSet<Vector2I>();
-
-        foreach (var kv in Tiles)
-        {
-            bool edge = false;
-            foreach (int d in sideDirs)
-                if (!Tiles.ContainsKey(kv.Key + HexDirs[d]))
-                { edge = true; break; }
-            if (!edge)
-                continue;
-
-            for (int k = 1; k <= rows; k++)
-            {
-                foreach (Vector2I outward in new[] { out1, out2 })
-                {
-                    Vector2I beyond = kv.Key + outward * k;
-                    if (!Tiles.ContainsKey(beyond) && drawn.Add(beyond))
-                        _kitBackdrop.Add((beyond, kv.Key, k));
-                }
-            }
-
-            TileData tile = kv.Value;
-            if (tile == null || IsReserved(kv.Key) || tile.IsOccupied)
-                continue;
-            if (tile.ObstacleKind != null && tile.ObstacleKind.StartsWith(StructureKindPrefix))
-                continue;
-            ApplyObstacle(tile, kind);
-        }
-    }
-
     /// <summary>One obstacle on one tile, by catalog kind or role.</summary>
     private void PaintKitObstacle(Vector2I coord, string kind)
     {
@@ -319,7 +180,6 @@ public partial class HexGridManager
     private static readonly Color KitStoneDark = new(0.48f, 0.47f, 0.45f);
     private static readonly Color KitSlate = new(0.33f, 0.35f, 0.42f);
     private static readonly Color KitCanvas = new(0.78f, 0.72f, 0.58f);
-    private static readonly Color KitRock = new(0.44f, 0.42f, 0.40f);
 
     /// <summary>How far a shape's walls run below the ground, so sloping ground
     /// never shows a gap under them.</summary>
@@ -391,34 +251,6 @@ public partial class HexGridManager
         SpawnBoardwalks(parent, gridOrigin.Value);
         SpawnPlaceTrees(parent);     // blockout trees on a place's woodland past the board (HexGridManager.Places.cs)
         SpawnPlaceScenery(parent);   // its fences, walls and props past the board
-
-        foreach (var (coord, edge, row) in _kitBackdrop)
-        {
-            if (!Tiles.TryGetValue(edge, out var edgeTile) || edgeTile?.TileView == null)
-                continue;
-            Vector3 at = edgeTile.TileView.GlobalPosition + (AxialToWorld(coord) - AxialToWorld(edge));
-
-            // Taller the further out, with a little unevenness that is the same every rebuild.
-            int hash = ((coord.X * 73856093) ^ (coord.Y * 19349663)) & 7;
-            float height = 6.5f + row * 1.8f + hash * 0.25f;
-            float sunk = 4f;
-            var mesh = new CylinderMesh
-            {
-                TopRadius = HexRadius * 0.96f,
-                BottomRadius = HexRadius * 1.04f,
-                Height = height + sunk,
-                RadialSegments = 6,
-            };
-            mesh.Material = KitMaterial(KitRock.Darkened(0.04f * (hash % 3)));
-            var prism = new MeshInstance3D
-            {
-                Mesh = mesh,
-                RotationDegrees = new Vector3(0f, 30f, 0f),   // align to the flat-top layout
-            };
-            parent.AddChild(prism);
-            prism.GlobalPosition = new Vector3(at.X, at.Y + height - (height + sunk) * 0.5f, at.Z);
-            prism.AddToGroup("generated_obstacle");
-        }
     }
 
     /// <summary>The placeholder for one style, sized in metres. Local +Z runs along

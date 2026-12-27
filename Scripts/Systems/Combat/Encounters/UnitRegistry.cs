@@ -242,7 +242,6 @@ public static class UnitRegistry
             "redact", "overdraw_ward",                       // U3e: stack effects
             "tithe_aura", "school_grudge",                   // U3e: auras (see auraKeys)
             "action_tax", "binding_geas", "hand_cap",        // U3e: auras (see auraKeys)
-            "debug_echo",   // U3b verification scaffold; remove with debug_trigger_probe
         };
         // U3e (spec §8, U3e exit criterion): Axis A attacks the player's hand, mana
         // and action economy, the same resources the card draw already randomises.

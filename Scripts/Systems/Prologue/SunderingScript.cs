@@ -190,16 +190,6 @@ public static class SunderingScript
         return !string.IsNullOrEmpty(id) && _sets.TryGetValue(id, out var set) ? set : null;
     }
 
-    /// <summary>Every set in the file (the prologue's round-trip assert reads them).</summary>
-    public static IReadOnlyCollection<SunderingVolleySet> All
-    {
-        get
-        {
-            EnsureLoaded();
-            return _sets.Values;
-        }
-    }
-
     /// <summary>Testing hook: drop the loaded data so edited JSON reloads.</summary>
     public static void ClearCache() => _sets = null;
 

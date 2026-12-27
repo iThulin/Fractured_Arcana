@@ -247,18 +247,6 @@ public static class CompanionWhereabouts
         _ => st.ToString(),
     };
 
-    public static string StationTitle(Station s) => s switch
-    {
-        Station.Campus => "At the campus",
-        Station.Crew => "Castle crew",
-        Station.FieldParty => "Field parties",
-        Station.Detachment => "Detachments",
-        Station.Envoy => "At court",
-        Station.Overseer => "Overseeing depots",
-        Station.Imprisoned => "Imprisoned",
-        _ => s.ToString(),
-    };
-
     private static FieldParty PartyOf(CycleState cycle, Companion c)
     {
         if (cycle?.FieldParties == null || c == null)

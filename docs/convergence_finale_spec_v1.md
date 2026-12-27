@@ -9,11 +9,11 @@ encounters `convergence.docx` always specified. Changes are marked **[v1.1]**;
 changelog in §14. Grounded in a full code-surface audit of HEAD `8bcb684`
 (post campus-3D merge, post Adept-start). Supersedes nothing; it *implements*
 `convergence.docx` + `docs/narrative_frame_intro_finale_v1.md` §6 under the
-rulings below, and closes Phase F of `docs/build_order_v4.md`.
+rulings below, and closes Phase F of `docs/archive/build_order_v4.md`.
 
 Cross-references: `claude/progression_persistence_model_v1.md` (persistence law),
 `docs/narrative_frame_intro_finale_v1.md` (fiction, mirror staging),
-`convergence.docx` (three paths, companion fates), `docs/build_order_v4.md` §4
+`convergence.docx` (three paths, companion fates), `docs/archive/build_order_v4.md` §4
 (deliverables F1–F6).
 
 ---

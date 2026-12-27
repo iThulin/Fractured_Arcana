@@ -42,18 +42,4 @@ public static class WindNoise
         };
     }
 
-    /// <summary>
-    /// Assigns a freshly built wind-noise texture onto a ShaderMaterial's
-    /// "wind_noise" parameter. Pass the material from your grass mesh/surface.
-    /// </summary>
-    public static void Apply(ShaderMaterial material, int size = 256, float frequency = 0.015f, int seed = 12345)
-    {
-        if (material == null)
-        {
-            GD.PushError("WindNoise.Apply: material is null.");
-            return;
-        }
-
-        material.SetShaderParameter("wind_noise", CreateSeamless(size, frequency, seed));
-    }
 }

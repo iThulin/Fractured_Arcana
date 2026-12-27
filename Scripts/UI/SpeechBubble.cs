@@ -62,9 +62,6 @@ public partial class SpeechBubble : Control
     private float _fade = -1f;
     private Vector2 _tip;
 
-    /// <summary>A line is up (typing, held, fading or frozen).</summary>
-    public bool Speaking => _speaking;
-
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;

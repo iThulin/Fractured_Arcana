@@ -25,10 +25,6 @@ public partial class HexGridManager
     /// `deployments` block, on siege recipes, and on the enum path: the pre-spec plan.</summary>
     public DeploymentSpec ActiveDeployment { get; private set; }
 
-    /// <summary>Hex direction index (0–5) the layout frame is built on: player→enemy.
-    /// Backs the axis:N / flank:N tokens and the relative `dir` tokens. Without a
-    /// deployment it is derived from the anchors exactly as AxisShift always did.</summary>
-    public int LayoutAxis => _layoutAxis;
     private int _layoutAxis;
 
     /// <summary>Where the spawn zones are seeded. Default = the layout anchors; a
@@ -412,21 +408,6 @@ public partial class HexGridManager
         ReservedTiles.Clear();
     }
 
-    private void ReserveTile(Vector2I coord)
-    {
-        if (Tiles.ContainsKey(coord))
-            ReservedTiles.Add(coord);
-    }
-
-    private void ReserveRadius(Vector2I center, int radius)
-    {
-        foreach (var coord in Tiles.Keys)
-        {
-            if (Distance(center, coord) <= radius)
-                ReservedTiles.Add(coord);
-        }
-    }
-
     private bool IsReserved(Vector2I coord)
     {
         return ReservedTiles.Contains(coord);
@@ -679,7 +660,6 @@ public partial class HexGridManager
                 {
                     Coord = coord,
                     Side = zone.Side,
-                    TeamId = zone.TeamId,
                     IsOccupied = false
                 });
             }

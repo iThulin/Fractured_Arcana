@@ -6,60 +6,8 @@
 	"atmosphere": "Neutral",
 	"baseDifficultyTier": 1,
 	"displayTier": "The Borderlands",
-	"gridWidth": 19,
-	"gridHeight": 17,
-	"stepBudget": 34,
-	"combatPOICount": 12,
-	"restPOICount": 5,
-	"outpostPOICount": 2,
-	"narrativePOICount": 5,
-	"negotiationPOICount": 4,
-	"hasRiver": true,
-	"hasMountainRange": false,
-	"hasRoads": true,
-	"riverCrossingCount": 2,
 	"enemyDifficultyMult": 0.95,
-	"goldRewardMult": 1.2,
 	"settlementDensity": 1.0,
-	"baseTerrain": {
-		"elevationFrequency": 0.11,
-		"moistureFrequency": 0.09,
-		"detailWeight": 0.20,
-		"palette": [
-			{
-				"terrainName": "Water",
-				"maxElevation": 0.25
-			},
-			{
-				"terrainName": "Swamp",
-				"maxElevation": 0.38,
-				"minMoisture": 0.65
-			},
-			{
-				"terrainName": "Mountain",
-				"minElevation": 0.84
-			},
-			{
-				"terrainName": "ArcaneGround",
-				"minElevation": 0.50,
-				"maxElevation": 0.70,
-				"minMoisture": 0.72
-			},
-			{
-				"terrainName": "Ruins",
-				"minElevation": 0.42,
-				"maxElevation": 0.68,
-				"maxMoisture": 0.38
-			},
-			{
-				"terrainName": "Forest",
-				"minMoisture": 0.52
-			},
-			{
-				"terrainName": "Grassland"
-			}
-		]
-	},
 	"affinity": {
 		"temperature": "temperate",
 		"moisture": "wet",

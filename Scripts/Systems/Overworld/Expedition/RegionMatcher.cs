@@ -62,7 +62,6 @@ public static class RegionMatcher
     {
         public float Temp, Moisture, Elevation, CoastFrac;
         public float SwampFrac, ForestFrac, VolcanicFrac;
-        public int LandCount;
     }
 
     /// <summary>Returns kingdomId → regionId for every kingdom, with the convergence
@@ -191,7 +190,6 @@ public static class RegionMatcher
                 SwampFrac = (float)sw[id] / cnt,
                 ForestFrac = (float)fo[id] / cnt,
                 VolcanicFrac = (float)vo[id] / cnt,
-                LandCount = n[id],
             };
         }
         return res;

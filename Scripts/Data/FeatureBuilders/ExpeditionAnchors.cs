@@ -34,7 +34,7 @@ using System.Collections.Generic;
 //                 FieldExpeditionState.cs (Waypoint, FieldParty,
 //                 CompanionPosting), CompanionDefinition.cs
 // See:            docs/expedition_bastion_and_field_party_handoff_v1.md,
-//                 docs/expedition_bastion_pressure_test_2026-09-21.md
+//                 docs/archive/expedition_bastion_pressure_test_2026-09-21.md
 // ============================================================
 
 /// <summary>One destination in the unified anchor list. A runtime view over
@@ -247,24 +247,6 @@ public static class ExpeditionAnchors
         foreach (var a in All(cycle))
         {
             if (a.X == x && a.Y == y)
-            {
-                return a;
-            }
-        }
-        return null;
-    }
-
-    /// <summary>The anchor with the given key, or null. Rebuilds the list, so
-    /// cache the result if calling in a loop.</summary>
-    public static AnchorRef Find(CycleState cycle, string key)
-    {
-        if (string.IsNullOrEmpty(key))
-        {
-            return null;
-        }
-        foreach (var a in All(cycle))
-        {
-            if (a.Key == key)
             {
                 return a;
             }
@@ -767,11 +749,7 @@ public static class ExpeditionAnchors
     /// is the whole trick: the shipped deploy drawer, the strategic markers, and
     /// the supply-leash anchor rules all read StagingPoints, so parking earns all
     /// three without a parallel system. Exactly one castle staging point exists at
-    /// a time, because the castle is in one place; parking again moves it.</para>
-    ///
-    /// <para>Also points LastDeployStagingKey at the new spot, so the next deploy
-    /// opens there and the castle carries on from where it stopped instead of
-    /// blinking back to the dock.</para></summary>
+    /// a time, because the castle is in one place; parking again moves it.</para></summary>
     public static void ParkCastleAt(CycleState cycle, int x, int y, string castleName,
                                     int repairLunations)
     {
@@ -825,7 +803,6 @@ public static class ExpeditionAnchors
             });
         }
 
-        cycle.LastDeployStagingKey = $"{x},{y}";
         GD.Print($"[ExpeditionAnchors] {name} parks at ({x},{y}) on moon {cycle.CastleParkedLunation}, "
                  + $"resupply {cycle.CastleRepairLunations} day(s).");
 
@@ -889,30 +866,6 @@ public static class ExpeditionAnchors
             }
         }
         return true;
-    }
-
-    /// <summary>Bring the fortress to dock. It is still PARKED, because parked
-    /// means "stationary on the world and able to act" rather than "camped in the
-    /// field": a docked castle can still march, and the first version of this
-    /// cleared the flag, which meant the March control never appeared until the
-    /// player had run a tank dry. What ends is the field CAMP, so the castle's
-    /// own staging point is retired (the dock has its own) and the resupply is
-    /// settled by the turnaround. Staging points earned another way, such as an
-    /// outpost the castle happened to park on, are untouched.</summary>
-    public static void UnparkCastle(CycleState cycle)
-    {
-        if (cycle == null)
-        {
-            return;
-        }
-        cycle.CastleParked = true;
-        cycle.CastleRepairLunations = 0;
-        // Never in the interval (Standing Orders O1): the store refuels the castle.
-        if (cycle.CastleMaxFuel > 0 && !Interval.Walking(cycle))
-        {
-            cycle.CastleFuel = cycle.CastleMaxFuel;   // the dock turnaround refuels
-        }
-        cycle.World?.StagingPoints?.RemoveAll(sp => sp != null && sp.Source == CastleStagingSource);
     }
 
     /// <summary>Put the castle on the map at the start of a cycle. Idempotent and

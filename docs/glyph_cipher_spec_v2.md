@@ -1,6 +1,6 @@
 # Enchanter Glyph Cipher — Specification v2 (radial stave)
 
-**Status:** authoritative. **Supersedes v1** — delete `docs/glyph_cipher_spec_v1.md`.
+**Status:** authoritative. v1 was deleted on 2026-12-27.
 **Scope:** Enchanter school only. 42 spell halves across 21 cards.
 **Date:** 2026-08-01
 **Implements:** `Scripts/Systems/Combat/Glyphs/GlyphCipher.cs`
@@ -464,7 +464,7 @@ have it. The animation is better for it: growth reads as inscription.
 
 `CardUi.ShowFullCard(CardHalf half, bool isTop)` has everything:
 `CardInstance.BlueprintId` gives the card id, `isTop` the half, `_artPanel` the
-surface. See `glyph_cipher_patches_v2.md`.
+surface.
 
 ### 9.2 Hex-tile decal — a flat ground rune
 

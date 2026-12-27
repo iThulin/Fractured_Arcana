@@ -99,38 +99,6 @@ public sealed class DamagePerGlyphEffect : EffectBase
 }
 
 /// <summary>
-/// Place enemy-enter glyphs on every tile within radius of the (first) target tile. 
-/// JSON: { "type":"prepare_glyph_area","damage":n,"radius":n,"empty_only":bool }
-/// </summary>
-public sealed class PrepareGlyphAreaEffect : EffectBase
-{
-	public int Damage, Radius, StatusDuration; public string Status; public bool EmptyOnly, Reusable;
-	public PrepareGlyphAreaEffect(int damage, int radius, string status, int statusDuration, bool emptyOnly, bool reusable)
-	{ Damage = damage; Radius = radius; Status = status; StatusDuration = statusDuration; EmptyOnly = emptyOnly; Reusable = reusable; }
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var c = FindCasterUnit(s, caster);
-		TileData center = null;
-		if (targets?.Items != null && targets.Items.Count > 0)
-			center = InterfaceHelpers.ResolveTile(s, targets.Items[0]);
-		center ??= c?.CurrentTile;
-		if (center == null || s?.Grid?.Tiles == null)
-			return;
-		int placed = 0;
-		foreach (var t in s.Grid.Tiles.Values)
-		{
-			if (s.Grid.Distance(center.Axial, t.Axial) > Radius)
-				continue;
-			if (EmptyOnly && t.Occupant != null)
-				continue;
-			if (InterfaceHelpers.PlaceEnterGlyph(s, c, t, Damage, Status, StatusDuration, Reusable))
-				placed++;
-		}
-		s.Log($"[PrepareGlyphArea] placed {placed} glyph(s) in radius {Radius}.");
-	}
-}
-
-/// <summary>
 /// Relocate the target enemy onto the nearest friendly glyph (Unit.PlaceOnTile fires the glyph). 
 /// Simplified from directional push; refine once hex-step helpers are confirmed.
 /// JSON: { "type":"push_to_glyph","tiles":n } / "pull_to_glyph"
@@ -277,29 +245,6 @@ public sealed class SwapUnitsEffect : EffectBase
 				u.ApplyDamage(DamageEnemies);
 			if (NameEnemies && u.Stats.IsAlive)
 				u.ApplyStatus("named", 1);
-		}
-	}
-}
-
-/// <summary>
-/// Apply a status to each target (used for geas / mana_tithe; the on-move and on-cast hooks live in the status system).
-/// JSON: { "type":"geas",... } / "mana_tithe"
-/// </summary>
-public sealed class StatusApplyEffect : EffectBase
-{
-	private readonly string _status; private readonly int _duration; private readonly string _note;
-	public StatusApplyEffect(string status, int duration, string note) { _status = status; _duration = duration; _note = note; }
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		if (targets?.Items == null)
-			return;
-		foreach (var o in targets.Items)
-		{
-			var u = ResolveTargetUnit(s, o);
-			if (u == null)
-				continue;
-			u.ApplyStatus(_status, _duration);
-			s.Log($"[{_status}] applied to {u.Name} {_duration}t. {_note}");
 		}
 	}
 }

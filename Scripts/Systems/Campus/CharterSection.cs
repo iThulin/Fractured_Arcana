@@ -7,7 +7,7 @@ using static CampusUi;
 //
 // Purpose:        The charters (campus_building_upgrades_design_v1
 //                 §2b), drawn where they are decided since 2026-11-05
-//                 (docs/guild_screen_retirement_v1.md, B2): each
+//                 (docs/archive/guild_screen_retirement_v1.md, B2): each
 //                 building's card shows its two doctrines with Charter
 //                 and Unseat (FillFor), and the Grand Hall's card shows
 //                 the seats held and which doctrine each building holds

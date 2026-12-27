@@ -411,7 +411,6 @@ public sealed class MapEventDef
     public int Delay = 0;
     public bool Suppressed = false;
     public bool Spent = false;
-    public int FiredCount = 0;
     public Unit LeverUnit;
     /// <summary>Set by the Interact action: a unit worked the lever this round, so the
     /// boundary reads it as held whether or not anyone still stands beside it.</summary>
@@ -419,7 +418,7 @@ public sealed class MapEventDef
 
     public void ResetRuntime()
     {
-        AwakenedRound = -1; Delay = 0; Suppressed = false; Spent = false; FiredCount = 0; LeverUnit = null; HeldByAction = false;
+        AwakenedRound = -1; Delay = 0; Suppressed = false; Spent = false; LeverUnit = null; HeldByAction = false;
     }
 
     public bool Has(string key) => Raw != null && Raw.ContainsKey(key);

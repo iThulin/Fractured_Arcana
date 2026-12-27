@@ -52,10 +52,8 @@ public class GrowthProfile
 /// <summary>Root config object deserialized from growth_profiles.json.</summary>
 public class GrowthConfig
 {
-    public float BaseSpreadChance = 0.35f;
     public int AdvanceAgeThreshold = 2;
     public int CarcassFertileTicks = 3;
-    public float CarcassSpreadBonus = 0.4f;
     public int WildingPerTick = 1;     // Wilding gained per owner per tick when growth occurs (NOT per tile)
     public int RiotWildlifeCap = 2;    // max wildlife a single Riot may spawn
     public Dictionary<string, GrowthProfile> Profiles = new();

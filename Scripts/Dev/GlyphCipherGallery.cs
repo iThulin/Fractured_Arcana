@@ -14,7 +14,7 @@ using System.Collections.Generic;
 // Collaborators:  GlyphCipherView.cs (the renderer under test),
 //                 GlyphCipherTags.cs, CardDatabase.cs,
 //                 GameBootstrap.cs (F11 toggle)
-// See:            docs/glyph_cipher_integration_v2.md
+// See:            docs/glyph_cipher_spec_v2.md
 // ============================================================
 //
 // This exists because the contact sheet was rendered by a Python/SVG

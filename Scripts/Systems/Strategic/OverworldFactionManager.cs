@@ -660,7 +660,4 @@ public void DisengagePatrolsAt(Vector2I coord, int cooldownSteps)
     // Queries
     // ═══════════════════════════════════════════════════════════════════════
 
-    public bool HasPatrols => _patrols.Count > 0;
-    public int PatrolCount => _patrols.Count;
-    public bool IsInitialized => _initialized;
 }

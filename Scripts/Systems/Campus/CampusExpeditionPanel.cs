@@ -15,7 +15,7 @@ using static CampusUi;
 //                 OverworldSpellRegistry.cs, SpellAcquisition.cs,
 //                 PlayerSession.cs (CycleEndedByConjunction)
 // See:            overworld_spell_system §8a (scroll pricing);
-//                 docs/campus_tab_extraction_v1.md, Phase 2
+//                 docs/archive/campus_tab_extraction_v1.md, Phase 2
 // ============================================================
 
 /// <summary>Expedition tab: where a cycle is surveyed and where it ends.

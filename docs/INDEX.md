@@ -8,13 +8,9 @@ root, named by date. They record what was built and what was left unverified.
 
 ## Start here
 
-- `build_order_v3.md`: Fractured Arcana: Build Order v3
-- `build_order_v4.md`: Fractured Arcana: Build Order v4
 - `current_state.md`: Current state and standing rulings (written 2026-12-10)
-- `merge_runbook_v1.md`: Merge Runbook v1: integrating a second contributor's branch
 - `performance_targets_v1.md`: Performance targets v1
 - `save_and_session_v1.md`: Saving, loading and quitting (spec v1, 2026-12-27)
-- `systems_audit_2026-11-09.md`: Systems audit, 2026-11-09
 
 ## Combat overhaul and procedural combat
 
@@ -37,13 +33,11 @@ root, named by date. They record what was built and what was left unverified.
 - `combat_c7_work_objects_v1.md`: Combat C7: work objects (spec v1, 2026-11-25)
 - `combat_c8_obstructions_v1.md`: Combat C8: obstructions (spec v1, 2026-11-25)
 - `combat_c9_enemy_interactions_v1.md`: Combat C9: enemy-side interactions (spec v1, 2026-11-25)
-- `combat_environments_v1_1.docx`
 - `combat_map_approaches_v1.md`: Combat map approaches (2026-12-14)
 - `combat_objectives_spec_v1.md`: Fractured Arcana: Combat Objectives Substrate Spec (O-track, v1)
 - `combat_overhaul_v1.md`: Combat overhaul v1: engagements, missions and ground (proposed 2026-11-22)
 - `combat_render_performance_notes_v1.md`: Combat render performance notes v1
 - `enemy_field_actions_v1.md` covers regional enemy actions and story variants.
-- `combat_ui_v2_1.docx`
 - `cover_and_zoc_v1.md`: Cover, Delivery, and Zone of Control v1
 - `forced_movement_v1.md`: Forced Movement v1
 - `map_pressure_v1.md`: Map Pressure v1
@@ -52,25 +46,20 @@ root, named by date. They record what was built and what was left unverified.
 - `place_defence_v1.md`: Enemy placement on place maps (2026-12-15)
 - `place_first_maps_v1.md`: Place-first maps (spec v1.1, 2026-12-09)
 - `place_kits_blockout_v1.md`: Place kits, blockout (v1.1, 2026-12-08)
-- `procedural_combat_addendum_n1_civilian_escort.md`: Procedural combat: addendum N1, civilian escort
 - `procedural_combat_integration_v1.md`: Procedural combat: integration with the combat overhaul (v1, 2026-12-01)
 - `procedural_combat_pc1_templates_v1.md`: Procedural combat PC1: encounter templates and the director (spec v1, 2026-12-01)
 - `village_variety_v1.md`: Village variety v1
 
 ## Battlefield and tiles
 
-- `battlefield_addendum_s1_e1_e2.md`: Battlefield Spec: §1 Implementation (E1 + E2, "Foundation First")
 - `battlefield_naming_v1.md`: Battlefield Naming v1: one vocabulary for maps, biomes, and map events
 - `battlefield_tactics_spec_v1.md`: Battlefield Tactics Spec: E-track, v1
-- `battlefield_test_procedure_v1.md`: Battlefield Systems: Test Procedure
 - `battlefield_variety_addendum_v1_1_pressure.md`: Battlefield Variety: Addendum v1.1: Rolled Pressure (§7)
 - `battlefield_variety_spec_v1.md`: Battlefield Variety Spec: v1
 - `city_battlemap_compiler_spec_v1_1.md`: Fractured Arcana: City Battlemap Compiler Spec (v1.1)
 - `continuous_ground_v1.md`: Continuous ground v1
 - `far_field_sea_v1.md`: Far field terrain and far sea v1
 - `snow_ice_ground_v1.md`: Snow and ice ground v1
-- `tile_interaction_addendum_s10_maps_packs.md`: Tile Interaction: §10 Maps & Packs Pass (2026-08-06)
-- `tile_interaction_addendum_s9_postplaytest.md`: Tile Interaction: §9 Post-Playtest Fixes (2026-08-06)
 - `tile_interaction_spec_v1.md`: Tile Interaction Spec: v1
 - `tile_interaction_spec_v1_1_addendum.md`: Tile Interaction Spec: v1.1 Implementation Addendum
 - `wide_surround_v1.md`: Wide surround v1
@@ -78,9 +67,7 @@ root, named by date. They record what was built and what was left unverified.
 ## Cards, classes and progression
 
 - `apparatus_wards_and_exam_checklists_v1.md`: Apparatus wards and the school checklists (as built)
-- `card_effect_backlog.md`: Card Effect Backlog: IMPLEMENTED 2026-07-06
 - `card_text_style_guide_v1.md`: Card Text Style Guide: v1
-- `class_capstones_v1.md`: Class capstones v1: the top of each school (sketches, 2026-11-22)
 - `class_identity_adept_v1.md`: Class identity: Adept and Fundamentals v1
 - `class_identity_arcanist_v1.md`: Class identity: Arcanist v1
 - `class_identity_chronomancer_v1.md`: Class identity: Chronomancer v1
@@ -89,14 +76,9 @@ root, named by date. They record what was built and what was left unverified.
 - `class_identity_enchanter_v1.md`: Class identity: Enchanter v1
 - `class_identity_necromancer_v1.md`: Class identity: Necromancer v1
 - `class_identity_tinker_v1.md`: Class identity: Tinker v1
-- `content_buildout_plan_v1.md`: Content Buildout Plan: v1
 - `declaration_exams_e2_e5_v1.md`: The declaration exams: rulings E1 to E6 (as built)
 - `declaration_exams_v1.md`: The combat layout, the common practical and the declaration exams (as built)
-- `glyph_cipher_integration_v2.md`: Glyph Cipher: building it into the game
-- `glyph_cipher_patches_v1.md`: Glyph Cipher: live-file patches
-- `glyph_cipher_patches_v2.md`: Glyph Cipher: live-file patches (spec v2)
 - `glyph_cipher_sheet.png`
-- `glyph_cipher_spec_v1.md`: SUPERSEDED: see docs/glyph_cipher_spec_v2.md
 - `glyph_cipher_spec_v2.md`: Enchanter Glyph Cipher: Specification v2 (radial stave)
 - `imbuement_forms_sheet.png`
 - `imbuement_painterly_redesign_v1.md`: Imbuement: painterly redesign notes
@@ -105,13 +87,11 @@ root, named by date. They record what was built and what was left unverified.
 - `progression_card_acquisition_v1.md`: Fractured Arcana: Progression & Card Acquisition (v1, CANONICAL)
 - `progression_card_acquisition_v1_1.md`: Progression & Card Acquisition: v1.1 amendments (CANONICAL)
 - `progression_card_acquisition_v1_2.md`: Progression & Card Acquisition: v1.2 amendments (CANONICAL)
-- `stone_pillar_design_v1.md`: Stone pillar: how to build it
 - `the_register_v1.md`: The Register v1: the guild's babbling book
 - `trial_and_practical_lessons_v1.md`: The trial and the common practical: what each one teaches (as built)
 
 ## Negotiation, court and espionage
 
-- `council_c6_scope.md`: Council C6: Tier C & the Pipeline: Scope
 - `court_council_system_v1_1.docx`
 - `espionage_veiled_concord_spec_v1.md`: **0. The Counterargument This Document Must Survive**
 - `negotiation_addendum_v3_4_deck_only.md`: Negotiation v3.4 addendum: The deck is the only control
@@ -120,28 +100,21 @@ root, named by date. They record what was built and what was left unverified.
 - `negotiation_narrative_spec_v1.md`: Fractured Arcana: Negotiation Narrative & Legibility Redesign (v1, IMPLEMENTED)
 - `negotiation_parley_deck_addendum_v3_2_sweeps.md`: Negotiation v3.2 addendum: Sweeps: cards act on a category, never a slip
 - `negotiation_parley_deck_spec_v1.md`: Negotiation v3.1: The Parley Deck (spec v1)
-- `negotiation_promises_addendum_n1_narrative_requirements.md`: Negotiation promises: addendum N1, requirements from the story work
 - `negotiation_promises_v1.md`: Negotiation promises v1
-- `negotiation_system.docx`
 - `negotiation_tuning_v1.md`: Negotiation Tuning v1: Method, Findings, Knob Map
-- `negotiation_v63_verification.md`: Negotiation v6.3: Verification Checklist
 
 ## Strategic layer: provinces, field, expedition, rivals
 
-- `atlas_expedition_convergence_v1.md`: Atlas ↔ Expedition Convergence: v1
 - `expedition_bastion_and_field_party_handoff_v1.md`: Expedition v2: Mobile Bastion, Field Party, and the Administrator Wizard
-- `expedition_bastion_pressure_test_2026-09-21.md`: Pressure test, Expedition v2 (Mobile Bastion / Field Party / Administrator)
 - `field_march_v2.md`: Field march v2: the strategic map march by terrain (2026-11-10)
 - `field_p7_removals_plan.md`: The field, P7: what to remove, and in what order (proposed 2026-11-10)
 - `field_party_addendum_a1_wizard_leads.md`: Field Party addendum A1: the wizard leads the field
 - `field_party_task_force_spec_v1.md`: Field Party v1: the Task Force
 - `field_visual_pass_notes.md`: Field visual pass: notes to pick up later
 - `field_visual_vocabulary.md`: Field visual vocabulary: one channel per kind of thing (2026-11-11)
-- `guild_screen_retirement_v1.md`: Retiring the Guild screen
 - `knowledge_ladder_spec_v1.md`: Knowledge ladder v1: Rumored, Sighted, Known
 - `mobile_fortress_expedition_spec_v1.md`: The Mobile Fortress: Expedition Reframe Spec v1.1
 - `province_field_v1.md`: The province field v1: the 3D map as dense, guarded ground (proposed 2026-11-10)
-- `provinces_buildout_test_plan.md`: Provinces: the test plan for PV3b to PV8a-1
 - `provinces_v1.md`: Provinces v1: the strategic layer rebuilt around provinces
 - `provinces_v1_10_keeper.md`: Provinces 10: slice PV6, the Keeper who hunts the castle
 - `provinces_v1_11_small_places.md`: Provinces 11: slice PV5, the party works from the castle's province
@@ -172,26 +145,16 @@ root, named by date. They record what was built and what was left unverified.
 ## Shards
 
 - `shard_acquisition_spec_v1.md`: Fractured Arcana: Shard Acquisition Spec (v1, CANONICAL)
-- `shard_descents_v1.md`: Shard descents v1: authored fights for each shard (outline, 2026-11-11)
-- `shardfall_h6_rewards_audit.md`: Shardfall H6: rewards audit (2026-11-11)
 - `shardfall_v1.md`: Shardfall v1: a shard as a place and a timeline's goal (2026-11-10)
 - `shardfall_v1_addendum.md`: Shardfall v1 addendum (2026-11-10 and 11)
 
 ## Campus and world
 
-- `campus_building_audit_2026-09-21.md`: Campus building audit: 2026-09-21
 - `campus_building_upgrades_design_v1.md`: Campus Building Upgrades v1.1: Doors, Crafts, Doctrines, School Seats
-- `campus_integration_plan_2026-08-03.md`: Campus integration plan: 2026-08-03
 - `campus_landmarks_3d_v1.md`: Campus landmarks on the 3D grid: spec v1
-- `campus_merge_analysis_2026-08-03.md`: Campus branch merge analysis: 2026-08-03
 - `campus_siege_and_defense_v1_1.docx`
-- `campus_tab_extraction_v1.md`: Campus tab extraction: plan v1
 - `ceremony_hall_map_v1.md`: The Ceremony Hall map (as built)
 - `foundational_buildings_v1.md`: Foundational buildings: spec v1 (implemented 2026-08-03)
-- `guild_campus_v2.docx`
-- `guild_expansion_action_plan.docx`
-- `phase2_campus_world_merge_spec_v1.md`: Phase 2: Campus ↔ World Full Merge: Architecture Spec v1
-- `run_structure_v2.docx`
 - `single_world_refactor_v2.docx`
 - `start_scenarios_curation_v1.md`: Start Scenarios: Curation Guide v1
 - `world_locales_and_founding_spec_v1.md`: World Locales & Founding: Design Spec v1
@@ -213,7 +176,6 @@ root, named by date. They record what was built and what was left unverified.
 - `chronicle_part_one_v1.md`: Part I: The Running World (chronicle v1)
 - `chronicle_part_three_v1.md`: Part III: The Fallen Seat (chronicle v1)
 - `chronicle_part_two_v1.md`: Part II: The Counter-Reading (chronicle v1)
-- `convergence.docx`
 - `convergence_finale_spec_v1.md`: Fractured Arcana: Convergence Finale Implementation Spec (v1.1)
 - `lore_codex_v1.md`: The Hall of Lore v1 (W7)
 - `main_story_outline_v1.md`: Main Story Outline v1
@@ -226,14 +188,12 @@ root, named by date. They record what was built and what was left unverified.
 - `quest_hooks_compendium_v1.md`: Fractured Arcana: Quest Hooks Compendium (v1)
 - `quest_system_narrative_spec_v1.md`: Fractured Arcana: Quest System Narrative Spec (v1, CANONICAL)
 - `stage_direction_v1.md`: Stage direction in the editor (design v1)
-- `story_growth_accommodation_v1.md`: Story growth: accommodating the external narrative review (v1)
 - `story_growth_rulings_2026-12-08.md`: Story growth: rulings of 2026-12-08 (final)
 - `story_wiring_addendum_slice1.md`: Story wiring, slice 1 as built (C1, C2, C3 and C5)
 - `story_wiring_addendum_slice2.md`: Story wiring, slice 2 as built (C4, the prologue director)
 - `story_wiring_v1.md`: Story wiring v1: C1, C2, C5, C6, C7 and the C3 pin
 - `sundering_long_second_founding_v1.md`: The Sundering, the Long Second and the founding (design v1)
 - `tutorial_v2_outline.md`: Tutorial v2: outline for review (2026-11-22)
-- `wwc_w20_the_captains_reprieve_v1.md`: W20: The Captain's Reprieve (rewrite v1)
 
 ## Style, voice and visuals
 
@@ -244,13 +204,49 @@ root, named by date. They record what was built and what was left unverified.
 - `painterly_style_guide.md`: Fractured Arcana: Painterly Shader Style Guide
 - `readability_style_guide_v1.md`: Readability style guide v1 (draft, 2026-11-24)
 - `spell_vfx_pipeline_v1.md`: Spell VFX Pipeline v1: the presentation seam
-- `unit_visual_pipeline_v1.md`: Unit Visual Pipeline v1: one rigged humanoid for every unit
 - `voice_and_terms_v1.md`: Voice and terms v1 (proposed, 2026-11-10)
 
 ## Other
 
-- `action_reachability_audit_2026-09-29.md`: Action reachability audit: 2026-09-29
-- `building_spec_closeout_audit_2026-09-29.md`: Building spec close-out audit (2026-09-29)
 - `companion_item_systems_v2_1.docx`
 - `overworld_spell_system_v1_1.docx`
-- `session_log_2026-09-21_expedition_v2_step1_data_layer.md`: Session log, 2026-09-21: Expedition v2 step 1, the split-forces data layer
+
+## Planned, not built
+
+Accepted or proposed designs with no code behind them yet.
+
+- `procedural_combat_addendum_n1_civilian_escort.md`: Procedural combat: addendum N1, civilian escort
+- `class_capstones_v1.md`: Class capstones v1: the top of each school (sketches, 2026-11-22)
+- `stone_pillar_design_v1.md`: Stone pillar: how to build it
+- `negotiation_promises_addendum_n1_narrative_requirements.md`: Negotiation promises: addendum N1, requirements from the story work
+- `shard_descents_v1.md`: Shard descents v1: authored fights for each shard (outline, 2026-11-11)
+- `story_growth_accommodation_v1.md`: Story growth: accommodating the external narrative review (v1)
+- `wwc_w20_the_captains_reprieve_v1.md`: W20: The Captain's Reprieve (rewrite v1)
+- `unit_visual_pipeline_v1.md`: Unit Visual Pipeline v1: one rigged humanoid for every unit
+
+## Archive
+
+Finished, superseded or dated. Kept for intent and history. The code and the
+specs above win over anything here.
+
+- `archive/action_reachability_audit_2026-09-29.md`: Action reachability audit: 2026-09-29
+- `archive/atlas_expedition_convergence_v1.md`: Atlas ↔ Expedition Convergence: v1
+- `archive/build_order_v3.md`: Fractured Arcana: Build Order v3
+- `archive/build_order_v4.md`: Fractured Arcana: Build Order v4
+- `archive/building_spec_closeout_audit_2026-09-29.md`: Building spec close-out audit (2026-09-29)
+- `archive/campus_building_audit_2026-09-21.md`: Campus building audit: 2026-09-21
+- `archive/campus_tab_extraction_v1.md`: Campus tab extraction: plan v1
+- `archive/combat_environments_v1_1.docx`
+- `archive/combat_ui_v2_1.docx`
+- `archive/content_buildout_plan_v1.md`: Content Buildout Plan: v1
+- `archive/convergence.docx`
+- `archive/council_c6_scope.md`: Council C6: Tier C & the Pipeline: Scope
+- `archive/expedition_bastion_pressure_test_2026-09-21.md`: Pressure test, Expedition v2 (Mobile Bastion / Field Party / Administrator)
+- `archive/guild_campus_v2.docx`
+- `archive/guild_screen_retirement_v1.md`: Retiring the Guild screen
+- `archive/negotiation_system.docx`
+- `archive/phase2_campus_world_merge_spec_v1.md`: Phase 2: Campus ↔ World Full Merge: Architecture Spec v1
+- `archive/provinces_buildout_test_plan.md`: Provinces: the test plan for PV3b to PV8a-1
+- `archive/run_structure_v2.docx`
+- `archive/shardfall_h6_rewards_audit.md`: Shardfall H6: rewards audit (2026-11-11)
+- `archive/systems_audit_2026-11-09.md`: Systems audit, 2026-11-09

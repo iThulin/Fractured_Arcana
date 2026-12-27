@@ -368,9 +368,6 @@ public class EternalLedger
     public List<DealRecord> DealRecords = new();
 
     // ── Convenience (not serialized) ─────────────────────────────────────
-    /// <summary>Total cycles recorded (completed by any outcome).</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public int CyclesCompleted => LoopHistory.Count;
 
     /// <summary>Returns the mastery track for a school, creating it if absent.</summary>
     public SchoolMasteryTrack GetMastery(string school)

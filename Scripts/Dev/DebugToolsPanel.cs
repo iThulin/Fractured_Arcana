@@ -24,7 +24,7 @@ using static CampusUi;
 // Layer:          Dev (debug builds only)
 // Collaborators:  SettingsMenu.Developer.cs (the host), PlayerSession (the
 //                 debug flags), every launcher and assert the sections call
-// See:            docs/guild_screen_retirement_v1.md
+// See:            docs/archive/guild_screen_retirement_v1.md
 // ============================================================
 /// <summary>Debug Mode and the debug tools, for Settings in a debug build.</summary>
 public partial class DebugToolsPanel : VBoxContainer

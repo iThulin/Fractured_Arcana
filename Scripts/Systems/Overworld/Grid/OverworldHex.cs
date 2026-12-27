@@ -24,7 +24,6 @@ public partial class OverworldHex : Node2D
     public enum TerrainType { Grassland, Forest, Road, Ruins, Mountain, Swamp, ArcaneGround, Volcanic, Water, Hills, Coast, Lake, Desert, Tundra, Snow, Marsh }
     public bool IsWater => TerrainClass.IsWater(Terrain);
     public bool IsLand => TerrainClass.IsLand(Terrain);
-    public bool IsCoast => TerrainClass.IsCoast(Terrain);
     public TerrainType Terrain { get; set; } = TerrainType.Grassland;
 
     public enum FogState { Hidden, Silhouette, Revealed }
@@ -478,17 +477,4 @@ public partial class OverworldHex : Node2D
         return (h % 10000) / 10000f;
     }
 
-    private void AddEdgeLine(Vector2 a, Vector2 b, float width, Color color)
-    {
-        var line = new Line2D
-        {
-            Points = new[] { a, b },
-            Width = width,
-            DefaultColor = color,
-            ZIndex = 1,                       // above terrain/border, below fog(2) + POI(3)
-            BeginCapMode = Line2D.LineCapMode.Round,
-            EndCapMode = Line2D.LineCapMode.Round,
-        };
-        AddChild(line);
-    }
 }

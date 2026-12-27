@@ -53,8 +53,6 @@ public static class FinaleDebug
         var save = SaveManager.ActiveSave;
         save.Cycle.Convergence = new ConvergenceState();
         ClearPathFlags(save);
-        save.Cycle.Campaign.CampaignComplete = false;
-        save.Cycle.Campaign.CampaignOutcome = "";
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
         GD.Print("[FinaleDebug] The finale is reset. The gate offers it from the start.");
@@ -75,8 +73,6 @@ public static class FinaleDebug
         conv.Outcome = "";
         conv.Phase = 1;
         conv.Step = step ?? "";
-        save.Cycle.Campaign.CampaignComplete = false;
-        save.Cycle.Campaign.CampaignOutcome = "";
 
         if (step == "walls")
         {

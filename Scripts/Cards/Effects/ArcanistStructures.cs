@@ -328,7 +328,6 @@ public sealed class RaiseStructureEffect : EffectBase
         body.Stats.MaxHealth = HP;
         body.Stats.Health = HP;
         body.Stats.BaseSpeed = 0;
-        body.Stats.MovePoints = 0;
         body.AttackDamage = 0;
         body.IsStructure = true;      // no deck, no selection, not a survivor
         body.DisplayName = TitleOf(Kind);

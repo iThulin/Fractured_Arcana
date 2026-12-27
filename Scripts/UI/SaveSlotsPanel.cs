@@ -18,7 +18,7 @@ using static CampusUi;
 // Collaborators:  TitleScreen.cs (opens it), SaveManager (slots, load,
 //                 delete), PlayerSession (PendingNewGameSlot,
 //                 StartInCityOnOpen), NewGameScreen (founds the guild)
-// See:            docs/guild_screen_retirement_v1.md
+// See:            docs/archive/guild_screen_retirement_v1.md
 // ============================================================
 /// <summary>The save slots, as an overlay on the title screen.</summary>
 public partial class SaveSlotsPanel : Control

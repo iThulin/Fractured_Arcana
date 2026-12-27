@@ -112,14 +112,6 @@ public class Companion
     /// overwrites a weapon the player chose later. Additive save field.</summary>
     public bool StartingWeaponGranted = false;
 
-    // ── Runtime state (not in JSON, set during combat) ───────────────────
-    // These are not serialized; they're rebuilt each combat from save data.
-    [System.Text.Json.Serialization.JsonIgnore]
-    public StanceDefinition ActiveStance = null;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool HasAttackedThisCombat = false; // for Ambush tracking
-
     // ── Combat contribution ─────────────────────────────────────────────
     // Cards this companion adds to the active wizard's deck during combat.
     // Phase 2: simple list. Phase 3+: arc rewards add unique cards.

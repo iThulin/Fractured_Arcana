@@ -363,11 +363,6 @@ public partial class CampusGridManager : HexGridManager
     /// click signal to emit.</summary>
     public string GetLandmarkIdAt(Vector2I coord) => _landmarkAtHex.GetValueOrDefault(coord, "");
 
-    /// <summary>The flag-derived phase of the landmark on this hex. Only meaningful
-    /// when <see cref="GetLandmarkIdAt"/> returns a non-empty id.</summary>
-    public CampusLandmarkData.LandmarkState GetLandmarkStateAt(Vector2I coord) =>
-        _landmarkStateAtHex.GetValueOrDefault(coord, CampusLandmarkData.LandmarkState.Ruined);
-
     /// <summary>
     /// Stamp landmarks from <see cref="CampusLandmarkRegistry"/> onto the grid: state
     /// tint on the tile plus a billboarded name label. Ported from the retired
@@ -458,10 +453,8 @@ public partial class CampusGridManager : HexGridManager
                 // the spawn-side tints, so a landmark still reads as its ground type.
                 tile.TileView.SetBaseColor(
                     tile.TileView.BaseColor.Lerp(tint, UITheme.LandmarkTintStrength));
-                // DisplayName, not HexLabel: "The Belfry" reads; "BL" needs a legend the
-                // player does not have. HexLabel is left authored on all six landmarks;
-                // it is the right text for a future compact/zoomed-out view, and it costs
-                // nothing to keep.
+                // The full name, not an abbreviation: "The Belfry" reads; "BL" needs a
+                // legend the player does not have.
                 if (ShowNameLabels)
                     tile.TileView.SetPoiLabel(lm.DisplayName, tint, UITheme.Label3DPlaceName);
 
