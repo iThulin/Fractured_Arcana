@@ -170,8 +170,9 @@ public partial class CardRewardScreen : Control
 
         var schoolPool = CardDatabase.WeightedDraftPool(school, save);
 
-        // The Adept class itself never drafts (EncounterRouter pays a splinter
-        // stipend instead), so the neutral slot only applies to other schools.
+        // An Adept already drafts from the Adept pool, so the neutral slot only applies to
+        // the other schools. The Adept's off-school slot (class_identity_adept_v1 §3a slot 3)
+        // needs the board-state defaults of §3c first, so slot 3 offers an Adept card.
         var neutralPool = school != CardSchool.Adept
             ? CardDatabase.WeightedDraftPool(CardSchool.Adept, save)
             : new List<CardBlueprint>();
