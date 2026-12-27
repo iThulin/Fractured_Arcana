@@ -1,0 +1,279 @@
+{
+	"id": "necromancer_call_the_regulars",
+	"status": "ready",
+	"name": "Call the Regulars",
+	"school": "Necromancer",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Call the Regulars",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Summon a Spirit on each memorial within 2 of you (HP 6 / DMG 4 / SPD 1).",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"requires": [
+			"memorial_within_2"
+		],
+		"effect": {
+			"type": "summon_spirit_from_all_memorials",
+			"unit": "Spirit",
+			"range": 2,
+			"hp": 6,
+			"damage": 4,
+			"speed": 1
+		}
+	},
+	"bottom": {
+		"name": "Close Ranks",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "All your spirits gain 2 armor until your next turn.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"requires": [
+			"any_spirit"
+		],
+		"effect": {
+			"type": "buff_all_spirits",
+			"stat": "armor",
+			"amount": 2,
+			"duration": 1
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Call the Regulars+",
+			"bottom_name": "Close Ranks+",
+			"description": "The regulars arrive with 8 HP. Close Ranks gives 3 armor.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"range": 2,
+						"hp": 8,
+						"damage": 4,
+						"speed": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Summon a Spirit on each memorial within 2 of you (HP 8 / DMG 4 / SPD 1)."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "buff_all_spirits",
+						"stat": "armor",
+						"amount": 3,
+						"duration": 1
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "All your spirits gain 3 armor until your next turn."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Word Gets Around",
+			"description": "Word Gets Around: Calls from memorials within 3.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"range": 3,
+						"hp": 8,
+						"damage": 4,
+						"speed": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Summon a Spirit on each memorial within 3 of you (HP 8 / DMG 4 / SPD 1)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Elbows Out",
+			"description": "Elbows Out: Your spirits also gain +1 damage.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "buff_all_spirits",
+								"stat": "armor",
+								"amount": 3,
+								"duration": 1
+							},
+							{
+								"type": "buff_all_spirits",
+								"stat": "damage",
+								"amount": 1,
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "All your spirits gain 3 armor and +1 damage until your next turn."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "The Usual Crowd",
+			"description": "The Usual Crowd: They hit harder and step forward as they arrive.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"range": 3,
+						"hp": 8,
+						"damage": 5,
+						"speed": 1,
+						"on_arrive_advance": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Summon a Spirit on each memorial within 3 of you (HP 8 / DMG 5 / SPD 1). Each advances up to 1 tile toward its nearest enemy when it arrives."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Arm in Arm",
+			"description": "Arm in Arm: 4 armor and +2 damage.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "buff_all_spirits",
+								"stat": "armor",
+								"amount": 4,
+								"duration": 1
+							},
+							{
+								"type": "buff_all_spirits",
+								"stat": "damage",
+								"amount": 2,
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "All your spirits gain 4 armor and +2 damage until your next turn."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Standing Room Only",
+			"description": "Standing Room Only: Calls from memorials within 4, and each Spirit has 10 HP.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"range": 4,
+						"hp": 10,
+						"damage": 5,
+						"speed": 1,
+						"on_arrive_advance": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Summon a Spirit on each memorial within 4 of you (HP 10 / DMG 5 / SPD 1). Each advances up to 1 tile toward its nearest enemy when it arrives."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Nobody Goes Home",
+			"description": "Nobody Goes Home: The first time each spirit would fall, it stays.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "buff_all_spirits",
+								"stat": "armor",
+								"amount": 4,
+								"duration": 1
+							},
+							{
+								"type": "buff_all_spirits",
+								"stat": "damage",
+								"amount": 2,
+								"duration": 1
+							},
+							{
+								"type": "apply_status_to_all_spirits",
+								"status": "undying_turn",
+								"revive_hp": 4,
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Until your next turn, all your spirits gain 4 armor and +2 damage, and the first time each would fall, it stays standing with 4 HP instead."
+				}
+			]
+		}
+	]
+}

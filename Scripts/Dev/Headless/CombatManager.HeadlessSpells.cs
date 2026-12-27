@@ -18,7 +18,7 @@ public partial class CombatManager
     private bool PlayDirectSpell(string name) => name is "Spell Weave" or "Arcane Missile" or "Surge Bolt" or "Cascade Bolt" or "Arcane Lash" or "Charge Siphon" or "Disrupt" or "Paradox Bolt" or "Split Second" or "Stolen Moment" or "Conduit Bolt" or "Arc Bolt" or "Magnetic Clamp" or "Creeping Thorn" or "Lash Out" or "Sink"
         or "Magic Missile" or "Focused Strike" or "Jolt" or "Counter"
         or "Geas" or "Mana Tithe" or "Sap" or "Hex Mark" or "Glyph Bolt"
-        or "Grief Strike" or "Elegy" or "Unfinished Business";
+        or "Grief Strike" or "Elegy";
     private bool PlayCanFireAt(Unit u, Card c, Vector2I a, List<Unit> enemies)
     {
         foreach (var h in new[] { c.TopHalf, c.BottomHalf })
@@ -166,7 +166,7 @@ public partial class CombatManager
                     Add(8, u, "support");
                 else if (name is "Fabricate Armor" or "Kinetic Plate" or "Bed Down" or "Bramble Guard" or "Brace" or "Fortify" or "Ward")
                     Add(name == "Bramble Guard" || name == "Fabricate Armor" ? 14 : 9, u, "support");
-                else if (name == "Shock Net" || name == "Wither Touch" || name == "Spores")
+                else if (name is "Shock Net" or "Wither Touch" or "Spores" or "Unfinished Business")
                 {
                     foreach (var v in PlayFoes().Where(v => PlayCanSpell(h, PlayPosition(u), v)))
                         Add(name == "Spores" ? 34 + 7 * PlayFoes().Count(e => e != v && PlayDistance(v, e) <= 1) : 23, v, "control");

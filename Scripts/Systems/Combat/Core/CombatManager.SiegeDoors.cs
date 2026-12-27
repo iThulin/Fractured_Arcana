@@ -81,7 +81,7 @@ public partial class CombatManager
     /// defender it can shoot.</summary>
     private List<Unit> GateTargets(Unit enemy)
     {
-        if (enemy?.CurrentTile == null)
+        if (enemy?.CurrentTile == null || enemy.IsRisen)
             return null;
 
         List<Unit> doors = null;

@@ -277,7 +277,9 @@ public static partial class CardScriptRegistry
             };
             return new ExileDiscardForMemorialEffect(count, strength)
             {
-                Grief = n.TryGetProperty("grief", out var gr) ? gr.GetInt32() : 0,
+                Grief = Int(n, "grief", 1),
+                DamagePerName = Int(n, "damage_per_name", 0),
+                AtTarget = Flag(n, "at_target"),
                 LeaveMemorial = !n.TryGetProperty("memorial", out var lm) || lm.GetBoolean(),
             }.WithTag("Memorial");
         });

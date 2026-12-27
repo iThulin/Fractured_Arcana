@@ -571,11 +571,20 @@ public partial class SchoolAttunementUI : PanelContainer
 	// ════════════════════════════════════════════════════════════════
 
 	private static readonly string[] GriefTierLabels =
-		{ "", "kindled", "spirits act", "enhanced", "FLOOD!" };
+		{ "", "+HP", "+damage", "+healing", "FLOOD!" };
+
+	private static readonly string GriefTooltip =
+		"You gain Grief when a unit dies and leaves a memorial, when one of your spirits falls, "
+		+ "and when a card consumes a memorial, dismisses a spirit or exiles a card from your discard pile. "
+		+ "You lose 1 at the start of each turn.\n"
+		+ $"1 Grief: spirits you raise have {GriefAttunement.KindledSpiritHp} more HP.\n"
+		+ $"2 Grief: your spirits also deal {GriefAttunement.BurningSpiritDamage} more damage.\n"
+		+ $"3 Grief: cards that heal by spending a memorial or a spirit also heal {GriefAttunement.FloodingHeal} more.\n"
+		+ "4 Grief: the Flood. Your spirits act again and your Grief returns to 0.";
 
 	private void BuildNecromancerUI()
 	{
-		var row = new HBoxContainer();
+		var row = new HBoxContainer { TooltipText = GriefTooltip };
 		row.AddThemeConstantOverride("separation", 4);
 		_container.AddChild(row);
 

@@ -86,7 +86,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "Final Rest",
-			"description": "Final Rest: Also gains 1 Grief when consuming a memorial.",
+			"description": "Final Rest: The loss gives 2 Grief.",
 			"changes": [
 				{
 					"half": "top",
@@ -107,7 +107,7 @@
 							},
 							{
 								"type": "gain_grief",
-								"amount": 1
+								"amount": 2
 							}
 						]
 					}
@@ -115,7 +115,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume target memorial within 4. Gain 3 mana. Draw 1 card. Gain 1 Grief."
+					"value": "Consume target memorial within 4. Gain 3 mana. Draw 1 card. Gain 2 Grief."
 				}
 			]
 		},

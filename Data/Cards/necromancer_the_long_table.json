@@ -1,0 +1,230 @@
+{
+	"id": "necromancer_the_long_table",
+	"status": "ready",
+	"name": "The Long Table",
+	"school": "Necromancer",
+	"rarity": "Legendary",
+	"top": {
+		"name": "The Long Table",
+		"mana": 4,
+		"speed": "Studied",
+		"rules_text": "For the rest of the fight, the first enemy to die each round rises and fights for you at half its HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 1 HP.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "long_table",
+			"heal": 1,
+			"rise_per_round": 1
+		}
+	},
+	"bottom": {
+		"name": "Come and Sit Down",
+		"mana": 3,
+		"speed": "Reflex",
+		"rules_text": "Summon a Spirit on each memorial on the board (HP 8 / DMG 4 / SPD 1). Each heals the nearest wounded ally 3 HP when it arrives.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"requires": [
+			"any_memorial"
+		],
+		"effect": {
+			"type": "summon_spirit_from_all_memorials",
+			"unit": "Spirit",
+			"hp": 8,
+			"damage": 4,
+			"speed": 1,
+			"heal_on_arrive": 3
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "The Long Table+",
+			"bottom_name": "Come and Sit Down+",
+			"description": "Memorials heal 2 HP. Each arriving Spirit heals 4 HP.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "long_table",
+						"heal": 2,
+						"rise_per_round": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, the first enemy to die each round rises and fights for you at half its HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 2 HP."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"hp": 8,
+						"damage": 4,
+						"speed": 1,
+						"heal_on_arrive": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon a Spirit on each memorial on the board (HP 8 / DMG 4 / SPD 1). Each heals the nearest wounded ally 4 HP when it arrives."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Room for Two More",
+			"description": "Room for Two More: The first 2 enemies to die each round rise.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "long_table",
+						"heal": 2,
+						"rise_per_round": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, the first 2 enemies to die each round rise and fight for you at half their HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 2 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Bring a Dish",
+			"description": "Bring a Dish: The Spirits have 10 HP and deal 5 damage.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"hp": 10,
+						"damage": 5,
+						"speed": 1,
+						"heal_on_arrive": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon a Spirit on each memorial on the board (HP 10 / DMG 5 / SPD 1). Each heals the nearest wounded ally 4 HP when it arrives."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Candles Lit",
+			"description": "Candles Lit: Memorials heal 3 HP.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "long_table",
+						"heal": 3,
+						"rise_per_round": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, the first 2 enemies to die each round rise and fight for you at half their HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 3 HP."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Grace",
+			"description": "Grace: Each arriving Spirit heals 6 HP.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"hp": 10,
+						"damage": 5,
+						"speed": 1,
+						"heal_on_arrive": 6
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon a Spirit on each memorial on the board (HP 10 / DMG 5 / SPD 1). Each heals the nearest wounded ally 6 HP when it arrives."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Everyone Is Here",
+			"description": "Everyone Is Here: The first 3 enemies to die each round rise, and memorials heal 4 HP.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "long_table",
+						"heal": 4,
+						"rise_per_round": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, the first 3 enemies to die each round rise and fight for you at half their HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 4 HP."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Empty Chair Is Yours",
+			"description": "The Empty Chair Is Yours: The Spirits have 14 HP and deal 6 damage.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit_from_all_memorials",
+						"unit": "Spirit",
+						"hp": 14,
+						"damage": 6,
+						"speed": 1,
+						"heal_on_arrive": 6
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon a Spirit on each memorial on the board (HP 14 / DMG 6 / SPD 1). Each heals the nearest wounded ally 6 HP when it arrives."
+				}
+			]
+		}
+	]
+}

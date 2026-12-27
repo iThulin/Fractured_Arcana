@@ -1,0 +1,319 @@
+{
+	"id": "necromancer_a_seat_at_the_table",
+	"status": "ready",
+	"name": "A Seat at the Table",
+	"school": "Necromancer",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "A Seat at the Table",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Consume the strongest memorial within 3 of the target. The target heals 3 HP, or 6 HP if that memorial was Strong, and loses its harmful statuses.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 3,
+			"los": false,
+			"friendlies_only": true
+		},
+		"requires": [
+			"memorial_by_target"
+		],
+		"effect": {
+			"type": "seat_at_table",
+			"heal": 3,
+			"strong_heal": 6,
+			"range": 3
+		}
+	},
+	"bottom": {
+		"name": "Tell Me About It",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "If you or an ally took damage this round, gain 1 Grief.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "conditional",
+			"if": {
+				"type": "ally_hurt_this_round"
+			},
+			"then": {
+				"type": "gain_grief",
+				"amount": 1
+			}
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "A Seat at the Table+",
+			"bottom_name": "Tell Me About It+",
+			"description": "The seat heals 5 HP, or 8 HP. Tell Me About It draws a card.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "seat_at_table",
+						"heal": 5,
+						"strong_heal": 8,
+						"range": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Consume the strongest memorial within 3 of the target. The target heals 5 HP, or 8 HP if that memorial was Strong, and loses its harmful statuses."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "ally_hurt_this_round"
+								},
+								"then": {
+									"type": "gain_grief",
+									"amount": 1
+								}
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "If you or an ally took damage this round, gain 1 Grief. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Pull Up a Chair",
+			"description": "Pull Up a Chair: Also draws a card.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seat_at_table",
+								"heal": 5,
+								"strong_heal": 8,
+								"range": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Consume the strongest memorial within 3 of the target. The target heals 5 HP, or 8 HP if that memorial was Strong, and loses its harmful statuses. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "I Heard",
+			"description": "I Heard: Gains 2 Grief.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "ally_hurt_this_round"
+								},
+								"then": {
+									"type": "gain_grief",
+									"amount": 2
+								}
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "If you or an ally took damage this round, gain 2 Grief. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Eat Something",
+			"description": "Eat Something: Heals 7 HP, or 12 HP.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seat_at_table",
+								"heal": 7,
+								"strong_heal": 12,
+								"range": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Consume the strongest memorial within 3 of the target. The target heals 7 HP, or 12 HP if that memorial was Strong, and loses its harmful statuses. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Stay a While",
+			"description": "Stay a While: Also gives you 3 shield.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "ally_hurt_this_round"
+								},
+								"then": {
+									"type": "gain_grief",
+									"amount": 2
+								}
+							},
+							{
+								"type": "draw",
+								"count": 1
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "If you or an ally took damage this round, gain 2 Grief. Draw 1 card. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Head of the Table",
+			"description": "The Head of the Table: Heals 10 HP, or 16 HP, and draws 2 cards.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seat_at_table",
+								"heal": 10,
+								"strong_heal": 16,
+								"range": 3
+							},
+							{
+								"type": "draw",
+								"count": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Consume the strongest memorial within 3 of the target. The target heals 10 HP, or 16 HP if that memorial was Strong, and loses its harmful statuses. Draw 2 cards."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Let It Out",
+			"description": "Let It Out: Gains 3 Grief and draws 2 cards.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "ally_hurt_this_round"
+								},
+								"then": {
+									"type": "gain_grief",
+									"amount": 3
+								}
+							},
+							{
+								"type": "draw",
+								"count": 2
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "If you or an ally took damage this round, gain 3 Grief. Draw 2 cards. Gain 3 shield."
+				}
+			]
+		}
+	]
+}

@@ -196,12 +196,12 @@ public static partial class CardScriptRegistry
         });
 
         // Return cards from discard to hand, then optionally draw
-        // { "type": "return_from_discard", "count": n, "draw": m }
+        // { "type": "return_from_discard", "count": n, "draw": m, "to_deck": true for the top of the deck }
         RegisterEffect("return_from_discard", n =>
         {
             int count = n.TryGetProperty("count", out var c) ? c.GetInt32() : 1;
             int draw = n.TryGetProperty("draw", out var d) ? d.GetInt32() : 0;
-            return new ReturnFromDiscardEffect(count, draw).WithTag("CardDraw");
+            return new ReturnFromDiscardEffect(count, draw) { ToDeck = Flag(n, "to_deck") }.WithTag("CardDraw");
         });
 
         // Gain Charge equal to buffs on the target (min floor)

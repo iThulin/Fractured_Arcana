@@ -44,8 +44,9 @@ public static class HonoredDeadService
         var save = SaveManager.ActiveSave;
         if (save == null) return;
 
-        // Don't record spirits; they're already echoes
-        if (unit.IsSpirit) return;
+        // Don't record spirits; they're already echoes. A risen enemy was recorded when it
+        // first died, and it is not one of your own dead.
+        if (unit.IsSpirit || unit.IsRisen) return;
 
         var meshNode = unit.GetNodeOrNull<MeshInstance3D>("MeshInstance3D");
         if (meshNode?.Mesh == null) return;

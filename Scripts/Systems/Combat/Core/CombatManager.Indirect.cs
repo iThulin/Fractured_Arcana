@@ -137,7 +137,7 @@ public partial class CombatManager
         Unit best = null;
         int bestScore = int.MinValue;
         List<Vector2I> bestFootprint = null;
-        foreach (var player in playerUnits)
+        foreach (var player in FoesOf(enemy))
         {
             if (player == null || !IsInstanceValid(player) || !player.Stats.IsAlive
                 || player.CurrentTile == null || player.HasStatus("untargetable"))
@@ -164,7 +164,7 @@ public partial class CombatManager
                     continue;
                 if (occupant.TeamId == enemy.TeamId)
                     score -= BombardOwnSide;
-                else if (playerUnits.Contains(occupant))
+                else if (FoesOf(enemy).Contains(occupant))
                     score += BombardExtra;
             }
 

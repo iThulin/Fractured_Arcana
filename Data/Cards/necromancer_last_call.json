@@ -1,0 +1,232 @@
+{
+	"id": "necromancer_last_call",
+	"status": "ready",
+	"name": "Last Call",
+	"school": "Necromancer",
+	"rarity": "Rare",
+	"top": {
+		"name": "Last Call",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "Dismiss all your spirits. Each heals the nearest wounded ally by the HP it had left. Gain 1 Grief per spirit dismissed.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"requires": [
+			"any_spirit"
+		],
+		"effect": {
+			"type": "last_call",
+			"grief_per": 1
+		}
+	},
+	"bottom": {
+		"name": "One More Round",
+		"mana": 2,
+		"speed": "Reflex",
+		"rules_text": "Consume every memorial within 2 of you. Each heals allies on or adjacent to its tile 3 HP.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"requires": [
+			"memorial_within_2"
+		],
+		"effect": {
+			"type": "memorials_heal_adjacent",
+			"heal": 3,
+			"range": 2
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Last Call+",
+			"bottom_name": "One More Round+",
+			"description": "Each spirit heals 2 more. Each memorial heals 4 HP.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "last_call",
+						"grief_per": 1,
+						"bonus_heal": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss all your spirits. Each heals the nearest wounded ally by the HP it had left plus 2. Gain 1 Grief per spirit dismissed."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "memorials_heal_adjacent",
+						"heal": 4,
+						"range": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Consume every memorial within 2 of you. Each heals allies on or adjacent to its tile 4 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Chairs on the Tables",
+			"description": "Chairs on the Tables: Each spirit leaves a memorial.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "last_call",
+						"grief_per": 1,
+						"bonus_heal": 2,
+						"leave_memorials": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss all your spirits. Each heals the nearest wounded ally by the HP it had left plus 2 and leaves a memorial. Gain 1 Grief per spirit dismissed."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Pass It Down",
+			"description": "Pass It Down: Also draws a card.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "memorials_heal_adjacent",
+						"heal": 4,
+						"range": 2,
+						"draw": 1
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Consume every memorial within 2 of you. Each heals allies on or adjacent to its tile 4 HP. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Mind How You Go",
+			"description": "Mind How You Go: Each spirit heals 4 more.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "last_call",
+						"grief_per": 1,
+						"bonus_heal": 4,
+						"leave_memorials": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss all your spirits. Each heals the nearest wounded ally by the HP it had left plus 4 and leaves a memorial. Gain 1 Grief per spirit dismissed."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "On the House",
+			"description": "On the House: Each memorial heals 5 HP.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "memorials_heal_adjacent",
+						"heal": 5,
+						"range": 2,
+						"draw": 1
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Consume every memorial within 2 of you. Each heals allies on or adjacent to its tile 5 HP. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Same Time Tomorrow",
+			"description": "Same Time Tomorrow: Also gives 2 mana.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "last_call",
+								"grief_per": 1,
+								"bonus_heal": 4,
+								"leave_memorials": true
+							},
+							{
+								"type": "gain_mana",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss all your spirits. Each heals the nearest wounded ally by the HP it had left plus 4 and leaves a memorial. Gain 1 Grief per spirit dismissed. Gain 2 mana."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "To Absent Friends",
+			"description": "To Absent Friends: Each memorial heals 7 HP, and you draw 2 cards.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "memorials_heal_adjacent",
+						"heal": 7,
+						"range": 2,
+						"draw": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Consume every memorial within 2 of you. Each heals allies on or adjacent to its tile 7 HP. Draw 2 cards."
+				}
+			]
+		}
+	]
+}

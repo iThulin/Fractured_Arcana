@@ -166,7 +166,16 @@
 							"friendly_glyph_tile",
 							"non_elite_target",
 							"enemy_casting",
-							"two_memorials_nearby"
+							"two_memorials_nearby",
+							"memorial_within_1",
+							"memorial_within_2",
+							"memorial_near_target",
+							"memorial_by_target",
+							"spirit_pair",
+							"spirit_by_ally",
+							"discard_pile",
+							"enemy_died_this_turn",
+							"any_risen"
 						]
 					}
 				},
@@ -611,7 +620,24 @@
 						"cleanse_debuffs",
 						"pull_damage",
 						"remove_status",
-						"damage_by_hand_size"
+						"damage_by_hand_size",
+						"memorials_stir",
+						"tether",
+						"pallbearers",
+						"pour_one_out",
+						"chip_in",
+						"memorial_stand_in",
+						"seat_at_table",
+						"last_call",
+						"memorials_heal_adjacent",
+						"draw_per_discard",
+						"shuffle_discard",
+						"read_the_names",
+						"long_table",
+						"mark_owed",
+						"settle_accounts",
+						"buff_risen",
+						"raise_fallen"
 					]
 				},
 				"amount": {
@@ -641,7 +667,7 @@
 				},
 				"bonus_damage": {
 					"type": "integer",
-					"description": "Bonus damage modifier. Used by: imbue_tile, avatar_transform.",
+					"description": "Bonus damage modifier. Used by: imbue_tile, avatar_transform. settle_accounts: damage added to each risen enemy's attack.",
 					"minimum": 0
 				},
 				"element": {
@@ -661,7 +687,7 @@
 				},
 				"turns": {
 					"type": "integer",
-					"description": "Duration in turns. Used by: avatar_transform, create_maelstrom, hollow_mantle, open_gate, hallow_tile. 0 = this turn only.",
+					"description": "Duration in turns. Used by: avatar_transform, create_maelstrom, hollow_mantle, open_gate, hallow_tile. 0 = this turn only. pour_one_out, raise_fallen: 0 is the rest of the fight for raise_fallen.",
 					"minimum": 0
 				},
 				"bonus_speed": {
@@ -671,7 +697,7 @@
 				},
 				"armor": {
 					"type": "integer",
-					"description": "Armor to grant. Used by: avatar_transform.",
+					"description": "Armor to grant. Used by: avatar_transform. buff_risen: armor each risen enemy gains.",
 					"minimum": 0
 				},
 				"freezes": {
@@ -709,7 +735,7 @@
 				},
 				"max": {
 					"type": "integer",
-					"description": "Maximum damage ceiling. Used by: damage_by_distance.",
+					"description": "Maximum damage ceiling. Used by: damage_by_distance. draw_per_discard, shield_per_memorial: the most the effect gives.",
 					"minimum": 0
 				},
 				"per_tile": {
@@ -805,7 +831,7 @@
 				},
 				"hp": {
 					"type": "integer",
-					"description": "Base hit points of the summoned unit. Used by: summon_spirit.",
+					"description": "Base hit points of the summoned unit. Used by: summon_spirit. mark_owed, raise_fallen: what the enemy rises with (0 is half its own for raise_fallen).",
 					"minimum": 0
 				},
 				"speed": {
@@ -948,7 +974,7 @@
 				},
 				"range": {
 					"type": "integer",
-					"description": "Search range in tiles. Used by: pull_memorials_and_merge, pull_all_to_memorial, pull_to_memorial, consume_memorials_for_champion.",
+					"description": "Search range in tiles. Used by: pull_memorials_and_merge, pull_all_to_memorial, pull_to_memorial, consume_memorials_for_champion. pour_one_out, memorial_stand_in, seat_at_table, memorials_heal_adjacent, read_the_names, memorials_stir, shield_per_memorial, summon_spirit_from_all_memorials.",
 					"minimum": 1
 				},
 				"merge_unit": {
@@ -1069,7 +1095,7 @@
 				},
 				"draw": {
 					"type": "integer",
-					"description": "Cards drawn as a rider. Used by: salvage_construct.",
+					"description": "Cards drawn as a rider. Used by: salvage_construct. memorials_heal_adjacent, shuffle_discard: cards drawn.",
 					"minimum": 0
 				},
 				"blast": {
@@ -1134,7 +1160,7 @@
 				},
 				"all_enemies": {
 					"type": "boolean",
-					"description": "name_condition: Name every enemy on the board, whatever the targets."
+					"description": "name_condition: Name every enemy on the board, whatever the targets. memorials_stir: every enemy, each struck by the memorials near it."
 				},
 				"immune_weakened": {
 					"type": "boolean",
@@ -1239,7 +1265,7 @@
 				},
 				"per": {
 					"type": "integer",
-					"description": "damage_per_spells_cast: damage per spell you have cast this turn."
+					"description": "damage_per_spells_cast: damage per spell you have cast this turn. draw_per_discard: cards in the discard pile for each card drawn."
 				},
 				"bonus_range": {
 					"type": "integer",
@@ -1276,7 +1302,7 @@
 					"description": "Effect parameter (schema catch-up 2026-07-10 \u2014 see the school registry partial that registers this effect's type for semantics)."
 				},
 				"bonus": {
-					"description": "Effect parameter (schema catch-up 2026-07-10 \u2014 see the school registry partial that registers this effect's type for semantics)."
+					"description": "Effect parameter (schema catch-up 2026-07-10 \u2014 see the school registry partial that registers this effect's type for semantics). pallbearers: damage added when both spirits hit the same enemy."
 				},
 				"both_halves": {
 					"description": "Effect parameter (schema catch-up 2026-07-10 \u2014 see the school registry partial that registers this effect's type for semantics)."
@@ -1643,7 +1669,7 @@
 				},
 				"all": {
 					"type": "boolean",
-					"description": "Used by: redirect."
+					"description": "Used by: redirect. chip_in: every ally adjacent to the spirit gains the shield, not one."
 				},
 				"all_deaths": {
 					"type": "boolean",
@@ -1886,7 +1912,7 @@
 				},
 				"heal": {
 					"type": "integer",
-					"description": "Used by: set_anchor.",
+					"description": "Used by: set_anchor. pour_one_out, seat_at_table, memorials_heal_adjacent, long_table.",
 					"minimum": 0
 				},
 				"hold_hp": {
@@ -2259,6 +2285,53 @@
 				"with_status": {
 					"type": "string",
 					"description": "Used by: skip_enemy_turn."
+				},
+				"bonus_shield": {
+					"type": "integer",
+					"description": "Shield added to the dismissed spirit's HP. Used by: chip_in.",
+					"minimum": 0
+				},
+				"strong_heal": {
+					"type": "integer",
+					"description": "HP healed when the memorial consumed was Strong. Used by: seat_at_table.",
+					"minimum": 0
+				},
+				"bonus_heal": {
+					"type": "integer",
+					"description": "HP added to what each spirit heals. Used by: last_call.",
+					"minimum": 0
+				},
+				"leave_memorials": {
+					"type": "boolean",
+					"description": "Each one dismissed leaves a memorial. Used by: last_call, settle_accounts."
+				},
+				"to_deck": {
+					"type": "boolean",
+					"description": "The cards go on top of the deck, not to the hand. Used by: return_from_discard."
+				},
+				"cards_per_grief": {
+					"type": "integer",
+					"description": "Cards shuffled back for each Grief. Used by: shuffle_discard.",
+					"minimum": 1
+				},
+				"rise_per_round": {
+					"type": "integer",
+					"description": "Enemies that rise each round, at half HP. Used by: long_table.",
+					"minimum": 1
+				},
+				"damage_per_name": {
+					"type": "integer",
+					"description": "Damage to the target for each different card name exiled. Used by: exile_discard_for_memorial.",
+					"minimum": 0
+				},
+				"at_target": {
+					"type": "boolean",
+					"description": "The memorial is left on the target tile, not the caster's. Used by: exile_discard_for_memorial."
+				},
+				"heal_on_arrive": {
+					"type": "integer",
+					"description": "HP each arriving spirit heals the nearest wounded ally. Used by: summon_spirit_from_all_memorials.",
+					"minimum": 0
 				}
 			}
 		},
@@ -2272,7 +2345,7 @@
 			"properties": {
 				"type": {
 					"type": "string",
-					"description": "Predicate kind. Registered values include: always_true, was_lethal, target_on_tile, target_adjacent_to_tile, target_adjacent_to_caster, caster_on_terrain, has_elements_near_caster, has_construct, construct_count, target_adjacent_to_construct, count_of_tile_at_least, is_channeled, and, or, not.",
+					"description": "Predicate kind. Registered values include: always_true, was_lethal, target_on_tile, target_adjacent_to_tile, target_adjacent_to_caster, caster_on_terrain, has_elements_near_caster, has_construct, construct_count, target_adjacent_to_construct, count_of_tile_at_least, is_channeled, unit_died_this_turn, ally_hurt_this_round, target_below_half_hp, and, or, not.",
 					"minLength": 1
 				},
 				"or_target": {
@@ -2349,6 +2422,10 @@
 					"type": "integer",
 					"description": "Threshold the predicate compares against. Used by: charge_at_least.",
 					"minimum": 0
+				},
+				"enemy_only": {
+					"type": "boolean",
+					"description": "Counts only the caster's enemies. Used by: unit_died_this_turn."
 				}
 			}
 		},

@@ -32,7 +32,8 @@ internal static class InterfaceHelpers
 	internal static readonly HashSet<string> Debuffs = new()
 	{
 		"frozen", "rooted", "slowed", "stunned", "burn", "poisoned", "weakened",
-		"blinded", "silenced", "cursed", "bound", "named", "mana_taxed", "geas", "hexed"
+		"blinded", "silenced", "cursed", "bound", "named", "mana_taxed", "geas", "hexed",
+		"tethered"
 	};
 
 	internal static TileData ResolveTile(GameState s, object obj)

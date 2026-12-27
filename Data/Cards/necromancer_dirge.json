@@ -48,7 +48,7 @@
 			"half": "both",
 			"top_name": "Dirge+",
 			"bottom_name": "Memorial Garden+",
-			"description": "Dirge deals 4 damage and pushes 2. Garden lasts 5 turns.",
+			"description": "Dirge deals 4 damage. Garden lasts 5 turns.",
 			"changes": [
 				{
 					"half": "top",
@@ -84,7 +84,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "The Mournful Song",
-			"description": "The Mournful Song: Collision deals 3 bonus damage.",
+			"description": "The Mournful Song: Haunts for 2 turns.",
 			"changes": [
 				{
 					"half": "top",
