@@ -20,8 +20,8 @@ using Godot;
 //                 Two ways to cover ground, and the difference is the
 //                 whole strategic texture:
 //
-//                   MARCH     walks, at TilesPerLunation a turn of the
-//                             moon, anywhere charted. The marker moves,
+//                   MARCH     walks, DaysPerTile days a tile,
+//                             anywhere charted. The marker moves,
 //                             the lens charts a thin corridor as they go,
 //                             and FieldThreats can catch them on the road.
 //                   TELEPORT  instant, but only to a WAYSTONE: the parked
@@ -49,16 +49,6 @@ using Godot;
 /// <summary>Moves the field party across the world map.</summary>
 public static class FieldMarch
 {
-    /// <summary>World tiles the party covers per turn of the moon.
-    ///
-    /// <para>Sized against the castle so the two pieces feel different rather
-    /// than ranked. A full castle tank marches 40 to 45 tiles in one order and
-    /// then owes a camp; the party covers 8 a lunation and owes nothing, so it
-    /// is slower over a long haul and more responsive over a short one. Crossing
-    /// the continent on foot is meant to be a bad idea, which is what makes the
-    /// castle's node worth having.</para></summary>
-    public const int TilesPerLunation = CalendarState.DaysPerLunation / DaysPerTile;
-
     /// <summary>Days on foot per world tile (2026-09-23, the day clock). Four,
     /// so a month is seven tiles: one fewer than the eight the lunation tick
     /// walked, and the interception table in FieldThreats counts tiles, so it
@@ -153,20 +143,6 @@ public static class FieldMarch
         }
         // FM2: the days along the quickest way, by terrain.
         return DaysBetween(cycle, party.X, party.Y, x, y);
-    }
-
-    public static int LunationsTo(CycleState cycle, FieldParty party, int x, int y)
-    {
-        if (cycle?.World == null || party == null || TilesPerLunation <= 0)
-        {
-            return 0;
-        }
-        int dist = cycle.World.HexDistance(party.X, party.Y, x, y);
-        if (dist <= 0)
-        {
-            return 0;
-        }
-        return (dist + TilesPerLunation - 1) / TilesPerLunation;
     }
 
     /// <summary>Order the march. Does NOT move anybody: the party steps off on

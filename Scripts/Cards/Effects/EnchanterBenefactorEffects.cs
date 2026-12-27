@@ -153,7 +153,6 @@ public sealed class InscribeEffect : EffectBase
         {
             Title = "Inscribe",
             Prompt = "Discard a card. Its bottom half is written into the glyph and resolves on the enemy that triggers it.",
-            Owner = owner,
             Candidates = new List<Card>(hand),
             PickCount = 1,
             Source = "Inscribe",

@@ -78,15 +78,6 @@ public class UnitDeckData
 	}
 
 	/// <summary>
-	/// Build and shuffle the starting deck from the card database.
-	/// </summary>
-	public void Initialize(int deckSize)
-	{
-		DrawPile = CardDatabase.BuildRandomDeck(School, deckSize);
-		Shuffle();
-	}
-
-	/// <summary>
 	/// Initialize from an existing card list (for saved decks, curated decks, etc.)
 	/// </summary>
 	public void Initialize(List<Card> cards, int shuffleSeed = 0)
@@ -196,6 +187,4 @@ public class UnitDeckData
 	/// the attrition redact exists to cause. Used by save / sanity checks.</summary>
 	public int TotalCards => DrawPile.Count + Hand.Count + DiscardPile.Count;
 
-	/// <summary>Every card this deck started the combat with, exile included.</summary>
-	public int TotalCardsEverOwned => TotalCards + ExilePile.Count;
 }

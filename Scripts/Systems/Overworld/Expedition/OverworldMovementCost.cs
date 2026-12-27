@@ -58,16 +58,6 @@ public static class OverworldMovementCost
     /// StepCost so the preview and the charge agree (G1). Floored at 1.</summary>
     public static float CrewFuelMultiplier = 1f;
 
-    /// <summary>Clear the castle signature (fresh deploy resets it before configuring).</summary>
-    public static void ResetCastle()
-    {
-        CastleCheapTerrains = new System.Collections.Generic.HashSet<OverworldHex.TerrainType>();
-        CastleTerrainDiscount = 0;
-        CastleExtraRoadDiscount = 0;
-        CastleWaiveFord = false;
-        CrewFuelMultiplier = 1f;
-    }
-
     // ── Terrain tables ───────────────────────────────────────────────────
 
     /// <summary>Base step cost of entering a tile of this terrain. Mirrors the

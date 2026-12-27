@@ -74,11 +74,6 @@ public partial class EncounterRouter : Node
     /// <summary>True when the pending combat was a patrol ambush (C4 deed).</summary>
     public bool SavedCombatWasPatrolAmbush = false;
 
-    /// <summary>True when the ambush caught the castle MID-STRIDE (Mobile Fortress
-    /// §3.4). The F6 "Defend the Castle" combat reads this to add +1 round to the
-    /// wizard's teleport delay (the castle was unbraced). Inert until F6 ships.</summary>
-    public bool SavedStrideAmbush = false;
-
     /// <summary>Owner archmage of the ambushing patrol ("wilds" for the
     /// generic pursuer).</summary>
     public string SavedCombatPatrolArchmageId = "";
@@ -114,13 +109,10 @@ public partial class EncounterRouter : Node
     public int SavedRunSeed;
     public bool HasSavedSeed = false;
 
-    public System.Collections.Generic.Dictionary<Vector2I, OverworldHex.FogState> SavedFogStates = new();
-    public System.Collections.Generic.Dictionary<Vector2I, bool> SavedPOIConsumed = new();
 
     // Patrol positions saved before entering combat; restored on return.
     public System.Collections.Generic.List<Vector2I> SavedPatrolPositions = new();
     public List<int> SavedPatrolCooldowns = new();
-    public string SavedPatrolArchmageId = "";
 
     // ── Scripted fights (C4, docs/prologue_script_v1.md section 7) ────────
     // Set by PrologueDirector.Launch; read by CombatManager.Scripted.cs and by the hall.
@@ -192,7 +184,6 @@ public partial class EncounterRouter : Node
         // reach here, and the scheduler is silent through the prologue's.
         ChronicleScheduler.RaiseCombatEnd(playerWon, AttributedArchmageId());
         SavedWeather = WeatherType.Clear; // W3: don't leak weather into the next fight
-        SavedStrideAmbush = false;        // §3.4: clear the stride-ambush flag too
         GoldReward = Mathf.RoundToInt(CalculateGoldRewardForTier(_currentTier) * SavedGoldMult);
         if (playerWon && LastOutcome != null)
             GoldReward += LastOutcome.CargoGold;
@@ -339,12 +330,4 @@ public partial class EncounterRouter : Node
         _ => (int)GD.RandRange(11, 19),
     };
 
-    public static HexGridManager.MapDensityPreset DensityForTier(EncounterTier tier) => tier switch
-    {
-        EncounterTier.Skirmish => HexGridManager.MapDensityPreset.Sparse,
-        EncounterTier.Battle => HexGridManager.MapDensityPreset.Standard,
-        EncounterTier.Siege => HexGridManager.MapDensityPreset.Dense,
-        EncounterTier.Ambush => HexGridManager.MapDensityPreset.Standard,
-        _ => HexGridManager.MapDensityPreset.Standard,
-    };
 }

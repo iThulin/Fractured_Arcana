@@ -59,8 +59,6 @@ public class CycleState
     /// <summary>
     /// Archmage placements, dispositions, corruption levels, mentor state.
     /// Generated once at cycle start from the cycle seed.
-    /// (Corruption ticking is re-keyed to lunation boundaries in Phase 1;
-    /// the legacy GlobalStepCount fields remain valid until then.)
     /// </summary>
     public CampaignState Campaign = new();
 
@@ -100,13 +98,6 @@ public class CycleState
     // ── Wizard (one cycle, one school) ───────────────────────────────────
     public string SelectedSchool = "Elementalist";
     public string WizardName = "Wizard";
-
-    // ── World position ───────────────────────────────────────────────────
-    /// <summary>
-    /// Region/kingdom the player is currently operating in. Becomes a
-    /// kingdom id when the strategic map lands in Phase 1.
-    /// </summary>
-    public string CurrentRegionId = "frontier_wilds";
 
     // ── Difficulty (stamped from the founding scenario each cycle) ───────
     /// <summary>Enemy stat multiplier for this timeline, copied from the guild's
@@ -217,12 +208,6 @@ public class CycleState
     /// convention as HiringHalls (CityMarketService). Additive, no bump.</summary>
     public List<CityMarketState> CityMarkets = new();
 
-    /// <summary>Deploy-flow streamline (2026-08-21): the staging point the last
-    /// sortie launched from ("x,y"), so clicking the Gatehouse reopens the deploy
-    /// drawer there directly. Empty = never deployed (falls back to Home Camp).
-    /// Additive save field: no version bump.</summary>
-    public string LastDeployStagingKey = "";
-
     /// <summary>Deploy-flow streamline: consumable kinds (ItemDefinition ids) the
     /// player has UNCHECKED on the deploy drawer's loadout. Default empty = carry
     /// everything (today's behaviour); exclusions persist across sorties this
@@ -294,9 +279,7 @@ public class CycleState
 
     /// <summary>Where the fortress is parked on the world, or -1,-1 before it
     /// has taken the field this cycle. A parked castle is a supply anchor and
-    /// a field-party destination, which is what gives parking its weight.
-    /// Distinct from LastDeployStagingKey, which records where the last sortie
-    /// LAUNCHED from rather than where the castle now stands.</summary>
+    /// a field-party destination, which is what gives parking its weight.</summary>
     public int CastleX = -1;
     public int CastleY = -1;
 
@@ -561,7 +544,5 @@ public class CycleState
     /// each overworld spell the guild cast this moon. Additive.</summary>
     public int AscensionAnswers = 0;
 
-    public string CharterAlignment = "";
     public int SeasonalThreatLevel = 0;
-    public Dictionary<string, int> FragmentProgress = new();
 }

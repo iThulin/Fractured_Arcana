@@ -58,11 +58,6 @@ public static class ManeuverRegistry
     private static Dictionary<WeaponClass, List<ManeuverDefinition>> _byClass;
     private static Dictionary<string, List<ManeuverDefinition>> _byStance;
 
-    public static IReadOnlyDictionary<string, ManeuverDefinition> All
-    {
-        get { EnsureLoaded(); return _byId; }
-    }
-
     public static ManeuverDefinition Get(string id)
     {
         EnsureLoaded();

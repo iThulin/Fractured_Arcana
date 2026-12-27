@@ -91,10 +91,9 @@ public sealed class GameStack
 
 public sealed class PriorityManager
 {
-    public Entity Active;
     public Entity PriorityHolder;
     private int _passes = 0;
-    public void ResetForNewStep(Entity active) { Active = active; PriorityHolder = active; _passes = 0; }
+    public void ResetForNewStep(Entity active) { PriorityHolder = active; _passes = 0; }
     public void OnStackItemAdded() { _passes = 0; }
     public bool PassPriority(GameState s)
     {
@@ -302,46 +301,6 @@ public static class Rules
 
         if (!a.CanPlay(s, caster))
             return false;
-        return true;
-    }
-    public static bool TryCast(Ability a, GameState s, Entity caster)
-    {
-        if (!CanCast(a, s, caster))
-        { s.Log("Cast failed (timing/conditions/cost)."); return false; }
-
-        TargetSet targets = null;
-        if (a.Targeting != null && !a.Targeting.Select(s, caster, out targets))
-            return false;
-
-        foreach (var c in a.Costs)
-            c.Pay(s, caster);
-
-        if (a is CardHalf spent && spent.OncePerFight)
-        {
-            s.OncePerFightSpent.Add(GameState.OncePerFightKey(spent));
-            RegisterManager.Fire("card.once");
-        }
-
-        if (a.Speed != PlaySpeed.Studied && s.EnemyPhaseContext)
-        {
-            var casterUnit = s.UnitsInPlay?.Find(u => u != null && u.Name == caster.Name);
-            if (casterUnit?.Attunement is FateAttunement fate && fate.HasFreeReaction)
-                fate.ConsumeFreeReaction();
-        }
-
-        var snap = (a as CardHalf)?.MakeSnapshot(s, caster) ?? new EffectSnapshot();
-        snap.ChosenOption = s.PendingChooseOneIndex;   // choose-one: see TryCastWithTargets
-        s.PendingChooseOneIndex = -1;
-        var item = new StackItem { Ability = a, Caster = caster, Targets = targets, Snapshot = snap,
-                                   CasterUnit = s.ActiveCasterUnit };
-
-        s.Stack.Push(item);
-        s.Priority.OnStackItemAdded();
-        s.Bus.Emit("AbilityCast", item);
-        s.Log($"Cast → {a.Name} [{a.Speed}] (stack size {s.StackCount()})");
-
-        s.SpellsCastThisTurn++;
-
         return true;
     }
 

@@ -96,19 +96,11 @@ public sealed class CampusContext
     /// a panel gets the verb, not the machinery.</summary>
     public Action EnterStrategicMap { get; }
 
-    /// <summary>Seed everything a freshly loaded save is expected to already contain:
-    /// companion roster, building list, starter armory. Idempotent. The Guild panel calls it
-    /// after switching slots; the shell calls it on boot. Kept as one verb because splitting
-    /// it is exactly how the empty-armory-on-new-guild bug happened.</summary>
-    public Action EnsureSaveSeeded { get; }
-
     public CampusContext(Node host, ToastManager toasts,
                          Action<NarrativeEncounterData> showNarrative, Action requestRefreshAll,
                          Action refreshGold, Action enterStrategicMap,
-                         Action ensureSaveSeeded,
                          Action<NarrativeEncounterData, Action> showNarrativeThen = null)
     {
-        EnsureSaveSeeded = ensureSaveSeeded;
         ShowNarrativeThen = showNarrativeThen;
         Host = host;
         Toasts = toasts;

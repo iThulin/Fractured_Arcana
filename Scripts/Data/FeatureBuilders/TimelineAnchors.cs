@@ -37,7 +37,6 @@ public static class TimelineAnchors
     // Starting values (TA2, TA3). Tune here.
     public const int BaseAnchors = 2;
     public const int MaxAnchors = 5;
-    public const int ShardsForAnchor = 3;
 
     public const string GrandHallId = "grand_hall";
 
@@ -77,7 +76,7 @@ public static class TimelineAnchors
             n++;
         }
         // Shardfall H6 (ruled 2026-11-10): the Ossuary of Names gives this Anchor. It used to
-        // come at three shards of any kind (ShardsForAnchor, no longer read).
+        // come at three shards of any kind.
         if (Pinnacles.Has(save, Pinnacles.Ossuary))
         {
             n++;

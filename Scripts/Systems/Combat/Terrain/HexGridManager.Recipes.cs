@@ -159,7 +159,6 @@ public partial class HexGridManager : Node3D
 
     /// <summary>Midpoint of the spawn anchors, the contested centre most events aim at.</summary>
     public Vector2I RecipeMidpoint => GetMidpoint(PlayerLayoutAnchor, EnemyLayoutAnchor);
-    public Vector2I RecipeCenter => _centerCoord;
 
     private static bool EventWritable(TileData t) =>
         t != null && t.IsWalkable && !t.IsBlocked && t.TerrainType != TileTerrainType.Water;

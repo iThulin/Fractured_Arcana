@@ -241,7 +241,6 @@ public sealed class ReturnFromDiscardEffect : EffectBase
 		{
 			Title = "Arcane Recall",
 			Prompt = $"Return {pick} card(s) from your discard to your hand.",
-			Owner = unit,
 			Candidates = candidates,
 			PickCount = pick,
 			Source = "ReturnFromDiscard",
@@ -539,7 +538,6 @@ public sealed class SummonLivingSpellEffect : EffectBase
 			Title = "Living Spell",
 			Prompt = $"Exile a spell from your hand. The Living Spell gets HP = mana x{HpPerMana}, " +
 					 $"DMG = mana x{DamagePerMana}.",
-			Owner = casterUnit,
 			Candidates = new List<Card>(hand),
 			PickCount = 1,
 			Source = "LivingSpell",
@@ -669,7 +667,6 @@ public sealed class BindCardLeafEffect : EffectBase
 		{
 			Title = "Tome Bind",
 			Prompt = "Bind a card from your hand. Its top half auto-casts each turn while bound.",
-			Owner = unit,
 			Candidates = new List<Card>(hand),
 			PickCount = 1,
 			Source = "BindCard",
@@ -763,7 +760,6 @@ public sealed class CastDeckTopEffect : EffectBase
 		{
 			Title = "Spell Storm",
 			Prompt = $"Cast these {take} top halves for free. Click them in the order they should resolve.",
-			Owner = unit,
 			Candidates = revealed,
 			PickCount = take,
 			OrderMatters = true,
@@ -840,7 +836,6 @@ public sealed class PerfectCardEffect : EffectBase
 			Title = "Magnum Opus",
 			Prompt = $"Perfect {pick} card(s): both halves cost 0, +{BonusDamage} on resolve, " +
 					 "and it returns to your hand when cast.",
-			Owner = unit,
 			Candidates = new List<Card>(hand),
 			PickCount = pick,
 			Source = "PerfectCard",

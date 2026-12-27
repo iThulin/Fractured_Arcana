@@ -28,8 +28,6 @@ public static class BuildingEffectApplier
         public int RevealPoiCount;
         public int ChartObjectiveRadius;
         public bool ScryingPortent;
-        public int NegotiationTokenCount;
-        public string NegotiationTokenType;
     }
 
     /// <summary>
@@ -62,13 +60,6 @@ public static class BuildingEffectApplier
                 bonuses.ChartObjectiveRadius = Math.Max(bonuses.ChartObjectiveRadius,
                                                         tierData.ChartObjectiveRadius);
                 bonuses.ScryingPortent |= tierData.ScryingPortent;
-
-                if (tierData.BonusNegotiationTokens > 0 &&
-                    !string.IsNullOrEmpty(tierData.BonusTokenType))
-                {
-                    bonuses.NegotiationTokenCount += tierData.BonusNegotiationTokens;
-                    bonuses.NegotiationTokenType = tierData.BonusTokenType;
-                }
 
                 // Aggregate feature flags
                 if (tierData.UnlocksFeatures != null)

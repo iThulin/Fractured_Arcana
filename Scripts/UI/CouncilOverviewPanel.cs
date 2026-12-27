@@ -65,15 +65,6 @@ public partial class CouncilOverviewPanel : VBoxContainer
         }
     }
 
-    /// <summary>Refresh sentiment/corruption values without rebuilding the tree.</summary>
-    public void Refresh(GuildSaveData save)
-    {
-        var campaign = save?.Cycle?.Campaign;
-        if (campaign == null) return;
-
-        foreach (var row in _rows)
-            row.Refresh(campaign);
-    }
 }
 
 /// <summary>One archmage's row in the council overview: name, school,

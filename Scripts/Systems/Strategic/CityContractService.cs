@@ -90,7 +90,6 @@ public static class CityContractService
                 Kind = kind,
                 Target = target,
                 GoldReward = perUnit * target * tierPct / 100,
-                PostedLunation = now,
             });
         }
 

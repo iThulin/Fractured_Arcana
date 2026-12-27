@@ -29,7 +29,7 @@ using System.Threading.Tasks;
 //                 INFORMATION TIERS:
 //                 - Intent KIND is always visible (glyph + "?").
 //                 - Full details (value + threat tiles) require a
-//                   reveal: RevealIntent / RevealAllIntents, the
+//                   reveal: RevealIntent, the
 //                   API the per-school Mage Sight cards will call.
 //                 - Reveals last until the unit re-plans (one round)
 //                   unless unit.IntentPermanentlyRevealed (the
@@ -996,7 +996,7 @@ public partial class CombatManager
         // swinging when the shove lands somewhere that hurts more than the swing
         // would: into a cask or brazier, onto a hazard, or off a drop.
         // Phase 4: a Body Check or a Groundbreaker when it is worth more than the swing
-        // (CombatManager.Brute.cs). PlanBodyCheck below is no longer called from here.
+        // (CombatManager.Brute.cs).
         var shove = PlanBruteDisplacement(enemy, target, dmg);
         if (shove != null)
             return shove;
@@ -1016,60 +1016,6 @@ public partial class CombatManager
     /// attack, at least 2. Shared by the player's Ctrl+click shove and the brute.</summary>
     public static int BodyCheckCollision(Unit shover)
         => Math.Max(2, (shover?.AttackDamage ?? 4) / 2);
-
-    /// <summary>A 1-tile shove intent when the shove is worth more than a swing, else null.
-    /// Worth it: the victim would hit a cask or brazier (it detonates or spills), land
-    /// on a hazard tile, or fall two or more height steps. A plain wall collision is
-    /// half damage for the same AP, so it stays a swing.</summary>
-    private EnemyIntent PlanBodyCheck(Unit enemy, Unit target, int swingDmg)
-    {
-        if (enemy?.CurrentTile == null || target?.CurrentTile == null)
-            return null;
-        if (grid.Distance(enemy.CurrentTile.Axial, target.CurrentTile.Axial) != 1)
-            return null;
-
-        var dir = ForcedMove.StepAwayFrom(grid, enemy.CurrentTile.Axial, target.CurrentTile.Axial);
-        var next = grid.GetTile(target.CurrentTile.Axial + dir);
-        if (next == null)
-            return null;
-
-        int collision = BodyCheckCollision(enemy);
-        int estimate = 0;
-        string why = null;
-
-        if (next.IsOccupied && next.Occupant != null && next.Occupant.IsMapObject
-            && (next.Occupant.MapObjectKind == "powder_cask" || next.Occupant.MapObjectKind == "ember_brazier"))
-        {
-            estimate = collision + 4;   // the object's own death effect on top
-            why = next.Occupant.DisplayName;
-        }
-        else if (next.CanEnter(target) && next.Height - target.CurrentTile.Height < 2)
-        {
-            int drop = target.CurrentTile.Height - next.Height;
-            if (drop >= 2)
-            { estimate = 3 * drop; why = "the drop"; }
-            else if (next.IsHazardous)
-            { estimate = 2 + 2; why = "the fire"; }   // sear on entry plus standing in it
-        }
-
-        if (why == null || estimate <= swingDmg)
-            return null;
-
-        var threat = new List<Vector2I> { target.CurrentTile.Axial };
-        if (next.CanEnter(target))
-            threat.Add(next.Axial);
-        return new EnemyIntent
-        {
-            Kind = IntentKind.Shove,
-            TargetUnit = target,
-            TargetTile = target.CurrentTile.Axial,
-            ThreatTiles = threat,
-            Value = estimate,
-            BaseValue = estimate,
-            ShoveTiles = 1,
-            ShoveCollision = collision,
-        };
-    }
 
     private EnemyIntent PlanDefender(Unit enemy)
     {
@@ -1311,21 +1257,6 @@ public partial class CombatManager
         UpdateIntentDisplay(enemy);
         RefreshThreatTiles();
         combatUI?.AppendActionLog($"{enemy.Name}'s intent is revealed!");
-    }
-
-    /// <summary>Fully reveals every living enemy's intent for this round.</summary>
-    public void RevealAllIntents()
-    {
-        foreach (var enemy in enemyUnits)
-        {
-            if (IsValidActor(enemy) && enemy.CurrentIntent != null)
-            {
-                enemy.CurrentIntent.Revealed = true;
-                UpdateIntentDisplay(enemy);
-            }
-        }
-        RefreshThreatTiles();
-        combatUI?.AppendActionLog("All enemy intents are laid bare!");
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -1989,7 +1920,6 @@ public partial class CombatManager
                     // wanted here (mana is unused by enemies; the disable clamp is
                     // already covered by the CanAct gate above).
                     enemy.CurrentActionPoints = enemy.MaxActionPoints;
-                    enemy.Stats.MovePoints = enemy.Stats.BaseSpeed;
                     enemy.TilesMovedThisTurn = 0;   // the charge rider measures THIS action
                     enemy.HasAttackedThisTurn = false;
 

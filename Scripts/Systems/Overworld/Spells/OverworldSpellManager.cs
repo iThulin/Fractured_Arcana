@@ -149,8 +149,6 @@ public partial class OverworldSpellManager : Node2D
 
     private bool IsAdept => _school == "Adept";
 
-    public bool IsTargeting => _state == CastState.Targeting;
-
     // ════════════════════════════════════════════════════════════════════
     // Lifecycle
     // ════════════════════════════════════════════════════════════════════

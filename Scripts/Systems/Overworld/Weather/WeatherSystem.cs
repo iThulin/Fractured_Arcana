@@ -177,8 +177,6 @@ public static class WeatherSystem
         return best;
     }
 
-    public static WeatherDef DefAt(Vector2I localCoord) => WeatherCatalog.Def(WeatherAt(localCoord));
-
     // ── helpers ──────────────────────────────────────────────────────────
 
     private static Vector2 Pos(Vector2I t) => HexCoord.OffsetRenderPosition(t.X, t.Y, 1f);

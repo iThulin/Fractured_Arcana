@@ -25,8 +25,6 @@ using static CampusUi;   // AddSectionHeader / MakeVBox / MakeMargins / MakeButt
 /// <summary>Persistent between-runs hub. Hosts five tabs (Guild, Companions, Buildings, Armory, Training) and the start-run button. Reads/writes the active save through <see cref="SaveManager"/>. Massive file. See the section banners inside for the tab-by-tab layout.</summary>
 public partial class CampusScreen : Control
 {
-    private int _activeTab = 0;
-
     /// <summary>Set by StrategicView while the campus is open as an in-world overlay
     /// (Phase 2, Stage 3). When present, leaving the campus for the world frees the
     /// overlay and swoops the atlas back out instead of swapping scenes. Null in the
@@ -89,7 +87,6 @@ public partial class CampusScreen : Control
     private SubViewport _campusViewport;
     private Label _campusSelectionLabel;
     private Label _campusResourceBanner;
-    private string _campusPlacingBuildingId = null; // non-null while a drag placement is in progress
 
     // Campus tab: building list collapse
     private VBoxContainer _buildingListSection;
@@ -133,16 +130,6 @@ public partial class CampusScreen : Control
     // scene and the live expedition overlay. The panel classes are retired with them.
 
     /// <summary>S4: the Scriptorium's scroll-crafting rows (Expedition tab).</summary>
-
-    private static readonly Dictionary<CardSchool, string> SchoolDescriptions = new()
-    {
-        { CardSchool.Arcanist,     "Masters of raw magic. High damage spells and mana manipulation." },
-        { CardSchool.Elementalist, "Controls terrain with fire, ice, and storm effects." },
-        { CardSchool.Necromancer,  "Summons minions and drains life from enemies." },
-        { CardSchool.Enchanter,    "Buffs, debuffs, and tile enchantments." },
-        { CardSchool.Tinker,       "Mechanical traps, turrets, and area control." },
-        { CardSchool.Adept,      "Academy trained magical initiates at their finest." },
-    };
 
     public override void _Ready()
     {
@@ -361,7 +348,7 @@ public partial class CampusScreen : Control
         _campusToasts = new ToastManager { Name = "CampusQuestToasts" };
         _ctx = new CampusContext(this, _campusToasts, ShowCampusNarrative, RefreshAll,
                                  RefreshGoldLabel, EnterStrategicMap,
-                                 EnsureSaveSeeded, ShowCampusNarrativeThen);
+                                 ShowCampusNarrativeThen);
 
         _guildPanel.Build((ScrollContainer)_tabPanels[0], _ctx);
         _companionsPanel.Build((ScrollContainer)_tabPanels[1], _ctx);
@@ -463,7 +450,6 @@ public partial class CampusScreen : Control
 
     private void SelectTab(int index)
     {
-        _activeTab = index;
         FirstLunation.NotePanelShown((CampusPanelId)index);   // S5: the ledger and the quest log are steps
 
         // Campus IS the map view; every other panel covers a dimmed map.
@@ -1068,7 +1054,6 @@ public partial class CampusScreen : Control
     /// button down continuously from the button press.</summary>
     private void BeginBuildingDrag(string buildingId)
     {
-        _campusPlacingBuildingId = buildingId;
         _campusInput?.BeginDrag(buildingId);
         var template = BuildingDatabase.GetTemplate(buildingId);
         _campusSelectionLabel.Text = $"Move the mouse over the map and click to place {template?.Name ?? buildingId}. " +
@@ -1118,7 +1103,6 @@ public partial class CampusScreen : Control
             return;
 
         bool placed = _campusGrid.PlaceBuilding(buildingId, anchor, rotation, save.Ledger.Buildings);
-        _campusPlacingBuildingId = null;
 
         if (placed)
         {
@@ -1142,7 +1126,6 @@ public partial class CampusScreen : Control
 
     private void OnCampusPlacementCancelled(string buildingId)
     {
-        _campusPlacingBuildingId = null;
         _campusSelectionLabel.Text = "Click a building to select it.";
     }
 

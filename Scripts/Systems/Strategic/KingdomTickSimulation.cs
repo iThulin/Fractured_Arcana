@@ -268,7 +268,6 @@ public static partial class KingdomTickSimulation
             AggressorName = aggName,
             DefenderName = defName,
             Advance = WarfrontOpenAdvance,
-            OpenedLunation = cycle.Calendar?.CurrentLunation ?? 0,
             FocusCol = fc,
             FocusRow = fr,
             StrongholdCol = sc,

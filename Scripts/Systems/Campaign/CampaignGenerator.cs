@@ -45,16 +45,6 @@ public struct PlaceableRegion
 /// <summary>Generates a <see cref="CampaignState"/> deterministically from a seed.</summary>
 public static class CampaignGenerator
 {
-    private const string FINAL_BATTLE_REGION = "the_convergence";
-
-    /// <summary>
-    /// Legacy entry point: generates from ALL loaded regions (reads
-    /// RegionLoader). Preserved for standalone use; the open-world path
-    /// uses the overload that accepts a pre-built region set.
-    /// </summary>
-    public static CampaignState Generate(int campaignSeed, string playerSchool)
-        => Generate(campaignSeed, playerSchool, BuildPlaceableRegions());
-
     /// <summary>
     /// Open-world entry point: generates over a caller-supplied set of
     /// placeable regions (StrategicMapGenerator passes the placed provinces
@@ -75,8 +65,7 @@ public static class CampaignGenerator
 
         var state = new CampaignState
         {
-            CampaignSeed = campaignSeed,
-            CorruptionTickInterval = 60
+            CampaignSeed = campaignSeed
         };
 
         regions ??= new List<PlaceableRegion>();
@@ -142,30 +131,6 @@ public static class CampaignGenerator
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Legacy region source: all regions from RegionLoader, excluding the
-    /// final battle map, with their authored BaseDifficultyTier.
-    /// </summary>
-    private static List<PlaceableRegion> BuildPlaceableRegions()
-    {
-        var result = new List<PlaceableRegion>();
-        var allRegions = RegionLoader.LoadAll();
-
-        foreach (var region in allRegions)
-        {
-            if (region.Id == FINAL_BATTLE_REGION)
-                continue;
-
-            result.Add(new PlaceableRegion
-            {
-                Id = region.Id,
-                Tier = region.BaseDifficultyTier
-            });
-        }
-
-        return result;
-    }
 
     // ── C3: the pinned co-conspirator (docs/main_story_outline_v1.md R3, R19) ──
 

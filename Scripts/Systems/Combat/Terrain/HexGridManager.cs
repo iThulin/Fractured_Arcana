@@ -61,14 +61,8 @@ public partial class HexGridManager : Node3D
 
     // Spawn conditions
 
-    [ExportGroup("Spawn Settings")]
-    [Export] public int SpawnZonePadding = 1;
-    [Export] public int ReservedSpawnRadius = 1;
     [Export] public int PlayerSpawnCount = 3;
     [Export] public int EnemySpawnCount = 3;
-
-    [ExportGroup("Gameplay Settings")]
-    public bool BlocksMovementByHeight = false;
 
     // Debug and testing
     [ExportGroup("Debug Settings")]
@@ -121,11 +115,6 @@ public partial class HexGridManager : Node3D
     /// </summary>
     [Export(PropertyHint.Range, "0,1,0.05")] public float TerrainRampEase = 1f;
     [Export(PropertyHint.Range, "0,4,1")] public int TerrainTerraceSteps = 0;
-    /// <summary>World-unit height of the rolling micro-relief on tile tops. 0 = flat (old behaviour). Start ~0.15.</summary>
-    [Export(PropertyHint.Range, "0,0.6,0.01")] public float TerrainNoiseAmplitude = 0.15f;
-
-    /// <summary>Spatial frequency of the top-surface noise. Higher = tighter, busier bumps. Start ~0.6.</summary>
-    [Export(PropertyHint.Range, "0.05,2,0.05")] public float TerrainNoiseFrequency = 0.6f;
 
     /// <summary>Inner-hex subdivision. 1 = old flat fan, 3-4 = rolling relief. Higher = smoother bumps but more verts per tile.</summary>
     [Export(PropertyHint.Range, "1,6,1")] public int TerrainNoiseSubdiv = 5;
@@ -262,7 +251,6 @@ public partial class HexGridManager : Node3D
     {
         public Vector2I Coord;
         public SpawnSide Side;
-        public int TeamId;
         public bool IsOccupied;
     }
 
@@ -426,8 +414,6 @@ public partial class HexGridManager : Node3D
     }
 
     public int Distance(Vector2I a, Vector2I b) => AxialDistance(a, b);
-
-    public int Distance(HexTile a, HexTile b) => Distance(a.Axial, b.Axial);
 
     public int Distance(TileData a, TileData b) => Distance(a.Axial, b.Axial);
 

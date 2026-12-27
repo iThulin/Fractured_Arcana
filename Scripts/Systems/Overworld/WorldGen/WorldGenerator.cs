@@ -43,7 +43,6 @@ public class GeneratedWorldData
 /// <summary>Builds a complete Civ-scale world from a seed. Headless.</summary>
 public static class WorldGenerator
 {
-    private const string CONVERGENCE_ID = "the_convergence";
     private static int RegionTierOf(string regionId)
         => RegionLoader.LoadOrDefault(regionId)?.BaseDifficultyTier ?? 1;
 
@@ -53,8 +52,6 @@ public static class WorldGenerator
         public int Width = 158;
         public int Height = 96;
         public int KingdomCount = 10;     // territories partitioned across the surface
-        public float WaterLevel = 0.30f;  // elevation below this is unwalkable water (avoid as capitals/POIs)
-        public int PoiPerKingdom = 12;
         public int PreDiscoveredPois = 3; // POIs visible from the start, near the staging point
         public ContinentStyle? ContinentStyleOverride = null; // null = roll the continent style from the seed; set to force one (debug).
 
@@ -318,20 +315,6 @@ public static class WorldGenerator
         new() { TerrainName = "Grassland" },
     };
 
-    private static List<OverworldPaletteRule> DefaultWorldPalette() => new()
-    {
-        // Water threshold lowered (0.30 -> 0.18) to compensate for the field's
-        // redistribution, which spreads the low end and would otherwise flood
-        // ~37% of the map. 0.18 restores ~19% water (close to the pre-redistribution
-        // layout) so continents stay intact for territory/POI placement.
-        new() { TerrainName = "Water",    MaxElevation = 0.18f },
-        new() { TerrainName = "Volcanic", MinElevation = 0.88f, MaxMoisture = 0.28f },
-        new() { TerrainName = "Mountain", MinElevation = 0.84f },
-        new() { TerrainName = "Swamp",    MaxElevation = 0.40f, MinMoisture = 0.66f },
-        new() { TerrainName = "Forest",   MinMoisture = 0.55f },
-        new() { TerrainName = "Grassland" },
-    };
-
     // ── 2. Capitals + territory partition ────────────────────────────────
     private static List<(int x, int y)> PlaceCapitals(WorldData world, Params p,
                                                       RandomNumberGenerator rng)
@@ -540,17 +523,6 @@ public static class WorldGenerator
 
     // ── 6. Corruption gradient ───────────────────────────────────────────
     // ── Region template assignment ───────────────────────────────────────
-
-    /// <summary>In-place Fisher–Yates shuffle using the world RNG, so kingdom→
-    /// region assignment is deterministic per seed.</summary>
-    private static void ShuffleDeterministic<T>(List<T> list, RandomNumberGenerator rng)
-    {
-        for (int i = list.Count - 1; i > 0; i--)
-        {
-            int j = (int)(rng.Randi() % (uint)(i + 1));
-            (list[i], list[j]) = (list[j], list[i]);
-        }
-    }
 
     private static void ApplyCorruptionGradient(WorldData world,
         Dictionary<string, KingdomState> kingdoms, CampaignState campaign,
@@ -1125,15 +1097,6 @@ public static class WorldGenerator
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
-    private static List<(int x, int y)> TilesOfKingdom(WorldData world, string id)
-    {
-        var result = new List<(int x, int y)>();
-        for (int y = 0; y < world.Height; y++)
-            for (int x = 0; x < world.Width; x++)
-                if (world.GetTile(x, y).KingdomId == id)
-                    result.Add((x, y));
-        return result;
-    }
 
     // World coords (x,y) ARE offset (col,row). Distance is hexagonal: the
     // world is a Civ-6-style rectangular hex map (flat-top, odd-q).

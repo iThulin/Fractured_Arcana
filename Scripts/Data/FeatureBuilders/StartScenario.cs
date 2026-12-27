@@ -89,8 +89,8 @@ public class StartScenario
 
     /// <summary>Map this scenario's generation levers onto a
     /// <see cref="WorldGenerator.Params"/>. The single source of the
-    /// scenario→generation mapping. WorldDebug's validator and the cycle-world
-    /// wiring both call this. Presentation fields and the RUNTIME mults
+    /// scenario→generation mapping. The cycle-world
+    /// wiring calls this. Presentation fields and the RUNTIME mults
     /// (EnemyDifficultyMult / CorruptionSpreadMult, which are stamped onto
     /// CycleState and consumed by the combat + corruption layers) are not part of
     /// world generation and are intentionally excluded here.</summary>

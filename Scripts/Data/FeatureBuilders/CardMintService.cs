@@ -80,9 +80,6 @@ public static class CardMintService
 
     public static int MintsUsed(GuildSaveData save) => Math.Max(0, save?.Cycle?.MintsThisCycle ?? 0);
 
-    public static int MintsRemaining(GuildSaveData save) =>
-        Math.Max(0, MintsAllowed(save) - MintsUsed(save));
-
     // ── Price ────────────────────────────────────────────────────────────
 
     /// <summary>

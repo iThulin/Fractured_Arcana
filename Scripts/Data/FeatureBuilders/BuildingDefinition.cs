@@ -25,7 +25,7 @@ public class HexOffset
     public int R = 0;
 }
 
-/// <summary>Defines a campus building: its identity, tier ladder, and current upgrade state. Loaded from Data/Buildings/*.json. Runtime state (CurrentTier, IsUnlocked) lives in GuildSaveData.</summary>
+/// <summary>Defines a campus building: its identity and tier ladder. Loaded from Data/Buildings/*.json. Runtime state (the built tier) lives in GuildSaveData.</summary>
 public class Building
 {
     // ── Identity ────────────────────────────────────────────────────────
@@ -108,11 +108,6 @@ public class Building
     // ── Tiers ───────────────────────────────────────────────────────────
     public int MaxTier = 3;
     public List<BuildingTier> Tiers = new();
-
-    // ── State (runtime, stored in GuildSaveData) ─────────────────────────
-    public int CurrentTier = 0;         // 0 = not built
-    public bool IsUnlocked = true;      // false = gated behind other buildings/events
-    public string UnlockRequirement = "";
 }
 
 /// <summary>

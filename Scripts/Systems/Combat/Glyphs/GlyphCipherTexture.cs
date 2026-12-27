@@ -55,40 +55,9 @@ public partial class GlyphCipherTexture : Node
     private static string KeyOf(string cardId, string half, int px, CipherLod lod, bool dark)
         => $"{cardId}#{half}#{px}#{lod}#{(dark ? 'd' : 'l')}";
 
-    /// <summary>Synchronous cache probe. Returns null on a miss; never bakes.</summary>
-    public ImageTexture TryGet(string cardId, string half, int px, CipherLod lod, bool dark)
-        => _cache.TryGetValue(KeyOf(cardId, half, px, lod, dark), out var t) ? t : null;
-
     /// <summary>
-    /// Requests a baked glyph texture. <paramref name="onReady"/> is invoked immediately on a
-    /// cache hit, otherwise after the bake completes. Concurrent requests for the same key
-    /// share one bake. Safe to call from <c>_Ready</c>.
-    /// </summary>
-    public void RequestAsync(string cardId, string half, CardHalf data, int px,
-                             CipherLod lod, bool dark, Action<ImageTexture> onReady)
-    {
-        if (onReady == null) return;
-        if (string.IsNullOrEmpty(cardId) || data == null) { onReady(null); return; }
-
-        px = Mathf.Clamp(px, 32, 1024);
-        string key = KeyOf(cardId, half, px, lod, dark);
-
-        if (_cache.TryGetValue(key, out var hit)) { onReady(hit); return; }
-
-        if (_pending.TryGetValue(key, out var waiters)) { waiters.Add(onReady); return; }
-
-        _pending[key] = new List<Action<ImageTexture>> { onReady };
-        _ = BakeAsync(key, cardId, half, data, px, lod, dark);
-    }
-
-    /// <summary>Awaitable bake. Prefer <see cref="RequestAsync"/> from node code.</summary>
-    public Task<ImageTexture> BakeAsync(string key, string cardId, string half,
-                                        CardHalf data, int px, CipherLod lod, bool dark)
-        => BakeGlyphAsync(key, GlyphCipherTags.BuildFor(cardId, half, data), px, lod, dark);
-
-    /// <summary>
-    /// Bakes an ALREADY-BUILT glyph. Split out of <see cref="BakeAsync"/> so the element
-    /// runes (which are authored, not generated from a card) go through the exact same
+    /// Bakes an ALREADY-BUILT glyph. Card glyphs and the element
+    /// runes (which are authored, not generated from a card) share this one
     /// SubViewport path, including the two-frame await, which is subtle enough that a
     /// second copy of it would eventually drift and produce blank textures on some
     /// drivers only.
@@ -169,20 +138,6 @@ public partial class GlyphCipherTexture : Node
             try { w(tex); }
             catch (Exception ex) { GD.PrintErr($"[GlyphCipherTexture] callback threw for {key}: {ex.Message}"); }
         }
-    }
-
-    /// <summary>
-    /// Convenience for board code that only knows a blueprint id: looks the card up in
-    /// <see cref="CardDatabase"/> and bakes the requested half. Uses the blueprint id
-    /// path of <c>GetByName</c>, never a display name.
-    /// </summary>
-    public void RequestForBlueprint(string blueprintId, string half, int px,
-                                    CipherLod lod, bool dark, Action<ImageTexture> onReady)
-    {
-        var bp = CardDatabase.GetByName(blueprintId);
-        var data = half == "bottom" ? bp?.Prebuilt?.BottomHalf : bp?.Prebuilt?.TopHalf;
-        if (data == null) { onReady?.Invoke(null); return; }
-        RequestAsync(blueprintId, half, data, px, lod, dark, onReady);
     }
 
     /// <summary>
@@ -272,6 +227,4 @@ public partial class GlyphCipherTexture : Node
     /// <summary>Drops every cached texture. Call on a resolution change or when leaving combat for a long session.</summary>
     public void ClearCache() => _cache.Clear();
 
-    /// <summary>Number of cached textures. Diagnostic.</summary>
-    public int CachedCount => _cache.Count;
 }

@@ -49,21 +49,10 @@ public class GuildSaveData
     // ═══════════════════════════════════════════════════════════════════
 
     // ── Meta ────────────────────────────────────────────────────────────
-    [JsonIgnore]
-    public int SaveVersion
-    { get => Ledger.SaveVersion; set { Ledger.SaveVersion = value; Cycle.SaveVersion = value; } }
 
     [JsonIgnore]
     public string GuildName
     { get => Ledger.GuildName; set => Ledger.GuildName = value; }
-
-    [JsonIgnore]
-    public string CreatedAt
-    { get => Ledger.CreatedAt; set => Ledger.CreatedAt = value; }
-
-    [JsonIgnore]
-    public string LastPlayedAt
-    { get => Ledger.LastPlayedAt; set => Ledger.LastPlayedAt = value; }
 
     // ── Campaign state ───────────────────────────────────────────────────
     [JsonIgnore]
@@ -78,11 +67,6 @@ public class GuildSaveData
     [JsonIgnore]
     public string WizardName
     { get => Cycle.WizardName; set => Cycle.WizardName = value; }
-
-    // ── Region ──────────────────────────────────────────────────────────
-    [JsonIgnore]
-    public string CurrentRegionId
-    { get => Cycle.CurrentRegionId; set => Cycle.CurrentRegionId = value; }
 
     // ── Economy ─────────────────────────────────────────────────────────
     [JsonIgnore]
@@ -222,10 +206,6 @@ public class GuildSaveData
     { get => Ledger.UnlockedLoreEntries; set => Ledger.UnlockedLoreEntries = value; }
 
     [JsonIgnore]
-    public List<string> CompletedQuestIds
-    { get => Ledger.CompletedQuestIds; set => Ledger.CompletedQuestIds = value; }
-
-    [JsonIgnore]
     public List<string> CompletedEvents
     { get => Cycle.CompletedEvents; set => Cycle.CompletedEvents = value; }
 
@@ -240,19 +220,6 @@ public class GuildSaveData
 
     /// <summary>Set a timeline flag (idempotent). Returns true if newly added.</summary>
     public bool SetFlag(string flag) => Cycle.SetFlag(flag);
-
-    // ── Phase 3+ stubs ───────────────────────────────────────────────────
-    [JsonIgnore]
-    public string CharterAlignment
-    { get => Cycle.CharterAlignment; set => Cycle.CharterAlignment = value; }
-
-    [JsonIgnore]
-    public int SeasonalThreatLevel
-    { get => Cycle.SeasonalThreatLevel; set => Cycle.SeasonalThreatLevel = value; }
-
-    [JsonIgnore]
-    public Dictionary<string, int> FragmentProgress
-    { get => Cycle.FragmentProgress; set => Cycle.FragmentProgress = value; }
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -324,8 +291,6 @@ public class PlayerDeckSave
         }
     }
 
-    // Deck size limits enforced by PlayerDeckService.
-    public const int MinDeckSize = 10;
     public const int MaxDeckSize = 20;
 }
 
@@ -397,14 +362,11 @@ public class OwnedCard
 
     // ── Convenience ──────────────────────────────────────────────────
     public bool IsBaseUpgraded => TopTier >= 1 && BotTier >= 1;
-    public int TotalTier => TopTier + BotTier;
     public bool IsMaxed => TopTier >= 4 && BotTier >= 4;
 
     // Points remaining after mandatory 1/1 step
     public int PointsRemaining => (Refined ? 7 : 6) - PointsSpent;
 
-    // Whether a given half can be upgraded further
-    public bool CanUpgradeTop => IsBaseUpgraded && TopTier < 4 && PointsRemaining > 0;
     public bool CanUpgradeBot => IsBaseUpgraded && BotTier < 4 && PointsRemaining > 0;
 }
 
@@ -418,8 +380,6 @@ public class BuildingSaveData
     public string Id = "";
     public string Name = "";
     public int Tier = 0;                // 0 = not built, 1-3 = built tiers
-    public string Category = "";
-    public string SchoolAffinity = "";
 
     // ── Campus map placement ─────────────────────────────────────────────
     // Single source of truth for where this building sits on the campus

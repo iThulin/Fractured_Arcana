@@ -627,10 +627,6 @@ The `elemental_convergence` effect reads `"attunement_set_to"` in `RegisterBuilt
 
 The `school` field in card JSON is parsed against `CardSchool` (case-insensitive via `Enum.TryParse`), but a mismatch silently defaults to `Tinker`. Always use the exact enum name: `Elementalist`, not `elementalist`.
 
-### `CardData.cs` vs `CardRuntime.cs`
-
-The project has two card-related type files. `CardData.cs` contains legacy `CardData : Node2D` and the core enums (`CardSchool`, `CardRarity`, etc.). `CardRuntime.cs` contains the actual runtime types used by combat (`Card`, `CardHalf`, `PlaySpeed`). Do not confuse them. When adding fields to the card runtime, edit `CardRuntime.cs`.
-
 ---
 
 ## 8. Godot Compatibility Rules

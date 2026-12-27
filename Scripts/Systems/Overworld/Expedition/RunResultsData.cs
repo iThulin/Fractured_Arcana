@@ -20,7 +20,6 @@ public static class RunResultData
     public static int GoldEarned;
     public static int  ArcaneSplinters;
     public static int EncountersWon;
-    public static int HPRemaining;
 
     public static void Set(bool reachedObjective, int gold,
                         int encounters, int hp, int splinters = 0)
@@ -28,7 +27,6 @@ public static class RunResultData
         ReachedObjective = reachedObjective;
         GoldEarned       = gold;
         EncountersWon    = encounters;
-        HPRemaining      = hp;
         ArcaneSplinters  = splinters;  // ← add this line
         HasResults       = true;
     }

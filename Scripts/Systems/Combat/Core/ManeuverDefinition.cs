@@ -128,7 +128,4 @@ public class ManeuverDefinition
         return null;
     }
 
-    /// <summary>"1 AP · 2 Edge", "2 AP · all Edge (min 2)".</summary>
-    [JsonIgnore] public string CostLabel =>
-        DrainAll ? $"{ApCost} AP · all Edge (min {MinEdge})" : $"{ApCost} AP · {EdgeCost} Edge";
 }

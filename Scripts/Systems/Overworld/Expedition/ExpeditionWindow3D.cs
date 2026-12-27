@@ -212,19 +212,6 @@ public partial class ExpeditionWindow3D : Node3D
             _windowTiles.Add(new Vector2I(c, r));
     }
 
-    public string DescribeParty()
-    {
-        if (_world == null) return "";
-        var t = _world.GetTile(_party.X, _party.Y);
-        var f = _fog.FogAt(_party);
-        var ov = _overlay.OverlayAt(_party);
-        var parts = new List<string> { $"party ({_party.X},{_party.Y})", t.Terrain.ToString(), f.ToString() };
-        if (ov.Poi != OverworldHex.POIType.None) parts.Add($"POI: {ov.Poi}{(ov.Consumed ? " (used)" : "")}");
-        int revealed = 0; foreach (var c in _windowTiles) if (_fog.FogAt(c) == Fog.Revealed) revealed++;
-        parts.Add($"{revealed}/{_windowTiles.Count} revealed");
-        return string.Join("  ·  ", parts);
-    }
-
     // ── Standalone harness ──────────────────────────────────────────────────
 
     private void GenerateStandalone()
@@ -2535,8 +2522,6 @@ public partial class ExpeditionWindow3D : Node3D
     /// function and cannot drift apart.</summary>
     private float _lookUp;
 
-    public bool IsLookingUp => _lookUp > 0.5f;
-
     /// <summary>Fired when a look-up or look-down finishes.</summary>
     [Signal] public delegate void LookChangedEventHandler(bool lookingUp);
 
@@ -3403,7 +3388,7 @@ void fragment() {
         _decor.Add(MakeDecoLayer("WinDunes", dunes,
             new SphereMesh { Radius = 0.5f, Height = 0.5f, RadialSegments = 10, Rings = 5, Material = propMat }, 1.2f));
         // NOT PainterlyProps.PeakCone: that factory caches its FIRST call's
-        // dimensions (doc'd on HexTileMesh too), so asking it for a thin reed
+        // dimensions, so asking it for a thin reed
         // cone would silently return the mountain spire. Fresh mesh instead.
         _decor.Add(MakeDecoLayer("WinReeds", reeds,
             new CylinderMesh { TopRadius = 0f, BottomRadius = 0.05f, Height = 0.4f,
@@ -3834,8 +3819,6 @@ void fragment() {
         foreach (var h in _moveHints) h.QueueFree();
         _moveHints.Clear();
         ClearStridePath();   // a moved/streamed window invalidates the old ribbon
-
-
 
         var fromTile = _world.GetTile(_party.X, _party.Y);
         var (pq, pr) = HexCoord.OffsetToAxial(_party.X, _party.Y);

@@ -293,8 +293,6 @@ public partial class WorldAtlas3D
     private int _rangeRadius;
     private Color _rangeTint = UITheme.Gold;
 
-    public bool RangeOverlayActive => _rangeCenter.HasValue;
-
     /// <summary>Light the tiles within <paramref name="radius"/> of the
     /// centre that a force could stand on, and dim the rest. Radius 0 lights
     /// only the force's own tile and dims nothing: a force that cannot move is

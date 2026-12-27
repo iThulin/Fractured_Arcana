@@ -1460,17 +1460,6 @@ public partial class CombatUI : CanvasLayer
 		RedrawLog();
 	}
 
-	public void ClearActionLog()
-	{
-		_logQueue.Clear();
-		_logHistory.Clear();
-		if (_logLines == null)
-			return;
-		foreach (var lbl in _logLines)
-			if (lbl != null)
-				lbl.Text = "";
-	}
-
 	/// <summary>V1: ticker click opens the full scrollable history (§5).</summary>
 	private void OnLogTickerPressed()
 	{

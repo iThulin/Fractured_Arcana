@@ -135,9 +135,6 @@ public partial class ExpeditionManager : Node2D
     // ── S3: Retrace memory (Chronomancer): the last committed move, so the
     // sole G1 exception can undo it. Cleared when a scene swap makes the
     // "last step" ambiguous (combat/negotiation) and after use. ─────────────
-    private Vector2I _lastMoveFrom;
-    private int _lastMoveStepCost;
-    private bool _hasLastMove = false;
 
     // ── Runtime resource state (rides EncounterRouter across combat) ─────
     /// <summary>Current fuel (fuel-in-disguise; serialized name kept per §10).</summary>
@@ -276,7 +273,6 @@ public partial class ExpeditionManager : Node2D
     // OVER the 3D naturally: no auto-close guessing, no panel occlusion.
     private SubViewportContainer _window3DContainer;
     private ExpeditionWindow3D _window3D;
-    private Button _view3DButton;   // persistent HUD 2D/3D view toggle (Stage 3)
 
     private NarrativeEncounterPanel _narrativePanel;
     private ToastManager _toasts;
@@ -325,7 +321,6 @@ public partial class ExpeditionManager : Node2D
     [Export] public int WaypointMaterialCost = 40;
     private ConfirmationDialog _dryFurnaceConfirm;   // Expedition v2: the dry-furnace decision
     private bool _pushingOnDry;                      // the player chose Hull over camp this sortie
-    private bool _cameraFreeMode = false;
     private const float CameraPanSpeed = 400f;
 
     private const string StrategicScenePath = "res://Scenes/Overworld/StrategicScene.tscn";
@@ -349,8 +344,6 @@ public partial class ExpeditionManager : Node2D
     [Signal] public delegate void ExpeditionEndedEventHandler(bool extracted);
 
     // ── Accessors for EncounterRouter ───────────────────────────────────
-    public Vector2I GetPartyCoord() => _party.CurrentCoord;
-    public OverworldHexGrid GetGrid() => _grid;
 
     public override void _Ready()
     {
@@ -913,17 +906,11 @@ public partial class ExpeditionManager : Node2D
         CenterCamera();
         UpdateUI();
 
-        // Stage 3: honour the player's view preference. Launch straight into the 3D
-        // expedition view when it's set. The flag persists across deploys and combat
-        // returns (static PlayerSession scratchpad), so once you switch to 3D every
-        // subsequent run comes up in 3D until you switch back. The 2D map still runs
-        // underneath; the overlay renders it and drives the real move logic.
-        UpdateView3DButton();
-        // Tier D, step 1: every outing is played in the 3D view, a resumed castle sortie included.
+        // Every outing is played in the 3D view (Tier D, step 1), a resumed castle sortie
+        // included. The 2D map still runs underneath; the overlay renders it and drives
+        // the real move logic.
         if (_window3D == null)
             OpenWindow3D();
-        if (_view3DButton != null)
-            _view3DButton.Visible = false;
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -1378,36 +1365,8 @@ public partial class ExpeditionManager : Node2D
     //    _party.TryMoveTo, so a walk here charges cost, reveals fog, and fires POIs
     //    exactly as the 2D map does. The decoupled models render AND drive the run
     //    in 3D. The 2D map keeps running underneath (the overlay sits at HUD index 0,
-    //    under every panel), so encounters resolve normally over it. Toggled by the
-    //    persistent HUD button (or M / Esc); the choice is remembered in
-    //    PlayerSession.ExpeditionView3D so the next deploy launches into the same view.
-
-    /// <summary>The single entry point for flipping the view: toggle the overlay,
-    /// persist the choice as the session preference, and refresh the button label.
-    /// The HUD button, the M key, and Esc all route through here so all three stay
-    /// in lockstep with the actual overlay state.</summary>
-    private void OnView3DTogglePressed()
-    {
-        ToggleWindow3D();
-        PlayerSession.ExpeditionView3D = _window3D != null;
-        UpdateView3DButton();
-    }
-
-    /// <summary>Keep the persistent HUD toggle's label honest about what a press does.</summary>
-    private void UpdateView3DButton()
-    {
-        if (_view3DButton != null)
-        {
-            _view3DButton.Text = _window3D != null ? "Switch to 2D" : "Switch to 3D";
-            _view3DButton.Visible = false;   // Tier D, step 1: one view
-        }
-    }
-
-    private void ToggleWindow3D()
-    {
-        if (_window3D != null) CloseWindow3D();
-        else OpenWindow3D();
-    }
+    //    under every panel), so encounters resolve normally over it. This is the only
+    //    view the player sees.
 
     private void OpenWindow3D()
     {
@@ -1465,23 +1424,8 @@ public partial class ExpeditionManager : Node2D
         _party.PartyArrived += OnWindow3DPartyArrived;
 
         FeedWindow3D(frameCamera: true);
-        UpdateView3DButton();
         SeedDeskFromInbox();   // notes that arrived while the stone looked elsewhere
         ShowInfo("Click a site or any tile to walk there. Hover a tile to see what is on it.");
-    }
-
-    private void CloseWindow3D()
-    {
-        if (_party != null)
-        {
-            _party.PartyMoved -= OnWindow3DPartyMoved;
-            _party.PartyArrived -= OnWindow3DPartyArrived;
-        }
-        _window3DContainer?.QueueFree();
-        _window3DContainer = null;
-        _window3D = null;
-        _hover3D = null;
-        UpdateView3DButton();
     }
 
     private void OnWindow3DPartyMoved(Vector2I n, Vector2I o)
@@ -1767,9 +1711,6 @@ public partial class ExpeditionManager : Node2D
 
     /// <summary>Tiles within which the party sees what a site is.</summary>
     private const int FieldSightRadius = 3;
-
-    private const string UnknownSiteText =
-        "  ·  Unknown site. Come within 3 tiles to see what it is.";
 
     /// <summary>Is what stands on this world tile known? Always on a castle run. In the field,
     /// the interval included (TU2): a guard, an outpost, a settlement, a seat and a supply cache
@@ -2062,7 +2003,6 @@ public partial class ExpeditionManager : Node2D
         }
         _party.Initialize(_grid, _fog, home);
         _hasMarch = false;
-        _hasLastMove = false;
         KnowSitesNear(home);
         UpdateUI();
         RefreshField3D();
@@ -2077,7 +2017,6 @@ public partial class ExpeditionManager : Node2D
             return false;
         }
         _hasMarch = false;
-        _hasLastMove = false;
         StepsRemaining = Mathf.Max(StepsRemaining, _marchSteps);
         if (!HardWindowMode)
         {
@@ -2381,52 +2320,10 @@ public partial class ExpeditionManager : Node2D
     /// <summary>The 3D pawn's glide at the normal pace (ExpeditionWindow3D's default).</summary>
     private const float NormalHopSeconds = 0.18f;
 
-    /// <summary>An ENCOUNTER POI stops a stride; a benign anchor/service (outpost,
-    /// seat, settlement, rest, cache) does not: the castle may deploy on or stride
-    /// past those without the march refusing to start.</summary>
-    /// <summary>How the lens reports a site the castle has charted but will not
-    /// enter. Encounter kinds only; anything else is logistics and never reaches
-    /// this path.</summary>
-    private static string PoiProse(OverworldHex.POIType p) => p switch
-    {
-        OverworldHex.POIType.Combat => "a hostile encampment",
-        OverworldHex.POIType.Narrative => "a curious site",
-        OverworldHex.POIType.Negotiation => "a meeting place",
-        OverworldHex.POIType.Prison => "a gaol",
-        OverworldHex.POIType.Objective => "the objective",
-        _ => "something",
-    };
-
     private static bool IsEncounterPoi(OverworldHex.POIType p)
         => p == OverworldHex.POIType.Combat || p == OverworldHex.POIType.Narrative
         || p == OverworldHex.POIType.Negotiation || p == OverworldHex.POIType.Prison
         || p == OverworldHex.POIType.Objective;
-
-    /// <summary>The only sites a CASTLE may still work. Everything else it
-    /// charts and leaves for the field party (ruled 2026-09-22).
-    ///
-    /// <para>The line is "does working this OPEN THE MAP, or is it SPENT FOR
-    /// REWARD". An outpost secured becomes a staging point, a settlement and a
-    /// seat are contact with a polity: those are a fortress arriving somewhere,
-    /// and they are how the anchor network the field party travels on comes to
-    /// exist at all. A rest site and a supply cache are consumed for Essence,
-    /// gold, splinters and materials, which is reward, so they moved to the
-    /// party with the rest of the content.</para>
-    ///
-    /// <para>Consequence, stated rather than discovered later: the castle has NO
-    /// mid-sortie Essence recovery any more, because Rest was the only source.
-    /// That is a real tightening of long sorties and it pushes the fortress to
-    /// park sooner, which is the direction the redesign wants. If it plays badly,
-    /// the fix is one name in this list.</para>
-    ///
-    /// <para>ONE predicate, so the split can be moved by editing three lines
-    /// rather than hunting the consumption sites. IsEncounterPoi stays for the
-    /// stride planner, which asks a different question (what is worth routing
-    /// around) and must not be made to answer this one.</para></summary>
-    private static bool IsCastleLogisticsPoi(OverworldHex.POIType p)
-        => p == OverworldHex.POIType.Outpost
-        || p == OverworldHex.POIType.Settlement
-        || p == OverworldHex.POIType.Seat;
 
     /// <summary>Can a stride traverse or stop on this local tile? In the loaded
     /// window, not water, and not Hidden fog (the lens cannot command unscried
@@ -3574,10 +3471,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         // S3 (Retrace): remember this move so it can be undone. Records the
         // cost actually charged (0 on the exhaustion path; HP is not refunded).
-        _lastMoveFrom = oldCoord;
-        _lastMoveStepCost = (!(PlayerSession.DebugMode && PlayerSession.UnlimitedSteps) &&
-                             StepsRemaining > 0) ? Mathf.Min(StepsRemaining, stepCost) : 0;
-        _hasLastMove = true;
 
         if (!(PlayerSession.DebugMode && PlayerSession.UnlimitedSteps))
         {
@@ -4531,7 +4424,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         { GD.PrintErr("ExpeditionManager: EncounterRouter missing."); return; }
 
         // S3 (Retrace): a scene swap makes "the last step" ambiguous: forget it.
-        _hasLastMove = false;
         _hasMarch = false;   // SP3: a fight is not undone by Retrace
 
         LogRun("combat_start",
@@ -4563,7 +4455,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // ambush interrupts a march (a normal fight cancels the stride first), so
         // this is true exactly for a stride-interrupting ambush. F6 adds +1 round
         // to the wizard's teleport delay from it.
-        router.SavedStrideAmbush = _striding;
         router.HasPendingReturn = false;
         // Reset ambush attribution: OnPatrolCapturedPlayer re-marks it AFTER
         // this call for genuine patrol fights. Without this reset, the flag
@@ -4582,7 +4473,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         {
             router.SavedPatrolPositions = _factionManager.GetPatrolPositions();
             router.SavedPatrolCooldowns = _factionManager.GetPatrolCooldowns();
-            router.SavedPatrolArchmageId = _factionManager.GetArchmageId();
         }
 
         // Persist discovery so far before leaving the scene.
@@ -6337,7 +6227,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         NegotiationContext.Clear();
         NegotiationContext.EncounterId = encounter.Id;
-        NegotiationContext.HexCoordKey = $"{coord.X},{coord.Y}";
         NegotiationContext.NpcArchetype = encounter.Archetype.ToString();
         NegotiationContext.OriginKingdomId = KingdomIdAt(coord);
         NegotiationContext.FromCompulsion = true; // S5: sole caller is the Parley path
@@ -6362,10 +6251,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             {
                 router.SavedPatrolPositions = _factionManager.GetPatrolPositions();
                 router.SavedPatrolCooldowns = _factionManager.GetPatrolCooldowns();
-                router.SavedPatrolArchmageId = _factionManager.GetArchmageId();
             }
         }
-        _hasLastMove = false; // S3 (Retrace): scene swap forgets the last step
         SaveManager.SaveIfDirty();
         LogRun("negotiation_start",
                $"{encounter.Id} ({encounter.Archetype}) [patrol parley]", at: coord);
@@ -6432,7 +6319,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     {
         NegotiationContext.Clear();
         NegotiationContext.EncounterId = encounter.Id;
-        NegotiationContext.HexCoordKey = $"{coord.X},{coord.Y}";
         NegotiationContext.NpcArchetype = encounter.Archetype.ToString();
         // Kingdom of the tile we're standing on: drives court-standing
         // starting tension and the deal-deed echo route. "" for wilds.
@@ -6455,7 +6341,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             router.SavedCombatPatrolArchmageId = "";
             router.HasPendingReturn = true;
         }
-        _hasLastMove = false; // S3 (Retrace): scene swap forgets the last step
         SaveManager.SaveIfDirty();
         LogRun("negotiation_start", $"{encounter.Id} ({encounter.Archetype})", at: coord);
         ShowInfo($"Negotiation: {encounter.Title}");
@@ -6906,7 +6791,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// run that just ended.</summary>
     private void DockCastle(bool bankHold)
     {
-        // A field party coming home does not dock the fortress. UnparkCastle
+        // A field party coming home does not dock the fortress. Docking
         // would retire the castle's own staging point, refill its tank from the
         // dock turnaround and clear its repair clock, none of which the party
         // walking back to an anchor has any business doing. The party's own
@@ -7429,9 +7314,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _ledgerButton.Pressed += () => _ledgerPanel?.Toggle();
         _hudCanvas.AddChild(_ledgerButton);
 
-        // The 2D/3D view button was removed in Tier D, step 1. _view3DButton stays null, and
-        // every use of it is guarded.
-
         // Scout panel.
         _scoutPanel = new ScoutReportPanel { Name = "ScoutPanel" };
         _hudCanvas.AddChild(_scoutPanel);
@@ -7815,7 +7697,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             dir.Y -= 1f;
         if (dir != Vector2.Zero)
         {
-            _cameraFreeMode = true;
             _camera.Position += dir.Normalized() * CameraPanSpeed * delta / _camera.Zoom.X;
         }
     }
@@ -7823,7 +7704,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     private void CenterCamera()
     {
         if (_camera != null)
-        { _camera.Position = _party.Position; _cameraFreeMode = false; }
+        { _camera.Position = _party.Position; }
     }
 
     private void UpdateUI()
@@ -8165,24 +8046,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         GD.Print($"[Sortie] Table aimed at {(kind == ExpeditionRunKind.Castle ? "the castle" : partyId)}.");
         SceneTransition.Quiet(GetTree(), "res://Scenes/Overworld/ExpeditionScene.tscn");
-    }
-
-    /// <summary>C4, P6 (docs/prologue_script_v1.md): the first sortie once the prologue is
-    /// complete shows Legible. Its choice sets chronicle_first_sortie, and the Register
-    /// marks the crossing (strategic.first_sortie).</summary>
-    private void ShowPrologueLegible()
-    {
-        var save = SaveManager.ActiveSave;
-        var enc = PrologueDirector.LegiblePanel(save);
-        if (enc == null || _narrativePanel == null || _narrativePanel.Visible)
-            return;
-        _narrativePanel.ShowEncounter(enc, save.HasFlag);
-        _narrativePanel.OnCompleted = choice =>
-        {
-            PrologueDirector.ApplyChoice(save, choice);
-            RegisterManager.Fire("strategic.first_sortie");
-            SaveManager.SaveIfDirty();
-        };
     }
 
     /// <summary>Standing Orders O3 (D194): the field store's page, after the looters' spoils card. The
@@ -8553,32 +8416,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         }
 
         return save.ActivePartyCompanionIds ?? new System.Collections.Generic.List<string>();
-    }
-
-    /// <summary>The active party's companions, resolved from ids (§5 crew source).</summary>
-    private System.Collections.Generic.List<Companion> ActivePartyCompanions()
-    {
-        var list = new System.Collections.Generic.List<Companion>();
-        var save = SaveManager.ActiveSave;
-        if (save?.Companions == null)
-            return list;
-        foreach (var id in ActiveRunCompanionIds())
-        {
-            var c = save.Companions.Find(x => x.Id == id);
-            if (c != null) list.Add(c);
-        }
-        return list;
-    }
-
-    /// <summary>One-line summary of the crew station assignment, for the run log.</summary>
-    private string CrewSummary()
-    {
-        if (_crewAssign == null || _crewAssign.Count == 0)
-            return "no crew";
-        var parts = new System.Collections.Generic.List<string>();
-        foreach (var kv in _crewAssign)
-            parts.Add($"{CrewStations.StationName(kv.Key)}={kv.Value.Name}");
-        return string.Join(", ", parts);
     }
 
     /// <summary>One-line summary of the seeded weather fronts, for the run log.</summary>

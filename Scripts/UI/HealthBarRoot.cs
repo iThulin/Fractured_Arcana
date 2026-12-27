@@ -36,17 +36,6 @@ using System.Collections.Generic;
 
 public partial class HealthBarRoot : Node3D
 {
-    // Legacy scene paths, kept so the scene's child meshes can be hidden.
-    [Export] public NodePath HealthFillPath  = "HealthFill";
-    [Export] public NodePath ManaFillPath    = "ManaFill";
-    [Export] public NodePath HealthTextPath  = "HealthText";
-    [Export] public NodePath ManaTextPath    = "ManaText";
-    [Export] public NodePath SpeedTextPath   = "SpeedText";
-    [Export] public NodePath HealthBackPath  = "HealthBack";
-    [Export] public NodePath ManaBackPath    = "ManaBack";
-    [Export] public NodePath ArmorFillPath   = "ArmorFill";
-    [Export] public NodePath ShieldFillPath  = "ShieldFill";
-    [Export] public float FullBarWidth = 1.6f;
 
     /// <summary>World-space lift above this node where the plate's bottom edge hangs.</summary>
     [Export] public float AnchorLift = 0.05f;
@@ -173,9 +162,6 @@ public partial class HealthBarRoot : Node3D
         _dirty = true;
     }
 
-    public void SetArmor(int current, int max) { _armor = current; _dirty = true; }
-    public void SetShield(int current, int max) { _shield = current; _dirty = true; }
-    public void SetSpeed(int current) { /* speed lives in the side panel */ }
 
     public void SetAP(int current, int max, int armor, int shield, int cover = 0)
     {

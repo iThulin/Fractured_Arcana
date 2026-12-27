@@ -36,13 +36,11 @@ using System.Collections.Generic;
 /// </summary>
 public struct MarginaliaProgress
 {
-    public string FamilyId;      // archmage id, e.g. "conductor"
     public string FactionName;   // ArchmageDefinition.FactionName
     public string School;        // "Necromancer"
     public int Kills;
     public int Threshold;        // -1 when the card is missing from the database
     public bool Complete;        // prog_paid stamp present (sweep has settled it)
-    public string CardId;
     public string CardName;      // display name, "" when unresolvable
 }
 
@@ -190,13 +188,11 @@ public static class MarginaliaService
             var bp = CardDatabase.GetByName(kvp.Value);
             rows.Add(new MarginaliaProgress
             {
-                FamilyId = kvp.Key,
                 FactionName = def?.FactionName ?? kvp.Key,
                 School = def?.School ?? "",
                 Kills = KillCount(save, kvp.Key),
                 Threshold = Threshold(kvp.Key),
                 Complete = IsComplete(save, kvp.Key),
-                CardId = kvp.Value,
                 CardName = bp?.Prebuilt?.CardName ?? "",
             });
         }
@@ -208,7 +204,6 @@ public static class MarginaliaService
     /// <summary>One family's movement from a committed fight, for toasts.</summary>
     public struct CommitResult
     {
-        public string FamilyId;
         public string FactionName;
         public int Kills;          // new cross-cycle total
         public int Threshold;
@@ -248,7 +243,6 @@ public static class MarginaliaService
             var bp = CardFor(family);
             results.Add(new CommitResult
             {
-                FamilyId = family,
                 FactionName = def?.FactionName ?? family,
                 Kills = after,
                 Threshold = threshold,

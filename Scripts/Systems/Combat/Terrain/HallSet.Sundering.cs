@@ -209,9 +209,6 @@ public partial class HallSet
     /// <summary>Where the traitor stands: risen from the honored chair, beside it, at the glass.</summary>
     public Vector3 TraitorStandPoint => new(_xDais + 1.55f, _daisTop, _cz + 0.8f);
 
-    /// <summary>The traitor's palm, flat on the glass.</summary>
-    public Vector3 TraitorPalmPoint => new(_xDais + 1.01f, _daisTop + 1.6f, _cz + 0.52f);
-
     /// <summary>The traitor's other hand, drawn back toward the lectern: where the spell leaves from.</summary>
     public Vector3 TraitorHandPoint => new(_xDais + 1.9f, _daisTop + 1.45f, _cz + 1.05f);
 

@@ -304,7 +304,7 @@ public partial class WorldAtlas3D : Node3D
     // Clicking a staging point previews the deploy window: a boundary ring, the
     // window's tiles lifted in brightness, and a GHOST party token that hops to
     // any clicked tile inside, a feel test for playing expeditions on this
-    // surface. Pure WorldData: radius matches StrategicView.DeployWindowRadius's
+    // surface. Pure WorldData: radius matches StrategicView.FieldDeployWindowRadius's
     // default; nothing here touches ExpeditionManager or run state.
     private const int WindowRadius = 12;
     private int _previewCol = -1, _previewRow = -1;
@@ -1073,8 +1073,6 @@ public partial class WorldAtlas3D : Node3D
         }
     }
 
-    public StrategicLens Lens => _lens;
-
     /// <summary>Switch lens. Color-only: heights don't change, so this is a recolor
     /// pass over the existing instances, not a rebuild.</summary>
     public void SetLens(StrategicLens lens)
@@ -1082,8 +1080,6 @@ public partial class WorldAtlas3D : Node3D
         _lens = lens;
         RecolorTiles();
     }
-
-    public bool RevealAll => _revealAll;
 
     /// <summary>Toggle the debug full-map reveal (display-only, like StrategicView's
     /// _debugReveal; saved discovery state is never touched). Heights depend on
@@ -1093,32 +1089,6 @@ public partial class WorldAtlas3D : Node3D
         _revealAll = reveal;
         if (_world != null && IsInsideTree())
             Rebuild();
-    }
-
-    /// <summary>Human-readable report for a picked tile, the panel's info line.</summary>
-    public string DescribeTile(int col, int row)
-    {
-        if (_world == null || !_world.InBounds(col, row))
-            return "";
-        var t = _world.GetTile(col, row);
-        var discovery = _revealAll ? TileDiscovery.Explored : t.Discovery;
-        if (discovery == TileDiscovery.Unseen)
-            return $"({col},{row})  Unpainted. No expedition has come this far.";
-
-        var parts = new List<string> { $"({col},{row})  {t.Terrain}" };
-        if (t.IsOcean) parts.Add($"depth {t.OceanDepth}");
-        if (!string.IsNullOrEmpty(t.KingdomId)) parts.Add(t.KingdomId);
-        if (t.Corruption > 0) parts.Add($"corruption {t.Corruption}");
-        if (discovery == TileDiscovery.Charted) parts.Add("charted");
-
-        var settlement = _world.SettlementAt(col, row);
-        if (settlement != null) parts.Add($"{settlement.Tier}: {settlement.Name}");
-        var zone = _world.ShardZoneAt(col, row);
-        if (zone != null) parts.Add($"shard zone: {zone.Name}");
-        var poi = _world.PoiAt(col, row);
-        if (poi != null && (poi.Discovered || _revealAll)) parts.Add($"POI: {poi.Kind}");
-        if (t.IsStagingPoint) parts.Add("staging point");
-        return string.Join("  ·  ", parts);
     }
 
     // ── Environment + camera ────────────────────────────────────────────────
@@ -1248,19 +1218,6 @@ public partial class WorldAtlas3D : Node3D
         UpdateProvinceNameFade(zoom01);   // provinces 7d: names show only when the camera is close
         UpdateSettlementMarks();          // provinces 7e (PR32): the marks keep their width and fade close in
         UpdateSeaByZoom(zoom01);          // provinces 7f (PR36): the sea's glints only close in
-    }
-
-    /// <summary>True when showing the orthographic strategic map (uniform tile scale,
-    /// whole-world legibility). False = the perspective "cinematic model" diorama.</summary>
-    public bool IsOrthographic => _orthographic;
-
-    /// <summary>Flip between the orthographic strategic map and the perspective diorama.
-    /// Re-places the camera immediately (and re-fires ZoomChanged so the host can retune
-    /// the post pass; the miniature tilt-shift belongs to the cinematic view, not the map).</summary>
-    public void SetProjection(bool orthographic)
-    {
-        _orthographic = orthographic;
-        if (_camera != null) PlaceCamera();
     }
 
     // ── Input: pan / zoom / pick ────────────────────────────────────────────
@@ -1446,17 +1403,6 @@ public partial class WorldAtlas3D : Node3D
         if (_world == null) return;
         _camTarget.X = Mathf.Clamp(_camTarget.X, 0f, _world.Width * ColSpacing);
         _camTarget.Z = Mathf.Clamp(_camTarget.Z, 0f, _world.Height * RowSpacing);
-    }
-
-    /// <summary>Center the camera on a tile. The strategic view calls this when it opens
-    /// the deploy side-panel, so the chosen staging point sits in view beside the panel
-    /// rather than wherever it happened to be (possibly behind it).</summary>
-    public void FocusTile(int col, int row)
-    {
-        if (_camera == null || _world == null) return;
-        _camTarget = TileOrigin(col, row);
-        ClampTarget();
-        PlaceCamera();
     }
 
     /// <summary>Cinematic fly-in: animate the camera FROM wherever it is (usually the

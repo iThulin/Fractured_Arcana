@@ -26,13 +26,6 @@ public static class TerrainTextureLibrary
     private static Texture2DArray _cachedAlbedo;
     private static Texture2DArray _cachedNormal;
 
-    /// <summary>Drops both cached arrays so the next build repacks (e.g. after swapping a texture in the inspector at runtime).</summary>
-    public static void Invalidate()
-    {
-        _cachedAlbedo = null;
-        _cachedNormal = null;
-    }
-
     /// <summary>
     /// Returns the packed terrain ALBEDO array, building both arrays on first
     /// call. Returns null only on a hard packing failure (logged).

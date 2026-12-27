@@ -9,8 +9,7 @@ using Godot;
 //                 Overworld / InCombat) from the current scene
 //                 path so the menu shows the right buttons.
 // Layer:          System
-// Collaborators:  PauseMenu.cs (the overlay scene),
-//                 PauseButton.cs (alternate entry point)
+// Collaborators:  PauseMenu.cs (the overlay scene)
 // See:            (none)
 // ============================================================
 
@@ -128,8 +127,6 @@ public partial class PauseManager : Node
         }
         GetTree().Paused = false;
     }
-
-    public void SetContext(PauseContext ctx) => CurrentContext = ctx;
 
     private void InferContextFromCurrentScene()
     {

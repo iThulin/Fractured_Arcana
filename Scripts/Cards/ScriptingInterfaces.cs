@@ -81,15 +81,7 @@ public sealed class PredicateContext
 /// <summary>Data an effect reports back to its parent sequence for downstream predicates and triggers. The combat stack itself does not consume this. Only sibling effects do.</summary>
 public sealed class EffectResult
 {
-    /// <summary>Total damage this effect dealt (summed across all targets).</summary>
-    public int DamageDealt;
-
     /// <summary>True when this effect's damage killed at least one target.</summary>
     public bool WasLethal;
 
-    /// <summary>Number of targets the effect actually hit (after filters).</summary>
-    public int TargetsHit;
-
-    /// <summary>Anything new the effect put on the board: corpses, summoned units, glyph tiles, etc. Walked by triggers and follow-up effects.</summary>
-    public List<object> SpawnedThings = new();
 }

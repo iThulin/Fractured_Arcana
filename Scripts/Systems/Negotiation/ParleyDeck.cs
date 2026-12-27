@@ -304,12 +304,6 @@ public static class ParleyCardLibrary
         return kind == NpcCardKind.Mid ? "Their Price" : "Last Word";
     }
 
-    /// <summary>Test seam: install a card set without touching the file.</summary>
-    public static void InstallForTests(List<ParleyCard> cards)
-    {
-        _file = new FileShape { Cards = cards };
-        _byId = cards.Where(c => !string.IsNullOrEmpty(c.Id)).ToDictionary(c => c.Id, c => c);
-    }
 }
 
 /// <summary>Builds the deck for one table from the player's sources (spec §2d).</summary>
@@ -408,11 +402,4 @@ public static class ParleyTells
         _ => "sitting level",
     };
 
-    /// <summary>What their face would do if you asked now.</summary>
-    public static string TellFor(ReactionKind predicted) => predicted switch
-    {
-        ReactionKind.Agree => "they'd nod",
-        ReactionKind.Counter => "they'd hesitate",
-        _ => "they'd bristle",
-    };
 }

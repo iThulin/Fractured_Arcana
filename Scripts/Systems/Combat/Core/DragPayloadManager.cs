@@ -22,11 +22,4 @@ public static class DragPayloadManager
     /// <summary>True while a drag is in progress.</summary>
     public static bool IsDragging;
 
-    /// <summary>Resets all drag state. Called when a drag completes or cancels.</summary>
-    public static void Clear()
-    {
-        DraggedCard = null;
-        IsDragging = false;
-        IsTopHalf = false;
-    }
 }

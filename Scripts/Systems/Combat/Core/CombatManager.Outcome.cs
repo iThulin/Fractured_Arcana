@@ -257,9 +257,6 @@ public partial class CombatManager
     /// <summary>Withdraw opens on this round. Round 1 is the fight you chose to start.</summary>
     private const int WithdrawFromRound = 2;
 
-    private const string WithdrawNoRewardsLine =
-        "The fight ends with no rewards. No Anchor is spent.";
-
     /// <summary>Leaving the board is a move: it costs what one move costs.</summary>
     private const int WithdrawActionPointCost = 1;
 
@@ -280,9 +277,6 @@ public partial class CombatManager
     private bool _wizardSeenOnBoard;
     private bool _exitZoneShown;
 
-    /// <summary>Set by a mission that names its own way out (an extraction point).
-    /// Null means the exit is the player's deployment tiles.</summary>
-    private HashSet<Vector2I> _exitTilesOverride;
     private HashSet<Vector2I> _playerDeployTiles;
     private Timer _outcomeTicker;
 
@@ -373,8 +367,6 @@ public partial class CombatManager
     /// its spawn zones.</summary>
     private HashSet<Vector2I> ExitTiles()
     {
-        if (_exitTilesOverride != null && _exitTilesOverride.Count > 0)
-            return _exitTilesOverride;
         if (grid == null)
             return null;
         if (ReachActive)
@@ -436,14 +428,6 @@ public partial class CombatManager
     {
         var tiles = ExitTiles();
         return unit?.CurrentTile != null && tiles != null && tiles.Contains(unit.CurrentTile.Axial);
-    }
-
-    /// <summary>For a mission with its own way out. Pass null to go back to the
-    /// deployment tiles. The outline is redrawn on the next tick.</summary>
-    private void SetExitTiles(HashSet<Vector2I> tiles)
-    {
-        _exitTilesOverride = tiles;
-        _exitZoneShown = false;
     }
 
     /// <summary>True when a wipe of the units still on the board is a withdrawal

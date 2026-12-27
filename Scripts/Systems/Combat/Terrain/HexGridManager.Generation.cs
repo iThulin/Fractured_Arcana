@@ -223,30 +223,6 @@ public partial class HexGridManager
         }
     }
 
-    private void ResetTileHeights()
-    {
-        foreach (var tile in Tiles.Values)
-            tile.Height = 0;
-    }
-
-    private void ResetTileStateForGeneration()
-    {
-        foreach (var tile in Tiles.Values)
-        {
-            tile.TerrainType = TileTerrainType.Grass;
-            tile.ElementType = TileElementType.None;
-            tile.ElementStrength = 0f;
-            tile.IsWalkable = true;
-            tile.IsBlocked = false;
-            tile.BlocksLineOfSight = false;
-            tile.IsHazardous = false;
-            tile.MoveCost = 1;
-            tile.ObstacleKind = "";
-            tile.AuthoredCover = CoverKind.None;
-            tile.Height = 0;
-        }
-    }
-
 
     // Paint Terrain and Features
 
@@ -378,23 +354,6 @@ public partial class HexGridManager
             tile.ElementType = TileElementType.Arcane;
             tile.ElementStrength = strength;
         }, branchChance);
-    }
-
-    private void PaintHeightPatch(Vector2I center, int radius, int peakHeight)
-    {
-        foreach (var kvp in Tiles)
-        {
-            Vector2I coord = kvp.Key;
-            TileData tile = kvp.Value;
-
-            int dist = Distance(center, coord);
-            if (dist > radius)
-                continue;
-
-            int height = Math.Max(0, peakHeight - dist);
-
-            tile.Height = Math.Max(tile.Height, height);
-        }
     }
 
     private void PaintHeightHill(Vector2I center, int radius, int peakHeight)
@@ -532,10 +491,6 @@ public partial class HexGridManager
             applyToTile(tile);
         }
     }
-
-    /// <summary>True when the kind is registered as Low cover in the obstacle
-    /// catalog (Data/Obstacles/obstacle_catalog.json). Unknown kinds are High.</summary>
-    public static bool IsLowObstacleKind(string kind) => ObstacleCatalog.IsLow(kind);
 
     /// <summary>Role tokens a recipe op may use in place of a concrete kind. The
     /// active recipe's obstacles palette (or the terrain default) picks the kind.</summary>
@@ -887,51 +842,6 @@ public partial class HexGridManager
             tile.ObstacleKind = "";
             tile.AuthoredCover = CoverKind.None;
             tile.MoveCost = 1;
-        }
-    }
-
-    private void GenerateBasin()
-    {
-        Vector2I center = GetRandomCoord();
-
-        foreach (var kvp in Tiles)
-        {
-            int dist = Distance(center, kvp.Key);
-            if (dist <= 2)
-            {
-                kvp.Value.Height -= (2 - dist);
-            }
-        }
-    }
-
-    private void GenerateHill()
-    {
-        PaintHeightPatch(GetRandomCoord(), 2, 2);
-    }
-
-    private void GenerateRidge()
-    {
-        Vector2I start = GetRandomCoord();
-        Vector2I dir = HexDirs[_rng.RandiRange(0, HexDirs.Length - 1)];
-
-        Vector2I current = start;
-
-        for (int i = 0; i < 5; i++)
-        {
-            if (Tiles.TryGetValue(current, out var tile))
-            {
-                tile.Height += 2;
-
-                foreach (var neighbor in GetNeighbors(current))
-                {
-                    if (Tiles.TryGetValue(neighbor, out var n))
-                        n.Height += 1;
-                }
-            }
-
-            current += dir;
-            if (!Tiles.ContainsKey(current))
-                break;
         }
     }
 

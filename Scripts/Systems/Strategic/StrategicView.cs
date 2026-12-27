@@ -54,17 +54,12 @@ public partial class StrategicView : Node2D
     // without running expeditions. Leave false to see true discovery (mostly void).
     [Export] public bool RevealAllForTesting = true;
 
-    /// <summary>Operating range / window radius handed to the expedition on deploy.</summary>
-    [Export] public int DeployWindowRadius = 12;
-
     /// <summary>Window radius for a FIELD PARTY expedition.
     ///
     /// <para>WAS 6, on a model where the party made small "dives" around an
     /// anchor it teleported to. Corrected 2026-09-22: the field party is the
     /// expedition now. It gets the same window the single token always had,
-    /// because it does everything that token did. Kept as a separate export
-    /// rather than folded into DeployWindowRadius so the two forces can still be
-    /// tuned apart if play wants that.</para></summary>
+    /// because it does everything that token did.</para></summary>
     [Export] public int FieldDeployWindowRadius = 12;
 
     /// <summary>Which force the pending deploy sends. Reset to Castle every time
@@ -517,15 +512,6 @@ public partial class StrategicView : Node2D
 
     /// <summary>C4: back to the examination hall (PrologueDirector.NeedsHall).</summary>
     private void RouteToPrologue() => GetTree().ChangeSceneToFile(PrologueDirector.ScenePath);
-
-    /// <summary>Inject the real cycle world (campus integration path).</summary>
-    public void SetWorld(WorldData world, System.Collections.Generic.Dictionary<string, KingdomState> kingdoms = null)
-    {
-        _world = world;
-        _kingdoms = kingdoms ?? new System.Collections.Generic.Dictionary<string, KingdomState>();
-        if (IsInsideTree())
-            CallDeferred(nameof(BuildRender));
-    }
 
     // ── Render construction ──────────────────────────────────────────────
     private void BuildRender()
@@ -1113,33 +1099,6 @@ public partial class StrategicView : Node2D
         GetTree().ReloadCurrentScene();
     }
 
-    private bool AdvanceMoon(CycleState cycle)
-    {
-        bool crossedLunation = cycle.Calendar.AdvanceLunation();
-        SaveManager.MarkDirty();
-
-        if (crossedLunation)
-        {
-            GD.Print($"[Calendar] The moon turns. Moon {cycle.Calendar.CurrentLunation} " +
-                     $"of {cycle.Calendar.LunationsPerCycle}: {cycle.Calendar.CurrentMoonName} " +
-                     $"({cycle.Calendar.CurrentMoonSchool} ascendant).");
-            RunLunationTick(cycle);
-        }
-
-        if (cycle.Calendar.ConjunctionReached)
-        {
-            GD.Print("[Calendar] The Grand Conjunction has come. The cycle ends.");
-            _deployUi?.QueueFree();
-            _deployUi = null;
-            _pendingStaging = null;
-            ShowConjunction();
-            return false;
-        }
-
-        SaveManager.SaveIfDirty();
-        return true;
-    }
-
     /// <summary>Let the moon turn without a castle sortie.
     ///
     /// <para>This exists because the world tick ran ONLY inside Deploy, so every
@@ -1698,32 +1657,6 @@ public partial class StrategicView : Node2D
     /// to hide its Return-to-Campus warp; the button is moot (home) or a dead click
     /// (NPC city, where EnterCityMode early-returns) while a city fills the screen.</summary>
     public bool InCityView => _atlas3D?.CityMode ?? false;
-
-    public bool TryDescendToCampus()
-    {
-        if (_atlas3D == null || !_atlas3D.HasCityGrounds)
-            return false;
-        if (Interval.DoorShut(SaveManager.ActiveSave?.Cycle))
-        {
-            // Standing Orders O1: handled, so the HUD does not reload the map into a shut home.
-            // In Debug Mode the campus's panels still open, over the map.
-            if (!OpenCampusPanelsThroughShutDoor())
-            {
-                SayInterval(Interval.DoorLine);
-            }
-            return true;
-        }
-        // True geometry merge: the campus is permanently in the world at true scale, so
-        // "descending" is nothing but the camera flying down; EnterCityMode does the swoop.
-        _atlas3D.EnterCityMode();
-        return true;
-    }
-
-    /// <summary>Stage 3 (Phase 2): host the campus as an in-world overlay instead of a
-    /// scene swap. The strategic scene stays alive underneath (atlas hidden + input off);
-    /// the campus draws its own chrome, so the global HUD hides too. Leaving is wired back
-    /// through <see cref="CampusScreen.OverlayLeaveHandler"/> → <see cref="HideCampusOverlay"/>.</summary>
-    private void ShowCampusOverlay() => ShowCampusOverlay(CampusPanelId.Campus);
 
     private void ShowCampusOverlay(CampusPanelId initial)
     {
@@ -4098,35 +4031,6 @@ public partial class StrategicView : Node2D
         _ => 1.0f,
     };
 
-    /// <summary>Resolve a kingdom id to its controlling faction's color.
-    /// Tiles store a KINGDOM id (e.g. "kingdom_3"), not a faction id, so we
-    /// look up the kingdom's ControllingFactionId first. Falls back to a
-    /// per-kingdom distinct hue if the kingdom or faction is missing, so the
-    /// map never collapses to one color even with incomplete data.</summary>
-    private Color FactionColorForKingdom(string kingdomId)
-    {
-        if (_kingdoms != null && _kingdoms.TryGetValue(kingdomId, out var ks)
-            && !string.IsNullOrEmpty(ks.ControllingFactionId))
-        {
-            return UITheme.FactionColor(ks.ControllingFactionId);
-        }
-        // Fallback: derive a stable distinct hue from the kingdom id so
-        // unowned/seat territories still read as separate blocs.
-        return FallbackHue(kingdomId);
-    }
-
-    private static Color FallbackHue(string id)
-    {
-        if (string.IsNullOrEmpty(id))
-            return UITheme.Neutral;
-        // Hash the id to a hue; fixed saturation/value for legibility.
-        uint h = 2166136261u;
-        foreach (char ch in id)
-        { h ^= ch; h *= 16777619u; }
-        float hue = (h % 360u) / 360f;
-        return Color.FromHsv(hue, 0.45f, 0.70f);
-    }
-
     private static Color PoiColor(PoiKind kind) => kind switch
     {
         PoiKind.Combat => UITheme.POICombat,
@@ -4170,19 +4074,6 @@ public partial class StrategicView : Node2D
     }
 
     // ── Live recolor (Phase 1c hooks) ────────────────────────────────────
-
-    /// <summary>Recolor one tile after its discovery/corruption changed.</summary>
-    public void MarkTileDirty(int x, int y)
-    {
-        if (_tileLayer?.Multimesh == null || !_world.InBounds(x, y))
-            return;
-        int i = y * _world.Width + x;
-        _tileLayer.Multimesh.SetInstanceColor(i, TileColor(_world.Tiles[i]));
-    }
-
-    /// <summary>A POI just became discovered: rebuild the POI layer (its
-    /// instance count changed). Cheap relative to the tile layer.</summary>
-    public void RefreshPois() { BuildPoiLayer(); BuildShardZoneMarkers(); }
 
     /// <summary>Switch the active map lens and recolor every tile. Cheap: only
     /// rewrites instance colors, no rebuild.</summary>
@@ -4886,8 +4777,7 @@ public partial class StrategicView : Node2D
         {
             // Field Party v1 (2026-09-24, ruled): overseers are no longer
             // assigned from the map by fiat. A field party garrisons the depot
-            // and its first member oversees it. The picker (ShowOverseerPicker)
-            // is left in place but unreached.
+            // and its first member oversees it.
             var hint = new Label
             {
                 Text = string.IsNullOrEmpty(poi.OverseerCompanionId)
@@ -4913,106 +4803,6 @@ public partial class StrategicView : Node2D
     {
         _supplyUi?.QueueFree();
         _supplyUi = null;
-    }
-
-    /// <summary>Companion picker for the overseer posting: recruited, healthy,
-    /// home, and uncommitted (not in the party, not an envoy, not already an
-    /// overseer). The stake is stated on the button row: they are wounded if
-    /// the cache falls.</summary>
-    private void ShowOverseerPicker(int poiIndex)
-    {
-        var save = SaveManager.ActiveSave;
-        var cycle = save?.Cycle;
-        if (cycle == null)
-            return;
-
-        CloseSupplyUi();
-        _supplyUi = new CanvasLayer { Name = "SupplyCacheUI" };
-        AddChild(_supplyUi);
-
-        var backdrop = new ColorRect { Color = new Color(0.02f, 0.0f, 0.02f, 0.72f) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _supplyUi.AddChild(backdrop);
-
-        var panel = new PanelContainer
-        {
-            AnchorLeft = 0.5f, AnchorTop = 0.5f, AnchorRight = 0.5f, AnchorBottom = 0.5f,
-            GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Both,
-            OffsetLeft = -260, OffsetRight = 260, OffsetTop = -190, OffsetBottom = 190,
-        };
-        panel.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgRaised, UITheme.Success));
-        _supplyUi.AddChild(panel);
-
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 22);
-        margin.AddThemeConstantOverride("margin_right", 22);
-        margin.AddThemeConstantOverride("margin_top", 18);
-        margin.AddThemeConstantOverride("margin_bottom", 18);
-        panel.AddChild(margin);
-
-        var vbox = new VBoxContainer();
-        vbox.AddThemeConstantOverride("separation", 8);
-        margin.AddChild(vbox);
-
-        var title = new Label
-        {
-            Text = "Post an Overseer",
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        title.AddThemeFontSizeOverride("font_size", UITheme.FontSizeMedium);
-        title.AddThemeColorOverride("font_color", UITheme.Success);
-        vbox.AddChild(title);
-
-        var warn = new Label
-        {
-            Text = $"+{SupplyCacheSystem.OverseerYieldBonus} supplies per moon and a stiffer " +
-                   "defence, but if the cache falls, they are wounded in the rout. " +
-                   "Posted companions can't join the party or run envoy missions.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
-        warn.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
-        warn.AddThemeColorOverride("font_color", UITheme.TextSecondary);
-        vbox.AddChild(warn);
-        vbox.AddChild(new HSeparator());
-
-        bool any = false;
-        foreach (var c in cycle.Companions)
-        {
-            if (!SupplyCacheSystem.OverseerEligible(save, c))
-                continue;
-            any = true;
-            var btn = new Button
-            {
-                Text = $"{c.Name}  ({c.School})",
-                CustomMinimumSize = new Vector2(0, 36),
-            };
-            UITheme.ApplyButtonStyle(btn, isPrimary: false);
-            string cid = c.Id;
-            btn.Pressed += () =>
-            {
-                SupplyCacheSystem.AssignOverseer(SaveManager.ActiveSave, poiIndex, cid);
-                CloseSupplyUi();
-                BuildSupplyMarkers();
-            };
-            vbox.AddChild(btn);
-        }
-        if (!any)
-        {
-            var none = new Label
-            {
-                Text = "No one is free: everyone is in the party, afield, recovering, or already posted.",
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            };
-            none.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
-            none.AddThemeColorOverride("font_color", UITheme.TextDim);
-            vbox.AddChild(none);
-        }
-
-        vbox.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
-        var cancel = new Button { Text = "Cancel", CustomMinimumSize = new Vector2(110, 40) };
-        UITheme.ApplyButtonStyle(cancel, isPrimary: false);
-        cancel.Pressed += CloseSupplyUi;
-        vbox.AddChild(cancel);
     }
 
     /// <summary>Lay siege to a cache the guild doesn't hold: open (or join) the
@@ -6679,7 +6469,6 @@ public partial class StrategicView : Node2D
 
         // Deploy-flow streamline: remember the launch point so the next Gatehouse
         // click reopens the drawer here directly.
-        cycle.LastDeployStagingKey = $"{_pendingStaging.X},{_pendingStaging.Y}";
 
         // Expedition v2 (ruled 2026-09-21): a lunation buys ONE castle move plus
         // K field dives. So a FIELD dive must not turn the moon, or three dives
@@ -7030,11 +6819,9 @@ public partial class StrategicView : Node2D
     // (docs/convergence_finale_spec_v1.md §3, §13 step 1)
     // ══════════════════════════════════════════════════════════════════════
 
-    /// <summary>Write the finale's outcome and show the beat. This is where the three
-    /// TODOs the codebase carried for weeks actually resolve: Convergence.Outcome,
-    /// CampaignState.CampaignComplete and CampaignState.CampaignOutcome all get their
-    /// first writers, and CampusScreen.BeginNextCycle reads the first of them instead
-    /// of hardcoding a defeat.</summary>
+    /// <summary>Write the finale's outcome and show the beat. Writes
+    /// Convergence.Outcome, which CampusScreen.BeginNextCycle reads instead of
+    /// hardcoding a defeat.</summary>
     private void ResolveConvergence(bool won)
     {
         var save = SaveManager.ActiveSave;
@@ -7045,12 +6832,6 @@ public partial class StrategicView : Node2D
         var conv = cycle.Convergence;
         conv.Outcome = won ? "Victory" : "Defeat";
         conv.PhaseResults[conv.Phase < 1 ? 1 : conv.Phase] = won ? "won" : "lost";
-
-        if (cycle.Campaign != null)
-        {
-            cycle.Campaign.CampaignComplete = true;
-            cycle.Campaign.CampaignOutcome = won ? "Victory" : "Defeat";
-        }
 
         if (won && save?.Ledger != null)
         {

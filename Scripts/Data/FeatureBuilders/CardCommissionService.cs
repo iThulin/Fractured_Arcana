@@ -51,9 +51,6 @@ public readonly struct CommissionStatus
     public int InFlight { get; init; }
     public int MaxConcurrent { get; init; }
 
-    /// <summary>Lunations left on an EXISTING commission for this card, or -1 if none is in flight.</summary>
-    public int PendingLunations { get; init; }
-
     /// <summary>One player-facing sentence naming what is missing. Empty when CanCommission.</summary>
     public string Blocker { get; init; }
 }
@@ -81,11 +78,6 @@ public static class CardCommissionService
     private const string LibraryId   = "arcane_library";
 
     // ── Availability ──────────────────────────────────────────────────────
-
-    /// <summary>Research is open from the Arcane Library's second tier, while the
-    /// building works (sited, not overrun). Reads the save directly, so it is never
-    /// stale off the campus path.</summary>
-    public static bool ArchivesAvailable() => ArchivesAvailable(SaveManager.ActiveSave);
 
     public static bool ArchivesAvailable(GuildSaveData save) => CardHalls.CommissionsOpen(save);
 
@@ -170,7 +162,6 @@ public static class CardCommissionService
         {
             CanCommission = false, Blocker = why, GoldCost = gold, Lunations = ResearchLunationsFor(save),
             InFlight = inFlight, MaxConcurrent = max,
-            PendingLunations = existing?.LunationsRemaining ?? -1,
         };
 
         if (bp == null) return Fail("No card selected.");
@@ -194,7 +185,7 @@ public static class CardCommissionService
         return new CommissionStatus
         {
             CanCommission = true, GoldCost = gold, Lunations = ResearchLunationsFor(save),
-            InFlight = inFlight, MaxConcurrent = max, PendingLunations = -1, Blocker = "",
+            InFlight = inFlight, MaxConcurrent = max, Blocker = "",
         };
     }
 

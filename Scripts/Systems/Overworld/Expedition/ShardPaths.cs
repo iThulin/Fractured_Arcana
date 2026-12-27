@@ -70,25 +70,6 @@ public static class ShardPaths
         return false;
     }
 
-    /// <summary>Open the gate without a fight: the same flags the guardian's
-    /// fall stamps, plus the provenance. Idempotent.</summary>
-    public static void OpenGate(GuildSaveData save, ShardZone zone, string how)
-    {
-        if (save?.Ledger == null || zone == null)
-        {
-            return;
-        }
-        zone.GuardianCleared = true;
-        string trial = $"{zone.FragmentKey}_trial_passed";
-        if (!save.Ledger.MetaNarrativeFlags.Contains(trial))
-        {
-            save.Ledger.MetaNarrativeFlags.Add(trial);
-        }
-        StampProvenance(save, zone.FragmentKey, how);
-        SaveManager.MarkDirty();
-        GD.Print($"[ShardPaths] {zone.Name}: gate opened, {how}.");
-    }
-
     /// <summary>fragment_&lt;key&gt;_provenance_&lt;how&gt;, once. A shard taken by the
     /// sword after a peaceful gate keeps the peaceful provenance: the gate is
     /// where the manner was decided.</summary>

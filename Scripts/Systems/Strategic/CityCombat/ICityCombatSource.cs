@@ -27,16 +27,6 @@ public enum CityCellKind
     Locked,
 }
 
-/// <summary>Siege attack vectors. Mirrors the enum locked in
-/// campus_siege_and_defense_v1_1.docx §3/§5 (WallSiege covers both the
-/// gate-assault and wall-breach entry treatments).</summary>
-public enum SiegeVector
-{
-    WallSiege,
-    DockRaid,
-    PortalStrike,
-}
-
 /// <summary>One placed, active building as the compiler sees it. Rotation is
 /// carried for the docx §5 schema work (BuildingSaveData.Rotation); the home
 /// adapter reports 0 until that field lands.</summary>

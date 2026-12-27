@@ -25,7 +25,6 @@ public static class NegotiationContext
 {
     // ── Input (set before scene swap) ───────────────────────────────────
     public static string EncounterId = "";
-    public static string HexCoordKey = "";          // "q,r" for the triggering hex
 
     /// <summary>Archetype of the NPC (C4 echo routing for deal deeds).</summary>
     public static string NpcArchetype = "";
@@ -145,7 +144,6 @@ public static class NegotiationContext
         Escalated = false;
         RegardSettledAtTable = false;
         EncounterId = "";
-        HexCoordKey = "";
         NpcArchetype = "";
         OriginKingdomId = "";
     }

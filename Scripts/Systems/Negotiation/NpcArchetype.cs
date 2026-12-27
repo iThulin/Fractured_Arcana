@@ -198,11 +198,6 @@ public class Clause
     [System.Text.Json.Serialization.JsonIgnore] public bool IsOpen => State == ClauseState.Open;
     [System.Text.Json.Serialization.JsonIgnore] public bool IsAgreed => State == ClauseState.Agreed;
     [System.Text.Json.Serialization.JsonIgnore] public bool HasRider => !string.IsNullOrEmpty(Rider);
-    [System.Text.Json.Serialization.JsonIgnore] public bool HasPayload =>
-        GoldDelta != 0 || ReputationDelta != 0 || FuelDelta != 0 || SuppliesDelta != 0 ||
-        RevealsSupplyCaches || !string.IsNullOrEmpty(SpellId) || !string.IsNullOrEmpty(LoreUnlock) ||
-        ChartRadius > 0 || RevealPoiKinds.Count > 0 || SupplyAnchorHere || SafeConductSteps > 0 ||
-        !string.IsNullOrEmpty(PromiseKind);
 }
 
 /// <summary>The v2 term shape, parsed ONLY so pre-v3 encounter JSON keeps
@@ -461,10 +456,5 @@ public static class ArchetypeBehavior
     /// (−1); everyone else resents it (−2). Idealists walk out instead.</summary>
     public static int PressGoodwillCost(NpcArchetypeType a) =>
         a == NpcArchetypeType.Commander ? 1 : 2;
-
-    /// <summary>How far one Argue (Persuade) lowers their valuation of a
-    /// clause: 2 against the reasoners, 1 elsewhere.</summary>
-    public static int ArgueStrength(NpcArchetypeType a) =>
-        a is NpcArchetypeType.Scholar or NpcArchetypeType.Idealist ? 2 : 1;
 
 }

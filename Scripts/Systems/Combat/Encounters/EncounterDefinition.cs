@@ -56,7 +56,7 @@ public struct EnemySlot
 
 /// <summary>
 /// Full definition of a combat encounter passed from EncounterRouter
-/// to CombatManager via EncounterContext.
+/// to CombatManager via EncounterContextCarrier.
 /// </summary>
 public class EncounterDefinition
 {

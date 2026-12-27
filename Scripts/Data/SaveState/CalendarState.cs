@@ -18,29 +18,6 @@ using System.Collections.Generic;
 // ============================================================
 
 /// <summary>
-/// One eclipse omen on the calendar: Kassian has found an alignment.
-/// Scheduled by the beacon system (Phase 4); resolved as a campus
-/// defense battle when the calendar reaches it.
-/// </summary>
-public class EclipseOmen
-{
-    /// <summary>Lunation on which the eclipse lands.</summary>
-    public int LandsOnLunation = 0;
-
-    /// <summary>Phase index (0–7) within that lunation.</summary>
-    public int LandsOnPhase = 0;
-
-    /// <summary>
-    /// Why this eclipse was called: "BeaconThreshold", "TraceBack",
-    /// or a scripted id. Drives assault force composition in Phase 4.
-    /// </summary>
-    public string Reason = "";
-
-    /// <summary>True once the assault has been fought (win or lose).</summary>
-    public bool Resolved = false;
-}
-
-/// <summary>
 /// The cycle's clock. Time advances in phases; eight phases make a
 /// lunation; the cycle ends when the Grand Conjunction completes at
 /// the end of the final lunation (or when the player forces it).
@@ -105,12 +82,6 @@ public class CalendarState
     /// </summary>
     public int LunationsPerCycle = 12;
 
-    /// <summary>Total phases elapsed this cycle (audit / deed timestamps).</summary>
-    public int TotalPhasesElapsed = 0;
-
-    /// <summary>Scheduled and historical eclipses for this cycle.</summary>
-    public List<EclipseOmen> Eclipses = new();
-
     /// <summary>True if the player forced the Conjunction early.</summary>
     public bool ConjunctionForced = false;
 
@@ -137,15 +108,6 @@ public class CalendarState
     [System.Text.Json.Serialization.JsonIgnore]
     public string CurrentMoonSchool => PhaseSchools[MoonIndex];
 
-    // The intra-lunation phase accessors remain for the lower-gear AdvancePhase
-    // API (unused while deploys cost a whole lunation, but a valid finer clock a
-    // future mechanic may drive). They read the phase, not the moon.
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string CurrentPhaseName => PhaseNames[CurrentPhase];
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string CurrentPhaseSchool => PhaseSchools[CurrentPhase];
-
     /// <summary>Days since the cycle began. The one number every schedule is
     /// written against: a force is busy UNTIL an absolute day, work finishes
     /// ON an absolute day, so nothing has to be re-based when the moon turns.</summary>
@@ -169,36 +131,10 @@ public class CalendarState
     // ── Advancement ──────────────────────────────────────────────────────
 
     /// <summary>
-    /// Advance the calendar by one phase. Returns true when this advance
-    /// crossed a lunation boundary (the new moon); the caller (Phase 1's
-    /// CalendarManager) runs the kingdom simulation tick on that signal.
-    /// Does nothing if the Conjunction has been reached.
-    /// </summary>
-    public bool AdvancePhase()
-    {
-        if (ConjunctionReached)
-            return false;
-
-        TotalPhasesElapsed++;
-        CurrentPhase++;
-
-        if (CurrentPhase >= PhasesPerLunation)
-        {
-            CurrentPhase = 0;
-            CurrentLunation++;
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// Advance the calendar by one whole lunation, the cost of deploying one
-    /// expedition. Snaps to the new moon (phase 0) of the next lunation and
-    /// keeps TotalPhasesElapsed consistent (counts the phases skipped to reach
-    /// the next new moon). Returns true (a lunation boundary is always crossed),
-    /// mirroring AdvancePhase's contract so callers can run the per-lunation
-    /// world tick on the return value. Does nothing if the Conjunction is reached.
+    /// expedition. Snaps to the new moon (phase 0) of the next lunation.
+    /// Returns true (a lunation boundary is always crossed), so callers can run
+    /// the per-lunation world tick on the return value. Does nothing if the Conjunction is reached.
     /// </summary>
     public bool AdvanceLunation()
     {
@@ -209,7 +145,6 @@ public class CalendarState
         // lunation (PhasesPerLunation - CurrentPhase). From a fresh new moon that
         // is a full 8; mid-lunation it's whatever remains.
         int phasesToNextNewMoon = PhasesPerLunation - CurrentPhase;
-        TotalPhasesElapsed += phasesToNextNewMoon;
 
         CurrentPhase = 0;
         DayOfLunation = 0;   // a lunation jump lands on the new moon
@@ -238,61 +173,7 @@ public class CalendarState
         DayOfLunation = 0;
         CurrentPhase = 0;
         CurrentLunation++;
-        TotalPhasesElapsed += PhasesPerLunation;
         return true;
     }
 
-    /// <summary>
-    /// Returns the unresolved eclipse due at the current moment, or null. The
-    /// caller resolves it as a defense battle. Whole-lunation deploys land only
-    /// on the new moon, so the match is LUNATION-keyed: an eclipse is due the
-    /// moment the calendar reaches its lunation, regardless of phase.
-    /// LandsOnPhase is retained for a future finer clock but is not required.
-    /// </summary>
-    public EclipseOmen GetEclipseDueNow()
-    {
-        foreach (var e in Eclipses)
-        {
-            if (!e.Resolved && e.LandsOnLunation == CurrentLunation)
-                return e;
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// Schedule an eclipse (or any calendar-timed strategic event) a number of
-    /// lunations ahead of now. Returns the created omen so the caller can tag
-    /// its Reason / composition. The general seam lunation-driven mechanics
-    /// (eclipses, sieges, timed assaults) use to plant a future beat.
-    /// </summary>
-    public EclipseOmen ScheduleEclipseInLunations(int lunationsAhead, string reason)
-    {
-        var omen = new EclipseOmen
-        {
-            LandsOnLunation = CurrentLunation + System.Math.Max(0, lunationsAhead),
-            LandsOnPhase = 0,
-            Reason = reason ?? "",
-            Resolved = false,
-        };
-        Eclipses.Add(omen);
-        return omen;
-    }
-
-    /// <summary>
-    /// True if any unresolved eclipse is visible on the calendar ahead
-    /// of (or at) the current moment. This is the omen the UI displays.
-    /// </summary>
-    public bool HasPendingEclipse()
-    {
-        foreach (var e in Eclipses)
-        {
-            if (e.Resolved)
-                continue;
-            if (e.LandsOnLunation > CurrentLunation)
-                return true;
-            if (e.LandsOnLunation == CurrentLunation && e.LandsOnPhase >= CurrentPhase)
-                return true;
-        }
-        return false;
-    }
 }

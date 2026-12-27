@@ -161,11 +161,9 @@ public class NegotiationState
     public bool DealAccepted { get; private set; } = false;
     public bool PlayerWalkedAway { get; private set; } = false;
     private bool _collapsed = false;
-    private bool _theyLeft = false;
     /// <summary>The table ended because goodwill hit zero (the v3 collapse):
     /// keys the DealRecord outcome and the escalate-to-combat branch.</summary>
     public bool Collapsed => IsResolved && !DealAccepted && !PlayerWalkedAway && _collapsed;
-    public bool TheyLeft => IsResolved && !DealAccepted && !PlayerWalkedAway && _theyLeft;
     /// <summary>Warm at the moment of signing (the S4/S5 "Cordial" gate).</summary>
     public bool SignedWarm { get; private set; } = false;
 
@@ -409,26 +407,6 @@ public class NegotiationState
         }
     }
 
-    /// <summary>Credit an Ask is judged against right now (Show of Power
-    /// adds its bonus to the next Ask only).</summary>
-    public int AskRoom => Credit + (_showOfPowerArmed ? NegotiationTuning.ShowOfPowerCreditBonus : 0);
-
-    /// <summary>What the Ask verb would do to <paramref name="c"/> right now,
-    /// with no side effects: the same arithmetic as <see cref="Ask"/>.
-    /// The UI shows this only for clauses whose valuation is revealed.</summary>
-    public ReactionKind PredictAsk(Clause c)
-    {
-        if (c == null) return ReactionKind.Refuse;
-        if (_forceArmed) return ReactionKind.Agree;
-        Clause rider = OpenRiderOf(c);
-        var extras = BundleCompanions(c);
-        int d = c.NpcValue + extras.Sum(e => e.NpcValue) - AskRoom - ClaimBonus(c) - extras.Sum(ClaimBonus) - (rider?.NpcValue ?? 0)
-              - extras.Select(OpenRiderOf).Where(r => r != null && r != rider).Sum(r => r.NpcValue);
-        if (d <= 0) return ReactionKind.Agree;
-        if (d <= NegotiationTuning.CounterWindow && PickCounterDemand(d, rider) != null) return ReactionKind.Counter;
-        return ReactionKind.Refuse;
-    }
-
     /// <summary>Can this clause be Asked for right now? (Open, theirs, and
     /// if it is Warm-sealed, the mood is Warm.)</summary>
     public bool CanAsk(Clause c) =>
@@ -552,18 +530,6 @@ public class NegotiationState
         return top != null ? new List<Clause> { top } : new List<Clause>();
     }
 
-    /// <summary>The slips a Bundle-ask would take alongside <paramref name="c"/>:
-    /// the other open, askable slips of its category, up to BundleMaxSlips − 1.</summary>
-    public List<Clause> BundleCompanions(Clause c)
-    {
-        if (c == null || !_bundleArmed) return new List<Clause>();
-        var cat = ClauseCategories.Of(c.Kind);
-        return OpenTheirs.Where(o => o != c && CanAsk(o) && ClauseCategories.Of(o.Kind) == cat)
-                         .Take(NegotiationTuning.BundleMaxSlips - 1).ToList();
-    }
-
-    public bool IsRider(Clause c) => c != null && Clauses.Any(p => p.Rider == c.Id && p.IsOpen);
-
     /// <summary>Debug hook (NegotiationDebugLauncher): arm a grievance from
     /// outside so the closing squeeze can be exercised on any table.</summary>
     public void ForceGrievance(string cause)
@@ -586,7 +552,6 @@ public class NegotiationState
         Clauses.Where(c => c.IsAgreed && c.Side == ClauseSide.Theirs).Sum(c => c.Value)
       - Clauses.Where(c => c.IsAgreed && c.Side == ClauseSide.Yours).Sum(c => c.Value);
 
-    public int ProjectStars() => StarsFor(Surplus());
     public int GetStars() => DealAccepted ? StarsFor(Surplus()) : 0;
     public int GetDealScore() => DealAccepted ? Surplus() : 0;
 
@@ -932,7 +897,6 @@ public class NegotiationState
                     AddLog(NegotiationBarks.IdealistWalkout(), NegotiationLogKind.NpcLine);
                     AddLog($"{Data.NpcName}: \"{Data.DialogueWalkaway}\"", NegotiationLogKind.NpcLine);
                     Emit(ReactionKind.Leave, 0);
-                    _theyLeft = true;
                     Resolve(false, false);
                     return false;
                 }
@@ -1486,7 +1450,6 @@ public class NegotiationState
     {
         if (IsResolved) return;
         PendingCounter = null;
-        _theyLeft = true;
         SetExpression(NpcExpression.Displeased);
         AddLog($"{Data.NpcName}: \"{Data.DialogueWalkaway}\"", NegotiationLogKind.NpcLine);
         Emit(ReactionKind.Leave, 0);
@@ -1856,18 +1819,12 @@ public class NegotiationState
     private IEnumerable<Clause> Signed => DealAccepted ? Agreed : Enumerable.Empty<Clause>();
 
     public int GetGoldOutcome() => Signed.Sum(c => c.GoldDelta);
-    public int ProjectGold() => Agreed.Sum(c => c.GoldDelta);
     public int GetSuppliesOutcome() => Signed.Sum(c => c.SuppliesDelta);
-    public int ProjectSupplies() => Agreed.Sum(c => c.SuppliesDelta);
     public int GetFuelOutcome() => Signed.Sum(c => c.FuelDelta);
-    public int ProjectFuel() => Agreed.Sum(c => c.FuelDelta);
     public int GetReputationOutcome() =>
         DealAccepted ? Agreed.Sum(c => c.ReputationDelta) + (SignedWarm ? NegotiationTuning.WarmRepBonus : 0) : 0;
-    public int ProjectReputation() =>
-        Agreed.Sum(c => c.ReputationDelta) + (Mood == NegotiationMood.Warm ? NegotiationTuning.WarmRepBonus : 0);
     public bool GetSupplyIntelOutcome() => Signed.Any(c => c.RevealsSupplyCaches);
     public string GetSpellOutcome() => Signed.FirstOrDefault(c => !string.IsNullOrEmpty(c.SpellId))?.SpellId ?? "";
-    public bool HasSpellClauseOnTable() => Clauses.Any(c => (c.IsOpen || c.IsAgreed) && !string.IsNullOrEmpty(c.SpellId));
     public List<string> GetLoreOutcome() => Signed.Where(c => !string.IsNullOrEmpty(c.LoreUnlock)).Select(c => c.LoreUnlock).Distinct().ToList();
     public int GetChartRadiusOutcome() => Signed.Select(c => c.ChartRadius).DefaultIfEmpty(0).Max();
     public List<string> GetRevealPoiKindsOutcome() => Signed.SelectMany(c => c.RevealPoiKinds).Distinct().ToList();

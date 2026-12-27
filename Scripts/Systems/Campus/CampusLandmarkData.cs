@@ -20,7 +20,7 @@ using System.Collections.Generic;
 //                 story layer; buildings are the mechanical layer.
 // Layer:          Data
 // Collaborators:  CampusGridManager.cs (3D stamping. LoadLandmarks
-//                 tints the tile and sets the HexLabel marker),
+//                 tints the tile and sets the name marker),
 //                 CampusInputController.cs (LandmarkClicked signal),
 //                 CampusScreen.cs (hosts NarrativeEncounterPanel),
 //                 NarrativeEncounterData.cs (encounter schema),
@@ -42,9 +42,6 @@ public class CampusLandmarkData
 
     /// <summary>Display name shown on the hex grid and in the panel title.</summary>
     public string DisplayName = "";
-
-    /// <summary>Short label drawn on the hex (2-3 chars, like building abbreviations).</summary>
-    public string HexLabel = "";
 
     /// <summary>Axial Q coordinate on the campus hex grid.</summary>
     public int Q;
@@ -225,7 +222,6 @@ public static class CampusLandmarkRegistry
             {
                 Id = CeremonyHallId,
                 DisplayName = "The Ceremony Hall",
-                HexLabel = "CH",
                 Q = -1, R = 0,
                 ChronicleHall = true,
                 Beats = new List<LandmarkBeat>
@@ -239,7 +235,6 @@ public static class CampusLandmarkRegistry
             {
                 Id = "belfry",
                 DisplayName = "The Belfry",
-                HexLabel = "BL",
                 Q = 0, R = -1,  // district campus (centre district)
                 RestoredFlag = "campus_belfry_complete",
                 Beats = new List<LandmarkBeat>
@@ -326,7 +321,6 @@ public static class CampusLandmarkRegistry
             {
                 Id = "refectory",
                 DisplayName = "The Refectory",
-                HexLabel = "RF",
                 Q = 1, R = -1,  // flower lattice: home-district ring tile beside the Dormitory
                 RestoredFlag = "campus_refectory_complete",
                 Beats = new List<LandmarkBeat>
@@ -412,7 +406,6 @@ public static class CampusLandmarkRegistry
             {
                 Id = "infirmary",
                 DisplayName = "The Infirmary",
-                HexLabel = "IF",
                 Q = 3, R = -1,  // (2026-08-13 declump) martial district ring. The
                                 // infirmary belongs by the training yard (R24), and
                                 // the home flower was 7/7 full while two founding
@@ -504,7 +497,6 @@ public static class CampusLandmarkRegistry
             {
                 Id = "observatory",
                 DisplayName = "The Observatory",
-                HexLabel = "OB",
                 Q = 1, R = 2,   // flower lattice: ring tile of the +R founding district
                 RestoredFlag = "campus_observatory_complete",
                 Beats = new List<LandmarkBeat>
@@ -595,7 +587,6 @@ public static class CampusLandmarkRegistry
             {
                 Id = "gatehouse",
                 DisplayName = "The Gatehouse",
-                HexLabel = "GH",
                 Q = -1, R = 1,  // (2026-08-19) west ring of the home district, beside the
                                 // Gatehouse Yard at (-1,0): the gate complex sits together
                                 // on the CITY EXTERIOR, where the main gate will stand.
@@ -688,7 +679,6 @@ public static class CampusLandmarkRegistry
             {
                 Id = "library_wing",
                 DisplayName = "The Uncatalogued Wing",
-                HexLabel = "UW",
                 Q = -1, R = 3,  // (2026-08-13 declump) arcane district ring. The
                                 // Uncatalogued Wing beside the Observatory and the
                                 // Sanctum's plaza; see the infirmary note.

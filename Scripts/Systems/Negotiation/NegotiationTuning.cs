@@ -65,10 +65,6 @@ public static class NegotiationTuning
     /// <summary>Terms they pull back per turn (their top want).</summary>
     public const int TheirPullPerTurn = 1;
 
-    // ── Legacy token economy (kept for BuildingDefinition / telemetry keys) ─
-    public const int SchoolTokenCount = 2;
-    public const int BaseOfferingFloor = 1;
-    public const int UniversalPersuade = 1;
 
     // ── Goodwill (spec §2b/§2c) ───────────────────────────────────────────
     // Moves: how much free Credit a table opens with; how often Warm closes.
@@ -86,8 +82,6 @@ public static class NegotiationTuning
     public const int StandingFriendlyBonus = 1;
     public const int StandingUnfriendlyPenalty = 1;
     public const int StandingHostilePenalty = 2;
-    /// <summary>Court standing pre-load (Trusted) bonus.</summary>
-    public const int CourtTrustedBonus = 3;
 
     // ── Reactions (spec §4a–§4c) ──────────────────────────────────────────
     // Moves: how forgiving a near-miss Ask is; how much a wild Ask costs.

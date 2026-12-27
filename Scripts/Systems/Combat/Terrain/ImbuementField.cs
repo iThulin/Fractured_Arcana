@@ -112,16 +112,6 @@ public static class ImbuementField
         public Stamp(Vector2 xz, TileElementType e) { Xz = xz; Element = e; }
     }
 
-    /// <summary>The lookup texture. Created on first access; the same object for the session, so attaching once is enough.</summary>
-    public static ImageTexture Texture
-    {
-        get
-        {
-            Ensure();
-            return _tex;
-        }
-    }
-
     /// <summary>
     /// Wires the field into a material and switches its imbuement response on. Safe to call
     /// repeatedly and safe to call before any tile is imbued, since the texture object never

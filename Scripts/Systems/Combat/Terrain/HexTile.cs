@@ -301,27 +301,6 @@ public partial class HexTile : Node3D
         TooltipManager.Instance?.HideTileTooltip();
     }
 
-    /// <summary>Replaces the tile's material with a per-tile duplicate (legacy path; not used while a generated mesh is installed). Pass a StandardMaterial3D for the standard hover/highlight path; other material types disable the tinting features.</summary>
-    public void SetMaterial(Material newMaterial)
-    {
-        if (meshInstance == null || newMaterial == null)
-            return;
-
-        _shaderMaterial = null;
-
-        if (newMaterial is StandardMaterial3D stdMat)
-        {
-            material = (StandardMaterial3D)stdMat.Duplicate();
-            meshInstance.SetSurfaceOverrideMaterial(0, material);
-            baseColor = material.AlbedoColor;
-        }
-        else
-        {
-            meshInstance.SetSurfaceOverrideMaterial(0, newMaterial);
-            material = null;
-        }
-    }
-
     public void SetHeight(int height, float worldFloor = -1.0f)
     {
         float tileTop = height * HeightStep;
@@ -758,10 +737,6 @@ public partial class HexTile : Node3D
             _glyphAura.Visible = false;
     }
 
-    /// <summary>Current elemental imbuement displayed by the overlay child, or <see cref="TileElementType.None"/> if no overlay is present.</summary>
-    public TileElementType CurrentElement =>
-        imbuementOverlay?.CurrentElement ?? TileElementType.None;
-
     /// <summary>Rebuilds the debug coord label text from the paired <see cref="TileData"/>. No-op when <see cref="ShowDebugInfo"/> is false.</summary>
     public void RefreshLabel(TileData tileData)
     {
@@ -803,16 +778,6 @@ public partial class HexTile : Node3D
         if (!enabled)
             _moveHighlightColor = UITheme.TileMoveHighlight; // reset to default on clear
         moveHighlighted = enabled;
-        RefreshVisualState();
-    }
-
-    /// <summary>Sets a custom colour for the movement highlight overlay, then enables it. Used to distinguish player vs ally vs reachable-via-dash highlights at the gameplay level.</summary>
-    public void SetMoveHighlightColored(Color color)
-    {
-        if (!HasTintTarget)
-            return;
-        _moveHighlightColor = color;
-        moveHighlighted = true;
         RefreshVisualState();
     }
 

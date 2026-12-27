@@ -28,14 +28,12 @@ using System.Linq;
 public partial class CardRewardScreen : Control
 {
     [Export] public PackedScene CardUIScene;
-    [Export] public string OverworldScenePath = "res://Scenes/Overworld/ExpeditionScene.tscn";
 
     // How many cards the draft offers. The LAST slot is always the Adept
     // (neutral) slot for non-Adept schools, the 2026-07-10 ruling, finally
     // enacted in the live path. See GenerateOffers.
     private const int SlotCount = 3;
 
-    private VBoxContainer _layout;
     private HBoxContainer _cardRow;
     private Label _titleLabel;
     private Label _subLabel;
@@ -304,21 +302,6 @@ public partial class CardRewardScreen : Control
         col.AddChild(pickBtn);
 
         return col;
-    }
-
-    private void ApplyPreviewCardState(CardUi cardUi, float scale)
-    {
-        if (!IsInstanceValid(cardUi))
-            return;
-        cardUi.SetProcess(false);
-        cardUi.Modulate = Colors.White;
-        cardUi.Rotation = 0f;
-        cardUi.Scale = new Vector2(scale, scale);
-        cardUi.Position = Vector2.Zero;
-
-        // Cancel any in-flight tweens the entry animation may have started
-        //foreach (var tween in cardUi.GetChildren().OfType<Tween>())
-        //tween.Kill();
     }
 
     /// <summary>Text-only fallback card panel used when CardUIScene is null.</summary>
