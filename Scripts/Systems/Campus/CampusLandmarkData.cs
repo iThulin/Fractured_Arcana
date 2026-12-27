@@ -21,7 +21,6 @@ using System.Collections.Generic;
 // Layer:          Data
 // Collaborators:  CampusGridManager.cs (3D stamping. LoadLandmarks
 //                 tints the tile and sets the name marker),
-//                 CampusInputController.cs (LandmarkClicked signal),
 //                 CampusScreen.cs (hosts NarrativeEncounterPanel),
 //                 NarrativeEncounterData.cs (encounter schema),
 //                 GuildSaveData.cs (flag reads for state)

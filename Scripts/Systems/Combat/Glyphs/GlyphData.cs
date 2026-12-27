@@ -9,14 +9,12 @@ using System.Linq;
 //                 tile. Originally enemy-enter only; now supports
 //                 multiple trigger types, a lifetime, reusability,
 //                 ally-benefit payloads, and on-trigger payoffs
-//                 (draw / mana / Weave / heal). Backward-compatible
-//                 with PlaceGlyphEffect, which still sets OwnerId/
-//                 OwnerTeam/GameState/OnTrigger directly.
+//                 (draw / mana / Weave / heal).
 // Layer:          Data
 // Collaborators:  TileData.cs (holds the Glyph ref),
 //                 GlyphManager.cs (lifecycle + start-of-turn fire),
 //                 Unit.cs (PlaceOnTile fires enter/ally-enter),
-//                 PlaceGlyphEffect / Glyph effects (creators),
+//                 PrepareGlyphEffect and the other glyph effects (creators),
 //                 WeaveAttunement.cs (prepare/trigger feed)
 // See:            README §5.4 (Place Glyph effect)
 // ============================================================
@@ -41,12 +39,12 @@ public enum GlyphTrigger
 /// <summary>One prepared glyph on a hex tile. Friendly units never trigger enemy glyphs and vice-versa; the owner team gates that. Enemy-harm glyphs carry <see cref="Damage"/>/<see cref="Status"/>; ally glyphs carry the Ally* payload; payoffs route to <see cref="Owner"/>.</summary>
 public sealed class GlyphData
 {
-    // ── Identity (set by every creator, incl. legacy PlaceGlyphEffect) ──
+    // ── Identity (set by every creator) ───────────────────────────────
     public string OwnerId;
     public int OwnerTeam;
     public GameState GameState;
 
-    /// <summary>The unit that placed this glyph. Used for on-trigger payoffs (draw/mana/Weave/heal) and the Weave feed. May be null for legacy glyphs.</summary>
+    /// <summary>The unit that placed this glyph. Used for on-trigger payoffs (draw/mana/Weave/heal) and the Weave feed. May be null.</summary>
     public Unit Owner;
 
     /// <summary>
@@ -54,8 +52,8 @@ public sealed class GlyphData
     /// <c>PrepareGlyphEffect.Configure</c> from fields stamped onto the effect at LOAD
     /// time by <c>JsonCardLoader.StampGlyphSource</c>, deliberately not read from
     /// GameState during resolution, because casting pushes to the stack and the
-    /// cast-context pins are cleared before the stack resolves. Empty for legacy glyphs
-    /// and for anything created outside a cast (Runic Cascade's spread copies inherit
+    /// cast-context pins are cleared before the stack resolves. Empty for
+    /// anything created outside a cast (Runic Cascade's spread copies inherit
     /// nothing). <c>HexTile.ShowGlyph</c> falls back to the plain marker when they are
     /// empty, so this is additive and never load-bearing.
     /// </summary>
@@ -79,7 +77,7 @@ public sealed class GlyphData
     /// <summary>Authored override for the tooltip's trigger line (CardHalf.GlyphTriggerText).</summary>
     public string GlyphTriggerText = "";
 
-    /// <summary>Legacy closure trigger. When set, <see cref="Fire"/> invokes it and skips the declarative payload, so PlaceGlyphEffect-created glyphs behave exactly as before.</summary>
+    /// <summary>Closure trigger, for a glyph that holds a stored spell. When set, <see cref="Fire"/> invokes it and skips the declarative payload.</summary>
     public Action<Unit, GameState> OnTrigger;
 
     /// <summary>True once consumed (single-use glyphs). Reusable glyphs never set this.</summary>
@@ -225,8 +223,8 @@ public sealed class GlyphData
     }
 
     /// <summary>
-    /// Applies this glyph's payload. If a legacy <see cref="OnTrigger"/> closure is set,
-    /// that runs instead (preserving original PlaceGlyphEffect behaviour). Otherwise the
+    /// Applies this glyph's payload. If an <see cref="OnTrigger"/> closure is set,
+    /// that runs instead. Otherwise the
     /// declarative payload is applied: enemy-harm to <paramref name="who"/> for enemy
     /// triggers, the ally payload for ally triggers, plus owner payoffs.
     /// </summary>

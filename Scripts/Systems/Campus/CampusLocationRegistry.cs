@@ -13,10 +13,8 @@
 //                 docs/archive/campus_tab_extraction_v1.md §7
 // ============================================================
 
-/// <summary>Which campus panel is showing. Values are the tab-bar indices, and
-/// <c>CampusScreen.BuildUI</c> asserts that this enum and its <c>tabNames</c> array stay the
-/// same length. Reorder one without the other and every door on the map opens the wrong room,
-/// with no compile error to catch it.</summary>
+/// <summary>Which campus panel is showing. The numbers have gaps where
+/// panels were retired.</summary>
 public enum CampusPanelId
 {
     Guild = 0,
@@ -27,9 +25,6 @@ public enum CampusPanelId
     Records = 6,
     Quests = 7,
     Council = 8,
-    // The Atlas (9) and Window (10) prototype tabs were removed once their 3D renderers
-    // moved into the real strategic scene and expedition overlay. Neither was routed from
-    // a campus building, so dropping them shifts nothing else.
     /// <summary>Q5: the Enchanter's Workshop (item enchanting + Cleanse).</summary>
     Workshop = 9,
     /// <summary>The Scribe's Tower (scrolls, spellglass, wands; spec D7).</summary>
@@ -129,18 +124,16 @@ public static class CampusLocationRegistry
         "scribe"     => CampusDestination.ToPanel(CampusPanelId.Scribe),
         "seats"      => CampusDestination.ToPanel(CampusPanelId.Seats),
         "undercroft" => CampusDestination.ToPanel(CampusPanelId.Undercroft),
-        // Scene destinations. These are the campus systems that were never tabs. They
-        // are reached today only as buttons on the Guild tab, which is exactly the
-        // arrangement the diegetic campus replaces: the Arcane Library IS the card
-        // library, and the Scriptorum IS where cards are refined.
+        // Scene destinations, for the campus systems with a screen of their own: the
+        // Arcane Library IS the card library, and the Scriptorum IS where cards are
+        // refined.
         "deck"         => CampusDestination.ToScene("res://Scenes/UI/DeckEditor.tscn"),
         "card_library" => CampusDestination.ToScene("res://Scenes/UI/CardLibrary.tscn"),
         "card_upgrade" => CampusDestination.ToScene("res://Scenes/UI/CardUpgradeScreen.tscn"),
         // NOT routed: the Dissolution Chamber. Disenchanting has no screen of its own.
         // It is a capability INSIDE DeckEditorUi, gated on the card_disenchant feature
-        // flag. Pointing it at DeckEditor.tscn would put two doors on one room, which is
-        // worse on a map than in a tab bar because the player has to guess which building
-        // to walk to.
+        // flag. Pointing it at DeckEditor.tscn would put two doors on one room, and the
+        // player would have to guess which building to walk to.
         _            => CampusDestination.None,
     };
 }

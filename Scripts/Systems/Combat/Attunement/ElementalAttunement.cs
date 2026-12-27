@@ -18,9 +18,7 @@ using System.Collections.Generic;
 // Layer:          System
 // Collaborators:  Unit.cs (each Elementalist unit owns one),
 //                 AttunementResolver.cs (mutates this),
-//                 SchoolAttunementUI.cs (renders charges),
-//                 CompositeEffects.cs (ElementalConvergence
-//                 sets counters directly)
+//                 SchoolAttunementUI.cs (renders charges)
 // See:            README §6, Elemental Attunement
 // ============================================================
 

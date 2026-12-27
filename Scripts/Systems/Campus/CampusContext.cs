@@ -22,12 +22,11 @@ using System;
 ///
 /// The point is subtractive: a panel that takes a CampusContext cannot call
 /// <c>RefreshSlotButtons</c>, cannot read <c>_selectedArmoryUnitId</c>, cannot touch
-/// another tab's containers. Whatever it needs has to be on this class, which makes the
+/// another panel's containers. Whatever it needs has to be on this class, which makes the
 /// coupling countable instead of implicit. Adding a field here should feel expensive.
 ///
-/// This exists so that when the 3D campus map replaces the tab bar, panels are already
-/// independent of WHAT selected them. The tab bar and the map both end up calling the
-/// same <c>Show(panelId)</c>; neither is baked into the panels.</summary>
+/// Panels do not know what opened them: the city map does it today, through
+/// <c>CampusScreen.InitialPanel</c>.</summary>
 public sealed class CampusContext
 {
     /// <summary>The active save, read live rather than captured. Deliberately a property

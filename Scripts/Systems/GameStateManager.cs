@@ -7,7 +7,7 @@ using System.Collections.Generic;
 //
 // Purpose:        The central GameState class plus its
 //                 companions: EventBus, GameStack,
-//                 PriorityManager, Resolver. The full combat
+//                 Resolver. The full combat
 //                 state machine and stack-based card resolution
 //                 lives here. Every effect, predicate, and
 //                 targeter receives a GameState reference.
@@ -23,7 +23,6 @@ public sealed class GameState
 {
     public EventBus Bus = new();
     public GameStack Stack = new();
-    public PriorityManager Priority = new();
     public Resolver Resolver;
 
     public List<PersistentEffect> ActiveEffects = new();
@@ -90,9 +89,6 @@ public sealed class GameState
     /// paid from banked Foresight (Time Bank, 2026-07-10) only in this context.
     /// Set in RunEnemyTurn; cleared in StartPlayerTurn.</summary>
     public bool EnemyPhaseContext = false;
-
-    /// <summary>True while the current cast is a channeled (upgraded) variant. Set at cast in CombatManager's channel resolution; read by the IsChanneled predicate.</summary>
-    public bool LastCastWasChannel = false;
 
     /// <summary>Enemies that died since the start of the player's turn. Incremented in HandleUnitDeath; reset in StartPlayerTurn. Read by mana_per_kill (Aftershock).</summary>
     public int EnemiesKilledThisTurn = 0;
@@ -182,12 +178,6 @@ public sealed class GameState
     /// (wand, spellglass). ManaCost reads it and charges nothing: the item is the
     /// cost, and a 0-mana martial must be able to fire a wand. Never left set.</summary>
     public bool ItemCastFree = false;
-
-    /// <summary>
-    /// Turns remaining on the redirect-all effect.
-    /// When > 0, FindNearestPlayerUnit redirects enemies to attack each other.
-    /// </summary>
-    public int RedirectAllTurnsRemaining = 0;
 
     /// <summary>Phase-tile network registered by CreatePhaseTilesEffect.</summary>
     public List<Vector2I> PhaseTiles = new();
@@ -376,13 +366,10 @@ public sealed class GameState
         Resolver = new Resolver(Bus, Stack);
         Mana[PlayerA] = 5;
         Mana[PlayerB] = 5;
-        Priority.ResetForNewStep(PlayerA);
         Memorials = new MemorialManager(Grid);
         Glyphs = new GlyphManager(Grid);
         Glyphs.SetState(this);
     }
-
-    public void OpenPriorityWindow() { Bus.Emit("PriorityOpened"); }
 
     public int StackCount() { int n = 0; foreach (var _ in Stack.Items) n++; return n; }
 

@@ -33,7 +33,7 @@ using System.Linq;
 // Collaborators:  EternalLedger.MetaNarrativeFlags (declared_<school>),
 //                 SchoolMasteryService.cs (the threshold leg),
 //                 CampusGuildPanel.cs (the Declare screen),
-//                 CampusExpeditionPanel.cs (gates the new-cycle picker),
+//                 TimelineEndScreen.cs (gates the new-cycle picker),
 //                 NewGameScreen.cs (forces the Adept start),
 //                 ArchmageRegistry.cs, Companion (faculty sources)
 // See:            docs/progression_card_acquisition_v1.md §7

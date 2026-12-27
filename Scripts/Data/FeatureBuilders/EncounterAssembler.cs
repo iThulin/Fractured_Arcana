@@ -68,8 +68,6 @@ public static class EncounterAssembler
         }
     }
 
-    public static void ClearCache() => _slots = null;
-
     /// <summary>Replace {slot} tokens in <paramref name="body"/> with fragments
     /// matched to terrain/region, then resolve any remaining tokens against
     /// save-data substitutions from EchoSeeder. An unknown or unmatched slot

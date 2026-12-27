@@ -72,7 +72,7 @@ using System.Threading.Tasks;
 //                   V3 tranche-2 UX.
 //
 // Layer:          System (combat rules)
-// Collaborators:  RulesManager.cs (GameStack/PriorityManager/Resolver),
+// Collaborators:  RulesManager.cs (GameStack/Resolver),
 //                 UnitDefinition.cs (UnitAbilityDef), Unit.cs,
 //                 CombatManager.cs (HandleUnitDeath queues; summon
 //                 seam spawns), CombatUI.cs (priority prompt),

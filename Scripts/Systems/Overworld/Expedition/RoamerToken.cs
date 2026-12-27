@@ -33,7 +33,6 @@ public partial class RoamerToken : Node2D
 
     // ── Step 4 (convergence spec): injected queries (see PatrolToken) ────
     public System.Func<Vector2I, WorldTile?> TileQuery;
-    public System.Func<Vector2I, OverworldHex.FogState> FogQuery;
 
     public void Initialize(OverworldHexGrid grid, Vector2I start, int seed)
     {

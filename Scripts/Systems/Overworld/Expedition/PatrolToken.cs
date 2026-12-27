@@ -452,9 +452,4 @@ public partial class PatrolToken : Node2D
                hex.IsWater == false &&
                hex.Terrain != OverworldHex.TerrainType.Mountain;
     }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Visual helpers
-    // ═══════════════════════════════════════════════════════════════════════
-
 }

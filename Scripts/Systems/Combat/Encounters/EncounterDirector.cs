@@ -208,17 +208,6 @@ public static class EncounterDirector
         return _templates.FindAll(t => t.Recipes.Contains(recipe));
     }
 
-    /// <summary>Test/debug: forget the table and the history.</summary>
-    public static void Reload()
-    {
-        _loaded = false;
-        _templates.Clear();
-        _history.Clear();
-        Active = null;
-        ActiveDeployment = "";
-        EnsureLoaded();
-    }
-
     // ── Eligibility ─────────────────────────────────────────────────────────
 
     /// <summary>The recipes this template could be fought on in this fight, or null

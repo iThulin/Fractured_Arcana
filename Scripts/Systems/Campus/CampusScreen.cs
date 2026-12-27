@@ -36,44 +36,42 @@ public partial class CampusScreen : Control
     /// <summary>Every panel and the scroll container it was built into.</summary>
     private readonly Dictionary<CampusPanelId, (CampusPanel Panel, Control Root)> _panels = new();
 
-    // Guild tab
+    // Guild panel
     private Label _goldLabel;
     private readonly CampusGuildPanel _guildPanel = new();
 
-    // Companions tab
+    // Companions panel
     private readonly CampusCompanionsPanel _companionsPanel = new();
 
     /// <summary>Y offset where a panel begins, below the title bar.</summary>
     private const int PanelTop = 104;
 
-    // Council tab + campus narrative host (Step 9)
+    // Council panel + campus narrative host (Step 9)
     private const string CampusScenePath = "res://Scenes/Campus/CampusScene.tscn";
     private readonly CampusCouncilPanel _councilTab = new();
     private NarrativeEncounterPanel _campusNarrativePanel;
     private ToastManager _campusToasts;
 
     /// <summary>The one seam handed to extracted campus panels. Built in <see cref="BuildUI"/>
-    /// before the tab bodies run. Nothing consumes it yet, since the tab bodies are still
-    /// methods on this class; each one that moves out takes this as its build argument.
-    /// See docs/archive/campus_tab_extraction_v1.md.</summary>
+    /// before the panels are built. See docs/archive/campus_tab_extraction_v1.md.</summary>
     private CampusContext _ctx;
 
-    // Armory tab
+    // Armory panel
     private readonly CampusArmoryPanel _armoryPanel = new();
 
-    // Training tab
+    // Training panel
     private readonly CampusTrainingPanel _trainingPanel = new();
 
-    // Workshop tab (Q5)
+    // Workshop panel (Q5)
     private readonly CampusWorkshopPanel _workshopPanel = new();
 
-    // Scribe's Tower tab (spec D7; campus_building_upgrades_design_v1 §4)
+    // Scribe's Tower panel (spec D7; campus_building_upgrades_design_v1 §4)
     private readonly CampusScribePanel _scribePanel = new();
 
-    // School Seats tab (design §8)
+    // School Seats panel (design §8)
     private readonly CampusSeatPanel _seatPanel = new();
 
-    // Undercroft tab (espionage, design §14)
+    // Undercroft panel (espionage, design §14)
     private readonly CampusUndercroftPanel _undercroftPanel = new();
 
     public override void _Ready()
@@ -337,16 +335,6 @@ public partial class CampusScreen : Control
     /// so the strategic scene, the hub now, can boot without this screen.</summary>
     private void EnsureCycleWorld() => CycleInitializer.EnsureCycleWorld();
 
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Armory Tab
-    // ═══════════════════════════════════════════════════════════════════════
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Training Tab
-    // ═══════════════════════════════════════════════════════════════════════
-    // ── Helpers ──────────────────────────────────────────────────────────
-
     // ═══════════════════════════════════════════════════════════════════════
     // Debug panel
     // ═══════════════════════════════════════════════════════════════════════
@@ -394,10 +382,6 @@ public partial class CampusScreen : Control
     }
 
     // ═══════════════════════════════════════════════════════════════════════
-    // Actions
-    // ═══════════════════════════════════════════════════════════════════════
-
-    // ═══════════════════════════════════════════════════════════════════════
     // Helpers
     // ═══════════════════════════════════════════════════════════════════════
 
@@ -417,31 +401,8 @@ public partial class CampusScreen : Control
     /// invoke this freely.</summary>
     private void EnsureSaveSeeded() => CycleInitializer.EnsureSaveSeeded();
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // Records Tab: the Hall of Records (negotiation doc §7b)
-    // ═══════════════════════════════════════════════════════════════════════
-
-    // Extracted 2026-08-03; bodies now live in CampusRecordsPanel / CampusQuestsPanel.
-    // The five container fields these tabs used moved with them.
     private readonly CampusRecordsPanel _recordsPanel = new();
     private readonly CampusQuestsPanel _questsPanel = new();
-
-    // RefreshLoreSection / PrettifyLoreId removed 2026-08-03. They were a second
-    // renderer for the same codex QuestLogView.BuildLoreInto already draws, flagged as
-    // a parked follow-up in session log 2026-07-18. The Quests tab now calls
-    // BuildLoreInto directly, so the campus tab and the global QuestLogScreen overlay
-    // render the lore codex through one code path and cannot drift.
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Quests Tab: story log + lore codex (drives the fragment/Convergence spine
-    // and the expansion arcs; status computed live by QuestTracker).
-    // ═══════════════════════════════════════════════════════════════════════
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Council Tab (Step 9): the archmage sentiment overview, the resolution
-    // audiences, and the mentor's counsel. The campus is where the campaign's
-    // central question is asked and answered.
-    // ═══════════════════════════════════════════════════════════════════════
 
     // ═══════════════════════════════════════════════════════════════════════
     // Campus vignette host + campus → combat round trip (Steps 2 + 9)

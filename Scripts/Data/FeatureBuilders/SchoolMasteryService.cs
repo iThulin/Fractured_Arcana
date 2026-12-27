@@ -17,7 +17,6 @@ using System.Linq;
 // Layer:          Data / Feature builder
 // Collaborators:  EternalLedger.cs (SchoolMastery, GetMastery),
 //                 ProgressionSweep.cs (the automatic writer),
-//                 CampusExpeditionPanel.cs (the read surface),
 //                 RegaliaService.cs (sibling permanent currency)
 // See:            docs/progression_card_acquisition_v1.md §4
 //

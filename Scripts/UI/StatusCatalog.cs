@@ -115,7 +115,6 @@ public static class StatusCatalog
         { "slowed",        new("Slowed",       "SLOW", StatusTone.Debuff, "Movement is halved.") },
         { "temporal_drag", new("Temporal Drag",   "DRAG", StatusTone.Debuff, "Movement is halved, and its spells land 1 turn later.") },
         { "delayed",       new("Delayed",      "DLY",  StatusTone.Debuff, "Its turn has been postponed. Cannot be postponed again until it acts.") },
-        { "dominated",     new("Dominated",    "DOM",  StatusTone.Debuff, "Fights for the other side, attacking its own allies.") },
         { "stagger",       new("Staggered",    "STG",  StatusTone.Debuff, "Its next action is cancelled.") },
         // ── Debuffs: weakens ───────────────────────────────────────────
         { "blinded",       new("Blinded",      "BLND", StatusTone.Debuff, "Its attacks miss.") },
@@ -161,7 +160,6 @@ public static class StatusCatalog
         // ── Traits ─────────────────────────────────────────────────────
         { "wildlife",      new("Wildlife",     "WILD", StatusTone.Trait,  "A creature of the land. Its death enriches the ground.") },
         { "illusion",      new("Illusion",     "ILL",  StatusTone.Trait,  "Not real. It fades when its time runs out.") },
-        { "living_spell",  new("Living Spell", "SPL",  StatusTone.Trait,  "A spell given form. It fades when its time runs out.") },
         { "decoy",         new("Decoy",        "DCY",  StatusTone.Trait,  "A decoy.") },
         { "colossus_absorb", new("Absorbing",  "ABS",  StatusTone.Trait,  "Draws power from elemental tiles it stands on.") },
 

@@ -40,13 +40,10 @@ public partial class OverworldPartyToken : Node2D
     private FogOfWarManager _fog;
 
     // ── Step 4 (convergence spec): injected queries ──────────────────────
-    // Movement legality and cost previews read DATA through these, not render
-    // nodes. ExpeditionManager wires them to WorldData/window seams; when null
+    // Movement legality reads DATA through this, not render nodes.
+    // ExpeditionManager wires it to WorldData/window seams; when null
     // (isolation) the old node reads apply, same fallback discipline as
     // FogOfWarManager.EffectiveFog.
-
-    /// <summary>World tile at a grid-local coord, or null off-world.</summary>
-    public System.Func<Vector2I, WorldTile?> TileQuery;
 
     /// <summary>True when the party cannot enter a coord (unloaded or water).</summary>
     public System.Func<Vector2I, bool> IsBlocked;

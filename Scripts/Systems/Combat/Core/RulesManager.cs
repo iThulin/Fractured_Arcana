@@ -106,12 +106,6 @@ public sealed class GameStack
     }
 }
 
-public sealed class PriorityManager
-{
-    public Entity PriorityHolder;
-    public void ResetForNewStep(Entity active) { PriorityHolder = active; }
-}
-
 public sealed class Resolver
 {
     private readonly EventBus _bus; private readonly GameStack _stack;

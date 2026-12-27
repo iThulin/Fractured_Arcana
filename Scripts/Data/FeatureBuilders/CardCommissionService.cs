@@ -75,8 +75,6 @@ public static class CardCommissionService
     public const int CostUncommonGold = 120;   // edge case: Uncommons are seeded unlocked
     public const int CostCommonGold   = 60;    // edge case: Commons are seeded unlocked
 
-    private const string LibraryId   = "arcane_library";
-
     // ── Availability ──────────────────────────────────────────────────────
 
     public static bool ArchivesAvailable(GuildSaveData save) => CardHalls.CommissionsOpen(save);

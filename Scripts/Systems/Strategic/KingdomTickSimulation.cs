@@ -98,9 +98,6 @@ public static partial class KingdomTickSimulation
 
     /// <summary>Stability a just-conquered province is knocked down to.</summary>
     private const int SiegeStabilityFloor = 20;
-    /// <summary>PlayerInfluence at/above which a fallen kingdom reads as "yours". So does
-    /// a kingdom in which the guild held any province (docs/provinces_v1.md section 7b).</summary>
-    private const int PlayerHoldingInfluence = 40;
     /// <summary>Sentinel faction id a province seized by the guild carries.</summary>
     public const string GuildFactionId = "guild";
 

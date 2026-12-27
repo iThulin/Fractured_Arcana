@@ -137,8 +137,6 @@ public sealed class CampusTrainingPanel : CampusPanel
                 CustomMinimumSize = new Vector2(120, 36),
             };
             btn.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-            // Reuses the tab-bar styling for an in-panel toggle row. Noted because when the
-            // tab bar is retired, ApplyTabStyle still has this consumer.
             ApplyTabStyle(btn, isSelected);
 
             if (!isMartial)

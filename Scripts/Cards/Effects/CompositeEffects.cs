@@ -6,10 +6,10 @@ using Godot;
 // CompositeEffects.cs
 //
 // Purpose:        Core composite effects (Sequence, Conditional,
-//                 ForEachTarget, Retarget, Push/PullDamage) plus
+//                 ForEachTarget, Retarget, PushDamage) plus
 //                 shared element-tile utilities (ImbuePath,
 //                 ImbueArea, ConsumeElementTile). School capstones
-//                 (Cataclysm, Ragnarok, Terraform, etc.) now live
+//                 (Cataclysm, Terraform, etc.) now live
 //                 in ElementalistEffects.cs. Together with the
 //                 leaf primitives in Effect.cs, any card's
 //                 behaviour can be expressed as a tree.
@@ -281,100 +281,7 @@ public sealed class PushDamageEffect : EffectBase
     }
 }
 
-// ── Pull Damage Effect ─────────────────────────────────────────────────────────
-
-/// <summary>
-/// Pulls each target toward the caster up to <see cref="PullTiles"/> tiles,
-/// then deals <c>pulled × DamagePerTile</c> damage proportional to actual
-/// distance moved. Mirrors PushDamageEffect exactly but in reverse direction.
-/// JSON keys: "tiles", "damage_per_tile".
-/// </summary>
-public sealed class PullDamageEffect : EffectBase
-{
-    public int PullTiles;
-    public int DamagePerTile;
-
-    public PullDamageEffect(int pullTiles, int damagePerTile)
-    {
-        PullTiles = pullTiles;
-        DamagePerTile = damagePerTile;
-    }
-
-    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        var casterUnit = FindCasterUnit(s, caster);
-        if (casterUnit?.CurrentTile == null || s?.Grid == null || targets == null)
-            return;
-
-        var casterPos = casterUnit.CurrentTile.Axial;
-
-        foreach (var obj in targets.Items)
-        {
-            var victim = ResolveTargetUnit(s, obj);
-            if (victim == null || victim.CurrentTile == null)
-                continue;
-            if (victim == casterUnit || ForcedMove.IsAnchored(victim))
-                continue;
-
-            // Forced movement (entry verbs fire per step); pull suppresses falling.
-            var ctx = new MoveContext(s.Grid) { SuppressFalling = true };
-            int pulled = 0;
-
-            for (int i = 0; i < PullTiles; i++)
-            {
-                if (ctx.HaltForced || ctx.ForcedTilesRemaining <= 0)
-                    break;
-
-                var current = victim.CurrentTile.Axial;
-
-                if (s.Grid.Distance(casterPos, current) <= 1)
-                    break;
-
-                TileData bestTile = null;
-                int bestDist = int.MaxValue;
-
-                foreach (var neighbor in s.Grid.GetNeighbors(current))
-                {
-                    var td = s.Grid.GetTile(neighbor);
-                    if (td == null || !td.CanEnter(victim))
-                        continue;
-
-                    int distFromCaster = s.Grid.Distance(casterPos, neighbor);
-                    if (distFromCaster < bestDist)
-                    {
-                        bestDist = distFromCaster;
-                        bestTile = td;
-                    }
-                }
-
-                if (bestTile != null)
-                {
-                    ctx.ForcedTilesRemaining--;
-                    victim.PlaceOnTile(bestTile, MovementKind.Forced, ctx);
-                    pulled++;
-                    if (ctx.HaltForced) // Stone Anchors caught it, or the cap hit
-                        break;
-                }
-                else
-                {
-                    s.Log($"[PullDamage] {victim.Name} blocked after {pulled} tile(s).");
-                    break;
-                }
-            }
-
-            int totalDmg = pulled * DamagePerTile;
-            if (totalDmg > 0)
-            {
-                victim.ApplyDamage(totalDmg);
-                s.Log($"[PullDamage] {victim.Name} pulled {pulled} tile(s), takes {totalDmg} damage ({DamagePerTile}/tile).");
-            }
-            else
-            {
-                s.Log($"[PullDamage] {victim.Name} couldn't be pulled.");
-            }
-        }
-    }
-}
+// ── Retarget Effect ────────────────────────────────────────────────────────────
 
 /// <summary>
 /// Replaces the current target set with a freshly computed one from a new

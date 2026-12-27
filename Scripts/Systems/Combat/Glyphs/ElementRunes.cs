@@ -129,9 +129,6 @@ public static class ElementRunes
         return g;
     }
 
-    /// <summary>Drops the built runes. Only useful when hot-editing this file's geometry.</summary>
-    public static void ClearCache() => Cache.Clear();
-
     // ── The eight ───────────────────────────────────────────────────
 
     // FIRE. A flame: outer silhouette, inner curl, two rising sparks.

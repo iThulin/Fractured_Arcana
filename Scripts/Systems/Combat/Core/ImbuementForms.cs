@@ -215,9 +215,6 @@ public static class ImbuementForms
     public static float HeightOf(TileElementType element)
         => Table.TryGetValue(element, out var r) ? r.Height * (1f + r.HeightVary) + r.Lift : 1f;
 
-    /// <summary>Drops the built meshes. Only useful when hot-editing the table above.</summary>
-    public static void ClearCache() => Cache.Clear();
-
     // ── Builder ─────────────────────────────────────────────────────
 
     private static ArrayMesh Build(TileElementType element, Row row, uint seed)

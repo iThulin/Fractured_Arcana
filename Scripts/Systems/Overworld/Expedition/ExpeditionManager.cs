@@ -463,7 +463,6 @@ public partial class ExpeditionManager : Node2D
         // Step 4: spawn filters + every patrol token read DATA through these,
         // the same seams the manager itself gates on. Wired BEFORE Initialize.
         _factionManager.TileQuery = local => TryTileAt(local, out var ft) ? ft : (WorldTile?)null;
-        _factionManager.FogQuery = local => _fog.FogAt(local);
         _factionManager.ExtraPatrols = 2;   // P5a: the field is busier
         // Rival archmages R2: the province's patrols act on its ruler's plan.
         string planNote = "";
@@ -538,9 +537,8 @@ public partial class ExpeditionManager : Node2D
 
         // Party token
         _party = new OverworldPartyToken { Name = "PartyToken" };
-        // Step 4: movement legality + cost preview read the WORLD through the
-        // manager's seams, the same source OnPartyMoved charges from.
-        _party.TileQuery = local => TryTileAt(local, out var pt) ? pt : (WorldTile?)null;
+        // Step 4: movement legality reads the WORLD through the manager's seam, the same
+        // source OnPartyMoved charges from.
         _party.IsBlocked = local => !_grid.Hexes.ContainsKey(local)
             || (TryTileAt(local, out var bt) && bt.IsWater);
         _grid.AddChild(_party);
@@ -4451,7 +4449,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _roamer = new RoamerToken { Name = "Roamer" };
         // Step 4: same query wiring as the patrols.
         _roamer.TileQuery = local => TryTileAt(local, out var rt2) ? rt2 : (WorldTile?)null;
-        _roamer.FogQuery = local => _fog.FogAt(local);
         _grid.AddChild(_roamer);
         _roamer.Initialize(_grid, spawn, (int)GD.Randi());
         GD.Print($"[Roamer] Caravan spawned at {spawn} (dist {_grid.Distance(start, spawn)} from party).");
@@ -7432,7 +7429,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         var grimoire = SaveManager.ActiveSave?.Cycle?.Grimoire;
         if (grimoire != null)
         {
-            AddStored(grimoire.ActiveBeacons, UITheme.BeaconMark, "Beacon");
             AddStored(grimoire.ActiveWaystations, UITheme.ArcaneBlue, "Waystation");
             AddStored(grimoire.DealAnchors, UITheme.ArcaneBlue, "Supply anchor");
             if (_spells != null && _spells.HasNecromancerAccess())

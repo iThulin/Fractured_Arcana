@@ -107,7 +107,7 @@ root, named by date. They record what was built and what was left unverified.
 
 - `expedition_bastion_and_field_party_handoff_v1.md`: Expedition v2: Mobile Bastion, Field Party, and the Administrator Wizard
 - `field_march_v2.md`: Field march v2: the strategic map march by terrain (2026-11-10)
-- `field_p7_removals_plan.md`: The field, P7: what to remove, and in what order (proposed 2026-11-10)
+- `field_p7_removals_plan.md`: The field, P7: what to remove, and in what order (proposed 2026-11-10, done 2026-12-27)
 - `field_party_addendum_a1_wizard_leads.md`: Field Party addendum A1: the wizard leads the field
 - `field_party_task_force_spec_v1.md`: Field Party v1: the Task Force
 - `field_visual_pass_notes.md`: Field visual pass: notes to pick up later

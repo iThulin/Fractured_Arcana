@@ -200,7 +200,6 @@ public partial class CombatManager
             }
             case SelectTileTarget:
             case SelectEmptyTileTarget:
-            case SelectElementTileTarget:
             {
                 var set = new HashSet<Vector2I> { aim };
                 _aimZone.ShowOutline(set, grid, AimGroundColor, 0.22f);
@@ -432,15 +431,6 @@ public partial class CombatManager
                     if (grid.Distance(center, kv.Key) <= et.Range && kv.Value.CanEnter(selectedUnit))
                         set.Add(kv.Key);
                 break;
-
-            case SelectElementTileTarget el:
-            {
-                var needed = ElementReactions.ParseElement(el.Element);
-                foreach (var kv in grid.Tiles)
-                    if (kv.Value?.ElementType == needed && grid.Distance(center, kv.Key) <= el.Range)
-                        set.Add(kv.Key);
-                break;
-            }
 
             // Caster-centred shapes: the envelope IS the shape, bent by the map.
             case SelectAreaTarget a:

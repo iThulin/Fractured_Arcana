@@ -382,17 +382,6 @@ public static class BattlefieldRoster
         _lastDeploymentId = deploymentId ?? "";
     }
 
-    /// <summary>Test/debug: forget the global + region tables and the history.</summary>
-    public static void Reload()
-    {
-        _globalLoaded = false;
-        _global = null;
-        _regionCache.Clear();
-        _recipeHistory.Clear();
-        _lastDeploymentId = "";
-        EnsureGlobalLoaded();
-    }
-
     // ── Loading ─────────────────────────────────────────────────────────────
 
     private static string TierKey(EncounterTier tier) => tier.ToString().ToLowerInvariant();

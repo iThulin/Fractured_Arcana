@@ -16,8 +16,7 @@ using System.Collections.Generic;
 // Collaborators:  HexGridManager.cs / HexGridManager.Visuals.cs
 //                 (base class), CampusMapSaveData.cs (ground
 //                 layout), GuildSaveData.cs (Buildings), Building
-//                 Database.cs / BuildingDefinition.cs (Footprint),
-//                 CampusInputController.cs (click/drag)
+//                 Database.cs / BuildingDefinition.cs (Footprint)
 // See:            conversation note confirming ApplyVisualToTile
 //                 and RebuildTileAndNeighbors are public, and that
 //                 _Ready() only self-generates when Tiles is empty;
@@ -350,8 +349,8 @@ public partial class CampusGridManager : HexGridManager
     // ── Landmarks ─────────────────────────────────────────────────────
 
     /// <summary>Landmark id stamped on this hex, or empty. Mirrors
-    /// <see cref="GetBuildingIdAt"/>; CampusInputController uses both to decide which
-    /// click signal to emit.</summary>
+    /// <see cref="GetBuildingIdAt"/>; the atlas uses both to name what is under
+    /// the cursor.</summary>
     public string GetLandmarkIdAt(Vector2I coord) => _landmarkAtHex.GetValueOrDefault(coord, "");
 
     /// <summary>
@@ -848,7 +847,4 @@ public partial class CampusGridManager : HexGridManager
         }
         return found;
     }
-
-    // ── Placement preview (drag ghost) ───────────────────────────────
-
 }
