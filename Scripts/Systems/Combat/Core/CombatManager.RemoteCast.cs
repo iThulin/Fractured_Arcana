@@ -65,7 +65,7 @@ public partial class CombatManager
         string why = RemoteCasting.UnavailableReason(SaveManager.ActiveSave, reach);
         if (why != null)
             return why;
-        if (currentPhase != CombatPhase.PlayerTurn || isInDeploymentPhase)
+        if (!PlayerMayAct || isInDeploymentPhase)
             return "Not your turn.";
         if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive || !u.IsPlayerControlled
             || u.IsObjectiveWard || u.IsStructure || u.CurrentTile == null)

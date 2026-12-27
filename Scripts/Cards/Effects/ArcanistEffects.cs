@@ -424,7 +424,6 @@ public sealed class CreateArcaneConstructEffect : EffectBase
 		if (Duration > 0)
 			construct.ApplyStatus("construct", Duration);
 
-		s.UnitsInPlay?.Add(construct);
 		s.Log($"[CreateConstruct] {UnitKind} at {spawnTile.Axial}: {HP}HP / {construct.AttackDamage}ATK.");
 	}
 
@@ -508,7 +507,6 @@ public sealed class SummonLivingSpellEffect : EffectBase
 		if (Duration > 0)
 			spell.ApplyStatus("living_spell", Duration);
 
-		s.UnitsInPlay?.Add(spell);
 		s.Log($"[SummonLivingSpell] {UnitKind} ({origin}) manifested at {spawnTile.Axial} " +
 			  $"({hp}HP / {spell.AttackDamage}ATK). Auto-cast AI needs unit-side integration.");
 	}

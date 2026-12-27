@@ -105,8 +105,36 @@ public partial class CombatManager : Node3D
         }
     }
 
+    /// <summary>The event as the player reads it: its authored "name", or what its kind does.
+    /// Never the id, which is a key for levers and other events.</summary>
     private static string EventName(MapEventDef ev)
-        => !string.IsNullOrEmpty(ev.Id) ? ev.Id.Replace('_', ' ') : ev.Kind.Replace('_', ' ');
+    {
+        string authored = ev.GetStr("name", "");
+        if (authored.Length > 0)
+            return authored;
+        return ev.Kind switch
+        {
+            "hazard_patch" or "hazard_spreads" => "the spreading hazard",
+            "ring_closes"            => "the closing ring",
+            "object_drops"           => "the falling object",
+            "ground_collapses"       => "the ground collapse",
+            "ground_rises"           => "the rising ground",
+            "ground_sinks"           => "the sinking ground",
+            "ground_heaves"          => "the heaving ground",
+            "ground_crushes"         => "the crushing ground",
+            "tide_rises"             => "the rising tide",
+            "front_advances"         => "the advancing front",
+            "edge_crumbles"          => "the crumbling edge",
+            "traps_arm"              => "the arming of the traps",
+            "wall_rises"             => "the rising wall",
+            "wall_drops"             => "the lowering of the wall",
+            "fog_rolls_in"           => "the incoming fog",
+            "reinforcements_arrive"  => "the enemy reinforcements",
+            "objective_turns"        => "the change of objective",
+            "weather_turns"          => "the change of weather",
+            _                        => ev.Kind.Replace('_', ' '),
+        };
+    }
 
     /// <summary>The round this event's clock starts on: its authored round, offset
     /// by its awakening (when it has a condition) and by lever delays.</summary>

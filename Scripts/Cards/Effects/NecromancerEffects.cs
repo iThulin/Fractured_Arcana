@@ -446,10 +446,11 @@ public sealed class BuffAllSpiritsEffect : EffectBase
 				case "damage":
 					spirit.AttackDamage += Amount;
 					spirit.SpiritDamageBuff += Amount;
-					spirit.SpiritDamageBuffTurns = Duration;
+					spirit.SpiritDamageBuffTurns = Math.Max(spirit.SpiritDamageBuffTurns, Duration);
 					break;
 				case "armor":
 					spirit.Stats.Armor += Amount;
+					spirit.SpiritArmorBuff += Amount;
 					break;
 				case "undying":
 					spirit.IsUndying = true;

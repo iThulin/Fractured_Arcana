@@ -93,17 +93,7 @@ public sealed class PriorityManager
 {
     public Entity Active;
     public Entity PriorityHolder;
-    private int _passes = 0;
-    public void ResetForNewStep(Entity active) { Active = active; PriorityHolder = active; _passes = 0; }
-    public void OnStackItemAdded() { _passes = 0; }
-    public bool PassPriority(GameState s)
-    {
-        _passes++;
-        PriorityHolder = (PriorityHolder == s.PlayerA) ? s.PlayerB : s.PlayerA;
-        if (_passes >= 2 && s.Stack.IsEmpty)
-        { s.AdvanceStep(); _passes = 0; return true; }
-        return false;
-    }
+    public void ResetForNewStep(Entity active) { Active = active; PriorityHolder = active; }
 }
 
 public sealed class Resolver
@@ -336,7 +326,6 @@ public static class Rules
                                    CasterUnit = s.ActiveCasterUnit };
 
         s.Stack.Push(item);
-        s.Priority.OnStackItemAdded();
         s.Bus.Emit("AbilityCast", item);
         s.Log($"Cast → {a.Name} [{a.Speed}] (stack size {s.StackCount()})");
 
@@ -503,7 +492,6 @@ public static class Rules
                                    SourceCard = sourceCard, CasterUnit = s.ActiveCasterUnit };
 
         s.Stack.Push(item);
-        s.Priority.OnStackItemAdded();
         s.Bus.Emit("AbilityCast", item);
         s.Log($"Cast (preselected) → {a.Name} [{a.Speed}] (stack size {s.StackCount()})");
         return true;

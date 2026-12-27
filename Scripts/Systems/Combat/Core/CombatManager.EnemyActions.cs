@@ -52,9 +52,13 @@ using System.Text;
 
 public partial class CombatManager
 {
-    /// <summary>True (default): append one line per enemy activation to
+    /// <summary>True in debug builds, off in a release: append one line per enemy activation to
     /// user://telemetry/enemy_actions.csv.</summary>
+#if DEBUG
     [Export] public bool RecordEnemyActions = true;
+#else
+    [Export] public bool RecordEnemyActions = false;
+#endif
 
     private const string EnemyActionsDir = "user://telemetry";
     private const string EnemyActionsPath = "user://telemetry/enemy_actions.csv";
@@ -184,7 +188,7 @@ public partial class CombatManager
 
         var sb = new StringBuilder();
         sb.Append(_enemyActionFight).Append(',')
-          .Append(Csv(PlayerSession.DebugTemplateId)).Append(',')
+          .Append(Csv(EncounterDirector.ActiveId)).Append(',')
           .Append(roundNumber).Append(',')
           .Append(enemy != null && IsInstanceValid(enemy) ? enemy.ActionOrder : 0).Append(',')
           .Append(Csv(enemy != null && IsInstanceValid(enemy) ? enemy.Name.ToString() : "")).Append(',')

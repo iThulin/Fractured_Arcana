@@ -473,7 +473,7 @@ public partial class CombatManager
     private bool WithdrawAllowed(out string reason)
     {
         reason = "";
-        if (currentPhase != CombatPhase.PlayerTurn || enemyPhaseRunning)
+        if (!PlayerMayAct || enemyPhaseRunning)
         {
             reason = "You can withdraw on your turn.";
             return false;
@@ -764,7 +764,7 @@ public partial class CombatManager
         _exitZoneShown = false;
         GD.Print("=== WITHDRAWN ===");
         combatUI?.AppendActionLog("You withdrew from the fight.");
-        CombatTelemetry.EndFight(false, roundNumber);
+        CombatTelemetry.EndFight(false, roundNumber, withdrawn: true);
 
         CarryPartyHealthOut();
 

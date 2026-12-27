@@ -51,12 +51,12 @@ public partial class CombatManager
         if (unit == null || !IsInstanceValid(unit) || !unit.IsPlayerControlled || !unit.Stats.IsAlive
             || unit.IsStructure || unit.IsObjectiveWard || unit.IsAwaitingArrival)
             return list;
-        bool myTurn = currentPhase == CombatPhase.PlayerTurn && !isInDeploymentPhase;
+        bool myTurn = PlayerMayAct && !isInDeploymentPhase;
 
         if (unit.IsMartial)
         {
             int baseReach = unit.AttackRange + (unit.ActiveStance?.AttackRangeBonus ?? 0);
-            bool ranged = baseReach > 1;
+            bool ranged = IsRangedWeapon(unit);
             int cost = ranged ? MartialAPCosts.AttackRanged : MartialAPCosts.AttackMelee;
             int shownReach = baseReach + HonedRangeBonus(unit, baseReach);   // Edge M2
             list.Add(new UnitActionDef
@@ -180,7 +180,7 @@ public partial class CombatManager
     private void OnUnitActionRequested(int kindRaw)
     {
         var kind = (UnitAction)kindRaw;
-        if (selectedUnit == null || currentPhase != CombatPhase.PlayerTurn)
+        if (selectedUnit == null || !PlayerMayAct)
             return;
         if (kind == UnitAction.Brace)
         {

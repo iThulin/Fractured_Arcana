@@ -221,7 +221,7 @@ public partial class CombatManager
     {
         int reach = attacker.AttackRange + attacker.StationRangeBonus + (attacker.ActiveStance?.AttackRangeBonus ?? 0);
         reach += HonedRangeBonus(attacker, reach);   // Edge M2: preview agrees with TryMartialAttack
-        if (reach > 1 && target?.CurrentTile != null && attacker.CurrentTile != null
+        if (IsRangedWeapon(attacker) && target?.CurrentTile != null && attacker.CurrentTile != null
             && attacker.CurrentTile.Height > target.CurrentTile.Height)
             reach += 1;
         return reach;
@@ -235,7 +235,7 @@ public partial class CombatManager
         var a = attacker.CurrentTile.Axial;
         var b = target.CurrentTile.Axial;
         int dist = grid.Distance(a, b);
-        if (reach <= 1 && Math.Abs(attacker.CurrentTile.Height - target.CurrentTile.Height) > grid.CliffHeightThreshold)
+        if (!IsRangedWeapon(attacker) && Math.Abs(attacker.CurrentTile.Height - target.CurrentTile.Height) > grid.CliffHeightThreshold)
             return "too high";
         if (dist > reach)
             return "out of range";

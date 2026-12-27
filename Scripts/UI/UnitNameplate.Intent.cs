@@ -152,6 +152,7 @@ public partial class UnitNameplate
         sb.Append(d.IntentKind switch
         {
             IntentKind.Attack       => rv ? (d.IntentNote.Length > 0 ? d.IntentNote : d.IntentPursues ? $"Follows its mark and strikes for {v} damage. It goes as far as it can move. Out of its reach, the blow is lost." : d.IntentFrontArc ? $"Strikes the marked tile for {v} damage. If its mark steps aside but stays in the three tiles to its front, the blow follows." : $"Strikes the marked tile for {v} damage.") : (d.IntentFrontArc ? "Winding up a heavy blow. It covers the three tiles to its front. The arrow on the ground shows which way." : d.IntentFacing ? "Committed to a charge. The arrow on the ground shows which way." : "Preparing a melee strike."),
+            IntentKind.RangedAttack or IntentKind.Guard when d.Side == 0 && d.IntentNote.Length > 0 => d.IntentNote,
             IntentKind.RangedAttack => rv ? (d.IntentPursues ? $"Shoots its mark for {v} damage, wherever the mark stands. Needs range and line of sight when it fires." : $"Shoots the marked tile for {v} damage. Needs line of sight when it fires.") : "Preparing a shot. Needs line of sight when it fires.",
             IntentKind.Channel or IntentKind.Release when d.IntentNote.Length > 0 => d.IntentNote,
             IntentKind.Channel      => rv ? $"Charging a blast of {v}. It lands on the marked tile next turn." : "Charging a blast. It lands next turn. The arrow on the ground shows which way it is aimed.",

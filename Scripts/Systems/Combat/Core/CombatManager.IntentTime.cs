@@ -125,6 +125,8 @@ public partial class CombatManager
             IntentTime.AdvanceHook = null;
         if (IntentTime.RevealHook == RevealForEffect)
             IntentTime.RevealHook = null;
+        if (IntentTime.SwapLocksHook == SwapLockedTiles)
+            IntentTime.SwapLocksHook = null;
     }
 
     // ── Rules ───────────────────────────────────────────────────────────

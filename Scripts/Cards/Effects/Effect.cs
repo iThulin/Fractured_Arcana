@@ -1786,7 +1786,6 @@ public sealed class SummonEffect : EffectBase
 					spawned.AttackDamage += DamageBonus;
 				if (HpBonus > 0 || DamageBonus > 0)
 					spawned.RefreshHealthBar();
-				s.UnitsInPlay.Add(spawned);
 				s.Log($"[Summon] Spawned {UnitKind} at {spawnTile.Axial}" +
 					  (HpBonus > 0 || DamageBonus > 0 ? $" (+{HpBonus}HP/+{DamageBonus}DMG)." : "."));
 

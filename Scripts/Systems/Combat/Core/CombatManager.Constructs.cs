@@ -125,11 +125,6 @@ public partial class CombatManager
             }
         }
 
-        // Wire death into the standard pipeline so HandleUnitDeath fires.
-        // That is what increments Schematics, runs the death nova, and cleans
-        // up selection. (Summons are not otherwise subscribed to OnDied.)
-        unit.OnDied += HandleUnitDeath;
-
         GD.Print($"[Construct] {unit.Name} ready. DMG:{unit.AttackDamage} RNG:{unit.AttackRange} " +
                  $"setup:{unit.SetupTurnsRemaining} immobile:{unit.IsImmobileConstruct} " +
                  $"burnout:{unit.BurnoutThreshold} (deploy +{deployBonus}).");

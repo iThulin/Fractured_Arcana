@@ -173,14 +173,15 @@ public static class CombatTelemetry
     }
 
     /// <summary>Closes the fight record and folds this fight into the lifetime aggregates. No-op when no fight is open.</summary>
-    public static void EndFight(bool victory, int rounds)
+    public static void EndFight(bool victory, int rounds, bool withdrawn = false)
     {
         if (!Enabled || _fightId == null) return;
+        string result = victory ? "victory" : withdrawn ? "withdrawn" : "defeat";
 
         AppendLine(FightsPath, FightsHeader, Csv(
             _fightId, _startedUtc, Utc(), _encounterId, _regionId, _tier, _school,
             _enemies, _enemyCount.ToString(), rounds.ToString(),
-            victory ? "victory" : "defeat", _casts.ToString()));
+            result, _casts.ToString()));
 
         if (_martialTurns.Count > 0)
         {
@@ -189,7 +190,7 @@ public static class CombatTelemetry
                 distinct += kv.Value.Count;
             double perTurn = (double)distinct / _martialTurns.Count;
             AppendLine(MartialFightsPath, MartialFightsHeader, Csv(
-                _fightId, Utc(), victory ? "victory" : "defeat",
+                _fightId, Utc(), result,
                 _martialTurns.Count.ToString(), distinct.ToString(),
                 perTurn.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                 _maneuvers.ToString(), _reactionArms.ToString(), _reactionFires.ToString()));
@@ -198,7 +199,7 @@ public static class CombatTelemetry
                      $"{_maneuvers} maneuvers, {_reactionArms} reactions armed, {_reactionFires} fired). Goal 2 wants 2.00+.");
         }
 
-        UpdateLifetime(victory);
+        UpdateLifetime(victory, withdrawn);
         _fightId = null;
     }
 
@@ -206,7 +207,7 @@ public static class CombatTelemetry
     // Lifetime aggregates
     // ═══════════════════════════════════════════════════════════════
 
-    private static void UpdateLifetime(bool victory)
+    private static void UpdateLifetime(bool victory, bool withdrawn)
     {
         _lifetime ??= LoadLifetime();
         string now = Utc();
@@ -216,7 +217,7 @@ public static class CombatTelemetry
             if (!_lifetime.TryGetValue(id, out var row))
                 _lifetime[id] = row = new Lifetime();
             row.FightsCastIn++;
-            if (victory) row.Wins++; else row.Losses++;
+            if (victory) row.Wins++; else if (!withdrawn) row.Losses++;
             row.LastCastUtc = now;
         }
 

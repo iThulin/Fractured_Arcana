@@ -1513,7 +1513,8 @@ public partial class CombatManager
         _                         => "???",
     };
 
-    /// <summary>PLACEHOLDER: one-time key so the ASCII tokens are decipherable.</summary>
+    /// <summary>One-time key to the marker tokens, for the developer console only. The player
+    /// reads the same markers as sentences in the intent tooltip.</summary>
     private void LogMarkerLegend()
     {
         if (_markerLegendLogged || !ShowDebugIntentMarkers)
@@ -1538,7 +1539,6 @@ public partial class CombatManager
             "CYCi/n>XXX=intent script, beat i of n, next beat XXX " +
             "(GRD=brace ADV=nearest BIG=highest-HP WEK=lowest-HP HLD=hold KIT=kite CHN=channel)  *ELITE*";
         GD.Print(legend);
-        combatUI?.AppendActionLog(legend);
     }
 
     private void UpdateIntentDisplay(Unit enemy)
@@ -1817,6 +1817,7 @@ public partial class CombatManager
                 enemy.FieldProfile is "engineer_bench_turret" or "hess_watching_pack"
                     or "conductor_honored_dead" or "astrologer_sealkeeper" or "wenna_proctor")
                 continue;
+            enemy.TurnUnderway = true;
             _edgeActivationId++;
 
             CombatCamera?.FocusOn(enemy);
@@ -1936,7 +1937,7 @@ public partial class CombatManager
                 if (!string.Equals(ab.Trigger, "everyNRounds", StringComparison.OrdinalIgnoreCase))
                     continue;
                 if (roundNumber % Math.Max(1, ab.GetIntParam("n", 2)) == 0)
-                    QueueAbilityTriggers(enemy, "everyNRounds");
+                    QueueAbilityTrigger(enemy, ab);
             }
 
             // Chronomancer Defer / Advance (CombatManager.IntentTime.cs): an attack
@@ -2038,6 +2039,10 @@ public partial class CombatManager
         // U3: settle stragglers BEFORE planning, so units risen by Deathburst
         // this turn lock visible intents for the coming player turn.
         await DrainTriggerStackAsync();
+
+        // The enemies' turn is over: their harmful statuses lose a turn BEFORE the next
+        // plans are made, so a plan never reads a stun that will not be there.
+        EndSideTurn(enemyUnits);
 
         // Lock next round's plans NOW so they're visible all player turn.
         PlanAllEnemyIntentsTimed();   // the same call, timed and logged (CombatManager.Stages.cs)
@@ -3352,7 +3357,6 @@ public partial class CombatManager
                 Targets = strikeTargets,
                 Snapshot = new EffectSnapshot(),
             });
-            State.Priority.OnStackItemAdded();
 
             string entered = $"[Stack] {name} ({attacker.Name}) enters the stack (size {State.StackCount()}).";
             GD.Print(entered);

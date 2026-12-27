@@ -342,6 +342,16 @@ public partial class HealthBarRoot : Node3D
             // The channel is already the intent pill; its status chip would repeat it.
             d.Conditions.RemoveAll(c => c.Key == "wizard_charging");
         }
+        else if (_unit?.TroopPlan is { } plan && _intentLabel != null && IsInstanceValid(_intentLabel) && _intentLabel.Visible)
+        {
+            d.HasIntent = true;
+            d.IntentKind = plan.Kind;
+            d.IntentRevealed = true;
+            d.IntentValue = plan.Value;
+            d.FieldTag = plan.Tag;
+            d.IntentNote = plan.Detail;
+            d.IntentWorkTitle = plan.Kind == IntentKind.Work ? plan.Tag : "";
+        }
 
         if (_coverLabel != null && IsInstanceValid(_coverLabel) && _coverLabel.Visible)
         {

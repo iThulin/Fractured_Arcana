@@ -323,14 +323,6 @@ public sealed class GameState
 
     public void OpenPriorityWindow() { Bus.Emit("PriorityOpened"); }
 
-    public void AdvanceStep()
-    {
-        Step = Step == "Main" ? "End" : "Main";
-        Log($"== Step → {Step} ==");
-        Priority.ResetForNewStep(PlayerA);
-        OpenPriorityWindow();
-    }
-
     public int StackCount() { int n = 0; foreach (var _ in Stack.Items) n++; return n; }
 
     public void MoveCardToGraveyard(Entity who, Card card)

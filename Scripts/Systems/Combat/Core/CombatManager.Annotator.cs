@@ -30,6 +30,12 @@ public partial class CombatManager
             State.OnCastingCircleChanged = (axial, on) => grid?.GetTileView(axial)?.SetCastingCircle(on);
     }
 
+    private void UninstallAnnotatorHooks()
+    {
+        if (IntentTime.PurloinHook == StealSpell)
+            IntentTime.PurloinHook = null;
+    }
+
     /// <summary>True when the enemy's next attack or spell loses its rider.</summary>
     private static bool ClauseStruck(Unit enemy) =>
         enemy != null && IsInstanceValid(enemy) && enemy.HasStatus("clause_struck");

@@ -118,6 +118,7 @@
       "damage": 2,
       "announce": "The tide comes in. A sluice gate stands on the flank.",
       "id": "tide",
+      "name": "the rising water",
       "lever": {
         "at": "flank:3",
         "mode": "hold"
