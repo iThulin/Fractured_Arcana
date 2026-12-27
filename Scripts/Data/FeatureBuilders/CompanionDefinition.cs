@@ -31,6 +31,9 @@ public class Companion
     public bool IsRecruited = false;
     public bool IsAvailable = false;     // is recruitment unlocked?
     public bool IsPermadead = false;
+    /// <summary>Left the guild for good this timeline (CompanionRoster.LeaveGuild): alive, and
+    /// cannot be recruited again. The next timeline builds the roster afresh.</summary>
+    public bool HasLeftGuild = false;
     public int Loyalty = 50;             // 0-100
     public int ArcStage = 0;             // 0 = not started, 1-3 in progress, 4 complete
 

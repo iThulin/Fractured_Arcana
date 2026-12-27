@@ -262,6 +262,7 @@ public partial class CombatManager
         GD.Print($"[Objective] Ward '{ward.DisplayName}' fielded " +
                  $"({def.MaxHealth} HP, {def.Armor} armor). Its death is the defeat.");
         combatUI?.AppendActionLog($"── Protect {ward.DisplayName}. ──");
+        WoundConvergenceAnchor(ward);
     }
 
     /// <summary>Called from HandleUnitDeath right after QueueDeathTriggers, so the

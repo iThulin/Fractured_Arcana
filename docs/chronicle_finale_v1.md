@@ -1384,6 +1384,7 @@ The director reads these itself, with `ChronicleScheduler.Line(file, key, args)`
 - *outcome=Abandoned:* The {reading_ordinal} reading, let go at the Conjunction.
 - *outcome=CorruptionLoss:* The {reading_ordinal} reading, closed over before you could cross it.
 - *outcome=ConvergenceDefeat:* The {reading_ordinal} reading, where the door was opened and the anchor took you back.
+- *outcome=WizardFallen:* The {reading_ordinal} reading, where you fell, and there was no anchor left to take you back.
 - *outcome=Victory:* The {reading_ordinal} reading, where you were named, and let it rest.
 - *outcome=current:* This one, the {reading_ordinal}, where the door was opened and the sentence finished.
 
@@ -1618,7 +1619,7 @@ In evaluation order. Lines are file-local, so these beats read only `chronicle_f
 | `ledger_title` | (none) | (none) | The prep ledger's title (spec 5). |
 | `ledger_intro` | (none) | (none) | The prep ledger's first line. |
 | `ledger_row` | kind: 10 values | `{source}`, `{power_name}`, `{power}`, `{seat_name}`, `{morale_text}`, `{loyalty_text}` | One ledger row per source. power is the archmage's allyAbilityDescription or shardInvocationDescription, or an invocation_desc line. |
-| `recap` | outcome: Abandoned, CorruptionLoss, ConvergenceDefeat, Victory, current | `{reading_ordinal}` | The minutes: one paragraph per closed reading in LoopHistory (its Outcome), then current for this one. reading_ordinal is the director's word for its number (first, second). |
+| `recap` | outcome: Abandoned, CorruptionLoss, ConvergenceDefeat, WizardFallen, Victory, current | `{reading_ordinal}` | The minutes: one paragraph per closed reading in LoopHistory (its Outcome), then current for this one. reading_ordinal is the director's word for its number (first, second). |
 | `era_banner` | path: restoration, harness, synthesis | `{year}` | One line on the strategic view after Perfect the Timeline (spec 8). |
 
 **Verified:** Every key matches its C# class on `main`; no id, title or quest collides with `main`, the prologue or any story package; every flag a beat, choice or quest waits on is produced; the copy rules hold; every step has its beat, one per path where it varies; the mirror beat follows T9-3; the entrance line, the spec's defeat copy (checked against `main`) and the prologue's clause are carried word for word; Kassian never apologizes, threatens or says Sundering; every director line key covers every combination of its arguments; the C3 patch applies after the prologue's and not without it; the log's last two objectives and the bell quest's last are produced here; every line about the traitor or a companion is filled in for each of them, and no other sentence about a variable person guesses a pronoun. `_build/simulate_finale.py` plays every step through the reference scheduler for every path, every traitor and none, every traitor disposition, every disposition of every seat, every report count and fragment count, every flag variant and every anchor, every council split, the archmagi present with and without the traitor, and each traitor's and companion's pronouns, and resolves every director line it can be asked for.

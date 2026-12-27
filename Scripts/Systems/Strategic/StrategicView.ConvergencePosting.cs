@@ -15,7 +15,7 @@ using System.Collections.Generic;
 //                 (Postings, FrontOrder), CompanionRoster.cs
 //                 (RunRosterIds fields the posting in each finale
 //                 fight), UITheme.cs
-// See:            docs/convergence_finale_v3_siege.md (section 4)
+// See:            docs/convergence_finale_v3_siege.md (section 3)
 //
 // Rules: a place holds at most MaxPartySize. The walls cannot begin
 // until everyone who can fight is posted, or every place is full.

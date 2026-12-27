@@ -77,6 +77,7 @@ public static class CompanionArcTracker
         };
 
         // Look up companion name from roster
+        bool leftGuild = false;
         var companions = save.Cycle?.Companions;
         if (companions != null)
         {
@@ -86,13 +87,14 @@ public static class CompanionArcTracker
                 {
                     status.CompanionName = c.Name;
                     status.IsRecruited = c.IsRecruited;
+                    leftGuild = c.HasLeftGuild;
                     break;
                 }
             }
         }
 
         // Check recruitment via flag (fallback if companion not in roster yet)
-        if (!status.IsRecruited && !string.IsNullOrEmpty(arc.RecruitFlag))
+        if (!status.IsRecruited && !leftGuild && !string.IsNullOrEmpty(arc.RecruitFlag))
             status.IsRecruited = save.HasFlag(arc.RecruitFlag);
 
         // Derive current stage from completion flags

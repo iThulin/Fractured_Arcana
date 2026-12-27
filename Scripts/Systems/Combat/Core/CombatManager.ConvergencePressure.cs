@@ -100,6 +100,22 @@ public partial class CombatManager
         ConvergenceState.LastFightParty = standing;
     }
 
+    /// <summary>F-3 and CF3-12: without Aurel's annotation the Astrologer's spell finds the
+    /// Anchor, which starts the Fracture at two thirds of its health (20 of 30).</summary>
+    private void WoundConvergenceAnchor(Unit ward)
+    {
+        GuildSaveData save = SaveManager.ActiveSave;
+        if (ward == null || PlayerSession.DebugCombat || save == null || save.HasFlag("aurel_annotation"))
+            return;
+        ConvergenceState conv = save.Cycle?.Convergence;
+        if (conv == null || !conv.InProgress || conv.Step != ConvergenceState.FractureFight)
+            return;
+        ward.Stats.Health = Math.Max(1, ward.Stats.MaxHealth * 2 / 3);
+        ward.RefreshHealthBar();
+        combatUI?.AppendActionLog($"The Astrologer's spell hit the Anchor before the fight. " +
+                                  $"It starts at {ward.Stats.Health} of {ward.Stats.MaxHealth} health.");
+    }
+
     // ── Pressure by order ────────────────────────────────────────────────
 
     /// <summary>The third front's gate is already down: SpawnGateDoors bars nothing.</summary>

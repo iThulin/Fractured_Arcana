@@ -177,6 +177,7 @@ root, named by date. They record what was built and what was left unverified.
 - `chronicle_part_three_v1.md`: Part III: The Fallen Seat (chronicle v1)
 - `chronicle_part_two_v1.md`: Part II: The Counter-Reading (chronicle v1)
 - `convergence_finale_spec_v1.md`: Fractured Arcana: Convergence Finale Implementation Spec (v1.1)
+- `convergence_finale_v3_siege.md`: Convergence finale v3: the siege (ruled 2026-12-27; stage 1 built)
 - `lore_codex_v1.md`: The Hall of Lore v1 (W7)
 - `main_story_outline_v1.md`: Main Story Outline v1
 - `narrative_frame_addendum_r7_register.md`: Narrative frame addendum R7: the Register and the stated intention

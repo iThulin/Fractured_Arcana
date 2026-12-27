@@ -98,7 +98,7 @@ public static class CompanionUnlocks
 
         foreach (var c in save.Companions)
         {
-            if (c.IsAvailable || c.IsRecruited || c.IsPermadead) continue;
+            if (c.IsAvailable || c.IsRecruited || c.IsPermadead || c.HasLeftGuild) continue;
 
             bool unlock = c.Id switch
             {

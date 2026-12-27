@@ -66,7 +66,7 @@ public static class ProgressionSaveAssert
         return ok;
     }
 
-    /// <summary>The finale (docs/convergence_finale_spec_v2.md, section 4.1): the step in
+    /// <summary>The finale (docs/convergence_finale_v3_siege.md): the step in
     /// progress, with the path and phase it resumes under.</summary>
     private static bool AssertConvergence(StringBuilder sb)
     {
@@ -88,7 +88,17 @@ public static class ProgressionSaveAssert
         src.Convergence.WizardMaxHealth = 30;
         src.Convergence.Postings["stair"] = new System.Collections.Generic.List<string> { "brannoc_helm" };
         src.Convergence.Postings[ConvergenceState.HallPosting] = new System.Collections.Generic.List<string>();
+        src.Convergence.Dissenters = new System.Collections.Generic.List<string> { "sable_voss" };
+        src.Convergence.AnchorId = "wizard";
+        src.Companions.Add(new Companion { Id = "gone_for_good", HasLeftGuild = true });
+        ok &= Check(sb, "Convergence: nobody dissents and nobody is the anchor before the answer",
+                    fresh.Convergence.Dissenters == null && fresh.Convergence.AnchorId == "");
         var rt = RoundTrip(src);
+        ok &= Check(sb, "ConvergenceState.Dissenters", rt?.Convergence?.Dissenters != null
+                    && rt.Convergence.Dissenters.Count == 1 && rt.Convergence.Dissenters[0] == "sable_voss");
+        ok &= Check(sb, "ConvergenceState.AnchorId", rt?.Convergence != null && rt.Convergence.AnchorId == "wizard");
+        ok &= Check(sb, "Companion.HasLeftGuild", rt?.Companions != null
+                    && rt.Companions.Exists(c => c.Id == "gone_for_good" && c.HasLeftGuild));
         ok &= Check(sb, "ConvergenceState.Step", rt?.Convergence != null && rt.Convergence.Step == "fight:threshold");
         ok &= Check(sb, "ConvergenceState.Phase", rt?.Convergence != null && rt.Convergence.Phase == 3);
         ok &= Check(sb, "ConvergenceState.Path", rt?.Convergence != null && rt.Convergence.Path == "Harness");

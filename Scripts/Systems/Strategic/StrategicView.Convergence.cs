@@ -18,7 +18,7 @@ using System.Collections.Generic;
 //                 Line), ConvergenceState.cs (Step, Phase, Path),
 //                 EncounterRouter.cs (the fight round trip),
 //                 TimelineAnchors.cs (a lost finale fight)
-// See:            docs/convergence_finale_spec_v2.md (sections 3 to 5),
+// See:            docs/convergence_finale_v3_siege.md,
 //                 docs/chronicle_finale_v1.md (How it plays, Appendix D)
 //
 // Built so far: every panel step, the path choice with the Restoration
@@ -34,10 +34,10 @@ using System.Collections.Generic;
 // companions: damage carried, the downed out, a lost front's survivors
 // falling back to the hall and the muster that chooses among them
 // (fourth and fifth increments).
-// Not yet: the Teleport Sigil's move, posted
-// archmagi and their powers, the Grounds, the Thresholds,
-// the Reckoning's own units, and the council, fates and seventh light,
-// whose arguments are passed empty until then.
+// The council, dissent, the seventh light, the fates and the minutes
+// (StrategicView.ConvergenceCouncil.cs, spec stage 1).
+// Not yet: the Reckoning's own units (stage 2), the Thresholds
+// (stage 3), and posted archmagi and one-use powers (stage 4).
 // ============================================================
 
 public partial class StrategicView
@@ -51,11 +51,11 @@ public partial class StrategicView
     private const string ConvergenceHallRecipe = "ceremony_hall_sundering";
 
     private const string FightFrontPrefix = ConvergenceState.FrontFightPrefix;
-    private const string FightFracture = "fight:fracture";
+    private const string FightFracture = ConvergenceState.FractureFight;
     private const string FightThreshold = "fight:threshold";
     private const string FightReckoning = "fight:reckoning";
 
-    // Spec v2 section 3.2: the wall is fixed (R-F1). No year escalation is applied.
+    // CF3-13: the wall is fixed (R-F1). No year escalation is applied.
     private const float WallMult = 1.6f;
     private const float FractureMult = 2.0f;
     private const float ReckoningMult = 2.4f;
@@ -304,6 +304,9 @@ public partial class StrategicView
             {
                 // A reload at this step asks again, so an earlier answer must not linger.
                 ConvergenceClearPathFlags(save);
+                conv.Path = "";
+                conv.Dissenters = null;
+                conv.AnchorId = "";
             }
             var panel = step == "walls"
                 ? ConvergenceWallsPanel()
@@ -317,6 +320,7 @@ public partial class StrategicView
             if (step == "commit")
             {
                 ConvergenceGateRestoration(save, panel);
+                ConvergenceStateAnswerCosts(save, panel);
             }
             int next = i + 1;
             int same = i;
@@ -327,6 +331,10 @@ public partial class StrategicView
                     ConvergenceRunIndex(same);   // no answer was recorded: ask again
                     return;
                 }
+                if (step == "fates")
+                {
+                    ConvergenceApplyFates(save, conv);
+                }
                 ConvergenceRunIndex(next);
             });
             return;
@@ -335,7 +343,7 @@ public partial class StrategicView
     }
 
     /// <summary>Record the step in progress before it shows or launches, so a reload resumes
-    /// here (spec v2 section 4.1).</summary>
+    /// here.</summary>
     private static void ConvergenceMark(ConvergenceState conv, string step)
     {
         conv.Step = step;
@@ -382,7 +390,7 @@ public partial class StrategicView
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  The path (spec v2 section 3.1)
+    //  The path
     // ══════════════════════════════════════════════════════════════════════
 
     private static int ConvergenceShardsHeld(GuildSaveData save)
@@ -514,6 +522,9 @@ public partial class StrategicView
         var campaign = save.Cycle.Campaign;
         string traitor = save.Ledger?.CoConspiratorId ?? "";
         string traitorDisp = ConvergenceDisposition(campaign, traitor);
+        string councilVotes = ConvergenceCouncilVotes(save, out string councilSplit);
+        List<string> dissenters = ConvergenceDissenters(save, conv);
+        string anchor = ConvergenceAnchorAt(save, conv, step);
 
         var args = new Dictionary<string, string>
         {
@@ -522,16 +533,14 @@ public partial class StrategicView
             ["traitor_disp"] = traitorDisp,
             ["fragments_home"] = ConvergenceShardsHeld(save).ToString(),
             ["lost_phase"] = lostPhase,
-            // Composed in stage 4 (spec v2 section 3.3). Until then nobody votes, nobody
-            // dissents, and the anchor step has no anchor and is skipped.
-            ["council_split"] = "empty",
-            ["dissent"] = "false",
-            ["anchor"] = "none",
-            ["council_votes"] = "",
-            ["dissenter_names"] = "",
+            ["council_split"] = councilSplit,
+            ["dissent"] = dissenters.Count > 0 ? "true" : "false",
+            ["anchor"] = anchor,
+            ["council_votes"] = councilVotes,
+            ["dissenter_names"] = ConvergenceNames(save, dissenters),
             ["front_news"] = ConvergenceFrontNews(save, conv),
-            ["companion_fates"] = "",
-            ["reading_recap"] = "",
+            ["companion_fates"] = ConvergenceFates(save, conv, anchor),
+            ["reading_recap"] = ConvergenceRecap(save),
         };
 
         int seatsPresent = 0;
@@ -575,7 +584,7 @@ public partial class StrategicView
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  The fights (spec v2 section 3.2)
+    //  The fights
     // ══════════════════════════════════════════════════════════════════════
 
     private static string ConvergenceLine(string key, Dictionary<string, string> args) =>
@@ -725,6 +734,14 @@ public partial class StrategicView
             return;
         }
 
+#if DEBUG
+        if (FinaleWalk.Active)
+        {
+            FinaleWalk.NoteFight(step, def);
+            ConvergenceWalkFight();
+            return;
+        }
+#endif
         router.BeginFight(def, StrategicScenePath);
         ConvergenceState.LastFightParty = null;   // only this fight's own report is read on return
 
@@ -752,7 +769,7 @@ public partial class StrategicView
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  The Walls (docs/convergence_finale_v3_siege.md, sections 4 and 5)
+    //  The Walls (docs/convergence_finale_v3_siege.md, section 3)
     // ══════════════════════════════════════════════════════════════════════
 
     /// <summary>The panel that sends the player out to the walls (C2: the Second lets go from
@@ -926,7 +943,7 @@ public partial class StrategicView
 
     /// <summary>A wall fight came back. Held or lost, it is decided and never fought again (S3).
     /// A wall lost on its objective costs nothing but the wall. Only the wizard falling there
-    /// costs an Anchor, and the last Anchor ends the finale (siege spec, section 5).</summary>
+    /// costs an Anchor, and the last Anchor ends the finale (siege spec, section 3).</summary>
     private void ConvergenceAfterFront(GuildSaveData save, ConvergenceState conv, int slot, int index)
     {
         string front = ConvergenceFrontAt(conv, slot);

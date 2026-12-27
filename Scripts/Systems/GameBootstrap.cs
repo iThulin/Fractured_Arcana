@@ -45,6 +45,11 @@ public partial class GameBootstrap : Node
                 Callable.From(() => CombatDebugLauncher.StartHeadless(this)).CallDeferred();
                 return;
             }
+            if (arg == "--verify-finale")
+            {
+                Callable.From(() => FinaleWalk.Run(this)).CallDeferred();
+                return;
+            }
             if (arg == "--verify-enemy-field")
             {
                 Callable.From(() => GetTree().Quit(EnemyFieldVerifier.Run() ? 0 : 1)).CallDeferred();
