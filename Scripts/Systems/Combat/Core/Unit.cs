@@ -340,7 +340,8 @@ public partial class Unit : Node3D
     ///   charge onto traps and fire. These are the Enchanter's and Elementalist's food.
     /// - Enemy `cautious` tag: 2. Smart casters/kiters that strongly avoid.
     /// - Default (untagged enemy): 1. Most enemies route around hazards when a
-    ///   same-distance clean step exists, but never trade PROGRESS to do it.
+    ///   same-distance clean step exists, but never trade PROGRESS to do it: when a
+    ///   hazard is the only way on, they wait one turn and then walk through.
     ///
     /// NOTE: this deliberately does NOT consider glyphs. Enchanter traps (often
     /// <see cref="GlyphData.Invisible"/>) are hidden magic no enemy can path around,
@@ -349,12 +350,16 @@ public partial class Unit : Node3D
     {
         get
         {
-            if (IsPlayerControlled) return 0f;
+            if (IsPlayerControlled || BravesHazards) return 0f;
             if (HasBehaviorTag("reckless")) return 0f;
             if (HasBehaviorTag("cautious")) return 2f;
             return 1f;
         }
     }
+
+    /// <summary>Set while this enemy walks through a hazard that is its only way on
+    /// (CombatManager.MoveTowardTile). It makes <see cref="HazardCaution"/> read 0.</summary>
+    public bool BravesHazards = false;
 
     // ── Martial companion fields ─────────────────────────────────────────────
     public bool IsMartial = false;

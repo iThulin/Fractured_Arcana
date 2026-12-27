@@ -3497,6 +3497,9 @@ public partial class CombatManager
         }
     }
 
+    /// <summary>Enemies that found no way to step toward their mark on their last turn.</summary>
+    private readonly HashSet<Unit> _heldLastTurn = new();
+
     /// <summary>Advance toward a coordinate, spending the WHOLE AP budget one step
     /// at a time. U2: routes through ChooseStepTowardTile so pack/scout tile
     /// preference applies.
@@ -3552,7 +3555,10 @@ public partial class CombatManager
             if (!IsValidActor(enemy))
                 break;
             if (grid.Distance(enemy.CurrentTile.Axial, goal) <= 1)
+            {
+                _heldLastTurn.Remove(enemy);
                 break;                                  // arrived, so the strike follows
+            }
             if (!CanSpendMoveAP(enemy))
                 break;                                  // out of movement AP, or the
                                                         // rest is reserved for the hit
@@ -3562,18 +3568,32 @@ public partial class CombatManager
                            ? ScoreAlongField(enemy, c, goal, field)
                            : ScoreTowardGoal(enemy, c, goal))
                        ?? (field != null ? null : ChooseStepTowardTile(enemy, goal));   // ally-boxed fallback
-            if (dest == null)
-                break;
-
-            int cost = grid.GetMoveCostTo(enemy, dest);
+            int cost = dest == null ? -1 : grid.GetMoveCostTo(enemy, dest);
             if (cost < 0 || cost > enemy.EffectiveMoveRange)   // honors rooted/slowed/grants
+            {
+                // Hazard caution is a price paid out of the same reach, so ground that keeps
+                // burning could hold an enemy in place for the rest of the fight. It waits
+                // one turn for the hazard to pass, then walks through it.
+                if (moves == 0 && enemy.HazardCaution > 0f && !_heldLastTurn.Add(enemy))
+                {
+                    enemy.BravesHazards = true;
+                    continue;
+                }
                 break;
+            }
             if (!enemy.TryMoveTo(grid, dest))
                 break;                                  // blocked / tile taken
 
             tiles += Mathf.Max(1, cost);
             moves++;
             await ToSignal(GetTree().CreateTimer(0.15f), "timeout");
+        }
+
+        if (IsInstanceValid(enemy))
+        {
+            enemy.BravesHazards = false;
+            if (moves > 0 && enemy.CurrentTile?.IsHazardous != true)
+                _heldLastTurn.Remove(enemy);
         }
 
         if (winchToWork != null)

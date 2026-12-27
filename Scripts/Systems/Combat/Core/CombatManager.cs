@@ -942,8 +942,22 @@ public partial class CombatManager : Node3D
         combatUI?.RefreshEnemyRoster(enemyUnits);
     }
 
+    private bool _unitBarRefreshQueued;
+
+    /// <summary>Rebuilds the unit bar at the end of the frame, once, however many units
+    /// changed in it. It used to rebuild per call: a field of spirits dismissed together
+    /// rebuilt the whole bar for each one and overran the engine's message queue.</summary>
     private void RefreshPlayerUnitBar()
     {
+        if (_unitBarRefreshQueued)
+            return;
+        _unitBarRefreshQueued = true;
+        CallDeferred(MethodName.RebuildPlayerUnitBar);
+    }
+
+    private void RebuildPlayerUnitBar()
+    {
+        _unitBarRefreshQueued = false;
         combatUI?.RefreshPlayerUnitBar(playerUnits, selectedUnit);
         schoolAttunementUI?.ShowForUnit(selectedUnit);
     }

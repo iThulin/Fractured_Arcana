@@ -862,68 +862,139 @@ public partial class CombatManager : Node3D
 
     /// <summary>The tiles a flood to <paramref name="level"/> would take, after the
     /// dry-share cap: shared by the telegraph and the firing so the warning is honest.</summary>
-    private List<TileData> FloodTilesAt(int level)
+    private List<TileData> FloodTilesAt(int level) => FloodTilesAt(level, out _);
+
+    /// <summary>As above. <paramref name="effective"/> is the level the water really reaches:
+    /// the level is lowered until enough ground stays dry and the two sides can still walk to
+    /// each other. A tide that split the board left both sides waiting for the other forever.
+    /// Integer heights on a flat map make this all-or-nothing per step, so the cap can hold
+    /// the tide at the pockets it has already taken.</summary>
+    private List<TileData> FloodTilesAt(int level, out int effective)
     {
-        int baseline = _floodDryBaseline;
-        if (baseline < 0)
-        {
-            baseline = 0;
-            foreach (var t in grid.Tiles.Values)
-                if (t != null && t.IsWalkable && !t.IsBlocked && t.TerrainType != TileTerrainType.Water)
-                    baseline++;
-        }
+        // Baseline: the walkable ground the map started with, measured once by FloodTo.
+        int baseline = _floodDryBaseline >= 0 ? _floodDryBaseline : CountDryGround();
         int mustStayDry = Mathf.CeilToInt(baseline * FloodMinDryShare);
-        int effective = level;
+        effective = level;
         while (true)
         {
             var affected = new List<TileData>();
             int dryAfter = 0;
             foreach (var t in grid.Tiles.Values)
             {
-                if (t == null || !t.IsWalkable || t.IsBlocked || t.TerrainType == TileTerrainType.Water)
-                    continue;
-                if (t.Height <= effective) affected.Add(t); else dryAfter++;
-            }
-            if (dryAfter >= mustStayDry || affected.Count == 0)
-                return affected;
-            effective--;
-        }
-    }
-
-    private int FloodTo(int level, int damage)
-    {
-        // Baseline: the walkable ground the map started with, measured once.
-        if (_floodDryBaseline < 0)
-        {
-            _floodDryBaseline = 0;
-            foreach (var t in grid.Tiles.Values)
-                if (t != null && t.IsWalkable && !t.IsBlocked && t.TerrainType != TileTerrainType.Water)
-                    _floodDryBaseline++;
-        }
-        int mustStayDry = Mathf.CeilToInt(_floodDryBaseline * FloodMinDryShare);
-
-        // Lower the level until enough ground stays dry. Integer heights on a flat
-        // map make this all-or-nothing per step, so the cap can hold the tide at
-        // the pockets it has already taken.
-        int effective = level;
-        List<TileData> affected = null;
-        while (true)
-        {
-            affected = new List<TileData>();
-            int dryAfter = 0;
-            foreach (var t in grid.Tiles.Values)
-            {
-                if (t == null || !t.IsWalkable || t.IsBlocked || t.TerrainType == TileTerrainType.Water)
+                if (!IsDryGround(t))
                     continue;
                 if (t.Height <= effective)
                     affected.Add(t);
                 else
                     dryAfter++;
             }
-            if (dryAfter >= mustStayDry || affected.Count == 0)
-                break;
+            if (affected.Count == 0 || (dryAfter >= mustStayDry && !FloodSplitsTheFight(effective)))
+                return affected;
             effective--;
         }
+    }
+
+    private static bool IsDryGround(TileData t)
+        => t != null && t.IsWalkable && !t.IsBlocked && t.TerrainType != TileTerrainType.Water;
+
+    /// <summary>Anything a unit can cross: walkable ground, a ford (shallow water stays
+    /// walkable), or a wall piece that can be broken. Water must leave the ground on both
+    /// sides of a palisade as it does everywhere else.</summary>
+    private static bool IsWayThrough(TileData t)
+        => t != null && (t.IsBlocked ? t.ObstacleHp > 0 : t.IsWalkable);
+
+    private int CountDryGround()
+    {
+        int count = 0;
+        foreach (var t in grid.Tiles.Values)
+            if (IsDryGround(t))
+                count++;
+        return count;
+    }
+
+    /// <summary>True when a flood to this level would part the two sides. A unit the water
+    /// takes is judged from the dry tile it is washed to.</summary>
+    private bool FloodSplitsTheFight(int level)
+        => WaterSplitsTheFight(t => IsWayThrough(t) && (!IsDryGround(t) || t.Height > level), u => NearestDry(u, level));
+
+    /// <summary>True when only the ground passing <paramref name="dryAfter"/> staying dry would
+    /// part a party unit from an enemy it has a way through to now. <paramref name="washedTo"/>
+    /// answers where a unit on drowned ground ends up, or null when it stays where it is.</summary>
+    private bool WaterSplitsTheFight(Predicate<TileData> dryAfter, Func<Unit, TileData> washedTo)
+    {
+        foreach (var hero in playerUnits)
+        {
+            if (!IsValidActor(hero) || hero.CurrentTile == null)
+                continue;
+            var heroTo = dryAfter(hero.CurrentTile) ? hero.CurrentTile : washedTo(hero);
+            if (heroTo == null)
+                continue;
+            var now = WalkableFrom(hero.CurrentTile, IsWayThrough);
+            var after = WalkableFrom(heroTo, dryAfter);
+
+            foreach (var foe in enemyUnits)
+            {
+                if (!IsValidActor(foe) || foe.IsStructure || foe.CurrentTile == null
+                    || !now.Contains(foe.CurrentTile.Axial))
+                    continue;
+                var foeTo = dryAfter(foe.CurrentTile) ? foe.CurrentTile : washedTo(foe);
+                if (foeTo != null && !after.Contains(foeTo.Axial))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Every tile a unit at <paramref name="start"/> has a way to over tiles that pass
+    /// the test: walking, cliffs respected, units ignored because they move, and breaking at
+    /// most one wall piece or field object on the way. One is what enemies can do about a wall
+    /// (see <see cref="FindBreachTarget"/>); ground behind two of them is out of reach.</summary>
+    private HashSet<Vector2I> WalkableFrom(TileData start, Predicate<TileData> open)
+    {
+        var seen = new HashSet<Vector2I> { start.Axial };
+        var inTheWay = new HashSet<Vector2I>();
+        SpreadOnFoot(start.Axial, open, seen, inTheWay);
+        foreach (var piece in inTheWay)
+        {
+            seen.Add(piece);
+            SpreadOnFoot(piece, open, seen, null);
+        }
+        return seen;
+    }
+
+    /// <summary>Adds everything walkable from <paramref name="from"/> to <paramref name="seen"/>,
+    /// and the breakable things that stopped it to <paramref name="inTheWay"/>.</summary>
+    private void SpreadOnFoot(Vector2I from, Predicate<TileData> open, HashSet<Vector2I> seen,
+                              HashSet<Vector2I> inTheWay)
+    {
+        var frontier = new Queue<Vector2I>();
+        frontier.Enqueue(from);
+        while (frontier.Count > 0)
+        {
+            var at = frontier.Dequeue();
+            foreach (var next in grid.GetNeighbors(at))
+            {
+                var tile = grid.GetTile(next);
+                if (tile == null || seen.Contains(next) || !open(tile))
+                    continue;
+                if (tile.IsBlocked || (tile.Occupant != null && tile.Occupant.IsMapObject))
+                {
+                    inTheWay?.Add(next);
+                    continue;
+                }
+                if (!grid.StepAllowed(at, next))
+                    continue;
+                seen.Add(next);
+                frontier.Enqueue(next);
+            }
+        }
+    }
+
+    private int FloodTo(int level, int damage)
+    {
+        if (_floodDryBaseline < 0)
+            _floodDryBaseline = CountDryGround();
+        var affected = FloodTilesAt(level, out int effective);
         if (effective < level)
             combatUI?.AppendActionLog(affected.Count > 0
                 ? $"⚠ The water can rise only so far: it holds at the low ground."
@@ -949,21 +1020,31 @@ public partial class CombatManager : Node3D
         var from = u.CurrentTile;
         if (from != null)
         {
-            TileData best = null;
-            int bestD = int.MaxValue;
-            foreach (var kv in grid.Tiles)
-            {
-                var t = kv.Value;
-                if (t == null || t.Height <= level || !t.CanEnter(u))
-                    continue;
-                int d = grid.Distance(from.Axial, kv.Key);
-                if (d < bestD) { bestD = d; best = t; }
-            }
-            if (best != null && bestD <= 3)
+            var best = NearestDry(u, level);
+            if (best != null)
                 u.PlaceOnTile(best, MovementKind.Forced, new MoveContext(grid) { SuppressFalling = true });
         }
         if (damage > 0)
             u.ApplyDamage(damage);
+    }
+
+    /// <summary>The closest free tile above the water within 3 of the unit, or null.</summary>
+    private TileData NearestDry(Unit u, int level)
+    {
+        TileData best = null;
+        int bestD = 4;
+        foreach (var t in grid.Tiles.Values)
+        {
+            if (t == null || t.Height <= level || !t.CanEnter(u))
+                continue;
+            int d = grid.Distance(u.CurrentTile.Axial, t.Axial);
+            if (d < bestD)
+            {
+                bestD = d;
+                best = t;
+            }
+        }
+        return best;
     }
 
     /// <summary>Everything at or beyond <paramref name="radius"/> from <paramref name="center"/>
@@ -1182,13 +1263,18 @@ public partial class CombatManager : Node3D
 
     /// <summary>weather rain: each water tile floods up to perPatch adjacent unoccupied
     /// land tiles (deterministic, lowest-axial first). Occupied tiles are spared so it
-    /// never drowns a unit without warning. The map just closes over time.</summary>
+    /// never drowns a unit without warning. The map closes over time under the same two caps
+    /// as the tide: <see cref="FloodMinDryShare"/> of the ground stays dry, and the two sides
+    /// can always still walk to each other.</summary>
     private int RainTick(int perPatch)
     {
         var water = new List<TileData>();
         foreach (var t in grid.Tiles.Values)
             if (t != null && t.TerrainType == TileTerrainType.Water)
                 water.Add(t);
+        if (_floodDryBaseline < 0)
+            _floodDryBaseline = CountDryGround();
+        int canDrown = CountDryGround() - Mathf.CeilToInt(_floodDryBaseline * FloodMinDryShare);
         water.Sort((a, b) => a.Axial.X != b.Axial.X ? a.Axial.X.CompareTo(b.Axial.X) : a.Axial.Y.CompareTo(b.Axial.Y));
         var targets = new List<TileData>();
         foreach (var w in water)
@@ -1196,11 +1282,11 @@ public partial class CombatManager : Node3D
             int added = 0;
             foreach (var nb in grid.GetNeighbors(w.Axial))
             {
-                if (added >= perPatch)
+                if (added >= perPatch || targets.Count >= canDrown)
                     break;
                 var n = grid.GetTile(nb);
-                if (n != null && n.IsWalkable && !n.IsBlocked && !n.IsOccupied
-                    && n.TerrainType != TileTerrainType.Water && !targets.Contains(n))
+                if (IsDryGround(n) && !n.IsOccupied && !targets.Contains(n)
+                    && !WaterSplitsTheFight(t => IsWayThrough(t) && t != n && !targets.Contains(t), _ => null))
                 {
                     targets.Add(n);
                     added++;
