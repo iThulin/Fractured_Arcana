@@ -1046,7 +1046,7 @@ public partial class SchoolAttunementUI : PanelContainer
 
 		var nameLabel = new Label
 		{
-			Text = "Schem:",
+			Text = "Schematics",
 			CustomMinimumSize = new Vector2(48, 0),
 			HorizontalAlignment = HorizontalAlignment.Left
 		};

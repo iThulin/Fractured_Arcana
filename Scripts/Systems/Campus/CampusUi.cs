@@ -124,7 +124,7 @@ public static class CampusUi
         btn.AddThemeStyleboxOverride("normal", normal);
         btn.AddThemeStyleboxOverride("hover", hover);
         btn.AddThemeStyleboxOverride("pressed", normal);
-        btn.AddThemeStyleboxOverride("focus", normal);
+        btn.AddThemeStyleboxOverride("focus", UITheme.MakeFocusRing(UITheme.GlassTitle));
         btn.AddThemeColorOverride("font_color",
             isActive ? UITheme.TextPrimary : UITheme.TextSecondary);
     }

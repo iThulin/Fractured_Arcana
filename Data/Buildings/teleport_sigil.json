@@ -55,7 +55,7 @@
             "displayName": "The Open Circle",
             "goldCost": 600,
             "requiredBuildings": [],
-            "description": "A doctrine, chartered at the Grand Hall. The Gate Network: every settlement of an Allied kingdom is a waystone. Or the Sally Port: when the castle is attacked, the wizard steps through the Sigil at once.",
+            "description": "You choose one of two doctrines. The Gate Network: every settlement of an Allied kingdom is a waystone. Or the Sally Port: when the castle is attacked, the wizard steps through the Sigil at once.",
             "doctrines": [
                 {
                     "id": "gate_network",

@@ -228,7 +228,7 @@ public static class Ascension
             foreach (var poi in world.Pois)
             {
                 // A vault's garrison is not raised this way: its realm has to seek the vault again.
-                if (poi == null || !poi.Guard || !poi.Consumed || poi.BrokenOnLunation <= 0
+                if (poi == null || !poi.Guard || !poi.Consumed || poi.BrokenOnLunation == 0
                     || !string.IsNullOrEmpty(poi.VaultKey) || now - poi.BrokenOnLunation < GuardReturnMoons)
                 {
                     continue;

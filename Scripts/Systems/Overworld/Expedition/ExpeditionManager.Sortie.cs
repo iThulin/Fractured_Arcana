@@ -43,6 +43,27 @@ public partial class ExpeditionManager
         _wardedSites.Clear();
         _identifiedEncounters.Clear();
         _pinnedNegotiations.Clear();
+        _lures.Clear();
+        _auspiceTiles.Clear();
+    }
+
+    private static List<int> FlattenTiles(IEnumerable<Vector2I> tiles)
+    {
+        var flat = new List<int>();
+        foreach (Vector2I tile in tiles)
+        {
+            flat.Add(tile.X);
+            flat.Add(tile.Y);
+        }
+        return flat;
+    }
+
+    private static void FillTiles(HashSet<Vector2I> into, List<int> flat)
+    {
+        for (int i = 0; flat != null && i + 1 < flat.Count; i += 2)
+        {
+            into.Add(new Vector2I(flat[i], flat[i + 1]));
+        }
     }
 
     /// <summary>The last act of _Ready: from here every save carries the run. A run reopened from disk then
@@ -101,6 +122,8 @@ public partial class ExpeditionManager
             PushingOnDry = _pushingOnDry,
             WardedSites = new List<string>(_wardedSites),
             PinnedNegotiations = new Dictionary<string, string>(_pinnedNegotiations),
+            LureTiles = FlattenTiles(_lures),
+            AuspiceTiles = FlattenTiles(_auspiceTiles),
             Weather = WeatherSystem.Freeze(),
             SpellEffects = OverworldSpellEffects.Freeze(),
             WeatherAttunement = SchoolSeats.FreezeWeatherCarry(),
@@ -134,6 +157,8 @@ public partial class ExpeditionManager
         {
             _pinnedNegotiations[pin.Key] = pin.Value;
         }
+        FillTiles(_lures, detail.LureTiles);
+        FillTiles(_auspiceTiles, detail.AuspiceTiles);
         WeatherSystem.Thaw(detail.Weather);
         OverworldSpellEffects.Thaw(detail.SpellEffects);
         SchoolSeats.ThawWeatherCarry(detail.WeatherAttunement);

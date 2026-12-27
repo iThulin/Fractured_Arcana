@@ -253,6 +253,7 @@ public static class SaveFileAssert
             WizardHP = 7, WizardMaxHP = 31, PortentSpent = true, CaravanMet = true, PushingOnDry = true,
             PatrolTiles = new List<int> { 3, -4, 9, 2 }, PatrolCooldowns = new List<int> { 0, 5 },
             WardedSites = new List<string> { "4,5" }, PinnedNegotiations = new Dictionary<string, string> { ["1,2"] = "toll" },
+            LureTiles = new List<int> { 40, 12 }, AuspiceTiles = new List<int> { 41, 13, 42, 13 },
             Weather = "w", SpellEffects = "s", WeatherAttunement = "a", PendingKind = "table", PendingId = "toll",
             PendingKingdomId = "vael", PendingX = -3, PendingY = 8, PendingTension = 2, PendingCompelled = true,
         };

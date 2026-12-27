@@ -143,16 +143,16 @@ public static class QuestTracker
         {
             string prefix = counter.Substring(6);
             if (string.IsNullOrEmpty(prefix)) return 0;
-            int n = 0;
+            var found = new HashSet<string>();
             var wf = save.Cycle?.WorldFlags;
             if (wf != null)
                 foreach (var f in wf)
-                    if (f.StartsWith(prefix)) n++;
+                    if (f.StartsWith(prefix)) found.Add(f);
             var mf = save.Ledger?.MetaNarrativeFlags;
             if (mf != null)
                 foreach (var f in mf)
-                    if (f.StartsWith(prefix)) n++;
-            return n;
+                    if (f.StartsWith(prefix)) found.Add(f);
+            return found.Count;
         }
 
         // ── Generic family: mastery:<school> ────────────────────────────

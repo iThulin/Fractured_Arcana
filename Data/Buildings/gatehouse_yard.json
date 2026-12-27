@@ -14,7 +14,7 @@
     "tiers": [
         {
             "tier": 1,
-            "description": "The yard is clear. Choose a destination and deploy.",
+            "description": "Opens the world map with your field party selected. Expeditions start from there.",
             "goldCost": 0,
             "materialsCost": 0,
             "requiredBuildings": []

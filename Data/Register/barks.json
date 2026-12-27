@@ -986,7 +986,7 @@
       "lines": [
         "A doctrine, put in force by charter. The Register drafts charters for... recreation."
       ],
-      "note": "A building at tier 3 offers two doctrines, and only one can be active. Making a doctrine active is called chartering it. The Grand Hall allows one active doctrine for each of its tiers. Your first choices in each timeline are free. Changing a doctrine later costs materials and takes effect at the next new moon."
+      "note": "A building at tier 3 offers two doctrines, and only one can be active. The Grand Hall allows one active doctrine for each of its tiers. Your first choices in each timeline are free. Changing a doctrine later costs materials and takes effect at the next new moon."
     },
     {
       "key": "campus.first_declaration",

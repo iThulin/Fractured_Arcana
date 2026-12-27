@@ -274,6 +274,8 @@
   },
   {
     "id": "primal_seek",
+    "requiredFlag": "primal_rumor",
+    "excludedFlag": "primal_location_known",
     "title": "The Storm on the Horizon",
     "body": "Past the last ridge the sky is wrong: a wall of iron cloud that never moves, lightning frozen inside it mid-strike. The drowned archive named this place. If the rumour holds, the Primal Shard is in there.",
     "terrainTags": [
@@ -293,6 +295,7 @@
       },
       {
         "label": "Turn back. The storm is death unprepared",
+        "keepsOpen": true,
         "resultText": "Some doors you knock on twice.",
         "stepDelta": 1
       }
@@ -300,6 +303,8 @@
   },
   {
     "id": "primal_trial",
+    "requiredFlag": "primal_location_known",
+    "excludedFlag": "primal_trial_passed",
     "title": "The Warden of Elements",
     "body": "At the storm's threshold something waits: not a beast but a will, six elements braided into one guardian. It regards your party the way a furnace regards a moth. It will not simply let you pass.",
     "terrainTags": [
@@ -326,6 +331,7 @@
       },
       {
         "label": "Withdraw and gather your strength",
+        "keepsOpen": true,
         "resultText": "The warden does not pursue. It has waited centuries; it can wait for you.",
         "stepDelta": 1
       }
@@ -333,6 +339,8 @@
   },
   {
     "id": "primal_recover",
+    "requiredFlag": "primal_trial_passed",
+    "excludedFlag": "fragment_primal_collected",
     "title": "The Heart of the Storm",
     "body": "In the eye, everything is still. The Primal Shard hangs in the silence: raw creation, fire that does not burn, lightning frozen mid-strike. One of the six pieces of the Sixfold Seal. It is yours to take, and to answer for.",
     "terrainTags": [
@@ -354,6 +362,7 @@
       },
       {
         "label": "Leave it. The world is not ready",
+        "keepsOpen": true,
         "resultText": "You close the way behind you. The Shard waits in the stillness, patient as the storm.",
         "stepDelta": 1
       }

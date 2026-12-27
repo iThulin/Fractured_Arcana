@@ -123,6 +123,10 @@ public partial class ExpeditionWindow3D : Node3D
     /// null in the standalone harness, which draws none.</summary>
     public System.Func<List<(Vector2I center, int radius, string label)>> LeadRings;
 
+    /// <summary>What spells and deals left on the ground, world-offset coords in: a tint for the
+    /// tile and a word over it ("" for none). Null in the standalone harness.</summary>
+    public System.Func<List<(Vector2I tile, Color tint, string label)>> SpellMarks;
+
     // ── Scene ───────────────────────────────────────────────────────────────
     private Camera3D _camera;
     private GeometryInstance3D _landLayer;      // welded ArrayMesh (stage 2) or MultiMesh fallback
@@ -499,12 +503,17 @@ public partial class ExpeditionWindow3D : Node3D
     // ── W4: weather 3D visuals ───────────────────────────────────────────────
     // Per-front CpuParticles3D emitters follow the moving fronts (W1), styled by
     // type (W1/W2), plus a subtle ambient tint when the castle sits under a front.
-    // The field lives in local render space (HexCoord.OffsetRenderPosition, unit
-    // spacing); TileOrigin scales that same odd-q grid by ColSpacing/RowSpacing,
-    // so a front centre maps to 3D by the same scale. No tile lookup needed.
+    // The field lives in the window's local render space (WeatherSystem.Pos, unit
+    // spacing) and the table in world coordinates, so a front's centre is moved by
+    // WeatherOrigin first. TileOrigin scales the same grid by ColSpacing/RowSpacing.
+
+    /// <summary>Render position (unit spacing) of the window's local origin on the world's
+    /// grid, from the host. Zero in the standalone harness.</summary>
+    public Vector2 WeatherOrigin = Vector2.Zero;
 
     private Vector3 FrontToWorld(Vector2 center, float height)
-        => new Vector3(center.X * ColSpacing, height, center.Y * RowSpacing);
+        => new Vector3((center.X + WeatherOrigin.X) * ColSpacing, height,
+                       (center.Y + WeatherOrigin.Y) * RowSpacing);
 
     private void EnsureWeatherEmitters()
     {
@@ -1135,8 +1144,8 @@ public partial class ExpeditionWindow3D : Node3D
     {
         // The V debug-viz cycler was retired on 2026-11-11 (Magos): V is the manager's debug
         // jump to a shard vault.
-        // B cycles the surround style (Haze → Desk → Vignette) live.
-        if (ev is InputEventKey bkey && bkey.Pressed && !bkey.Echo && bkey.Keycode == Key.B)
+        // Debug only: B cycles the surround style (Haze → Desk → Vignette) live.
+        if (PlayerSession.DebugMode && ev is InputEventKey bkey && bkey.Pressed && !bkey.Echo && bkey.Keycode == Key.B)
         {
             CycleSurround();
             return;
@@ -3396,6 +3405,66 @@ void fragment() {
 
         // Knowledge ladder L4b1 (D220): the rumors' rings.
         AddLeadRings();
+        AddSpellMarks();
+    }
+
+    /// <summary>A tinted disc on each tile a spell or a deal marked, with its word over it. All
+    /// join <see cref="_markers"/>, so the next rebuild frees them.</summary>
+    private void AddSpellMarks()
+    {
+        var marks = SpellMarks?.Invoke();
+        if (marks == null || marks.Count == 0)
+        {
+            return;
+        }
+        var loaded = new HashSet<Vector2I>(_windowTiles);
+        foreach (var (tile, tint, label) in marks)
+        {
+            if (!loaded.Contains(tile))
+            {
+                continue;
+            }
+            var pos = TileOrigin(tile.X, tile.Y);
+            pos.Y = TileHeight(tile) + 0.08f;
+            _markers.Add(AddChildReturn(new MeshInstance3D
+            {
+                Mesh = new CylinderMesh
+                {
+                    TopRadius = HexR * 0.6f, BottomRadius = HexR * 0.6f, Height = 0.02f,
+                    RadialSegments = 6, Rings = 0,
+                },
+                MaterialOverride = new StandardMaterial3D
+                {
+                    AlbedoColor = new Color(tint, 0.45f),
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                    NoDepthTest = true,
+                },
+                Position = pos,
+                RotationDegrees = new Vector3(0f, 30f, 0f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            }));
+            if (string.IsNullOrEmpty(label))
+            {
+                continue;
+            }
+            var text = new Label3D
+            {
+                Text = label,
+                Position = pos + new Vector3(0f, 1.2f, 0f),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                NoDepthTest = true,
+                RenderPriority = 4,
+                OutlineRenderPriority = 3,
+                FontSize = 26,
+                PixelSize = 0.010f,
+                Modulate = tint,
+                OutlineSize = 10,
+                OutlineModulate = UITheme.RoadChoiceOutline,
+            };
+            AddChild(text);
+            _markers.Add(text);
+        }
     }
 
     /// <summary>Width of a rumor's ring band in the field, in world units.</summary>

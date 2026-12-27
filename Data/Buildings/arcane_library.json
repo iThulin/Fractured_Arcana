@@ -29,7 +29,7 @@
     {
       "tier": 3,
       "displayName": "The Deep Stacks",
-      "description": "3 commissions at once, and 2 Insight cards per parley. And a doctrine, chartered at the Grand Hall. The Forbidden Archives: research takes 2 moons. Or the Chancery: every parley opens with your school's card in hand and every Lore term's valuation already read.",
+      "description": "3 commissions at once, and 2 Insight cards per parley. And you choose one of two doctrines. The Forbidden Archives: research takes 2 moons. Or the Chancery: every parley opens with your school's card in hand and every Lore term's valuation already read.",
       "goldCost": 400,
       "requiredBuildings": [],
       "unlocksFeatures": ["card_library"],

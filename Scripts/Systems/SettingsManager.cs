@@ -29,7 +29,12 @@ public partial class SettingsManager : Node
 
     // ── Public state ────────────────────────────────────────────────────────
     public Vector2I Resolution { get; private set; } = new Vector2I(1920, 1080);
-    public DisplayServer.WindowMode WindowMode { get; private set; } = DisplayServer.WindowMode.Fullscreen;
+    public DisplayServer.WindowMode WindowMode { get; private set; } = DefaultWindowMode;
+    /// <summary>The project's own launch mode (project.godot, window/size/mode). Godot's Fullscreen
+    /// is the borderless one; ExclusiveFullscreen takes the display.</summary>
+    private const DisplayServer.WindowMode DefaultWindowMode = DisplayServer.WindowMode.Fullscreen;
+    /// <summary>The monitor the window was last on, or -1 when none is saved.</summary>
+    private int _savedScreen = -1;
     public bool VSync { get; private set; } = true;
     public float UIScale { get; private set; } = 1.0f;
     public float MasterVolume { get; private set; } = 1.0f;
@@ -81,7 +86,7 @@ public partial class SettingsManager : Node
 
         // Deferred so the window system is fully ready
         if (!IsEmbedded)
-            CallDeferred(nameof(ForceWindowToPrimaryScreen));
+            CallDeferred(nameof(RestoreWindow));
 
         if (IsEmbedded)
             GD.Print("[Settings] Running in editor, so window resize/move is skipped.");
@@ -92,18 +97,27 @@ public partial class SettingsManager : Node
         GetWindow().MinSize = new Vector2I(UITheme.MinWindowWidth, UITheme.MinWindowHeight);
     }
 
-    private void ForceWindowToPrimaryScreen()
+    /// <summary>Put the window back on the monitor it was last on. Without a saved one, or when
+    /// that monitor is gone, it stays where the system opened it.</summary>
+    private void RestoreWindow()
     {
-        int primary = DisplayServer.GetPrimaryScreen();
-        var screenPos = DisplayServer.ScreenGetPosition(primary);
+        if (_savedScreen >= 0 && _savedScreen < DisplayServer.GetScreenCount()
+            && _savedScreen != DisplayServer.WindowGetCurrentScreen())
+        {
+            // Must be windowed to move
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+            DisplayServer.WindowSetPosition(DisplayServer.ScreenGetPosition(_savedScreen) + new Vector2I(10, 10));
+        }
+        ApplyWindowMode();
+        ApplyResolution();
+        GD.Print($"[Settings] Window on screen {DisplayServer.WindowGetCurrentScreen()}, mode={WindowMode}");
+    }
 
-        // Must be windowed to move, then go fullscreen
-        DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
-        DisplayServer.WindowSetPosition(screenPos + new Vector2I(10, 10));
-        DisplayServer.WindowSetCurrentScreen(primary);
-        DisplayServer.WindowSetMode(WindowMode);
-
-        GD.Print($"[Settings] Forced to screen {primary} at {screenPos}, mode={WindowMode}");
+    public override void _ExitTree()
+    {
+        // The monitor the player left the window on is where the next launch opens.
+        if (!IsEmbedded && DisplayServer.WindowGetCurrentScreen() != _savedScreen)
+            SaveSettings();
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -112,14 +126,6 @@ public partial class SettingsManager : Node
 
     public void ApplyAllSettings()
     {
-        // ── Always start on the primary screen ──────────────────────────────
-        if (!IsEmbedded)
-        {
-            int primary = DisplayServer.GetPrimaryScreen();
-            var screenPos = DisplayServer.ScreenGetPosition(primary);
-            DisplayServer.WindowSetPosition(screenPos + new Vector2I(10, 10));
-        }
-
         ApplyWindowMode();
         ApplyResolution();
         ApplyVSync();
@@ -208,40 +214,27 @@ public partial class SettingsManager : Node
         if (WindowMode != DisplayServer.WindowMode.Windowed) return;
 
         DisplayServer.WindowSetSize(Resolution);
-        var screenSize = DisplayServer.ScreenGetSize();
-        var pos = (screenSize - Resolution) / 2;
-        DisplayServer.WindowSetPosition(pos);
+        // Centred on the monitor the window is on. The usable area leaves out the taskbar, and
+        // its position is the monitor's place on the whole desktop.
+        Rect2I area = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen());
+        Vector2I pos = area.Position + (area.Size - Resolution) / 2;
+        // Never above or left of the monitor: the title bar has to stay in reach.
+        DisplayServer.WindowSetPosition(new Vector2I(
+            Mathf.Max(pos.X, area.Position.X), Mathf.Max(pos.Y, area.Position.Y)));
     }
 
     private void ApplyWindowMode()
     {
         if (IsEmbedded) return;
 
-        // For fullscreen modes, explicitly move to the primary monitor first.
-        // WindowSetCurrentScreen alone is unreliable, and position-based targeting
-        // is more consistent across drivers.
-        if (WindowMode == DisplayServer.WindowMode.Fullscreen ||
-            WindowMode == DisplayServer.WindowMode.ExclusiveFullscreen)
+        // Each mode is set from windowed, so a change between the two fullscreen modes takes. The
+        // window fills whichever monitor it is on.
+        if (WindowMode != DisplayServer.WindowMode.Windowed
+            && DisplayServer.WindowGetMode() != WindowMode)
         {
-            int primary = DisplayServer.GetPrimaryScreen();
-
-            // Get the top-left position of the primary monitor in desktop space
-            var screenPos = DisplayServer.ScreenGetPosition(primary);
-
-            // Step 1: ensure we're windowed so we can be moved
             DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
-
-            // Step 2: move the window onto that monitor
-            DisplayServer.WindowSetPosition(screenPos + new Vector2I(1, 1));
-
-            // Step 3: now go fullscreen. It will fullscreen on whichever
-            // monitor the window is currently sitting on
-            DisplayServer.WindowSetMode(WindowMode);
         }
-        else
-        {
-            DisplayServer.WindowSetMode(WindowMode);
-        }
+        DisplayServer.WindowSetMode(WindowMode);
     }
 
     private void ApplyVSync()
@@ -315,8 +308,12 @@ public partial class SettingsManager : Node
         int resH = (int)cfg.GetValue("display", "res_h", 1080);
         Resolution = new Vector2I(resW, resH);
 
-        int mode = (int)cfg.GetValue("display", "window_mode", (int)DisplayServer.WindowMode.Windowed);
+        int mode = (int)cfg.GetValue("display", "window_mode", (int)DefaultWindowMode);
         WindowMode = (DisplayServer.WindowMode)mode;
+        // Older settings files saved "Borderless" as Maximized, which is an ordinary window.
+        if (WindowMode == DisplayServer.WindowMode.Maximized || WindowMode == DisplayServer.WindowMode.Minimized)
+            WindowMode = DisplayServer.WindowMode.Fullscreen;
+        _savedScreen = (int)cfg.GetValue("display", "screen", -1);
 
         VSync = (bool)cfg.GetValue("display", "vsync", true);
         UIScale = (float)cfg.GetValue("ui", "scale", 1.0f);
@@ -339,6 +336,9 @@ public partial class SettingsManager : Node
         cfg.SetValue("display", "res_w", Resolution.X);
         cfg.SetValue("display", "res_h", Resolution.Y);
         cfg.SetValue("display", "window_mode", (int)WindowMode);
+        if (!IsEmbedded)
+            _savedScreen = DisplayServer.WindowGetCurrentScreen();
+        cfg.SetValue("display", "screen", _savedScreen);
         cfg.SetValue("display", "vsync", VSync);
         cfg.SetValue("ui", "scale", UIScale);
         cfg.SetValue("audio", "master_volume", MasterVolume);

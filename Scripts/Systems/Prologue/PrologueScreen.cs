@@ -154,7 +154,7 @@ public partial class PrologueScreen : Control
             return;
         }
         Ask("Skip part one?",
-            "You have played the opening duel before on this computer. Go straight to your practical?",
+            "You have played the opening duel before on this computer. Go straight to your exam?",
             "Skip the duel", "Play it",
             () => ShowPanel(PrologueDirector.RulesWaivedPanelId),
             () => ShowPanel(PrologueDirector.RulesPanelId));

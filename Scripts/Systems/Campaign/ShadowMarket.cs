@@ -180,7 +180,7 @@ public static class ShadowMarket
         // the deepest tier offers it, the Grand Hall charters it.
         if (!Networks.SilentFloorActive(SaveManager.ActiveSave))
         {
-            return ShadowMarketResult.Fail("Assassination needs the Silent Floor chartered at the Grand Hall.");
+            return ShadowMarketResult.Fail("Assassination needs the Silent Floor doctrine active.");
         }
         if (string.IsNullOrEmpty(courtierId))
         {
@@ -243,41 +243,12 @@ public static class ShadowMarket
     private static ShadowMarketResult Commission(CycleState cycle, string contractType,
         string kingdomId, string targetId, int cost, int duration, ConcordStandingBand minBand)
     {
-        var council = cycle?.Council;
-        if (council == null || !council.ConcordContacted)
+        string refusal = RefusalFor(cycle, contractType, kingdomId, targetId, cost, minBand);
+        if (refusal != null)
         {
-            return ShadowMarketResult.Fail("The Concord is not yet known to the guild.");
+            return ShadowMarketResult.Fail(refusal);
         }
-
-        var band = ShadowVocab.EffectiveBand(council.ConcordContacted, council.ConcordDealings);
-        if (band < minBand)
-        {
-            return ShadowMarketResult.Fail(
-                $"The Concord will not sell that yet (need {minBand}, at {band}).");
-        }
-
-        // Undercroft contract cap (§6): only guild contracts count; the
-        // Astrologer's against-guild work is not the guild's to run.
-        int undercroft = SaveManager.ActiveSave != null
-            ? CouncilQueries.BuildingTier(SaveManager.ActiveSave, ShadowVocab.BuildingUndercroft) : 0;
-        int activeGuild = 0;
-        foreach (var c in council.ConcordContracts)
-        {
-            if (!c.AgainstPlayer) { activeGuild++; }
-        }
-        if (activeGuild >= ShadowVocab.ContractCap(undercroft))
-        {
-            return ShadowMarketResult.Fail(
-                $"The Undercroft is already running all it can ({activeGuild}/" +
-                $"{ShadowVocab.ContractCap(undercroft)} contracts).");
-        }
-
-        if (council.ConcordFavor < cost)
-        {
-            return ShadowMarketResult.Fail(
-                $"Not enough favor ({council.ConcordFavor}/{cost}).");
-        }
-
+        var council = cycle.Council;
         council.ConcordFavor -= cost;
         council.ConcordContracts.Add(new ConcordContract
         {
@@ -291,7 +262,77 @@ public static class ShadowMarket
         });
         SaveManager.MarkDirty();
         return ShadowMarketResult.Pass(
-            $"Commissioned {contractType} in {kingdomId} for {cost} favor " +
-            $"({duration} moon(s); {council.ConcordFavor} banked).");
+            $"{ShadowVocab.ContractName(contractType)} bought in {CouncilTick.CourtDisplayName(cycle, kingdomId)} " +
+            $"for {cost} favor. It lands in {duration} moon(s). {council.ConcordFavor} favor left.");
+    }
+
+    /// <summary>Why the Concord will not take this contract now, or null when it will. The panel
+    /// shows it beside a disabled button, and Commission checks it again before any favor is
+    /// spent. A contract with nothing to act on is refused here, not paid for and wasted.</summary>
+    public static string RefusalFor(CycleState cycle, string contractType, string kingdomId,
+        string targetId, int cost, ConcordStandingBand minBand)
+    {
+        var council = cycle?.Council;
+        if (council == null || !council.ConcordContacted)
+        {
+            return "The Concord is not yet known to the guild.";
+        }
+
+        var band = ShadowVocab.EffectiveBand(council.ConcordContacted, council.ConcordDealings);
+        if (band < minBand)
+        {
+            return $"Needs {minBand} standing with the Concord (you are {band}).";
+        }
+
+        // Undercroft contract cap (§6): only guild contracts count; the
+        // Astrologer's against-guild work is not the guild's to run.
+        int undercroft = SaveManager.ActiveSave != null
+            ? CouncilQueries.BuildingTier(SaveManager.ActiveSave, ShadowVocab.BuildingUndercroft) : 0;
+        int activeGuild = 0;
+        foreach (var c in council.ConcordContracts)
+        {
+            if (!c.AgainstPlayer) { activeGuild++; }
+        }
+        if (activeGuild >= ShadowVocab.ContractCap(undercroft))
+        {
+            return $"The Undercroft is already running all it can ({activeGuild}/" +
+                   $"{ShadowVocab.ContractCap(undercroft)} contracts).";
+        }
+
+        if (council.ConcordFavor < cost)
+        {
+            return $"Not enough favor ({council.ConcordFavor}/{cost}).";
+        }
+        return NothingToActOn(cycle, contractType, kingdomId, targetId);
+    }
+
+    /// <summary>The target check for one contract: null when there is something for it to do.</summary>
+    private static string NothingToActOn(CycleState cycle, string contractType, string kingdomId, string targetId)
+    {
+        var council = cycle.Council;
+        council.Courts.TryGetValue(kingdomId ?? "", out var court);
+        switch (contractType)
+        {
+            case ShadowVocab.ContractPlantAsset:
+                int cap = Networks.InformantCap(SaveManager.ActiveSave);
+                return council.Informants.Count >= cap
+                    ? $"Your network is full ({council.Informants.Count}/{cap} informants)."
+                    : null;
+            case ShadowVocab.ContractPurchaseIntel:
+                bool unfound = cycle.World?.Pois?.Exists(p => p.KingdomId == kingdomId && !p.Discovered) ?? false;
+                return unfound ? null : "You already know every site there.";
+            case ShadowVocab.ContractTheft:
+                bool secret = court != null && court.Courtiers.Exists(c => !c.SecretKnown);
+                return secret ? null : "You already hold every secret at that court.";
+            case ShadowVocab.ContractSabotage:
+                return targetId == ShadowVocab.SabotageSiege && ShadowTick.FindDefendedWarfront(cycle, kingdomId) == null
+                    ? "No siege is pressing that realm."
+                    : null;
+            case ShadowVocab.ContractExtraction:
+                return council.Imprisoned.Count == 0 ? "None of your companions is imprisoned." : null;
+            case ShadowVocab.ContractAssassination:
+                return court?.GetCourtier(targetId) == null ? "Choose a courtier first." : null;
+        }
+        return null;
     }
 }

@@ -85,7 +85,7 @@ calls. CARDS-16, CARDS-29 and the double damage in CARDS-17 were already fixed.
 - `tools/verify_content.py`: 0 errors. Glyph self-test: 0 failures.
 - `--verify-saves`: passed.
 - The build, card checker, circuit and schools were run again after merging
-  PRs 3, 4, 5 and 6 into this branch, with the same results.
+  PRs 3 to 7 into this branch, with the same results.
 
 ## To verify in the game
 

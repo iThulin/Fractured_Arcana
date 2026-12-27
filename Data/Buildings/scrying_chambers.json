@@ -40,7 +40,7 @@
         {
             "tier": 3,
             "displayName": "The Third Eye",
-            "description": "Charts a fourth site (4 total). And a doctrine, chartered at the Grand Hall. The Third Eye: the party foresees and slips the first ambush of each expedition, and every enemy's intent is read in full in expedition fights. Or The Hand: the lens casts twice a fight, and reaches posting and castle defenses too.",
+            "description": "Charts a fourth site (4 total). And you choose one of two doctrines. The Third Eye: the party foresees and slips the first ambush of each expedition, and every enemy's intent is read in full in expedition fights. Or The Hand: the lens casts twice a fight, and reaches posting and castle defenses too.",
             "goldCost": 450,
             "requiredBuildings": [],
             "revealPoiCount": 1,

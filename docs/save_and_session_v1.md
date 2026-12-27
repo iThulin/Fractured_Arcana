@@ -59,7 +59,7 @@ Saves from before 102 stay unreadable (ruled 2026-08-06).
   sends a load back to it (`SortieResume.Route`).
 - `SortieState` already held the position and the spoils. `SortieDetail` adds the
   wizard's health, patrols, weather, spell effects, warded sites, pinned
-  negotiations and the caravan. The field map writes it with every save, through
+  negotiations, the marked far places, Auspice marks and the caravan. The field map writes it with every save, through
   `SaveManager.Saving`.
 - `SortieDetail.PendingKind` records a fight or negotiation the party was drawn
   into (a patrol, a broken table, an overthrow). A load starts it again. A site

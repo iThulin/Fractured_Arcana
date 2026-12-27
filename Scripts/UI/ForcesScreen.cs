@@ -196,7 +196,6 @@ public partial class ForcesScreen : Control
             {
                 Text = $"Recruit ({c.RecruitmentCost} g)",
                 Disabled = !afford,
-                TooltipText = afford ? "" : $"The treasury holds {save?.Gold ?? 0}.",
                 CustomMinimumSize = new Vector2(0, 34),
             };
             UITheme.ApplyButtonStyle(btn, isPrimary: true);
@@ -209,7 +208,7 @@ public partial class ForcesScreen : Control
                     Rebuild();
                 }
             };
-            card.AddChild(btn);
+            card.AddChild(ButtonReason.Wrap(btn, ButtonReason.Shortfall(save, gold: c.RecruitmentCost)));
             card.AddChild(new HSeparator());
             col.AddChild(card);
         }
@@ -708,6 +707,7 @@ public partial class ForcesScreen : Control
         grantRow.AddChild(pick);
         var grant = new Button { Text = "Grant", CustomMinimumSize = new Vector2(80, 30) };
         UITheme.ApplyButtonStyle(grant, isPrimary: false);
+        var grantReason = ButtonReason.ReasonLabel(null);
         void Refresh()
         {
             int i = pick.Selected;
@@ -716,6 +716,8 @@ public partial class ForcesScreen : Control
                 : "Choose a card.";
             grant.Disabled = why != null;
             grant.TooltipText = why ?? "";
+            grantReason.Text = why ?? "";
+            grantReason.Visible = why != null;
         }
         pick.ItemSelected += _ => Refresh();
         grant.Pressed += () =>
@@ -728,6 +730,7 @@ public partial class ForcesScreen : Control
         };
         grantRow.AddChild(grant);
         col.AddChild(grantRow);
+        col.AddChild(grantReason);
         pick.Select(0);
         Refresh();
     }
@@ -813,7 +816,7 @@ public partial class ForcesScreen : Control
             return panel;
         }
         AddLine(box, item.Name, edge);
-        AddLine(box, def != null ? StatSummary(def) : "", UITheme.TextSecondary);
+        AddLine(box, def != null ? ItemText.Summary(def) : "", UITheme.TextSecondary);
         var un = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 30), Disabled = _gearLock != null };
         UITheme.ApplyButtonStyle(un, isPrimary: false);
         string cid = c.Id;
@@ -851,7 +854,7 @@ public partial class ForcesScreen : Control
         }
         AddLine(box, item.Name, edge);
         AddLine(box, def != null
-            ? $"{CombatManager.WeaponClassLabel(def.WeaponClassValue)}  ·  {StatSummary(def)}"
+            ? $"{CombatManager.WeaponClassLabel(def.WeaponClassValue)}  ·  {ItemText.Summary(def)}"
             : "", UITheme.TextSecondary);
         if (!doctrineActive)
         {
@@ -939,7 +942,7 @@ public partial class ForcesScreen : Control
         text.AddThemeConstantOverride("separation", 0);
         row.AddChild(text);
         AddLine(text, $"{item.Name}  [{item.Slot}]  [{item.UnitClass}]", UITheme.RarityColor(item.Rarity));
-        AddLine(text, def != null ? StatSummary(def) : "", UITheme.TextSecondary);
+        AddLine(text, def != null ? ItemText.Summary(def) : "", UITheme.TextSecondary);
 
         bool occupied = false;
         if (Enum.TryParse<EquipmentSlot>(item.Slot, out var slot))
@@ -990,28 +993,6 @@ public partial class ForcesScreen : Control
         }
     }
 
-    private static string StatSummary(ItemDefinition def)
-    {
-        var parts = new List<string>();
-        var s = def.Stats;
-        if (s != null)
-        {
-            if (s.MaxHP != 0) parts.Add($"{Signed(s.MaxHP)} HP");
-            if (s.MaxMana != 0) parts.Add($"{Signed(s.MaxMana)} Mana");
-            if (s.Armor != 0) parts.Add($"{Signed(s.Armor)} Armor");
-            if (s.BaseSpeed != 0) parts.Add($"{Signed(s.BaseSpeed)} {(Math.Abs(s.BaseSpeed) == 1 ? "tile" : "tiles")} per move");
-            if (s.AttackDamage != 0) parts.Add($"{Signed(s.AttackDamage)} Dmg");
-            if (s.AttackRange != 0) parts.Add($"{Signed(s.AttackRange)} Rng");
-            if (s.SpellDamage != 0) parts.Add($"{Signed(s.SpellDamage)} Spell");
-        }
-        if (!string.IsNullOrEmpty(def.Passive) && def.Passive != "None")
-        {
-            parts.Add(def.PassiveValue != 0 ? $"{def.Passive} {def.PassiveValue}" : def.Passive);
-        }
-        return parts.Count == 0 ? "No bonuses" : string.Join(" · ", parts);
-    }
-
-    private static string Signed(int v) => v > 0 ? $"+{v}" : v.ToString();
 
     /// <summary>"Journeyman Scout, 6 moons worked, Master at 10: what they do".</summary>
     private static string VocationLine(Companion c)
@@ -1171,7 +1152,7 @@ public partial class ForcesScreen : Control
         };
         UITheme.ApplyButtonStyle(btn, isPrimary: false);
         btn.Pressed += () => onPressed();
-        row.AddChild(btn);
+        row.AddChild(ButtonReason.Wrap(btn, enabled ? null : why));
     }
 
     // ── Small helpers ──────────────────────────────────────────────────────

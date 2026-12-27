@@ -113,25 +113,24 @@ public sealed class CampusArmoryPanel : CampusPanel
 
     private void BuildUnitSelector(GuildSaveData save)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
+        // It wraps: the whole roster is listed, not only the castle crew.
+        var row = new HFlowContainer();
+        row.AddThemeConstantOverride("h_separation", 8);
+        row.AddThemeConstantOverride("v_separation", 6);
         _container.AddChild(row);
 
         // Wizard button (always present)
         AddUnitSelectorButton(row, "wizard", "Wizard", UITheme.Violet);
 
-        // Active party companions
-        foreach (var companionId in save.ActivePartyCompanionIds)
+        // Everyone the guild has recruited, wherever they are posted: the field party does
+        // most of the fighting, and it is not in ActivePartyCompanionIds (the castle crew).
+        foreach (var companion in CompanionRoster.GetRecruited())
         {
-            var companion = save.Companions.Find(c => c.Id == companionId);
-            if (companion == null || companion.IsPermadead)
-                continue;
-
             AddUnitSelectorButton(row, companion.Id, companion.Name, UITheme.Success);
         }
     }
 
-    private void AddUnitSelectorButton(HBoxContainer row, string unitId, string label, Color accentColor)
+    private void AddUnitSelectorButton(Container row, string unitId, string label, Color accentColor)
     {
         bool isSelected = _selectedUnitId == unitId;
 
@@ -293,7 +292,7 @@ public sealed class CampusArmoryPanel : CampusPanel
             var def = ItemDatabase.Get(item.DefinitionId);
             if (def != null)
             {
-                var statsLbl = new Label { Text = BuildStatSummary(def) };
+                var statsLbl = new Label { Text = ItemText.Summary(def) };
                 statsLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
                 statsLbl.AddThemeColorOverride("font_color", UITheme.TextOnLight);
                 statsLbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -447,7 +446,7 @@ public sealed class CampusArmoryPanel : CampusPanel
         var def = ItemDatabase.Get(item.DefinitionId);
         if (def != null)
         {
-            var statsLbl = new Label { Text = BuildStatSummary(def) };
+            var statsLbl = new Label { Text = ItemText.Summary(def) };
             statsLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
             statsLbl.AddThemeColorOverride("font_color", UITheme.TextOnLight);
             info.AddChild(statsLbl);
@@ -538,42 +537,4 @@ public sealed class CampusArmoryPanel : CampusPanel
 
         return panel;
     }
-
-    private string BuildStatSummary(ItemDefinition def)
-    {
-        var parts = new System.Collections.Generic.List<string>();
-
-        if (def.Stats.MaxHP != 0)
-            parts.Add($"{def.Stats.MaxHP:+0;-0} HP");
-        if (def.Stats.MaxMana != 0)
-            parts.Add($"{def.Stats.MaxMana:+0;-0} Mana");
-        if (def.Stats.Armor != 0)
-            parts.Add($"{def.Stats.Armor:+0;-0} Armor");
-        if (def.Stats.BaseSpeed != 0)
-            parts.Add($"{def.Stats.BaseSpeed:+0;-0} {(System.Math.Abs(def.Stats.BaseSpeed) == 1 ? "tile" : "tiles")} per move");
-        if (def.Stats.AttackDamage != 0)
-            parts.Add($"{def.Stats.AttackDamage:+0;-0} Atk");
-        if (def.Stats.AttackRange != 0)
-            parts.Add($"{def.Stats.AttackRange:+0;-0} Range");
-        if (def.Stats.SpellDamage != 0)
-            parts.Add($"{def.Stats.SpellDamage:+0;-0} SpellDmg");
-
-        if (def.Passive != "None" && !string.IsNullOrEmpty(def.Passive))
-            parts.Add(PassiveLabel(def.Passive, def.PassiveValue));
-
-        return parts.Count > 0 ? string.Join("  ·  ", parts) : "No bonuses";
-    }
-
-    private string PassiveLabel(string passive, int value) => passive switch
-    {
-        "StormSpellCostReduction" => $"Storm spells cost -{value} mana",
-        "FireSpellBonusDamage" => $"Fire spells +{value} dmg",
-        "StartCombatWithShield" => $"Start with {value} shield",
-        "RestoreManaOnTurnStart" => $"Restore {value} mana/turn",
-        "FirstCardCostReduction" => $"First card costs -{value} mana",
-        "AttackAppliesBleed" => "Attacks apply bleed",
-        "BonusDamageAboveHalfHP" => $"+{value} atk above 50% HP",
-        "DamageReductionPerHit" => $"Take -{value} dmg per hit",
-        _ => passive,
-    };
 }

@@ -185,10 +185,9 @@ public partial class SettingsMenu : Control
     {
         if (_modeDropdown == null) return;
         _modeDropdown.Clear();
-        _modeDropdown.AddItem("Windowed",   (int)DisplayServer.WindowMode.Windowed);
-        _modeDropdown.AddItem("Borderless", (int)DisplayServer.WindowMode.Maximized);
-        _modeDropdown.AddItem("Fullscreen", (int)DisplayServer.WindowMode.Fullscreen);
-        _modeDropdown.AddItem("Exclusive",  (int)DisplayServer.WindowMode.ExclusiveFullscreen);
+        _modeDropdown.AddItem("Windowed", (int)DisplayServer.WindowMode.Windowed);
+        _modeDropdown.AddItem("Borderless fullscreen", (int)DisplayServer.WindowMode.Fullscreen);
+        _modeDropdown.AddItem("Exclusive fullscreen", (int)DisplayServer.WindowMode.ExclusiveFullscreen);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -242,6 +241,7 @@ public partial class SettingsMenu : Control
             }
         }
 
+        RefreshResolutionRow();
         UpdateUIScaleLabel(sm.UIScale);
         UpdateVolumeLabel(sm.MasterVolume);
     }
@@ -283,6 +283,19 @@ public partial class SettingsMenu : Control
     {
         int id = _modeDropdown.GetItemId((int)index);
         SettingsManager.Instance?.SetWindowMode((DisplayServer.WindowMode)id);
+        RefreshResolutionRow();
+    }
+
+    /// <summary>The resolution is the window's size, so it can be set only while windowed. The
+    /// row's label says so when it cannot.</summary>
+    private void RefreshResolutionRow()
+    {
+        if (_resDropdown == null)
+            return;
+        bool windowed = SettingsManager.Instance?.WindowMode == DisplayServer.WindowMode.Windowed;
+        _resDropdown.Disabled = !windowed;
+        if (_resDropdown.GetParent()?.GetNodeOrNull<Label>("ResolutionLabel") is Label label)
+            label.Text = windowed ? "Resolution" : "Resolution (Windowed only)";
     }
 
     private void OnVSyncToggled(bool pressed)

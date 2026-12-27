@@ -66,6 +66,7 @@ public static class CompanionRoster
                     SignatureStanceId = template.SignatureStanceId, // K4
                     Vocation = template.Vocation,                   // 2026-09-25
                     StartingWeaponId = template.StartingWeaponId,   // D5 (2026-09-28)
+                    TrainedStanceIds = StartingStances(template),
                 });
             }
             else
@@ -96,9 +97,20 @@ public static class CompanionRoster
                 if (string.IsNullOrEmpty(existing.StartingWeaponId) &&
                     !string.IsNullOrEmpty(template.StartingWeaponId))
                     existing.StartingWeaponId = template.StartingWeaponId;
+                // Rosters seeded before the authored stances were copied across have none.
+                // Only an empty list is filled, so stances the player bought are never touched.
+                if (existing.TrainedStanceIds == null || existing.TrainedStanceIds.Count == 0)
+                    existing.TrainedStanceIds = StartingStances(template);
             }
         }
     }
+
+    /// <summary>The stances a named companion arrives knowing: the authored list, first
+    /// ones first, cut to the slots every martial has with no Training Grounds.</summary>
+    private static List<string> StartingStances(Companion template)
+        => (template.TrainedStanceIds ?? new List<string>())
+            .Take(GuildSaveData.BaseStanceSlots)
+            .ToList();
 
     /// <summary>D5: every recruited companion with a StartingWeaponId that has not
     /// been granted yet receives that weapon in the armory, equipped, provided no
@@ -138,6 +150,18 @@ public static class CompanionRoster
         if (granted > 0)
             SaveManager.MarkDirty();
         return granted;
+    }
+
+    /// <summary>
+    /// Get all recruited companions from the active save.
+    /// </summary>
+    public static List<Companion> GetRecruited()
+    {
+        var save = SaveManager.ActiveSave;
+        if (save == null) return new List<Companion>();
+        return save.Companions
+            .Where(c => c.IsRecruited && !c.IsPermadead)
+            .ToList();
     }
 
     /// <summary>
@@ -267,7 +291,11 @@ public static class CompanionRoster
         c.IsRecruited = true;
         if (!c.IsPermadead && !save.ActivePartyCompanionIds.Contains(c.Id)
             && save.ActivePartyCompanionIds.Count < save.MaxPartySize)
+        {
             save.ActivePartyCompanionIds.Add(c.Id);
+            c.Posting = CompanionPosting.Crew;
+            c.FieldPartyId = "";
+        }
 
         save.Cycle.SetFlag(DriverSeededFlag);
         SaveManager.MarkDirty();
@@ -294,6 +322,9 @@ public static class CompanionRoster
         return true;
     }
 
+    /// <summary>Put someone on the castle crew. Refuses anyone standing with a field
+    /// party or a detachment: Companion.Posting is the source of truth for where they
+    /// are, so they have to be taken off that force first (the Forces screen does).</summary>
     public static bool TryAddToParty(string companionId)
     {
         var save = SaveManager.ActiveSave;
@@ -301,6 +332,7 @@ public static class CompanionRoster
 
         var c = save.Companions.FirstOrDefault(x => x.Id == companionId);
         if (c == null || !c.IsRecruited || c.IsPermadead) return false;
+        if (c.Posting == CompanionPosting.Field) return false;
 
         // Envoys are afield, derived from CouncilState.ActiveMissions
         // (single-source; never a flag on Companion).
@@ -318,6 +350,8 @@ public static class CompanionRoster
         if (save.ActivePartyCompanionIds.Count >= save.MaxPartySize) return false;
 
         save.ActivePartyCompanionIds.Add(companionId);
+        c.Posting = CompanionPosting.Crew;
+        c.FieldPartyId = "";
         SaveManager.Save();
         return true;
     }
@@ -327,7 +361,15 @@ public static class CompanionRoster
         var save = SaveManager.ActiveSave;
         if (save == null) return false;
         bool removed = save.ActivePartyCompanionIds.Remove(companionId);
-        if (removed) SaveManager.Save();
+        if (removed)
+        {
+            var c = save.Companions.FirstOrDefault(x => x.Id == companionId);
+            if (c != null && c.Posting == CompanionPosting.Crew)
+            {
+                c.Posting = CompanionPosting.Campus;
+            }
+            SaveManager.Save();
+        }
         return removed;
     }
 }

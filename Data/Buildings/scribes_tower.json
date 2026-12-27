@@ -25,7 +25,7 @@
       "tier": 3,
       "displayName": "The High Bench",
       "goldCost": 400,
-      "description": "A doctrine, chartered at the Grand Hall. The Glasswright: Rare glass, and glass that keeps your card's upgrades. Or the Wandwright: rebind any wand to a spell the guild knows.",
+      "description": "You choose one of two doctrines. The Glasswright: Rare glass, and glass that keeps your card's upgrades. Or the Wandwright: rebind any wand to a spell the guild knows.",
       "requiredBuildings": [],
       "doctrines": [
         {

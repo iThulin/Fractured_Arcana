@@ -1,7 +1,7 @@
 {
     "id": "undercroft",
     "name": "The Undercroft",
-    "description": "A hidden warren of cutouts, handlers, and dead drops beneath the campus, the spine of the guild's espionage. Each tier lets the guild run more informants and more Veiled Concord contracts at once, and the deepest tier can be chartered for the cabal's lethal work.",
+    "description": "A hidden warren of cutouts, handlers, and dead drops beneath the campus, the spine of the guild's espionage. Each tier lets the guild run more informants and more Veiled Concord contracts at once, and the deepest tier offers a doctrine for assassination.",
     "category": "Reputation",
     "schoolAffinity": "",
     "hostsSystem": "undercroft",
@@ -24,7 +24,7 @@
         {
             "tier": 3,
             "displayName": "The Silent Floor",
-            "description": "Tradecraft deep enough to reach the Inner cabal. Up to 6 informants and 3 contracts at once. And a doctrine, chartered at the Grand Hall. The Silent Floor: Assassination through the Veiled Concord, and every contract leaves a shorter shadow. Or the Whisper Market: sell the secrets your network holds to rival courts, for gold and favour.",
+            "description": "Tradecraft deep enough to reach the Inner cabal. Up to 6 informants and 3 contracts at once. And you choose one of two doctrines. The Silent Floor: Assassination through the Veiled Concord, and every contract leaves a shorter shadow. Or the Whisper Market: sell the secrets your network holds to rival courts, for gold and favour.",
             "goldCost": 500,
             "requiredBuildings": [],
             "doctrines": [

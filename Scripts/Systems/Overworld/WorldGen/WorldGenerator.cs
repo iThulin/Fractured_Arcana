@@ -43,9 +43,6 @@ public class GeneratedWorldData
 /// <summary>Builds a complete Civ-scale world from a seed. Headless.</summary>
 public static class WorldGenerator
 {
-    private static int RegionTierOf(string regionId)
-        => RegionLoader.LoadOrDefault(regionId)?.BaseDifficultyTier ?? 1;
-
     // Defaults; overridable via the parameter object.
     public class Params
     {
@@ -157,7 +154,7 @@ public static class WorldGenerator
         {
             if (id == convergenceKingdom)
                 continue;
-            placeables.Add(new PlaceableRegion { Id = kingdomRegion[id], Tier = RegionTierOf(kingdomRegion[id]) });
+            placeables.Add(new PlaceableRegion { Id = kingdomRegion[id], Tier = tierOf[id] });
         }
         var campaign = CampaignGenerator.Generate(seed, playerSchool, placeables, p.CoConspirator);
 
@@ -178,7 +175,10 @@ public static class WorldGenerator
                 TemplateRegionId = region,
                 DisplayName = RegionLoader.LoadOrDefault(region)?.DisplayName ?? id,
                 ControllingFactionId = isConvergence ? "" : factionOf[id],
-                Tier = isConvergence ? 3 : RegionTierOf(region),
+                // By distance from the start, stretched or squeezed by the scenario's
+                // convergenceDistanceBias (start_scenarios_curation_v1). The region keeps its
+                // own authored difficulty in EnemyDifficultyMult.
+                Tier = isConvergence ? 3 : tierOf[id],
                 Stability = 50,
                 PlayerInfluence = isStart ? p.StartInfluence : 0,
                 ArchmageId = archmageId,

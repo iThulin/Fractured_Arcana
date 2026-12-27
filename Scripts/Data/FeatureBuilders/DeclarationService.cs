@@ -215,7 +215,7 @@ public static class DeclarationService
 
         string blocker;
         if (!HasGrandHall(save))
-            blocker = "The Grand Hall must stand before any name can be conferred.";
+            blocker = "Build the Grand Hall first.";
         else if (faculty == null && HasUnwillingArchmage(save, key))
             // RULED: only an ALLIED archmage teaches. You can compel someone to
             // fight beside you; you cannot compel them to make you their student.
@@ -229,7 +229,8 @@ public static class DeclarationService
             blocker = $"No one here can teach {key}. Bring a {key} companion to the second stage " +
                       $"of their story, or bring the {key} archmage to your side.";
         else if (points < required)
-            blocker = $"You have watched, but not yet learned. {key} mastery {points}/{required}.";
+            blocker = $"You need {required} mastery in {key}. You have {points}. " +
+                      $"Advance a {key} companion's story, resolve the {key} archmage or claim a {key} fragment to earn more.";
         else
             blocker = "";
 

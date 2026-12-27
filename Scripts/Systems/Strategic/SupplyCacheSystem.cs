@@ -370,14 +370,7 @@ public static class SupplyCacheSystem
             return;
         EnsureSeeded(cycle);
 
-        // Count caches per controller once.
-        var counts = new Dictionary<string, int>();
-        foreach (var p in cycle.World.Pois)
-        {
-            if (p.Kind != PoiKind.SupplyCache) continue;
-            string c = ControllerOf(p);
-            counts[c] = counts.TryGetValue(c, out var n) ? n + 1 : 1;
-        }
+        var counts = CachesByController(cycle);
 
         foreach (var kvp in cycle.Kingdoms)
         {
@@ -404,6 +397,30 @@ public static class SupplyCacheSystem
                 }
             }
         }
+    }
+
+    /// <summary>How many caches each realm (or the guild) controls.</summary>
+    private static Dictionary<string, int> CachesByController(CycleState cycle)
+    {
+        var counts = new Dictionary<string, int>();
+        if (cycle?.World?.Pois == null)
+            return counts;
+        foreach (var p in cycle.World.Pois)
+        {
+            if (p.Kind != PoiKind.SupplyCache) continue;
+            string c = ControllerOf(p);
+            counts[c] = counts.TryGetValue(c, out var n) ? n + 1 : 1;
+        }
+        return counts;
+    }
+
+    /// <summary>Does this realm covet that one's caches, by the lead that raises envy?</summary>
+    public static bool Envies(CycleState cycle, string hungryKingdomId, string richKingdomId)
+    {
+        var counts = CachesByController(cycle);
+        int theirs = counts.TryGetValue(hungryKingdomId ?? "", out var h) ? h : 0;
+        int rich = counts.TryGetValue(richKingdomId ?? "", out var r) ? r : 0;
+        return rich - theirs >= EnvyCacheLead;
     }
 
     // ══════════════════════════════════════════════════════════════════════

@@ -119,6 +119,9 @@ public static class CampusConstruction
         // immediately, not on the next campus visit. It is a pure recompute,
         // safe from any caller.
         BuildingEffectApplier.ApplyCampusEffects(save);
+        // Quests and Fenna Boltwright's unlock read this. The callers show no quest toasts, so
+        // the quest log picks the change up on its next view.
+        QuestEvents.RaiseBuilding(buildingId, nextTier);
 
         SaveManager.Save();
         GD.Print($"[Construction] {buildingSave.Name} tier {nextTier}. " +
@@ -172,7 +175,7 @@ public static class CampusConstruction
             return null;
         string school = template.SchoolAffinity;
         if (nextTier == 1 && !DeclarationService.IsDeclared(save, school))
-            return $"Declare the {school} discipline at the Grand Hall first.";
+            return $"Unlock the {school} discipline at the Grand Hall first.";
         if (tierData.RequiredFacets > 0)
         {
             int held = Facets.Count(save, school);

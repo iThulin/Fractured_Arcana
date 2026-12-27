@@ -32,6 +32,12 @@ public static class UIContent
         { "ranged_kite",             "Keeps its distance and shoots; retreats when pressed." },
         { "ranged_charge",           "Channels one turn, then releases a heavy blast; the target tile is locked when the channel begins." },
         { "melee_hunt_wounded",      "Hunts whichever of your units is closest to death, ignoring distance." },
+        { "hunt_ward",               "Goes for the objective you are protecting and ignores taunts. With no objective standing, it advances on the nearest unit and strikes." },
+        { "shove",                   "Pushes one of your units up to 3 tiles along the marked path. The push deals no damage; what the unit lands on can. Step off the marked tile to avoid it." },
+        { "lane_charge",             "Lines up, then charges in a straight line and strikes the first unit in it. It cannot charge again the turn after. Step out of the line to avoid it." },
+        { "warp_channeler",          "Channels, then teleports past walls to a tile beside its target. Any damage while it channels stops it." },
+        { "inert",                   "Does not move or attack." },
+        { "",                        "Does not move or attack." },
     };
 
     // ── Tag clauses (appended to the behavior line) ─────────────────────────
@@ -42,6 +48,13 @@ public static class UIContent
         { "charge",   "sprints its full speed and hits harder on arrival" },
         { "scout",    "circles for the flank; breaks off when crowded" },
         { "immobile", "never moves" },
+        { "skirmisher", "shoots first, then backs away to cover" },
+        { "pinner",   "stops beside your casters, so leaving gives it a free strike" },
+        { "reckless", "does not avoid fire, traps or other dangerous ground" },
+        { "cautious", "goes out of its way to avoid dangerous ground" },
+        { "indirect", "its blast goes over walls and does not need to see its target" },
+        { "unerring", "its shot hits its target wherever the target moves" },
+        { "structure", "part of the building, not a fighter" },
     };
 
     // ── Ability icons (keyed by AbilityKey): proven glyph range only ────────
@@ -101,15 +114,22 @@ public static class UIContent
     };
 
     /// <summary>§5d: the plain-language line for an ability. The unit's authored
-    /// intelDescription wins; this table is the floor. An unknown key returns an
-    /// honest TODO rather than an empty string, because a missing entry should read as
-    /// unfinished in playtest, not silently vanish.</summary>
+    /// intelDescription wins; this table is the floor. An unknown key says it has no
+    /// description rather than returning an empty string, and the log names the key.</summary>
     public static string DescribeAbility(string abilityKey, string authoredLine = null)
     {
         if (!string.IsNullOrWhiteSpace(authoredLine))
             return authoredLine;
         return AbilityLines.TryGetValue(abilityKey ?? "", out var line)
-            ? line : $"(ability '{abilityKey}': no description authored)";
+            ? line : MissingLine("ability", abilityKey);
+    }
+
+    /// <summary>An unwritten line. The player reads plain words; the key goes to the log, where
+    /// whoever can write it will see it.</summary>
+    private static string MissingLine(string kind, string key)
+    {
+        Godot.GD.PushWarning($"[UIContent] No description for {kind} '{key}'.");
+        return "No description yet.";
     }
 
     /// <summary>Behavior line + tag clauses in one sentence, e.g.
@@ -117,14 +137,19 @@ public static class UIContent
     public static string DescribeBehavior(string behaviorKey, IReadOnlyList<string> tags)
     {
         string line = BehaviorLines.TryGetValue(behaviorKey ?? "", out var b)
-            ? b : $"(behavior '{behaviorKey}': no description authored)";
+            ? b : MissingLine("behavior", behaviorKey);
 
         if (tags != null)
         {
             foreach (var tag in tags)
             {
                 string clause = TagClauses.TryGetValue(tag, out var c)
-                    ? c : $"(tag '{tag}': no description authored)";
+                    ? c : null;
+                if (clause == null)
+                {
+                    MissingLine("tag", tag);
+                    continue;
+                }
                 line += $" {Capitalize(tag)}: {clause}.";
             }
         }

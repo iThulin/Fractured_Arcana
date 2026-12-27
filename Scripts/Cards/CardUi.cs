@@ -1353,7 +1353,6 @@ public partial class CardUi : Control
     /// </summary>
     public void SetStaticDisplay(float scale = 1f)
     {
-        GD.Print($"[CardUi] SetStaticDisplay called id={GetInstanceId()} scale={scale}");
         _entryTweenComplete = true;
         HasBeenPlaced = true;
         SetProcess(false);

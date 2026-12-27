@@ -412,6 +412,11 @@ public class SortieDetail
     public List<string> WardedSites = new();
     public Dictionary<string, string> PinnedNegotiations = new();
 
+    /// <summary>The far places marked as the party set out, and the ground the last Auspice marked.
+    /// These two are world columns and rows, not window tiles. Additive.</summary>
+    public List<int> LureTiles = new();
+    public List<int> AuspiceTiles = new();
+
     /// <summary>What each system says about itself, written and read only by that system.</summary>
     public string Weather = "";
     public string SpellEffects = "";

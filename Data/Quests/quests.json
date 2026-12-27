@@ -1,6 +1,7 @@
 [
   {
     "id": "q_sealed_letter",
+    "requiredFlag": "carrying_sealed_letter",
     "title": "A Debt in Transit",
     "category": "Story",
     "permanent": false,
@@ -39,7 +40,7 @@
     "id": "q_gather_lore",
     "title": "Chronicle the Unknown",
     "category": "Expansion",
-    "permanent": false,
+    "permanent": true,
     "summary": "Knowledge is the guild's true treasury. Record what the world has forgotten.",
     "objectives": [
       {

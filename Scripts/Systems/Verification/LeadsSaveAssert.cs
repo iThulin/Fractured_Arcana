@@ -133,9 +133,10 @@ public static class LeadsSaveAssert
     /// <summary>Known true on a sighted place survives the trip.</summary>
     private static bool AssertKnown(StringBuilder sb)
     {
-        var rt = RoundTrip(new WorldPoi { X = 4, Y = 6, Discovered = true, Known = true });
+        var rt = RoundTrip(new WorldPoi { X = 4, Y = 6, Discovered = true, Known = true, CacheDrawn = true });
         bool ok = Check(sb, "WorldPoi.Discovered", rt != null && rt.Discovered);
         ok &= Check(sb, "WorldPoi.Known", rt != null && rt.Known);
+        ok &= Check(sb, "WorldPoi.CacheDrawn", rt != null && rt.CacheDrawn);
 
         sb.AppendLine(ok ? "  Known: PASS" : "  Known: FAIL");
         return ok;

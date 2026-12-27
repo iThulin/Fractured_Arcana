@@ -41,6 +41,8 @@ public partial class DeckEditorUi : Control
     private Control _previewZone;   // fixed bottom-right panel
     private CardUi _previewCard;   // live CardUi inside preview zone
     private Label _previewHint;
+    /// <summary>Why the last move was refused. Hidden while there is nothing to say.</summary>
+    private Label _refusalLabel;
     private Label _activeDeckCountLabel;
     private Label _stashCountLabel;
     private Label _dustLabel;
@@ -140,6 +142,9 @@ public partial class DeckEditorUi : Control
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
+        _refusalLabel = MakeInfoLabel("", UITheme.Danger);
+        _refusalLabel.Visible = false;
+        leftOuter.AddChild(_refusalLabel);
         leftOuter.AddChild(leftScroll);
         _activeList = MakeVBox(4);
         MakeInnerMargin(leftScroll).AddChild(_activeList);
@@ -176,7 +181,7 @@ public partial class DeckEditorUi : Control
 
         _previewHint = new Label
         {
-            Text = "Hover a card\nto preview",
+            Text = "Click a card\nto preview it",
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Name = "HintLabel",
@@ -260,7 +265,7 @@ public partial class DeckEditorUi : Control
         // Ensure building features are active for this screen
         // (CampusScreen.RefreshAll does this too, but deck editor
         // can be opened independently)
-        PlayerSession.ClearRunState();
+        PlayerSession.ClearBuildingBonuses();
         BuildingEffectApplier.CalculateRunBonuses(SaveManager.ActiveSave);
         BuildingEffectApplier.ApplyCampusEffects(SaveManager.ActiveSave);
         Refresh();
@@ -802,7 +807,7 @@ public partial class DeckEditorUi : Control
         hbox.AddChild(badges);
 
         if (owned.PointsSpent > 0)
-            badges.AddChild(MakeBadge(TierBadge(owned.PointsSpent), new Color(0.65f, 0.50f, 0.10f)));
+            badges.AddChild(MakeBadge(CardTierNames.ForCard(owned), UITheme.GoldDim));
 
         // Disenchant button (gated by feature flag, before arrow button)
         bool canDisenchant = PlayerSession.HasFeature("card_disenchant")
@@ -870,27 +875,17 @@ public partial class DeckEditorUi : Control
                             >= PlayerDeckSave.MaxDeckSize;
 
         // Slotting costs gold; unslotting is free (and so is everything on the debug deck)
-        int slotCost = PlayerDeckSave.UseDebugDeck ? 0 : PlayerSession.CardSlotCost;
+        int slotCost = SlotCost();
         bool canAffordSlot = (save.Gold >= slotCost);
 
-        string btnText;
-        bool btnDisabled;
-
-        if (onExpedition)
-        {
-            btnText = "🔒";
-            btnDisabled = true;
-        }
-        else if (isActive)
-        {
-            btnText = "→";
-            btnDisabled = deckAtMin;
-        }
-        else
-        {
-            btnText = slotCost > 0 ? $"← {slotCost}◈" : "←";
-            btnDisabled = deckFull || !canAffordSlot;
-        }
+        // The label carries the short reason, the tooltip the whole one.
+        string moveWhy = CannotMoveReason(save, isActive);
+        bool btnDisabled = moveWhy != null;
+        string btnText = onExpedition ? "🔒"
+                       : isActive ? (deckAtMin ? "→ at minimum" : "→")
+                       : deckFull ? "← deck full"
+                       : !canAffordSlot ? $"← needs {slotCost}◈"
+                       : slotCost > 0 ? $"← {slotCost}◈" : "←";
 
         var btn = new Button
         {
@@ -898,9 +893,9 @@ public partial class DeckEditorUi : Control
             Disabled = btnDisabled,
             CustomMinimumSize = new Vector2(slotCost > 0 && !isActive ? 56 : 28, 28),
             FocusMode = FocusModeEnum.None,
-            TooltipText = onExpedition ? "Return to campus to edit your deck."
-                        : !isActive && !canAffordSlot ? $"Costs {slotCost} gold to slot."
-                        : "",
+            TooltipText = moveWhy ?? (isActive ? "Move this card to the stash. Free."
+                        : slotCost > 0 ? $"Add this card to your deck for {slotCost} gold."
+                        : "Add this card to your deck. Free."),
         };
         btn.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
         UITheme.ApplyButtonStyle(btn, isPrimary: !isActive && !btnDisabled);
@@ -926,7 +921,7 @@ public partial class DeckEditorUi : Control
         {
             if (e is InputEventMouseButton mb && mb.ButtonIndex == MouseButton.Left)
             {
-                if (mb.Pressed)
+                if (mb.Pressed && !PlayerSession.IsOnExpedition)
                     BeginDrag(row, isActive, topHalfName);
                 else if (_isDragging)
                     FinishDrag(save);
@@ -935,17 +930,6 @@ public partial class DeckEditorUi : Control
 
         return row;
     }
-
-    private static string TierBadge(int pointsSpent) => pointsSpent switch
-    {
-        1 => "Inscribed",
-        2 => "Refined",
-        3 => "Attuned",
-        4 => "Mastered",
-        >= 5 => "Transcendent",
-        _ => "Upgraded"
-    };
-
 
     // ─────────────────────────────────────────────────────────────────────
     // Preview
@@ -1009,6 +993,7 @@ public partial class DeckEditorUi : Control
 
     private void BeginDrag(DeckRowControl row, bool fromActive, string displayName)
     {
+        ShowRefusal(null);
         _isDragging = true;
         _draggedRow = row;
         _dragFromActive = fromActive;
@@ -1053,30 +1038,63 @@ public partial class DeckEditorUi : Control
         Refresh();
     }
 
+    /// <summary>Why a card cannot leave the deck (<paramref name="fromActive"/>) or enter it, in
+    /// words for the player, or null when it can. The arrow button and the drag both ask here.</summary>
+    private static string CannotMoveReason(GuildSaveData save, bool fromActive)
+    {
+        if (PlayerSession.IsOnExpedition)
+        {
+            return "Your deck is locked during an expedition. Return to campus to edit it.";
+        }
+        int count = save.PlayerDeck.ActiveDeckInstanceIds?.Count ?? 0;
+        if (fromActive)
+        {
+            int floor = CardHalls.DeckFloor(save);
+            return count <= floor ? $"Your deck needs at least {floor} cards. Add another card first." : null;
+        }
+        if (count >= PlayerDeckSave.MaxDeckSize)
+        {
+            return $"Your deck is full ({count} of {PlayerDeckSave.MaxDeckSize} cards). Move a card to the stash first.";
+        }
+        int cost = SlotCost();
+        return save.Gold < cost ? $"Adding a card costs {cost} gold. You have {save.Gold}." : null;
+    }
+
+    /// <summary>Gold to add a card to the deck. Nothing on the debug deck: it is a test bench.</summary>
+    private static int SlotCost() => PlayerDeckSave.UseDebugDeck ? 0 : PlayerSession.CardSlotCost;
+
+    private void ShowRefusal(string why)
+    {
+        if (_refusalLabel == null)
+        {
+            return;
+        }
+        _refusalLabel.Text = why ?? "";
+        _refusalLabel.Visible = !string.IsNullOrEmpty(why);
+    }
+
     private void MoveCard(GuildSaveData save, OwnedCard owned, bool isActive)
     {
+        string why = CannotMoveReason(save, isActive);
+        ShowRefusal(why);
+        if (why != null)
+        {
+            return;
+        }
         if (isActive)
         {
-            // The deck floor holds for a drag too (CardHalls.DeckFloor, §13).
-            if ((save.PlayerDeck.ActiveDeckInstanceIds?.Count ?? 0) <= CardHalls.DeckFloor(save))
-            {
-                GD.Print($"[DeckEditor] Cannot unslot: the deck is at its floor ({CardHalls.DeckFloor(save)}).");
-                return;
-            }
             // Unslotting is free, starters included
             PlayerDeckService.UnslotCard(save, owned.InstanceId);
         }
         else
         {
-            // Slotting costs gold (never for the debug deck: it is a test bench)
-            int cost = PlayerDeckSave.UseDebugDeck ? 0 : PlayerSession.CardSlotCost;
-            if (save.Gold < cost)
+            int cost = SlotCost();
+            // The gold goes only once the card is in.
+            if (!PlayerDeckService.SlotCard(save, owned.InstanceId))
             {
-                GD.Print($"[DeckEditor] Cannot slot: need {cost} gold, have {save.Gold}.");
                 return;
             }
             save.Gold -= cost;
-            PlayerDeckService.SlotCard(save, owned.InstanceId);
             GD.Print($"[DeckEditor] Slotted '{owned.BlueprintId}'. " +
                      $"Cost: {cost}g. Remaining gold: {save.Gold}.");
         }

@@ -238,7 +238,7 @@ public partial class CampusScreen : Control
             var worldBtn = new Button
             {
                 Text = "To the World Map",
-                TooltipText = "Out to the world map, where this reading is played.",
+                TooltipText = "Leave the campus for the world map.",
                 AnchorLeft = 0f,
                 AnchorTop = 0.5f,
                 AnchorRight = 0f,
@@ -899,7 +899,7 @@ public partial class CampusScreen : Control
                 btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
                 string capturedId = buildingSave.Id;
                 btn.Pressed += () => { if (TryBuildOrUpgrade(capturedId)) RefreshAll(); };
-                headerRow.AddChild(btn);
+                headerRow.AddChild(ButtonReason.Wrap(btn, CampusConstruction.CannotBuildReason(save, buildingSave.Id)));
             }
             else
             {
@@ -946,11 +946,11 @@ public partial class CampusScreen : Control
                 {
                     var charter = Charters.EntryFor(save, buildingSave.Id);
                     var active = charter != null ? Charters.Doctrine(buildingSave.Id, charter.DoctrineId) : null;
-                    state = active == null ? "  No doctrine chartered; charter one from the building's card in the city."
-                          : CampusBlight.IsBlighted(save, buildingSave.Id) ? $"  {active.Name} is dark on blighted ground."
-                          : Charters.IsOverSlots(save, buildingSave.Id) ? $"  {active.Name} is dark: the Grand Hall is short a seat."
-                          : Charters.IsRefitting(save, buildingSave.Id) ? $"  {active.Name} holds from the next moon."
-                          : $"  In force: {active.Name}.";
+                    state = active == null ? "  No doctrine is active: choose one on the building's card in the city."
+                          : CampusBlight.IsBlighted(save, buildingSave.Id) ? $"  {active.Name} is off while the ground is blighted."
+                          : Charters.IsOverSlots(save, buildingSave.Id) ? $"  {active.Name} is off: the Grand Hall allows fewer doctrines than you have chosen."
+                          : Charters.IsRefitting(save, buildingSave.Id) ? $"  {active.Name} is active from the next moon."
+                          : $"  Active: {active.Name}.";
                 }
                 var dl = new Label
                 {
@@ -986,7 +986,7 @@ public partial class CampusScreen : Control
                 repairBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
                 string repairId = buildingSave.Id;
                 repairBtn.Pressed += () => { if (CampusConstruction.TryRepair(SaveManager.ActiveSave, repairId)) RefreshAll(); };
-                repairRow.AddChild(repairBtn);
+                repairRow.AddChild(ButtonReason.Wrap(repairBtn, repairWhy));
                 cardLayout.AddChild(repairRow);
             }
 
@@ -1188,7 +1188,7 @@ public partial class CampusScreen : Control
             btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
             string id = buildingSave.Id;
             btn.Pressed += () => { if (CampusBlight.TryCleanse(SaveManager.ActiveSave, id) != null) RefreshAll(); };
-            row.AddChild(btn);
+            row.AddChild(ButtonReason.Wrap(btn, why));
             cardLayout.AddChild(row);
         }
 
@@ -1218,7 +1218,7 @@ public partial class CampusScreen : Control
             btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
             string id = buildingSave.Id;
             btn.Pressed += () => { if (CampusBlight.TryClearRubble(SaveManager.ActiveSave, id)) RefreshAll(); };
-            row.AddChild(btn);
+            row.AddChild(ButtonReason.Wrap(btn, why));
             cardLayout.AddChild(row);
         }
     }
@@ -1379,7 +1379,7 @@ public partial class CampusScreen : Control
         if (choice.GoldDelta != 0)
             save.Gold = Mathf.Max(0, save.Gold + choice.GoldDelta);
 
-        if (!string.IsNullOrEmpty(encounter.Id) &&
+        if (!string.IsNullOrEmpty(encounter.Id) && !choice.KeepsOpen &&
             !save.CompletedEvents.Contains(encounter.Id))
             save.CompletedEvents.Add(encounter.Id);
 
@@ -1403,8 +1403,7 @@ public partial class CampusScreen : Control
 
         if (!string.IsNullOrEmpty(choice.ReputationFactionId) && choice.ReputationAmount != 0)
         {
-            save.FactionReputation.TryGetValue(choice.ReputationFactionId, out int cur);
-            save.FactionReputation[choice.ReputationFactionId] = cur + choice.ReputationAmount;
+            FactionStanding.Add(save, choice.ReputationFactionId, choice.ReputationAmount);
         }
 
         if (!string.IsNullOrEmpty(choice.LoreId) &&
@@ -1477,6 +1476,7 @@ public partial class CampusScreen : Control
                 if (combat == null)
                 {
                     campaign.SetDisposition(archmageId, ArchmageDisposition.Overthrown);
+                    GrantOverthrowRelic(archmageId);
                     foreach (var qt in QuestEvents.Raise(QuestEvents.ArchmageOverthrown, region, archmageId))
                         _campusToasts?.Push(qt.Text, qt.Kind);
                     SaveManager.MarkDirty();
@@ -1488,6 +1488,15 @@ public partial class CampusScreen : Control
                 return true;
         }
         return false;
+    }
+
+    /// <summary>The overthrown archmage's relic, for a seat that fell without a fight. A fought
+    /// overthrow is settled in CampusFightReturn.</summary>
+    private void GrantOverthrowRelic(string archmageId)
+    {
+        string relic = ArchmageRelics.TryGrant(archmageId, "torn from the fallen seat");
+        if (relic != null)
+            _campusToasts?.Push(relic, QuestToastKind.Unlock);
     }
 
     /// <summary>Step 9: a themed Boss composition for a campus-launched trial
@@ -1546,6 +1555,7 @@ public partial class CampusScreen : Control
             }
             if (!string.IsNullOrEmpty(resolutionArchmageId))
             {
+                GrantOverthrowRelic(resolutionArchmageId);
                 var fbCampaign = save?.Cycle?.Campaign;
                 fbCampaign?.SetDisposition(resolutionArchmageId,
                     ArchmageDisposition.Overthrown);
@@ -1566,7 +1576,12 @@ public partial class CampusScreen : Control
         router.SavedCombatGuardianKey = guardianKey;
         router.SavedCombatArchmageId = "";
         router.SavedResolutionArchmageId = resolutionArchmageId;
-        router.ReturnSceneOverride = CampusScenePath;
+        // The overlay lives inside the strategic scene, so its fights go back to the home city
+        // there. Only the standalone campus scene comes back to itself.
+        bool overlay = OverlayLeaveHandler != null;
+        router.ReturnSceneOverride = overlay ? PrologueDirector.StrategicScenePath : CampusScenePath;
+        if (overlay)
+            PlayerSession.StartInCityOnOpen = true;
         router.SetCurrentTier(def.Tier);
 
         SaveManager.SaveIfDirty();
@@ -1599,86 +1614,11 @@ public partial class CampusScreen : Control
             return;
         }
 
-        var save = SaveManager.ActiveSave;
-        bool won = router.CombatWon;
-        string guardianKey = router.SavedCombatGuardianKey;
-        string resolutionId = router.SavedResolutionArchmageId;
-
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedResolutionArchmageId = "";
-
-        if (save == null) return;
-        var before = QuestNotifier.Snapshot(save);
-
-        if (won)
-        {
-            save.Gold += router.GoldReward;
-            save.ArcaneSplinters += router.SplinterReward;
-            save.BuildMaterials += router.MaterialReward;
-
-            if (!string.IsNullOrEmpty(guardianKey) && save.Ledger != null &&
-                !save.Ledger.MetaNarrativeFlags.Contains($"{guardianKey}_trial_passed"))
-            {
-                save.Ledger.MetaNarrativeFlags.Add($"{guardianKey}_trial_passed");
-                _campusToasts?.Push("The warden falls. The trial is passed.", QuestToastKind.Progress);
-            }
-
-            if (!string.IsNullOrEmpty(resolutionId))
-            {
-                var campaign = save.Cycle?.Campaign;
-                var rDef = ArchmageRegistry.Get(resolutionId);
-                if (campaign != null)
-                {
-                    campaign.SetDisposition(resolutionId, ArchmageDisposition.Overthrown);
-                    string region = campaign.GetRegionForArchmage(resolutionId);
-                    foreach (var qt in QuestEvents.Raise(QuestEvents.ArchmageOverthrown, region, resolutionId))
-                        _campusToasts?.Push(qt.Text, qt.Kind);
-                }
-                _campusToasts?.Push(
-                    $"{rDef?.DisplayName ?? "The archmage"} is overthrown. Their shard answers you now.",
-                    QuestToastKind.Progress);
-            }
-
-            // Marginalia (marginalia_spec_v1 R2): campus-launched fights,
-            // meaning guardian trials and resolution bosses, are drawn from faction
-            // rosters and count like any expedition victory. This is the campus
-            // twin of ExpeditionManager.EmitCombatDeed's commit. The MarkDirty
-            // below persists it, and the SaveIfDirty runs ProgressionSweep, so
-            // a completion settles before the toast has faded.
-            if (router.SavedCombatFamilyKills != null && router.SavedCombatFamilyKills.Count > 0)
-            {
-                var advanced = MarginaliaService.CommitKills(save, router.SavedCombatFamilyKills);
-                foreach (var adv in advanced)
-                {
-                    if (adv.CompletedNow)
-                        _campusToasts?.Push(
-                            $"Marginalia complete: {adv.FactionName}, " +
-                            $"{(string.IsNullOrEmpty(adv.CardName) ? "entry settled" : adv.CardName + " unlocked")}.",
-                            QuestToastKind.Unlock);
-                    else if (adv.Threshold > 0)
-                        _campusToasts?.Push(
-                            $"Marginalia: {adv.FactionName}, {adv.Kills}/{adv.Threshold} defeated.",
-                            QuestToastKind.Progress);
-                }
-            }
-        }
-        else
-        {
-            _campusToasts?.Push("Driven back. The campus holds you while you recover.", QuestToastKind.Progress);
-        }
-
-        // Marginalia: consumed or not, never leave a tally armed on the
-        // scene-persistent router. A stale one would be committed out of
-        // context by a later return path.
-        router.SavedCombatFamilyKills = new Dictionary<string, int>();
-
-        SaveManager.MarkDirty();
-        SaveManager.SaveIfDirty();
-
-        foreach (var qt in QuestNotifier.NotifyNew(before, save))
-            _campusToasts?.Push(qt.Text, qt.Kind);
+        var lines = CampusFightReturn.Consume(CampusScenePath);
+        if (lines == null)
+            return;
+        foreach (var line in lines)
+            _campusToasts?.Push(line.Text, line.Kind);
         // Landmark restamping happens in the RefreshAll that follows (BuildUI).
     }
 

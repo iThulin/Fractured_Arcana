@@ -169,33 +169,6 @@ public partial class OverworldSpellManager : Node2D
             OverworldSpellEffects.Clear();
         }
 
-        // Redraw persisted beacons (survive combat round-trips + saves).
-        foreach (var mark in _grimoire.ActiveBeacons)
-        {
-            var parts = mark.Split(',');
-            if (parts.Length == 2 &&
-                int.TryParse(parts[0], out int col) && int.TryParse(parts[1], out int row))
-                _expedition.SpellDrawBeaconMarker(_expedition.WindowRef.LocalOf(col, row));
-        }
-
-        // S3: redraw waystations, and remnants when someone can use them.
-        foreach (var mark in _grimoire.ActiveWaystations)
-        {
-            var parts = mark.Split(',');
-            if (parts.Length == 2 &&
-                int.TryParse(parts[0], out int col) && int.TryParse(parts[1], out int row))
-                _expedition.SpellDrawWaystationMarker(
-                    _expedition.WindowRef.LocalOf(col, row), col, row);
-        }
-        if (HasNecromancerAccess())
-            foreach (var mark in _grimoire.ActiveRemnants)
-            {
-                var parts = mark.Split(',');
-                if (parts.Length == 2 &&
-                    int.TryParse(parts[0], out int col) && int.TryParse(parts[1], out int row))
-                    _expedition.SpellDrawRemnantMarker(_expedition.WindowRef.LocalOf(col, row));
-            }
-
         // S3: attunement vision flags, set once per scene build (Clear() on a
         // fresh deploy has already run above, so these survive it).
         var att = OverworldSpellRegistry.AttunementFor(_school);
@@ -301,7 +274,7 @@ public partial class OverworldSpellManager : Node2D
         var save = SaveManager.ActiveSave;
         if (save == null)
             return result;
-        foreach (var id in save.ActivePartyCompanionIds)
+        foreach (var id in CompanionRoster.RunRosterIds(save))
         {
             var c = save.Companions.Find(x => x.Id == id && x.IsRecruited &&
                                               !x.IsPermadead && !x.IsInjured);
@@ -313,7 +286,7 @@ public partial class OverworldSpellManager : Node2D
 
     /// <summary>Necromancer spells need Remnants; markers draw when anyone
     /// aboard can cast from them.</summary>
-    private bool HasNecromancerAccess()
+    public bool HasNecromancerAccess()
         => _school == "Necromancer" ||
            ActiveCompanionSchools().Contains("Necromancer") ||
            PlayerSession.DebugMode;
@@ -933,6 +906,8 @@ public partial class OverworldSpellManager : Node2D
             return;
         }
 
+        _expedition.SpellRefreshField();   // a mark the spell left, or one it used up
+
         int scrollsLeft = 0;
         if (scroll)
         {
@@ -1084,7 +1059,7 @@ public partial class OverworldSpellManager : Node2D
                     string learned = SpellAcquisition.RollUnknownLearnable(_grimoire, terr);
                     if (learned != "" && SpellAcquisition.Learn(_grimoire, learned))
                         taught = $"; the dead also yield the working of " +
-                                 $"{OverworldSpellRegistry.Get(learned)?.Name}, preparable at the next launch";
+                                 $"{OverworldSpellRegistry.Get(learned)?.Name}. You can prepare it when you next take the field";
                 }
 
                 return $"the dead speak: {exposed} patrol(s) betrayed" +
@@ -1201,7 +1176,6 @@ public partial class OverworldSpellManager : Node2D
                 if (!window.TryLocalToWorld(party, out int bc, out int br))
                     return null;
                 _grimoire.ActiveBeacons.Add($"{bc},{br}");
-                _expedition.SpellDrawBeaconMarker(party);
                 return "the mark is set";
             }
 

@@ -81,7 +81,7 @@ public static class BlightedForms
         "enchanters_workshop" => "Enchants cost half, but each writes a drawback into the item and seals its slot.",
         "crucible_of_storms" => "The storm slips its leash: the moon picks the front, and it opens every fight with 2 attunement instead of 1.",
         "teleport_sigil" => "The pattern leaks: kingdoms learn it twice as fast, and the rift opens to Friendly cities too.",
-        "grand_hall" => "One fewer charter seat: the latest charter past the seats goes dark.",
+        "grand_hall" => "You can have one fewer active doctrine. If you are over the limit, the one you chose last is off.",
         TrainingGrounds => $"Blood Drills: martials start every fight with +{BloodDrillEdge} Edge, but each maneuver costs them {BloodDrillCost} HP.",
         Dissolution => "Hungry Vats: disenchanting pays half again, but a card's upgrades are lost, not refunded.",
         Library => "Whispering Stacks: research lands a moon sooner, but brings a random card of the same school and rarity.",

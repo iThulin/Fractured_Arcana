@@ -70,7 +70,8 @@ public static class WeatherSystem
     }
 
     /// <summary>Bind the live window + terrain sampler + season. Call EVERY
-    /// Deploy (fresh and combat-return) BEFORE Seed. Recomputes render-space
+    /// Deploy (fresh and combat-return) BEFORE Seed, and again when the window
+    /// slides, so the fronts keep crossing the ground the party is on. Recomputes render-space
     /// bounds from the window tiles. Does not touch the fronts themselves, so
     /// a combat-return keeps the weather it left with. Only the sampler is
     /// re-pointed at the new expedition instance.</summary>
@@ -194,7 +195,10 @@ public static class WeatherSystem
 
     // ── helpers ──────────────────────────────────────────────────────────
 
-    private static Vector2 Pos(Vector2I t) => HexCoord.OffsetRenderPosition(t.X, t.Y, 1f);
+    /// <summary>Render position of a window tile, which is AXIAL: each column stands half a
+    /// tile lower than the one before it. The same picture as HexCoord.OffsetRenderPosition,
+    /// measured from the window's origin.</summary>
+    private static Vector2 Pos(Vector2I t) => new Vector2(t.X, t.Y + t.X * 0.5f);
 
     private static float RollRadius()
         => Mathf.Max(1.5f, WeatherCatalog.FrontRadiusTiles +

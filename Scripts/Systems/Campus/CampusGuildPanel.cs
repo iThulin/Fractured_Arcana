@@ -85,9 +85,9 @@ public sealed class CampusGuildPanel : CampusPanel
         // The checklist rows below carry the specifics.
         var intro = new Label
         {
-            Text = "Declared disciplines are permanent and playable at every new timeline. " +
-                   "Declaring takes a teacher, that school's mastery and the Grand Hall. " +
-                   "Then you sit its practical.",
+            Text = "Unlocked disciplines are permanent: you can play them in every new timeline. " +
+                   "To unlock one you need a teacher of that school, " +
+                   $"{SchoolMasteryService.DeclarableThreshold} mastery in it, and the Grand Hall. Then pass its exam.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         intro.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
@@ -218,7 +218,7 @@ public sealed class CampusGuildPanel : CampusPanel
 
         if (status.Declared)
         {
-            detail.Text = $"Declared  ·  Mastery {status.MasteryPoints}";
+            detail.Text = $"Unlocked  ·  Mastery {status.MasteryPoints}";
             detail.AddThemeColorOverride("font_color", UITheme.CampusSubtleText);
             row.AddChild(detail);
             return row;
@@ -235,7 +235,7 @@ public sealed class CampusGuildPanel : CampusPanel
             $"Teacher {(hasTeacher ? "✓ " + status.FacultySource : "-")}   ·   " +
             $"Mastery {status.MasteryPoints}/{status.MasteryRequired}{(hasMastery ? " ✓" : "")}   ·   " +
             $"Grand Hall {(hasHall ? "✓" : "-")}" +
-            (hasExam ? $"   ·   Practical {(passed ? "✓" : "-")}" : "");
+            (hasExam ? $"   ·   Exam {(passed ? "✓" : "-")}" : "");
         detail.AddThemeColorOverride("font_color",
             status.Eligible ? UITheme.HealthGreen : UITheme.CampusSubtleText);
         row.AddChild(detail);
@@ -244,12 +244,12 @@ public sealed class CampusGuildPanel : CampusPanel
         {
             // R7e: with the gate met, the practical comes first, unless it is already passed.
             bool examFirst = hasExam && !passed;
-            var btn = MakeButton(examFirst ? "Sit the practical" : $"Declare {school}", 170, 34,
+            var btn = MakeButton(examFirst ? "Take the exam" : $"Unlock {school}", 170, 34,
                                  UITheme.CampusSmallFontSize);
             string captured = school;
             if (examFirst)
             {
-                btn.TooltipText = $"Pass the {school} practical to declare it. If you miss, you may sit it again.";
+                btn.TooltipText = $"Pass the {school} exam to unlock it. If you fail, you can take it again.";
                 btn.Pressed += () => ToggleExamCard(captured);
             }
             else
@@ -273,7 +273,7 @@ public sealed class CampusGuildPanel : CampusPanel
     {
         var page = DisciplineExam.OpeningPanel(save, school);
         if (page == null)
-            return MakeStubLabel($"The page for the {school} practical is missing from the data.");
+            return MakeStubLabel($"The page for the {school} exam is missing from the data.");
 
         var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var style = new StyleBoxFlat
@@ -333,7 +333,7 @@ public sealed class CampusGuildPanel : CampusPanel
         if (save == null) return;
         if (DisciplineExam.Sit(Ctx.Host, save, school))
             return;
-        Ctx.Toasts?.Push($"The {school} practical cannot be sat just now.", QuestToastKind.Progress);
+        Ctx.Toasts?.Push($"You cannot take the {school} exam right now.", QuestToastKind.Progress);
         _examOpenSchool = "";
         RefreshDeclarations();
     }

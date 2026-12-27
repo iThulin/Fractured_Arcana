@@ -49,7 +49,7 @@ public sealed class CampusExpeditionPanel : CampusPanel
 
         var hint = new Label
         {
-            Text = "The world stands as one map for this cycle. Open the strategic map " +
+            Text = "The world stands as one map for this timeline. Open the strategic map " +
                    "to choose a staging point and launch a bounded expedition. Explore " +
                    "outward, secure outposts to unlock new staging grounds, and illuminate " +
                    "the world before the Grand Conjunction forces the final confrontation.",
@@ -124,8 +124,8 @@ public sealed class CampusExpeditionPanel : CampusPanel
         if (!worldExists)
         {
             _worldStatus.Text =
-                $"Cycle {cycle?.CycleNumber ?? 1}: a new timeline awaits generation. " +
-                "Opening the strategic map will weave the world.";
+                $"Timeline {cycle?.CycleNumber ?? 1}: the world is not made yet. " +
+                "Open the strategic map to make it.";
             return;
         }
 
@@ -151,7 +151,7 @@ public sealed class CampusExpeditionPanel : CampusPanel
                 discoveredPois++;
 
         _worldStatus.Text =
-            $"Cycle {cycle.CycleNumber}  ·  World {world.Width}×{world.Height}\n" +
+            $"Timeline {cycle.CycleNumber}  ·  World {world.Width}×{world.Height}\n" +
             $"Illuminated: {pct:F1}%  ({explored} tiles explored, {charted} charted)\n" +
             $"Staging points available: {staging}\n" +
             $"Points of interest discovered: {discoveredPois}";
