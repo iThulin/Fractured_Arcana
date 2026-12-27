@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // ArchmageRegistry.cs
@@ -25,12 +24,6 @@ public static class ArchmageRegistry
 
     private static readonly Dictionary<string, ArchmageDefinition> _cache = new();
     private static bool _loaded = false;
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
 
     // ── Public API ────────────────────────────────────────────────────────
 
@@ -86,44 +79,19 @@ public static class ArchmageRegistry
     {
         _cache.Clear();
 
-        using var dir = DirAccess.Open(ARCHMAGI_DIR);
-        if (dir == null)
+        foreach (string filename in JsonData.Files(ARCHMAGI_DIR, "ArchmageRegistry", sorted: true))
         {
-            GD.PushWarning($"[ArchmageRegistry] Directory not found: {ARCHMAGI_DIR}");
-            return;
-        }
-
-        foreach (var filename in dir.GetFiles())
-        {
-            if (!filename.EndsWith(".json"))
+            var def = JsonData.Read<ArchmageDefinition>(ARCHMAGI_DIR + filename, "ArchmageRegistry");
+            if (def == null)
+            {
                 continue;
-
-            string path = ARCHMAGI_DIR + filename;
-
-            try
-            {
-                using var fa = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-                if (fa == null)
-                {
-                    GD.PushWarning($"[ArchmageRegistry] Could not open {path}");
-                    continue;
-                }
-
-                var def = JsonSerializer.Deserialize<ArchmageDefinition>(
-                    fa.GetAsText(), JsonOptions);
-
-                if (def == null || string.IsNullOrEmpty(def.Id))
-                {
-                    GD.PushWarning($"[ArchmageRegistry] {path} has no 'id'; skipped.");
-                    continue;
-                }
-
-                _cache[def.Id] = def;
             }
-            catch (Exception ex)
+            if (string.IsNullOrEmpty(def.Id))
             {
-                GD.PushError($"[ArchmageRegistry] Failed to load {path}: {ex.Message}");
+                GD.PushWarning($"[ArchmageRegistry] {filename} has no 'id'; skipped.");
+                continue;
             }
+            _cache[def.Id] = def;
         }
 
         GD.Print($"[ArchmageRegistry] Loaded {_cache.Count} archmage definition(s).");

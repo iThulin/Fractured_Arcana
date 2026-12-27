@@ -268,25 +268,7 @@ public sealed class LongSecondTableau
     /// <summary>The authored floor, as written in the file (no traitor, nobody spent, health 0 for
     /// full); null when the file is missing or unreadable.</summary>
     public static LongSecondTableau LoadDefault()
-    {
-        if (!FileAccess.FileExists(DefaultPath))
-        {
-            GD.PushError($"[Tableau] {DefaultPath} is missing.");
-            return null;
-        }
-        try
-        {
-            using var f = FileAccess.Open(DefaultPath, FileAccess.ModeFlags.Read);
-            if (f == null)
-                return null;
-            return JsonSerializer.Deserialize<LongSecondTableau>(f.GetAsText(), SaveManager.JsonOptions);
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"[Tableau] error reading {DefaultPath}: {e.Message}");
-            return null;
-        }
-    }
+        => JsonData.Read<LongSecondTableau>(DefaultPath, "Tableau");
 
     /// <summary>Gives a save the authored floor when it has no tableau: this save's traitor, the
     /// first of the spend order for each boundary the sentence crossed (skipping the traitor), and

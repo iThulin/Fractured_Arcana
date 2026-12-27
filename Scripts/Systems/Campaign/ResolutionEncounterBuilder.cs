@@ -1,6 +1,5 @@
 using Godot;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // ResolutionEncounterBuilder.cs
@@ -34,34 +33,17 @@ public static class ResolutionEncounterBuilder
     private const string AuthoredPath = "res://Data/Encounters/resolutions.json";
     private static Dictionary<string, NarrativeEncounterData> _authored;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
-
     private static void EnsureAuthoredLoaded()
     {
         if (_authored != null) return;
         _authored = new Dictionary<string, NarrativeEncounterData>(
             System.StringComparer.OrdinalIgnoreCase);
-        if (!FileAccess.FileExists(AuthoredPath)) return;
-        try
-        {
-            using var file = FileAccess.Open(AuthoredPath, FileAccess.ModeFlags.Read);
-            if (file == null) return;
-            var list = JsonSerializer.Deserialize<List<NarrativeEncounterData>>(
-                file.GetAsText(), JsonOptions);
-            if (list == null) return;
-            foreach (var enc in list)
-                if (enc != null && !string.IsNullOrEmpty(enc.ArchmageId))
-                    _authored[enc.ArchmageId] = enc;
-            GD.Print($"[Resolution] Loaded {_authored.Count} authored audience(s).");
-        }
-        catch (System.Exception e)
-        {
-            GD.PrintErr($"[Resolution] Failed to load {AuthoredPath}: {e.Message}");
-        }
+        var list = JsonData.Read<List<NarrativeEncounterData>>(AuthoredPath, "Resolution", optional: true);
+        if (list == null) return;
+        foreach (var enc in list)
+            if (enc != null && !string.IsNullOrEmpty(enc.ArchmageId))
+                _authored[enc.ArchmageId] = enc;
+        GD.Print($"[Resolution] Loaded {_authored.Count} authored audience(s).");
     }
 
     /// <summary>Testing hook: drop the authored cache so edited JSON reloads.</summary>

@@ -1,6 +1,5 @@
 using Godot;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // LoreCodex.cs. Loads the Hall of Lore's entries from
@@ -36,63 +35,30 @@ public static class LoreCodex
     private static Dictionary<string, LoreEntry> _byId;
     private static List<string> _categoryOrder;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private static void EnsureLoaded()
     {
         if (_byId != null) return;
         _byId = new Dictionary<string, LoreEntry>();
         _categoryOrder = new List<string>();
 
-        // DirAccess.Open returns null for a missing directory, in the editor and in an export.
-        using var dir = DirAccess.Open(LORE_DIR);
-        if (dir == null)
+        foreach (var fn in JsonData.Files(LORE_DIR, "LoreCodex", sorted: true))
         {
-            GD.Print($"LoreCodex: no lore directory at {LORE_DIR}");
-            return;
-        }
-        var files = new List<string>();
-        dir.ListDirBegin();
-        for (string fn = dir.GetNext(); fn != ""; fn = dir.GetNext())
-        {
-            if (dir.CurrentIsDir() || !fn.EndsWith(".json")) continue;
-            files.Add(fn);
-        }
-        dir.ListDirEnd();
-        files.Sort(System.StringComparer.Ordinal);
-
-        foreach (var fn in files)
-        {
-            try
+            var file = JsonData.Read<LoreFile>($"{LORE_DIR}{fn}", "LoreCodex");
+            if (file == null) continue;
+            if (file.Categories != null)
+                foreach (var cat in file.Categories)
+                    if (!string.IsNullOrEmpty(cat) && !_categoryOrder.Contains(cat))
+                        _categoryOrder.Add(cat);
+            if (file.Entries == null) continue;
+            foreach (var entry in file.Entries)
             {
-                using var f = FileAccess.Open($"{LORE_DIR}{fn}", FileAccess.ModeFlags.Read);
-                if (f == null) continue;
-                var file = JsonSerializer.Deserialize<LoreFile>(f.GetAsText(), JsonOptions);
-                if (file == null) continue;
-                if (file.Categories != null)
-                    foreach (var cat in file.Categories)
-                        if (!string.IsNullOrEmpty(cat) && !_categoryOrder.Contains(cat))
-                            _categoryOrder.Add(cat);
-                if (file.Entries == null) continue;
-                foreach (var entry in file.Entries)
+                if (entry == null || string.IsNullOrEmpty(entry.Id)) continue;
+                if (_byId.ContainsKey(entry.Id))
                 {
-                    if (entry == null || string.IsNullOrEmpty(entry.Id)) continue;
-                    if (_byId.ContainsKey(entry.Id))
-                    {
-                        GD.PrintErr($"LoreCodex: {fn} repeats the entry {entry.Id}; keeping the first.");
-                        continue;
-                    }
-                    _byId[entry.Id] = entry;
+                    GD.PrintErr($"LoreCodex: {fn} repeats the entry {entry.Id}; keeping the first.");
+                    continue;
                 }
-            }
-            catch (System.Exception e)
-            {
-                GD.PrintErr($"LoreCodex: error loading {fn}: {e.Message}");
+                _byId[entry.Id] = entry;
             }
         }
 

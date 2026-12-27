@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 // ============================================================
@@ -286,13 +285,6 @@ public static class PrologueDirector
     };
 
     private static readonly Regex TokenRx = new(@"\{([a-z_][a-z0-9_]*)\}", RegexOptions.Compiled);
-
-    // Mirrors NarrativeEncounterLoader, so the panel file reads exactly as the pools do.
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
 
     private static Dictionary<string, NarrativeEncounterData> _panels;
     private static Dictionary<string, PrologueFightEntry> _fights;
@@ -1236,40 +1228,19 @@ public static class PrologueDirector
         _panels = new Dictionary<string, NarrativeEncounterData>();
         _fights = new Dictionary<string, PrologueFightEntry>();
 
-        var panels = ReadList<NarrativeEncounterData>(PanelFile);
+        var panels = JsonData.Read<List<NarrativeEncounterData>>(PanelFile, "PrologueDirector");
         if (panels != null)
             foreach (var p in panels)
                 if (p != null && !string.IsNullOrEmpty(p.Id) && !_panels.ContainsKey(p.Id))
                     _panels[p.Id] = p;
 
-        var fights = ReadList<PrologueFightEntry>(FightFile);
+        var fights = JsonData.Read<List<PrologueFightEntry>>(FightFile, "PrologueDirector");
         if (fights != null)
             foreach (var f in fights)
                 if (f != null && !string.IsNullOrEmpty(f.Id) && !_fights.ContainsKey(f.Id))
                     _fights[f.Id] = f;
 
         GD.Print($"PrologueDirector: loaded {_panels.Count} panel(s) and {_fights.Count} fight(s).");
-    }
-
-    private static List<T> ReadList<T>(string path)
-    {
-        if (!FileAccess.FileExists(path))
-        {
-            GD.PushError($"PrologueDirector: {path} is missing.");
-            return null;
-        }
-        try
-        {
-            using var f = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (f == null)
-                return null;
-            return JsonSerializer.Deserialize<List<T>>(f.GetAsText(), JsonOptions);
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"PrologueDirector: error loading {path}: {e.Message}");
-            return null;
-        }
     }
 
     /// <summary>Testing hook: drop the loaded data so edited JSON reloads.</summary>

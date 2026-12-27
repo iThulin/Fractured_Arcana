@@ -40,45 +40,18 @@ public static class BuildingDatabase
         if (_templates != null) return _templates;
         _templates = new List<Building>();
 
-        using var dir = DirAccess.Open(BUILDINGS_DIR);
-        if (dir == null)
+        foreach (string filename in JsonData.Files(BUILDINGS_DIR, "BuildingDatabase"))
         {
-            GD.PrintErr($"BuildingDatabase: Could not open {BUILDINGS_DIR}");
-            return _templates;
-        }
-
-        dir.ListDirBegin();
-        string filename = dir.GetNext();
-        while (filename != "")
-        {
-            if (!dir.CurrentIsDir() && filename.EndsWith(".json"))
+            var building = JsonData.Read<Building>($"{BUILDINGS_DIR}{filename}", "BuildingDatabase", JsonOptions);
+            if (building != null)
             {
-                var building = LoadFile($"{BUILDINGS_DIR}{filename}");
-                if (building != null) _templates.Add(building);
+                _templates.Add(building);
             }
-            filename = dir.GetNext();
         }
-        dir.ListDirEnd();
 
         GD.Print($"BuildingDatabase: Loaded {_templates.Count} building templates.");
         GD.Print($"[BuildingDB] Loaded buildings: {string.Join(", ", _templates.Select(b => b.Id))}");
         return _templates;
-    }
-
-    private static Building LoadFile(string path)
-    {
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null) return null;
-
-            return JsonSerializer.Deserialize<Building>(file.GetAsText(), JsonOptions);
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"BuildingDatabase: Failed to load {path}: {e.Message}");
-            return null;
-        }
     }
 
     public static Building GetTemplate(string id)

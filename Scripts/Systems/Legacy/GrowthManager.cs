@@ -120,23 +120,7 @@ public class GrowthManager
     // -- Config loading -----------------------------------------------
     public void LoadProfiles(string resPath = "res://Data/Growth/growth_profiles.json")
     {
-        using var f = Godot.FileAccess.Open(resPath, Godot.FileAccess.ModeFlags.Read);
-        if (f == null)
-        {
-            GD.PushError($"[GrowthManager] Could not open {resPath} -- using defaults.");
-            _config = new GrowthConfig();
-            return;
-        }
-
-        string json = f.GetAsText();
-        var opts = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            PropertyNameCaseInsensitive = true,
-            IncludeFields = true
-        };
-
-        _config = JsonSerializer.Deserialize<GrowthConfig>(json, opts) ?? new GrowthConfig();
+        _config = JsonData.Read<GrowthConfig>(resPath, "GrowthManager") ?? new GrowthConfig();
     }
 
     // -- The tick: called once at END OF ENEMY TURN -------------------

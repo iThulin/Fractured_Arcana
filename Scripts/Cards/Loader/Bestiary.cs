@@ -74,31 +74,7 @@ public static class Bestiary
     {
         _defs.Clear();
 
-        using var f = Godot.FileAccess.Open(resPath, Godot.FileAccess.ModeFlags.Read);
-        if (f == null)
-        {
-            GD.PushError($"[Bestiary] Could not open {resPath}.");
-            return;
-        }
-
-        var opts = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            PropertyNameCaseInsensitive = true,
-            IncludeFields = true
-        };
-
-        Dictionary<string, WildlifeDef> raw;
-        try
-        {
-            raw = JsonSerializer.Deserialize<Dictionary<string, WildlifeDef>>(f.GetAsText(), opts);
-        }
-        catch (System.Exception e)
-        {
-            GD.PushError($"[Bestiary] Parse error in {resPath}: {e.Message}");
-            return;
-        }
-
+        var raw = JsonData.Read<Dictionary<string, WildlifeDef>>(resPath, "Bestiary");
         if (raw == null) return;
 
         foreach (KeyValuePair<string, WildlifeDef> kvp in raw)

@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // NarrativeEncounterLoader.cs
@@ -25,12 +24,6 @@ public static class NarrativeEncounterLoader
     private const string ENCOUNTERS_DIR = "res://Data/Encounters/";
 
     private static readonly Dictionary<string, List<NarrativeEncounterData>> _cache = new();
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
 
     /// <summary>
     /// Load encounters for a region. Combines region-specific + generic pools.
@@ -89,32 +82,13 @@ public static class NarrativeEncounterLoader
     {
         if (_cache.TryGetValue(fileNoExt, out var cached)) return cached;
 
-        string path = $"{ENCOUNTERS_DIR}{fileNoExt}.json";
-        if (!FileAccess.FileExists(path))
-        {
-            GD.Print($"NarrativeEncounterLoader: No file at {path}");
-            return null;
-        }
+        var encounters = JsonData.Read<List<NarrativeEncounterData>>(
+            $"{ENCOUNTERS_DIR}{fileNoExt}.json", "NarrativeEncounterLoader", optional: true);
+        if (encounters == null) return null;
 
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null) return null;
-
-            var encounters = JsonSerializer.Deserialize<List<NarrativeEncounterData>>(
-                file.GetAsText(), JsonOptions);
-
-            if (encounters == null) return null;
-
-            _cache[fileNoExt] = encounters;
-            GD.Print($"NarrativeEncounterLoader: Loaded {encounters.Count} from {fileNoExt}");
-            return encounters;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"NarrativeEncounterLoader: Error loading {path}: {e.Message}");
-            return null;
-        }
+        _cache[fileNoExt] = encounters;
+        GD.Print($"NarrativeEncounterLoader: Loaded {encounters.Count} from {fileNoExt}");
+        return encounters;
     }
 
     /// <summary>

@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // StartScenarioLoader.cs
@@ -27,15 +26,6 @@ public static class StartScenarioLoader
 
     private static List<StartScenario> _cache;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
-        IncludeFields = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
-
     /// <summary>All scenarios, sorted by DifficultyRank then DisplayName.
     /// Cached after the first successful load. Never null.</summary>
     public static List<StartScenario> LoadAll()
@@ -45,31 +35,12 @@ public static class StartScenarioLoader
 
         var list = new List<StartScenario>();
 
-        if (!FileAccess.FileExists(PATH))
+        var parsed = JsonData.Read<StartScenarioFile>(PATH, "StartScenarioLoader");
+        if (parsed?.Scenarios != null)
         {
-            GD.PrintErr($"StartScenarioLoader: No file at {PATH}");
-            _cache = list;
-            return _cache;
-        }
-
-        try
-        {
-            using var file = FileAccess.Open(PATH, FileAccess.ModeFlags.Read);
-            if (file != null)
-            {
-                var parsed = JsonSerializer.Deserialize<StartScenarioFile>(
-                    file.GetAsText(), JsonOptions);
-                if (parsed?.Scenarios != null)
-                {
-                    foreach (var s in parsed.Scenarios)
-                        if (s != null && !string.IsNullOrEmpty(s.Id))
-                            list.Add(s);
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"StartScenarioLoader: Error loading {PATH}: {e.Message}");
+            foreach (var s in parsed.Scenarios)
+                if (s != null && !string.IsNullOrEmpty(s.Id))
+                    list.Add(s);
         }
 
         list.Sort((a, b) =>

@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // SunderingScript.cs
@@ -174,13 +173,6 @@ public static class SunderingScript
         RuleTurretThenBolt, RuleUnerringNearest, RuleRandomBolts,
     };
 
-    // Mirrors PrologueDirector's reader, so the two files read the same way.
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
-
     private static Dictionary<string, SunderingVolleySet> _sets;
 
     /// <summary>The set named <paramref name="id"/>, or null when it is not in the file.</summary>
@@ -198,26 +190,11 @@ public static class SunderingScript
         if (_sets != null)
             return;
         _sets = new Dictionary<string, SunderingVolleySet>();
-        if (!FileAccess.FileExists(DataPath))
-        {
-            GD.PushError($"SunderingScript: {DataPath} is missing.");
-            return;
-        }
-        try
-        {
-            using var f = FileAccess.Open(DataPath, FileAccess.ModeFlags.Read);
-            if (f == null)
-                return;
-            var list = JsonSerializer.Deserialize<List<SunderingVolleySet>>(f.GetAsText(), JsonOptions);
-            if (list != null)
-                foreach (var set in list)
-                    if (set != null && !string.IsNullOrEmpty(set.Id) && !_sets.ContainsKey(set.Id))
-                        _sets[set.Id] = set;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"SunderingScript: error loading {DataPath}: {e.Message}");
-        }
+        var list = JsonData.Read<List<SunderingVolleySet>>(DataPath, "SunderingScript");
+        if (list != null)
+            foreach (var set in list)
+                if (set != null && !string.IsNullOrEmpty(set.Id) && !_sets.ContainsKey(set.Id))
+                    _sets[set.Id] = set;
         GD.Print($"SunderingScript: loaded {_sets.Count} volley set(s).");
     }
 }

@@ -51,31 +51,13 @@ public static class NegotiationEncounterLoader
     {
         if (_cache.TryGetValue(id, out var cached)) return cached;
 
-        string path = $"{DIR}{id}.json";
-        if (!FileAccess.FileExists(path))
+        var data = JsonData.Read<NegotiationEncounterData>($"{DIR}{id}.json", "NegotiationEncounterLoader", JsonOptions);
+        if (data != null)
         {
-            GD.PrintErr($"NegotiationEncounterLoader: No file at {path}");
-            return null;
-        }
-
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null) return null;
-
-            var data = JsonSerializer.Deserialize<NegotiationEncounterData>(
-                file.GetAsText(), JsonOptions);
-
-            if (data != null)
-                _cache[id] = data;
+            _cache[id] = data;
             GD.Print($"NegotiationEncounterLoader: Loaded '{id}'");
-            return data;
         }
-        catch (Exception e)
-        {
-            GD.PrintErr($"NegotiationEncounterLoader: Error loading {id}: {e.Message}");
-            return null;
-        }
+        return data;
     }
 
     // ── Pooling ──────────────────────────────────────────────────────────

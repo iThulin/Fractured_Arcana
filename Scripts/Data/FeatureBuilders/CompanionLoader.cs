@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // CompanionLoader.cs
@@ -24,12 +23,6 @@ public static class CompanionLoader
 
     private static List<Companion> _cache;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
-
     /// <summary>
     /// Load all companion definitions. Returns the master list.
     /// These are the static templates. Runtime state lives in GuildSaveData.
@@ -39,45 +32,17 @@ public static class CompanionLoader
         if (_cache != null) return _cache;
         _cache = new List<Companion>();
 
-        using var dir = DirAccess.Open(COMPANIONS_DIR);
-        if (dir == null)
+        foreach (string filename in JsonData.Files(COMPANIONS_DIR, "CompanionLoader"))
         {
-            GD.PrintErr($"CompanionLoader: Could not open {COMPANIONS_DIR}");
-            return _cache;
-        }
-
-        dir.ListDirBegin();
-        string filename = dir.GetNext();
-        while (filename != "")
-        {
-            if (!dir.CurrentIsDir() && filename.EndsWith(".json"))
+            var companion = JsonData.Read<Companion>($"{COMPANIONS_DIR}{filename}", "CompanionLoader");
+            if (companion != null)
             {
-                var companion = LoadFile($"{COMPANIONS_DIR}{filename}");
-                if (companion != null) _cache.Add(companion);
+                _cache.Add(companion);
             }
-            filename = dir.GetNext();
         }
-        dir.ListDirEnd();
 
         GD.Print($"CompanionLoader: Loaded {_cache.Count} companions.");
         return _cache;
-    }
-
-    private static Companion LoadFile(string path)
-    {
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null) return null;
-
-            var c = JsonSerializer.Deserialize<Companion>(file.GetAsText(), JsonOptions);
-            return c;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"CompanionLoader: Failed to load {path}: {e.Message}");
-            return null;
-        }
     }
 
     public static void ClearCache() => _cache = null;

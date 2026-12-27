@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using Godot;
 
 // ============================================================
@@ -21,15 +20,6 @@ using Godot;
 public static class ManeuverRegistry
 {
     private const string MANEUVERS_DIR = "res://Data/Maneuvers/";
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
 
     /// <summary>Every effect key CombatManager.Maneuvers.cs resolves. A JSON key
     /// outside this set fails validation. Extend both together.</summary>
@@ -103,47 +93,10 @@ public static class ManeuverRegistry
         _byClass = new Dictionary<WeaponClass, List<ManeuverDefinition>>();
         _byStance = new Dictionary<string, List<ManeuverDefinition>>(StringComparer.OrdinalIgnoreCase);
 
-        var dir = DirAccess.Open(MANEUVERS_DIR);
-        if (dir == null)
-        {
-            GD.PushError($"ManeuverRegistry: cannot open {MANEUVERS_DIR}");
-            return;
-        }
-
-        var files = new List<string>();
-        dir.ListDirBegin();
-        for (string f = dir.GetNext(); !string.IsNullOrEmpty(f); f = dir.GetNext())
-        {
-            if (!dir.CurrentIsDir() && f.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-                files.Add(f);
-        }
-        dir.ListDirEnd();
-        files.Sort(StringComparer.Ordinal);
-
         int rejected = 0;
-        foreach (var f in files)
+        foreach (var f in JsonData.Files(MANEUVERS_DIR, "ManeuverRegistry", sorted: true))
         {
-            string path = MANEUVERS_DIR + f;
-            using var fa = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (fa == null)
-            {
-                GD.PushError($"ManeuverRegistry: cannot read {path}");
-                rejected++;
-                continue;
-            }
-
-            ManeuverDefinition def;
-            try
-            {
-                def = JsonSerializer.Deserialize<ManeuverDefinition>(fa.GetAsText(), JsonOptions);
-            }
-            catch (Exception ex)
-            {
-                GD.PushError($"ManeuverRegistry: {f}: {ex.Message}");
-                rejected++;
-                continue;
-            }
-
+            var def = JsonData.Read<ManeuverDefinition>(MANEUVERS_DIR + f, "ManeuverRegistry");
             string why = Validate(def, f);
             if (why != null)
             {
