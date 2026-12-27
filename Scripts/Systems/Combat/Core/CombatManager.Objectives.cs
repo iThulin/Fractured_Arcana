@@ -156,7 +156,7 @@ public partial class CombatManager
             return;
 
         if (def.Objective != null
-            && CombatObjectiveDef.IsImplementedKind(def.Objective.Kind)
+            && CombatObjectiveDef.IsKnownKind(def.Objective.Kind)
             && def.Objective.Kind != CombatObjectiveDef.KindAnnihilate)
         {
             _objective = def.Objective;

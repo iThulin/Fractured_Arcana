@@ -159,11 +159,8 @@ public partial class CombatManager
 
     /// <summary>One candidate, rendered as the REAL card.
     ///
-    /// Follows CardLibraryUi's preview idiom exactly, because it is the same problem:
-    /// a CardUi outside the hand. Instantiate, size, kill its mouse handling, then call
-    /// <c>SetStaticDisplay</c> on a deferred zero-timer, deferred because CardUi._Ready
-    /// parks the card off-screen at alpha 0 for the draw-in tween, and SetStaticDisplay
-    /// has to run AFTER that to undo it.
+    /// The card is a <see cref="CardUi.AddPreview(Control, PackedScene, CardHalf, CardHalf, float, bool, bool, bool, bool)"/>,
+    /// as on every other screen that shows a card outside the hand.
     ///
     /// The card's own input is disabled outright rather than merely ignored: a live
     /// CardUi is draggable, and a card the player could drag out of a modal and onto the
@@ -199,24 +196,7 @@ public partial class CombatManager
             frame.Size = new Vector2(w, h);
             holder.AddChild(frame);
 
-            var cardUi = scene.Instantiate<CardUi>();
-            frame.AddChild(cardUi);
-            cardUi.SetCard(card.TopHalf, card.BottomHalf);
-            cardUi.OffsetRight = UITheme.LibraryCardWidth;
-            cardUi.OffsetBottom = UITheme.LibraryCardHeight;
-            cardUi.Scale = new Vector2(ChoiceCardScale, ChoiceCardScale);
-            cardUi.PivotOffset = Vector2.Zero;
-            cardUi.Position = Vector2.Zero;
-            cardUi.Rotation = 0f;
-            cardUi.Modulate = Colors.White;
-            DisableMouseRecursive(cardUi);
-
-            var captured = cardUi;
-            GetTree().CreateTimer(0.0).Timeout += () =>
-            {
-                if (IsInstanceValid(captured))
-                    captured.SetStaticDisplay(ChoiceCardScale);
-            };
+            CardUi.AddPreview(frame, scene, card.TopHalf, card.BottomHalf, ChoiceCardScale);
         }
         else
         {
@@ -265,18 +245,6 @@ public partial class CombatManager
         btn.Pressed += () => ToggleChoiceCard(card);
 
         return holder;
-    }
-
-    /// <summary>Strips mouse handling from a CardUi and everything under it. Without
-    /// this the card keeps its hover-lift, its full-card popout, and (the one that
-    /// matters) <c>_GetDragData</c>, which would let the player drag a card they are
-    /// merely being shown onto the board and cast it.</summary>
-    private static void DisableMouseRecursive(Node node)
-    {
-        if (node is Control c)
-            c.MouseFilter = Control.MouseFilterEnum.Ignore;
-        foreach (var child in node.GetChildren())
-            DisableMouseRecursive(child);
     }
 
     /// <summary>Text-only rendering of one half. Used ONLY by the no-CardUi-scene

@@ -37,6 +37,25 @@ public static class CompanionPerks
     public static bool PerkActive(Companion c) =>
         c != null && !c.IsPermadead && c.GetLoyaltyTier() >= LoyaltyTier.Trusted;
 
+    /// <summary>The perk's name, what it gives, and whether it is active yet, or "none".</summary>
+    public static string Describe(Companion c)
+    {
+        string perk = c?.PersonalityTrait switch
+        {
+            "Stoic" => $"Unshakeable (+{StoicArmor} Armor)",
+            "Reckless" => $"First Blood (+{RecklessDamage} Damage)",
+            "Curious" => $"Pathfinder's Eye (+{CuriousMove} Move)",
+            "Loyal" => $"Shoulder to Shoulder (+{LoyalPoolBonus} party pool)",
+            "Cunning" => $"Finder's Fee (+{CunningExtractionGold} gold at extraction)",
+            _ => null,
+        };
+        if (perk == null)
+        {
+            return "none";
+        }
+        return PerkActive(c) ? $"{perk}, active" : $"{perk}, needs Trusted";
+    }
+
     /// <summary>Combat-side perks, applied at unit spawn (both martial and
     /// arcane branches: armor and stride mean the same thing to both;
     /// Reckless damage only matters where attacks do).</summary>

@@ -138,6 +138,18 @@ public enum IntentKind
 /// <summary>One enemy's locked plan for the coming enemy phase.</summary>
 public class EnemyIntent
 {
+    /// <summary>A plan against one tile, which is also the only tile it threatens. The value
+    /// carries no behaviour-tag bonus yet, so it is its own base.</summary>
+    public static EnemyIntent AtTile(IntentKind kind, Unit target, Vector2I tile, int value) => new()
+    {
+        Kind = kind,
+        TargetUnit = target,
+        TargetTile = tile,
+        ThreatTiles = { tile },
+        Value = value,
+        BaseValue = value
+    };
+
     // An ally is locked by identity. A field attack locks its ground and direction.
     internal Unit SupportTarget;
     internal int WakeStacks;
@@ -765,15 +777,7 @@ public partial class CombatManager
 
         Vector2I tile = target.CurrentTile.Axial;
         int dmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 5;
-        return new EnemyIntent
-        {
-            Kind = IntentKind.Attack,
-            TargetUnit = target,
-            TargetTile = tile,
-            ThreatTiles = { tile },
-            Value = dmg,
-            BaseValue = dmg
-        };
+        return EnemyIntent.AtTile(IntentKind.Attack, target, tile, dmg);
     }
 
     /// <summary>O3 (2026-08-13): the ward-seeker. Built on playtest evidence
@@ -799,15 +803,7 @@ public partial class CombatManager
 
         var tile = target.CurrentTile.Axial;
         int dmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 5;
-        return new EnemyIntent
-        {
-            Kind = IntentKind.Attack,
-            TargetUnit = target,
-            TargetTile = tile,
-            ThreatTiles = { tile },
-            Value = dmg,
-            BaseValue = dmg
-        };
+        return EnemyIntent.AtTile(IntentKind.Attack, target, tile, dmg);
     }
 
     /// <summary>The units doc's 'stalker' routine: ignores nearest-target selection
@@ -861,15 +857,7 @@ public partial class CombatManager
 
         var tile = target.CurrentTile.Axial;
         int dmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 5;
-        return new EnemyIntent
-        {
-            Kind = IntentKind.Attack,
-            TargetUnit = target,
-            TargetTile = tile,
-            ThreatTiles = { tile },
-            Value = dmg,
-            BaseValue = dmg
-        };
+        return EnemyIntent.AtTile(IntentKind.Attack, target, tile, dmg);
     }
 
     // ── U2: plan-time tag pass (retargeting + telegraph estimates) ──────────
@@ -1010,15 +998,7 @@ public partial class CombatManager
         if (shove != null)
             return shove;
 
-        return new EnemyIntent
-        {
-            Kind = IntentKind.Attack,
-            TargetUnit = target,
-            TargetTile = tile,
-            ThreatTiles = { tile },
-            Value = dmg,
-            BaseValue = dmg
-        };
+        return EnemyIntent.AtTile(IntentKind.Attack, target, tile, dmg);
     }
 
     /// <summary>Collision floor a martial body-check carries: half the shover's
@@ -1042,15 +1022,7 @@ public partial class CombatManager
             if (occ != null && occ.TeamId != enemy.TeamId && occ.Stats.IsAlive)
             {
                 int dmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 5;
-                return new EnemyIntent
-                {
-                    Kind = IntentKind.Attack,
-                    TargetUnit = occ,
-                    TargetTile = neighbor,
-                    ThreatTiles = { neighbor },
-                    Value = dmg,
-                    BaseValue = dmg
-                };
+                return EnemyIntent.AtTile(IntentKind.Attack, occ, neighbor, dmg);
             }
         }
 
@@ -1079,15 +1051,7 @@ public partial class CombatManager
             {
                 var markTile = mark.CurrentTile.Axial;
                 int advDmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 5;
-                return new EnemyIntent
-                {
-                    Kind = IntentKind.Attack,
-                    TargetUnit = mark,
-                    TargetTile = markTile,
-                    ThreatTiles = { markTile },
-                    Value = advDmg,
-                    BaseValue = advDmg
-                };
+                return EnemyIntent.AtTile(IntentKind.Attack, mark, markTile, advDmg);
             }
         }
 

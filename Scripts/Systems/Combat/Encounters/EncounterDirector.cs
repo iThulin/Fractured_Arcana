@@ -443,7 +443,7 @@ public static class EncounterDirector
             };
         }
         string kind = t.Objective.Kind;
-        if (!CombatObjectiveDef.IsKnownKind(kind) || !CombatObjectiveDef.IsImplementedKind(kind))
+        if (!CombatObjectiveDef.IsKnownKind(kind))
         {
             GD.PushWarning($"[Director] template '{t.Id}': objective kind '{kind}' is not one this build plays; skipped.");
             return null;

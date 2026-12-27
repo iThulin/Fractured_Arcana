@@ -69,23 +69,13 @@ public class CombatObjectiveDef
     /// <summary>Banner label. Empty means the runtime generates one.</summary>
     public string Description = "";
 
+    /// <summary>True for a kind this build can play. Authoring any other is a loud error when
+    /// the file loads, not a fight that silently plays as annihilate. A new kind goes in here
+    /// together with its runtime (CombatManager.Objectives.cs).</summary>
     public static bool IsKnownKind(string kind) =>
         kind == KindAnnihilate || kind == KindSurvive ||
         kind == KindProtect || kind == KindHoldZone || kind == KindSlay || kind == KindReach
         || kind == KindDestroy || kind == KindSeize || kind == KindCapture || kind == KindRitual;
-
-    /// <summary>True for kinds whose runtime this build actually implements.
-    /// Authoring a not-yet-built kind is a loud load-time error, not a fight
-    /// that silently behaves as annihilate. hold_zone (O4) implemented
-    /// 2026-08-11 with the city siege work; protect (O3) still pending.</summary>
-    public static bool IsImplementedKind(string kind) =>
-        kind == KindAnnihilate || kind == KindSurvive || kind == KindHoldZone
-        || kind == KindProtect    // O3 (2026-08-13)
-        || kind == KindSlay       // C1 (2026-11-23)
-        || kind == KindReach      // C2 (2026-11-23)
-        || kind == KindDestroy    // C11 (2026-11-28)
-        || kind == KindSeize      // C11 (2026-11-28)
-        || kind == KindCapture || kind == KindRitual;
 }
 
 /// <summary>

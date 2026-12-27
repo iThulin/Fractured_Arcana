@@ -367,13 +367,6 @@ public static class EncounterPoolLoader
                         "(this fight will run as annihilate).");
             return null;
         }
-        if (!CombatObjectiveDef.IsImplementedKind(kind))
-        {
-            GD.PrintErr($"EncounterPoolLoader: '{source}' declares objective " +
-                        $"kind '{kind}', which this build does not implement yet. Objective " +
-                        "IGNORED (this fight will run as annihilate).");
-            return null;
-        }
         if (kind == CombatObjectiveDef.KindAnnihilate)
             return null;
 

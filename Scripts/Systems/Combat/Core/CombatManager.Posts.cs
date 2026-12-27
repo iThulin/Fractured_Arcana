@@ -330,15 +330,7 @@ public partial class CombatManager
         {
             Vector2I markTile = mark.CurrentTile.Axial;
             int dmg = enemy.AttackDamage > 0 ? enemy.AttackDamage : 5;
-            return new EnemyIntent
-            {
-                Kind = IntentKind.Attack,
-                TargetUnit = mark,
-                TargetTile = markTile,
-                ThreatTiles = { markTile },
-                Value = dmg,
-                BaseValue = dmg
-            };
+            return EnemyIntent.AtTile(IntentKind.Attack, mark, markTile, dmg);
         }
 
         // Guard with no armour: standing on a post must not farm a damage pool
