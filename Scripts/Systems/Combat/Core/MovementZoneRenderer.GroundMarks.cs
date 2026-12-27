@@ -19,6 +19,8 @@ using System.Collections.Generic;
 //                   on its slow tick),
 //                 MovementZoneRenderer.cs (AxialToWorld2D, HexRadius),
 //                 HexGridManager.GrassMarks.cs (FlatSignHeight),
+//                 CanopyOcclusionManager.cs (opens the trees over element
+//                   tiles while the marks are shown),
 //                 UITheme.cs (GroundMarkInk, GroundMarkHalo)
 // See:            docs/readability_style_guide_v1.md, rule 2
 //
@@ -42,6 +44,8 @@ public partial class MovementZoneRenderer : Node3D
     private MeshInstance3D _groundMarkInstance;
     private StandardMaterial3D _groundMarkMaterial;
     private int _groundMarkSignature = int.MinValue;
+
+    private bool GroundMarksShown => _groundMarkSignature != int.MinValue;
 
     /// <summary>Redraws the element marks if any tile's element changed since the last
     /// call. Safe to call often and before the grid has tiles.</summary>
@@ -120,6 +124,17 @@ public partial class MovementZoneRenderer : Node3D
     {
         _groundMarkMesh?.ClearSurfaces();
         _groundMarkSignature = int.MinValue;
+    }
+
+    /// <summary>Every tile with an element or a reaction on it, including the elements that
+    /// have no mark.</summary>
+    private static void CollectElementTiles(HexGridManager grid, HashSet<Vector2I> found)
+    {
+        foreach (TileData tile in grid.Tiles.Values)
+        {
+            if (tile.ElementType != TileElementType.None || tile.Reaction != ElementReaction.None)
+                found.Add(tile.Axial);
+        }
     }
 
     private static bool HasGroundMark(TileElementType element) =>

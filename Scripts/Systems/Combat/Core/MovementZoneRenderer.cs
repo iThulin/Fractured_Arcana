@@ -90,6 +90,8 @@ public partial class MovementZoneRenderer : Node3D
         marked.UnionWith(_canopyExit);
         if (_borderMesh != null && _borderMesh.Visible && _borderMesh.Transparency < 1f)
             marked.UnionWith(_reachableSet);
+        if (GroundMarksShown)
+            CollectElementTiles(grid, marked);
     }
 
     private Dictionary<Vector2I, int> _costMap = new();
