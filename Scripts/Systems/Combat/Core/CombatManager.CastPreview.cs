@@ -290,7 +290,7 @@ public partial class CombatManager
         var aim = hovered.CurrentTile.Axial;
         string strike = crew.IsMartial && MartialBlockReason(crew, hovered) == null ? $"  ·  Click: strike ({crew.AttackDamage})" : "";
         string shots = crew.StationShotsLeft <= 0 ? " (spent this round)" : "";
-        combatUI?.SetHintText($"Alt+click: fire the {st.Label} ({st.Damage}, {st.Ap} AP, throws {st.Push}){shots}{strike}");
+        combatUI?.SetHintText($"{UIContent.AltKey}+click: fire the {st.Label} ({st.Damage}, {st.Ap} AP, throws {st.Push}){shots}{strike}");
         _martialHintSet = true;
         if (grid.Distance(center, aim) >= 1)
         {
@@ -366,7 +366,7 @@ public partial class CombatManager
             string into = land.Count > 0 ? (next != null && next.IsHazardous ? "into the fire" : "back one tile")
                         : next?.Occupant != null ? $"into {next.Occupant.DisplayName}"
                         : "into the wall";
-            combatUI?.SetHintText($"Click: strike ({attacker.AttackDamage})  ·  Ctrl+click: shove {into}");
+            combatUI?.SetHintText($"Click: strike ({attacker.AttackDamage})  ·  {UIContent.CtrlKey}+click: shove {into}");
             _martialHintSet = true;
             if (land.Count > 0)
                 _aimZone.ShowOutline(new HashSet<Vector2I>(land), grid, AimBurstColor, 0.16f);
