@@ -21,7 +21,7 @@ using System.Collections.Generic;
 //                 An affix belongs to the waystone, not the dive, so it holds
 //                 across every charge the stone has. The site is the site.
 // Layer:          Data / FeatureBuilders
-// Collaborators:  Waypoint (Affixes), ExpeditionAnchors (ConjureWaypoint),
+// Collaborators:  Waypoint (Affixes), ExpeditionAnchors (RaiseWaystone),
 //                 StrategicView (place card: Temper, Deepen),
 //                 ExpeditionManager (reads the affixes of the tile it
 //                 launched from)

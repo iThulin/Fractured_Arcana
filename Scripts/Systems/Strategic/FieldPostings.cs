@@ -41,6 +41,11 @@ public static class FieldPostings
     public const string Survey = "survey";
     /// <summary>Shardfall H5: raise a grove in a seep. Timed, on a vault's ground.</summary>
     public const string Grove = "grove";
+    /// <summary>Waystones v1: raise a waystone on a discovered site. Timed. The
+    /// materials are paid when the work starts (docs/waystones_v1.md).</summary>
+    public const string RaiseStone = "waystone";
+    public const int RaiseStoneMaterials = 60;
+    public const int RaiseStoneDays = 7;
     public const string HoldLine = "hold";
     public const string Siege = "siege";
     public const string Envoy = "envoy";
@@ -130,6 +135,8 @@ public static class FieldPostings
         public int Side;
         /// <summary>Gold charged at posting, for Envoy only.</summary>
         public int Gold;
+        /// <summary>Materials charged at posting, for a waystone only.</summary>
+        public int Materials;
         /// <summary>Envoy missions that need a courtier named: the choices,
         /// and the one the sheet picked (2026-09-27).</summary>
         public List<(string id, string name)> Targets = new();
@@ -235,6 +242,27 @@ public static class FieldPostings
                 SuppliesPerMoon = Shardfall.GroveSupplies,
                 Days = Shardfall.GroveMoons * CalendarState.DaysPerLunation,
                 ZoneId = $"shard:{zone.FragmentKey}",
+            });
+        }
+
+        // Waystones v1: a discovered site with no staging point of its own, and
+        // nobody else already at work on one there.
+        if (ExpeditionAnchors.CanRaiseWaystone(cycle, x, y, out _) && !RaisingAt(cycle, x, y))
+        {
+            int trips = ExpeditionAnchors.WaypointChargesFromModules();
+            list.Add(new Option
+            {
+                Kind = RaiseStone,
+                Title = $"Raise a waystone ({RaiseStoneMaterials} materials)",
+                Detail = $"Costs {RaiseStoneMaterials} materials now. You have {cycle.BuildMaterials}. "
+                       + "When it stands, any party on the map can step to it at once, for free, and it supplies them. "
+                       + $"You can start {trips} expedition{(trips == 1 ? "" : "s")} from it. After that it closes. "
+                       + "The site gives it one or two traits, each a danger with a reward. "
+                       + "Stop the work early and you get the materials back.",
+                SuppliesPerMoon = 0,
+                Days = RaiseStoneDays,
+                ZoneId = $"tile:{x},{y}",
+                Materials = RaiseStoneMaterials,
             });
         }
 
@@ -453,6 +481,24 @@ public static class FieldPostings
             why = $"An envoy needs {opt.Gold} gold to present themselves; the treasury holds {cycle.Gold}.";
             return null;
         }
+        if (cycle.BuildMaterials < opt.Materials)
+        {
+            why = $"This costs {opt.Materials} materials. You have {cycle.BuildMaterials}.";
+            return null;
+        }
+        // The sheet's options were read when it opened, so the ground is read again.
+        if (opt.Kind == RaiseStone)
+        {
+            if (!ExpeditionAnchors.CanRaiseWaystone(cycle, party.X, party.Y, out why))
+            {
+                return null;
+            }
+            if (RaisingAt(cycle, party.X, party.Y))
+            {
+                why = "Another party is already raising a waystone here.";
+                return null;
+            }
+        }
 
         FieldParty force;
         bool split = memberIds.Count < members.Count;
@@ -489,7 +535,8 @@ public static class FieldPostings
         OnBegin(cycle, force, opt);
 
         string who = split ? $"{force.Name} ({memberIds.Count} of them)" : party.Name;
-        string report = $"{who} {DescribeVerb(opt.Kind)} at ({force.X},{force.Y}), {opt.SuppliesPerMoon} supplies a moon.";
+        string report = $"{who} {DescribeVerb(opt.Kind)} at ({force.X},{force.Y}), "
+                      + (opt.Materials > 0 ? $"{opt.Materials} materials paid." : $"{opt.SuppliesPerMoon} supplies a moon.");
         ScryInbox.Post(cycle, ScryChannel.Note, $"{force.Name}: posted",
                        $"{report} {(opt.Days > 0 ? $"{opt.Days} day(s) of work." : "They hold until recalled.")}",
                        force.Id, "post");
@@ -538,6 +585,9 @@ public static class FieldPostings
         var world = cycle.World;
         switch (opt.Kind)
         {
+            case RaiseStone:
+                cycle.BuildMaterials -= opt.Materials;
+                break;
             case Garrison:
             {
                 var poi = PoiOf(cycle, opt.ZoneId, out int idx);
@@ -599,7 +649,8 @@ public static class FieldPostings
     // ── Stop, Collect, Recall ──────────────────────────────────────────────
 
     /// <summary>End a posting cleanly. Overseers step down; a siege loses its
-    /// pressure but is not broken; a survey keeps what it has explored.</summary>
+    /// pressure but is not broken; a survey keeps what it has explored; an
+    /// unfinished waystone gives its materials back.</summary>
     public static string Stop(CycleState cycle, FieldParty force)
     {
         if (cycle == null || force == null || force.State != FieldPartyState.Working)
@@ -607,7 +658,12 @@ public static class FieldPostings
             return null;
         }
         OnEnd(cycle, force, force.WorkKind, force.WorkZoneId);
+        bool refunded = force.WorkKind == RaiseStone;
         string line = FieldWork.Cancel(cycle, force);
+        if (refunded)
+        {
+            line = $"{force.Name} stop raising the waystone. You get {RaiseStoneMaterials} materials back.";
+        }
         force.WorkStalled = false;
         force.WorkProgress = 0;
         force.WorkSide = 0;
@@ -625,6 +681,10 @@ public static class FieldPostings
             {
                 mission.Recalled = true;
             }
+        }
+        if (kind == RaiseStone)
+        {
+            cycle.BuildMaterials += RaiseStoneMaterials;
         }
         if (kind == Garrison)
         {
@@ -1124,6 +1184,21 @@ public static class FieldPostings
             SaveManager.MarkDirty();
             return $"{force.Name} finish the grove at {groveZone.Name}.";
         }
+        if (kind == RaiseStone)
+        {
+            string stone = ExpeditionAnchors.RaiseWaystone(cycle, force.X, force.Y);
+            if (stone == null)
+            {
+                // The site gained a staging point of its own while they worked.
+                ExpeditionAnchors.CanRaiseWaystone(cycle, force.X, force.Y, out string refusal);
+                cycle.BuildMaterials += RaiseStoneMaterials;
+                stone = $"{force.Name} could not raise the waystone at ({force.X},{force.Y}). {refusal} "
+                      + $"You get {RaiseStoneMaterials} materials back.";
+            }
+            ScryInbox.Post(cycle, ScryChannel.Messenger, $"{force.Name}: waystone", stone, force.Id, "post");
+            SaveManager.MarkDirty();
+            return stone;
+        }
         if (kind != Survey)
         {
             return null;
@@ -1201,6 +1276,7 @@ public static class FieldPostings
         Garrison => "garrison",
         Survey => "survey",
         Grove => "raise a grove",
+        RaiseStone => "raise a waystone",
         HoldLine => "hold the line",
         Siege => "lay siege",
         Envoy => "attend court",
@@ -1222,6 +1298,7 @@ public static class FieldPostings
             Garrison => "garrison",
             Survey => $"survey, ring {force.WorkProgress}",
             Grove => $"raising a grove, moon {force.WorkProgress} of {Shardfall.GroveMoons}",
+            RaiseStone => "raising a waystone",
             HoldLine => force.WorkSide == (int)WarfrontSide.Aid ? "pressing the line" : "holding the line",
             Siege => "besieging the depot",
             Envoy => "envoy at court",
@@ -1234,6 +1311,12 @@ public static class FieldPostings
         string left = force.WorkDaysTotal > 0 ? $"  ·  {force.WorkDaysLeft} day(s) left" : "";
         return $"{what}{left}{stalled}";
     }
+
+    /// <summary>Is a party already raising a waystone on this tile.</summary>
+    private static bool RaisingAt(CycleState cycle, int x, int y)
+        => cycle.FieldParties != null
+           && cycle.FieldParties.Exists(p => p != null && p.State == FieldPartyState.Working
+                                             && p.WorkKind == RaiseStone && p.X == x && p.Y == y);
 
     /// <summary>Can this person take the field: recruited, alive and not hurt.</summary>
     private static bool IsAble(Companion c) => c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured;

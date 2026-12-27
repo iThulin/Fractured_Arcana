@@ -85,8 +85,7 @@ public partial class HexGridManager : Node3D
         foreach (var tile in Tiles.Values)
             if (tile.TerrainType == TileTerrainType.Forest)
                 forest++;
-        bool woodland = _activeRecipe == null && Theme == OverworldHex.TerrainType.Forest;
-        if (!CanopyOnGrass && (forest == 0 || (!woodland && forest < CanopyForestFraction * Tiles.Count)))
+        if (!CanopyOnGrass && (forest == 0 || forest < CanopyForestFraction * Tiles.Count))
             return;
 
         var mat = ResolvePainterlyCanopyMaterial();

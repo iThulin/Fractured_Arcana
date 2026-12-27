@@ -142,6 +142,7 @@ root, named by date. They record what was built and what was left unverified.
 - `standing_orders_o3c_out_of_order_v1.md`: Standing Orders O3c: out of order (why the world is held)
 - `supply_cache_spec_v1.md`: Supply Caches: spec (as built; v1 2026-08-05, v1.1 fog addendum same day)
 - `timeline_loss_anchors_v1.md`: Timeline loss: Anchors (v1, proposed) and the 2026-11-10 close-out rulings
+- `waystones_v1.md`: Waystones v1: the field party raises them (2026-12-27)
 
 ## Shards
 
@@ -178,7 +179,7 @@ root, named by date. They record what was built and what was left unverified.
 - `chronicle_part_three_v1.md`: Part III: The Fallen Seat (chronicle v1)
 - `chronicle_part_two_v1.md`: Part II: The Counter-Reading (chronicle v1)
 - `convergence_finale_spec_v1.md`: Fractured Arcana: Convergence Finale Implementation Spec (v1.1)
-- `convergence_finale_v3_siege.md`: Convergence finale v3: the siege (ruled 2026-12-27; stages 1 to 3 built)
+- `convergence_finale_v3_siege.md`: Convergence finale v3: the siege (ruled 2026-12-27; all 4 stages built)
 - `lore_codex_v1.md`: The Hall of Lore v1 (W7)
 - `main_story_outline_v1.md`: Main Story Outline v1
 - `narrative_frame_addendum_r7_register.md`: Narrative frame addendum R7: the Register and the stated intention

@@ -78,6 +78,8 @@ public static class FinaleDebug
         {
             conv.FrontResults = new Dictionary<string, string>();   // the walls are fought afresh
             conv.Postings = new Dictionary<string, List<string>>();  // and posted afresh
+            conv.ArchmagePostings = new Dictionary<string, List<string>>();
+            conv.PowersSpent = new Dictionary<string, int>();        // with every power unused
             conv.ClearAttrition();                                   // and nobody has been hurt yet
         }
         if (string.IsNullOrEmpty(conv.Path))

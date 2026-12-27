@@ -45,7 +45,7 @@ using System.Linq;
 //
 // Space: like BuildArenaBoundary and the scatters, this works in
 // GlobalPosition terms and assumes HexGridManager sits at the world
-// origin (it does in Battlefield.tscn and CharacterStaging.tscn).
+// origin (it does in Battlefield.tscn).
 //
 // Camera hand-off: WorldExtentCenter / WorldExtentRadius / WorldFloorY
 // are read by CenterCameraOverGrid and passed to

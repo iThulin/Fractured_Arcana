@@ -79,7 +79,7 @@ func run():
 	verify_boulders(stone)
 	var relief = grid.StoneNoiseAmp
 	for recipe in ["grand_hall", "highland_crags"]:
-		# Match CharacterStagingPreview.ClearGridChildren before regenerating.
+		# Clear what the last map built before regenerating.
 		for child in grid.get_children():
 			if child.has_node("HexMesh") or child.is_in_group("generated_obstacle") or child.is_in_group("generated_prop"):
 				child.queue_free()

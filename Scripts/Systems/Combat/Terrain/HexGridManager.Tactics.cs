@@ -211,7 +211,7 @@ public partial class HexGridManager
         TacticalOpenTiles = open;
         TacticalCoverFraction = open > 0 ? (float)covered / open : -1f;
 
-        string recipeId = _activeRecipe?.Id ?? LayoutType.ToString();
+        string recipeId = _activeRecipe.Id;
         GD.Print($"[Tactics] {recipeId} seed {MapSeed}: visibility {TacticalVisibility:0.00} " +
                  $"({seen}/{pairs} zone pairs), cover {TacticalCoverFraction:0.00} ({covered}/{open} open tiles).");
 
