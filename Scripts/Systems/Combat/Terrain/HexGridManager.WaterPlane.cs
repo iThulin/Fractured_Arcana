@@ -134,6 +134,13 @@ public partial class HexGridManager : Node3D
         }
     }
 
+    /// <summary>A tide put back from a saved fight: tell the ground where the water stands.</summary>
+    internal void RedrawWaterline()
+    {
+        if (FloodSurfaceFloorY > float.MinValue)
+            GetTerrainMaterialTemplate()?.SetShaderParameter("grid_fade_below_y", _gridFadeBelowY);
+    }
+
     /// <summary>The vegetation materials that react to the tide (grass, flowers).
     /// Whatever exists; a map without flowers just has fewer entries.</summary>
     private IEnumerable<ShaderMaterial> TideVegetationMaterials()

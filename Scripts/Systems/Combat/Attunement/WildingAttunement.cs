@@ -48,9 +48,9 @@ public class WildingAttunement : ISchoolAttunement
     public const int RampantRootDuration = 1;      // turns rooted at Rampant+
 
     // ── Events for UI and card effects ───────────────────────────────
-    public event Action<int> OnChargeChanged;        // new charge value
-    public event Action<WildingTier> OnTierReached;  // tier crossed upward
-    public event Action OnRiotTriggered;             // burst fired; GrowthManager listens
+    [field: NotSaved] public event Action<int> OnChargeChanged;        // new charge value
+    [field: NotSaved] public event Action<WildingTier> OnTierReached;  // tier crossed upward
+    [field: NotSaved] public event Action OnRiotTriggered;             // burst fired; GrowthManager listens
 
     // ── ISchoolAttunement ─────────────────────────────────────────────
     public void OnCombatStart() => SetCharges(0);

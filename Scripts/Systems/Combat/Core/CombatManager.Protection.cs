@@ -57,7 +57,7 @@ public partial class CombatManager
 
     private MeshInstance3D _guardTethers;
     private ImmediateMesh _guardMesh;
-    private string _guardSignature;
+    [NotSaved] private string _guardSignature;
 
     private const float GuardTetherLift = 0.18f;
     private const float GuardTetherHalfWidth = 0.05f;

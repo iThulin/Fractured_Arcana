@@ -180,7 +180,8 @@ public partial class ImbuementOverlay : Node3D
         }
 
         // Slight per-tile time offset so adjacent tiles don't bob in lockstep.
-        _timeOffset = (float)GD.RandRange(0.0, Mathf.Tau);
+        // Not GD's stream: that one decides fights, and it is saved (docs/scene_moment_v1.md section 5).
+        _timeOffset = System.Random.Shared.NextSingle() * Mathf.Tau;
 
         if (AutoFitToTile)
             FitToParentTile();

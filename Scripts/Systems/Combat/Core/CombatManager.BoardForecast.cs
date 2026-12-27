@@ -24,10 +24,10 @@ using System.Collections.Generic;
 
 public partial class CombatManager
 {
-    private readonly HashSet<TileData> _growthPreviewTiles = new();
-    private readonly List<TileData> _forecastSprouts = new();
-    private readonly List<TileData> _forecastAdvances = new();
-    private bool _growthPreviewQueued;
+    [NotSaved] private readonly HashSet<TileData> _growthPreviewTiles = new();
+    [NotSaved] private readonly List<TileData> _forecastSprouts = new();
+    [NotSaved] private readonly List<TileData> _forecastAdvances = new();
+    [NotSaved] private bool _growthPreviewQueued;
 
     // ── Intent reactions ────────────────────────────────────────────────
 

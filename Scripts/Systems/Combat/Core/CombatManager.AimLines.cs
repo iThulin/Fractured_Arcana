@@ -36,7 +36,7 @@ public partial class CombatManager
 {
     private MeshInstance3D _aimLines;
     private ImmediateMesh _aimMesh;
-    private string _aimSignature;
+    [NotSaved] private string _aimSignature;
 
     private const float AimRibbonWidth = 0.07f;
     private const float AimStartLift = 0.75f;

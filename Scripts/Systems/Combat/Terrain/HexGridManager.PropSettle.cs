@@ -28,8 +28,8 @@ public partial class HexGridManager
     private const int OriginX = 3, OriginY = 7, OriginZ = 11;
 
     /// <summary>The height and terrain each tile had when the props last sat on it.</summary>
-    private readonly Dictionary<Vector2I, (int Height, TileTerrainType Terrain)> _propGround = new();
-    private bool _propSettleQueued;
+    [NotSaved] private readonly Dictionary<Vector2I, (int Height, TileTerrainType Terrain)> _propGround = new();
+    [NotSaved] private bool _propSettleQueued;
 
     /// <summary>Call once the scatters are placed: the ground they stand on is this one.</summary>
     private void RememberPropGround()

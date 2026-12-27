@@ -132,9 +132,9 @@ public class ElementalAttunement : ISchoolAttunement
 	};
 
 	// ── Events for UI ───────────────────────────────────────────────
-	public event Action<ElementTag, int> OnChargeChanged;    // element, new value
-	public event Action<ElementTag, int> OnThresholdReached; // element, threshold level
-	public event Action<ElementTag> OnBurstTriggered;        // element that burst
+	[field: NotSaved] public event Action<ElementTag, int> OnChargeChanged;    // element, new value
+	[field: NotSaved] public event Action<ElementTag, int> OnThresholdReached; // element, threshold level
+	[field: NotSaved] public event Action<ElementTag> OnBurstTriggered;        // element that burst
 
 	public void OnCombatStart()
 	{

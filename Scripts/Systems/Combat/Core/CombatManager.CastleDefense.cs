@@ -97,6 +97,7 @@ public partial class CombatManager
         NextCombatIsCastleDefense = false;
         _heartPulsed = false;
         _siegeRoleAssigned.Clear();
+        _siegeRolesGiven = 0;
         _castleWizard = null;
         _wizardShockRound = -1;
         _castleAnimator = null;
@@ -283,6 +284,7 @@ public partial class CombatManager
     // ── Siege pressure ───────────────────────────────────────────────────────
 
     private readonly HashSet<Unit> _siegeRoleAssigned = new();
+    private int _siegeRolesGiven;   // the fallen count too, and a saved fight forgets who they were
 
     /// <summary>Every second melee attacker is a sapper: it runs the hunt_ward
     /// routine and goes for the Heart through everything, so the fight has the
@@ -293,7 +295,7 @@ public partial class CombatManager
     {
         if (!IsCastleDefense)
             return;
-        int meleeSeen = _siegeRoleAssigned.Count;
+        int meleeSeen = _siegeRolesGiven;
         int sappers = 0;
         foreach (var e in enemyUnits)
         {
@@ -301,6 +303,7 @@ public partial class CombatManager
                 continue;
             if (!_siegeRoleAssigned.Add(e))
                 continue;
+            _siegeRolesGiven++;
             bool melee = e.AttackRange <= 1
                 && (e.BehaviorKey == "melee_advance" || e.BehaviorKey == "melee_target_highest_hp"
                     || e.BehaviorKey == "hold_until_near");
