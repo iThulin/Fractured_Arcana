@@ -189,7 +189,8 @@ No rule changed.
   for the same reason.
 - **Board** (TERRAIN-30): exit and objective borders share
   `MovementZoneRenderer.TileBorder.cs`, and both reach searches share
-  `AddReachableTiles`.
+  `AddReachableTiles`. Outcrop and mountain rocks are placed by `ApplyObstacle`
+  like every other rock.
 - **Mana** (COMBAT-A-41): `GameState.SyncMana` replaces the hand-written copies.
 - **End of an expedition** (EXPED-46, EXPED-47): `CloseExpedition`, `TakeStash`,
   `SecureStaging` and `WorldData.AddStagingPoint`.
@@ -226,8 +227,6 @@ No rule changed.
 - Need a ruling, because the copies disagree and a player would notice:
   - CARDS-46: which effects count as harmful, for cleansing and for stealing.
   - COMBAT-A-30: the item list button beside the belt cards.
-  - Rocks made by `MakeRockObstacle` have no hit points and cannot be broken.
-    The catalog's rocks can.
   - Clicking an enemy in the roster shows less than clicking it on the board.
   - UI-41: element colours. STRAT-UI-35: which open panels Escape closes.
 - TERRAIN-29, the four scatter routines: waits until the work on grass, rocks and

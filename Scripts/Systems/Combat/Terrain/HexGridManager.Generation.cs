@@ -685,12 +685,4 @@ public partial class HexGridManager
             tile.MoveCost = 1;
         }
     }
-
-    private void MakeRockObstacle(TileData tile)
-    {
-        tile.IsBlocked = true;
-        tile.IsWalkable = false;
-        tile.BlocksLineOfSight = true;
-        tile.ObstacleKind = "rock";
-    }
 }
