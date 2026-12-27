@@ -559,6 +559,10 @@ public partial class CombatManager
             _zoneRenderer?.RefreshGroundMarks(grid);
         else
             _zoneRenderer?.ClearGroundMarks();
+        // The turn panel names the key, while the fight runs and there is something to show.
+        bool fighting = !_sunderingClimaxStarted
+            && currentPhase is CombatPhase.Deployment or CombatPhase.PlayerTurn or CombatPhase.EnemyTurn;
+        combatUI?.SetElementHintVisible(fighting && (_zoneRenderer?.HasElementsToShow(grid) ?? false));
     }
 
     private void RefreshWithdrawControl()

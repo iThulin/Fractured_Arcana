@@ -20,6 +20,13 @@ using System.Collections.Generic;
 /// entry should read as a TODO in playtests, not vanish.</summary>
 public static class UIContent
 {
+    // ── Modifier keys, named as on the player's keyboard ────────────────────
+    /// <summary>"Alt", or "Option" on a Mac.</summary>
+    public static string AltKey => Godot.OS.GetKeycodeString(Godot.Key.Alt);
+
+    /// <summary>"Ctrl", or "Command" on a Mac, where Ctrl+click is a right click.</summary>
+    public static string CtrlKey => Godot.OS.GetKeycodeString((Godot.Key)Godot.KeyModifierMask.MaskCmdOrCtrl);
+
     // ── Behavior lines (keyed by BehaviorKey): "rules and reach" language ──
     private static readonly Dictionary<string, string> BehaviorLines = new(System.StringComparer.OrdinalIgnoreCase)
     {

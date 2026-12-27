@@ -423,8 +423,8 @@ public partial class CardUpgradeScreen : Control
             row.MouseFilter = MouseFilterEnum.Stop;
 
             var normalStyle = CardRowHelpers.RowStyle(
-                isSelected ? new Color(UITheme.Violet.R, UITheme.Violet.G, UITheme.Violet.B, 0.18f)
-                           : UITheme.SurfaceLight,
+                // Mixed into the parchment, not laid over the dark panel: the row's text is dark.
+                isSelected ? UITheme.SurfaceLight.Lerp(UITheme.Violet, 0.18f) : UITheme.SurfaceLight,
                 isSelected ? UITheme.GlassLine : maxed ? UITheme.Gold : accent);
             row.AddThemeStyleboxOverride("panel", normalStyle);
 

@@ -481,9 +481,9 @@ public partial class CombatManager
             // Shots reset at turn start (log false); stepping on mid-turn loads it fresh,
             // stepping off and back on does not reload it.
             u.StationShotsLeft = !log ? st.Shots : (was ? shotsLeft : st.Shots);
-            u.StationLabel = $"{st.Label.ToUpperInvariant()} rng {st.Range} dmg {st.Damage} ({st.Ap} AP, Alt+click)";
+            u.StationLabel = $"{st.Label.ToUpperInvariant()} rng {st.Range} dmg {st.Damage} ({st.Ap} AP, {UIContent.AltKey}+click)";
             if (log && !was)
-                combatUI?.AppendActionLog($"{u.DisplayName} mans the {st.Label}: Alt+click an enemy to fire (range {st.Range}, {st.Damage} damage, {st.Ap} AP, {st.Shots} shot(s) a round).");
+                combatUI?.AppendActionLog($"{u.DisplayName} mans the {st.Label}: {UIContent.AltKey}+click an enemy to fire (range {st.Range}, {st.Damage} damage, {st.Ap} AP, {st.Shots} shot(s) a round).");
         }
         else if (log && was)
         {
