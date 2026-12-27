@@ -7855,7 +7855,7 @@ public partial class CombatManager : Node3D
         bool globalWarn = State.StackCount() > 0 || _priorityWindowOpen;
         foreach (var kv in map)
         {
-            bool warn = globalWarn || kv.Key.RedirectNextDamageTo != null;
+            bool warn = globalWarn || kv.Key.RedirectCharges > 0;
             kv.Key.ShowHpDamagePreview(kv.Value, warn);
             _previewedVictims.Add(kv.Key);
         }

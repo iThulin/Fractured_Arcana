@@ -53,9 +53,23 @@
 					"value": 8
 				},
 				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Raise the Foundry on an empty tile within 2 (HP 38, immobile). While it stands, all your constructs gain +2 damage."
+				},
+				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "master_schematic",
+						"charges": 3,
+						"amount": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your next 3 constructs deploy with +4 HP and +4 damage."
 				}
 			]
 		},
@@ -69,6 +83,11 @@
 					"half": "top",
 					"field": "effect.hp_bonus",
 					"value": 12
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Raise the Foundry on an empty tile within 2 (HP 42, immobile). While it stands, all your constructs gain +2 damage."
 				}
 			]
 		},
@@ -80,8 +99,17 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.charges",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "master_schematic",
+						"charges": 4,
+						"amount": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your next 4 constructs deploy with +4 HP and +4 damage."
 				}
 			]
 		},
@@ -95,6 +123,11 @@
 					"half": "top",
 					"field": "mana",
 					"value": 3
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Raise the Foundry on an empty tile within 2 (HP 42, immobile). While it stands, all your constructs gain +2 damage."
 				}
 			]
 		},
@@ -112,7 +145,7 @@
 						"steps": [
 							{
 								"type": "master_schematic",
-								"charges": 3,
+								"charges": 4,
 								"amount": 4
 							},
 							{
@@ -125,7 +158,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Your next 3 constructs deploy with +4 HP and +4 damage. Draw 1 card."
+					"value": "Your next 4 constructs deploy with +4 HP and +4 damage. Draw 1 card."
 				}
 			]
 		},
@@ -139,6 +172,11 @@
 					"half": "top",
 					"field": "effect.hp_bonus",
 					"value": 20
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Raise the Foundry on an empty tile within 2 (HP 50, immobile). While it stands, all your constructs gain +2 damage."
 				}
 			]
 		},

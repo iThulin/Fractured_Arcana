@@ -70,8 +70,12 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "damage_per_glyph",
+						"amount": 5,
+						"min": 5
+					}
 				},
 				{
 					"half": "bottom",
@@ -106,8 +110,12 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.min",
-					"value": 8
+					"field": "effect",
+					"value": {
+						"type": "damage_per_glyph",
+						"amount": 5,
+						"min": 8
+					}
 				},
 				{
 					"half": "bottom",
@@ -159,8 +167,12 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "damage_per_glyph",
+						"amount": 6,
+						"min": 8
+					}
 				},
 				{
 					"half": "bottom",

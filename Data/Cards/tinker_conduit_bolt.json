@@ -86,6 +86,16 @@
           "half": "bottom",
           "field": "effect.steps[0].tiles",
           "value": 3
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 5 damage. If you control a construct, deal 7 damage instead."
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Move 3 tiles. If you control a construct, gain 2 armor."
         }
       ]
     },
@@ -99,6 +109,11 @@
           "half": "top",
           "field": "effect.then.amount",
           "value": 8
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 5 damage. If you control a construct, deal 8 damage instead."
         }
       ]
     },
@@ -112,6 +127,11 @@
           "half": "bottom",
           "field": "effect.steps[1].then.amount",
           "value": 3
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Move 3 tiles. If you control a construct, gain 3 armor."
         }
       ]
     },
@@ -130,6 +150,11 @@
           "half": "top",
           "field": "effect.else.amount",
           "value": 6
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 6 damage. If you control a construct, deal 9 damage instead."
         }
       ]
     },
@@ -143,6 +168,11 @@
           "half": "bottom",
           "field": "effect.steps[0].tiles",
           "value": 4
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Move 4 tiles. If you control a construct, gain 3 armor."
         }
       ]
     },

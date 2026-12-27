@@ -8,7 +8,7 @@
 		"name": "Shock Net",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Target enemy is Rooted for 1 turn. If it stands beside one of your constructs, it also takes 4 damage.",
+		"rules_text": "The target is Rooted for 1 turn. If it stands beside one of your constructs, it also takes 4 damage.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
@@ -49,7 +49,8 @@
 		"targeting": {
 			"type": "unit",
 			"range": 3,
-			"friendlies_only": true
+			"friendlies_only": true,
+			"constructs_only": true
 		},
 		"effect": {
 			"type": "swap_units",
@@ -75,8 +76,19 @@
 					"value": {
 						"type": "unit",
 						"range": 4,
-						"friendlies_only": true
+						"friendlies_only": true,
+						"constructs_only": true
 					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The target is Rooted for 1 turn. If it stands beside one of your constructs, it also takes 6 damage."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Swap positions with a construct you control within 4."
 				}
 			]
 		},
@@ -90,6 +102,11 @@
 					"half": "top",
 					"field": "effect.steps[0].duration",
 					"value": 2
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The target is Rooted for 2 turns. If it stands beside one of your constructs, it also takes 6 damage."
 				}
 			]
 		},
@@ -103,6 +120,11 @@
 					"half": "bottom",
 					"field": "mana",
 					"value": 0
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Swap positions with a construct you control within 4."
 				}
 			]
 		},
@@ -116,6 +138,11 @@
 					"half": "top",
 					"field": "effect.steps[1].then.amount",
 					"value": 8
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The target is Rooted for 2 turns. If it stands beside one of your constructs, it also takes 8 damage."
 				}
 			]
 		},
@@ -176,7 +203,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target enemy is Rooted for 2 turns and deal 6 damage."
+					"value": "Deal 6 damage. The target is Rooted for 2 turns."
 				}
 			]
 		},

@@ -8,7 +8,7 @@
 		"name": "Conduit Web",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Weave Mirror links chaining the enemies in the area: when one is struck, its partners suffer half as backlash. Enemies crossing a strand take 3 damage.",
+		"rules_text": "Weave Mirror links chaining the enemies within 2 of you: when one is struck, its partners suffer half as backlash. Enemies crossing a strand take 3 damage.",
 		"tags": [],
 		"targeting": {
 			"type": "aoe",
@@ -63,6 +63,16 @@
 					"half": "bottom",
 					"field": "effect.damage_bonus",
 					"value": 1
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Weave Mirror links chaining the enemies within 2 of you: when one is struck, its partners suffer half as backlash. Enemies crossing a strand take 4 damage."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy a Familiar on an empty tile beside you (HP 15 / DMG 4 / SPD 2). Once per turn it echoes a spell you cast, while it lives."
 				}
 			]
 		},
@@ -76,6 +86,11 @@
 					"half": "top",
 					"field": "effect.line_damage",
 					"value": 5
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Weave Mirror links chaining the enemies within 2 of you: when one is struck, its partners suffer half as backlash. Enemies crossing a strand take 5 damage."
 				}
 			]
 		},
@@ -94,6 +109,11 @@
 					"half": "bottom",
 					"field": "effect.damage_bonus",
 					"value": 2
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy a Familiar on an empty tile beside you (HP 17 / DMG 5 / SPD 2). Once per turn it echoes a spell you cast, while it lives."
 				}
 			]
 		},
@@ -107,6 +127,11 @@
 					"half": "top",
 					"field": "mana",
 					"value": 2
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Weave Mirror links chaining the enemies within 2 of you: when one is struck, its partners suffer half as backlash. Enemies crossing a strand take 5 damage."
 				}
 			]
 		},
@@ -120,6 +145,11 @@
 					"half": "bottom",
 					"field": "effect.count",
 					"value": 2
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy 2 Familiars on empty tiles beside you (HP 17 / DMG 5 / SPD 2 each). Once per turn each echoes a spell you cast, while it lives."
 				}
 			]
 		},
@@ -141,9 +171,12 @@
 								"line_damage": 6
 							},
 							{
-								"type": "damage_per_construct",
-								"amount_per": 2,
-								"max": 10
+								"type": "for_each_target",
+								"do": {
+									"type": "damage_per_construct",
+									"amount_per": 2,
+									"max": 10
+								}
 							}
 						]
 					}
@@ -151,7 +184,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Weave Mirror links chaining the enemies in the area (strands deal 6). Then deal damage equal to twice your constructs (max 10) to the target."
+					"value": "Weave Mirror links chaining the enemies within 2 of you: when one is struck, its partners suffer half as backlash. Enemies crossing a strand take 6 damage. Then each of those enemies takes damage equal to twice the number of constructs you control (max 10)."
 				}
 			]
 		},
@@ -170,6 +203,11 @@
 					"half": "bottom",
 					"field": "effect.damage_bonus",
 					"value": 3
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy 2 Familiars on empty tiles beside you (HP 20 / DMG 6 / SPD 2 each). Once per turn each echoes a spell you cast, while it lives."
 				}
 			]
 		}

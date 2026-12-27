@@ -32,7 +32,7 @@
 		"name": "Rearm",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Refresh all of your triggered glyphs (they become active again). Gain 2 Weave.",
+		"rules_text": "Put all of your spent glyphs back on their tiles. Gain 2 Weave.",
 		"tags": [
 			"enchant",
 			"glyph"
@@ -79,7 +79,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Refresh all of your triggered glyphs. Gain 3 Weave."
+					"value": "Put all of your spent glyphs back on their tiles. Gain 3 Weave."
 				},
 				{
 					"half": "top",
@@ -119,16 +119,28 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[2]",
+					"field": "effect",
 					"value": {
-						"type": "draw",
-						"count": 1
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "rearm_glyphs"
+							},
+							{
+								"type": "draw",
+								"count": 1
+							},
+							{
+								"type": "gain_weave",
+								"amount": 3
+							}
+						]
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Refresh all of your triggered glyphs. Draw 1 card. Gain 3 Weave."
+					"value": "Put all of your spent glyphs back on their tiles. Draw 1 card. Gain 3 Weave."
 				}
 			]
 		},
@@ -163,13 +175,29 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].empower",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "rearm_glyphs",
+								"empower": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							},
+							{
+								"type": "gain_weave",
+								"amount": 3
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Refresh all triggered glyphs. They deal +2 this turn. Draw 1 card. Gain 3 Weave."
+					"value": "Put all of your spent glyphs back on their tiles. Your glyphs deal +2 damage until your next turn. Draw 1 card. Gain 3 Weave."
 				}
 			]
 		},
@@ -239,7 +267,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Refresh all glyphs (+3 this turn) and trigger them all without consuming. Draw 1 card. Gain 3 Weave."
+					"value": "Put all of your spent glyphs back on their tiles. Your glyphs deal +3 damage until your next turn. Trigger them all once without consuming them. Draw 1 card. Gain 3 Weave."
 				}
 			]
 		}

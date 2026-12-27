@@ -80,7 +80,8 @@ public sealed class GlyphManager
         }
     }
 
-    public GlyphData Prepare(TileData tile, Unit owner, Action<GlyphData> configure, bool stampFromCast = true)
+    public GlyphData Prepare(TileData tile, Unit owner, Action<GlyphData> configure, bool stampFromCast = true,
+        bool coverOccupant = true)
     {
         if (tile == null || tile.IsBlocked || tile.Glyph != null)
             return null;
@@ -145,9 +146,10 @@ public sealed class GlyphManager
         }
 
         // A ward prepared under an ally (Sanctuary around you) covers them at once;
-        // nobody should have to step off and back on.
+        // nobody should have to step off and back on. A ward the caster leaves behind as it
+        // moves away does not (coverOccupant false).
         var occ = tile.Occupant;
-        if (g.IsWardAura && occ != null && GodotObject.IsInstanceValid(occ)
+        if (coverOccupant && g.IsWardAura && occ != null && GodotObject.IsInstanceValid(occ)
             && occ.Stats.IsAlive && occ.TeamId == g.OwnerTeam && _state != null)
             GrantWard(occ, g, _state);
         return g;
@@ -167,7 +169,7 @@ public sealed class GlyphManager
         var who = occ != null && GodotObject.IsInstanceValid(occ) && occ.Stats.IsAlive ? occ : null;
         g.Fire(who, s, bonus);
         if (!OnGlyphFired(s, tile, who))
-            Remove(tile);
+            Spend(tile);
         return true;
     }
 
@@ -349,11 +351,11 @@ public sealed class GlyphManager
             if (g.Trigger == GlyphTrigger.StartOfTurn && tile.Occupant != null && tile.Occupant.TeamId != g.OwnerTeam)
             {
                 g.Fire(tile.Occupant, s);
-                if (g.Owner?.Attunement is WeaveAttunement w)
-                    w.OnGlyphTriggered();
-                if (!g.Reusable)
-                { Remove(tile); continue; }
+                if (!OnGlyphFired(s, tile, tile.Occupant))
+                { Spend(tile); continue; }
             }
+
+            g.EmpowerDamage = 0;   // "until your next turn" ends here
 
             // Age timed glyphs
             if (g.DurationTurns > 0)
@@ -430,10 +432,16 @@ public sealed class GlyphManager
 
     /// <summary>
     /// Call from <see cref="Unit.PlaceOnTile"/> immediately after a glyph fires (and before
-    /// removing it). Handles linked-batch firing and Runic Cascade self-spread. Returns true
-    /// if the glyph should be kept on the board (reusable), false if the caller should remove it.
+    /// removing it). Handles linked-batch firing, Runic Cascade self-spread, pairs and
+    /// layers. Returns true if the glyph should be kept on the board, false if the caller
+    /// should <see cref="Spend"/> it.
     /// </summary>
-    public bool OnGlyphFired(GameState s, TileData tile, Unit cause)
+    /// <param name="batch">The glyphs going off together (a linked network, or every glyph at
+    /// once). A glyph already in the batch is not set off again by a link, and a pair whose
+    /// other half is in it does not lose that half before it fires. Null for a lone trigger.</param>
+    /// <param name="spend">False when a card triggers glyphs "without consuming them": no
+    /// layer peels, no pair snaps, and the glyph stays.</param>
+    public bool OnGlyphFired(GameState s, TileData tile, Unit cause, HashSet<GlyphData> batch = null, bool spend = true)
     {
         var g = tile?.Glyph;
         if (g == null)
@@ -446,9 +454,9 @@ public sealed class GlyphManager
         if (g.Owner?.Attunement is WeaveAttunement w)
             w.OnGlyphTriggered();
 
-        // Linked batch
-        if (g.LinkId != 0)
-            FireLinked(s, g.LinkId, cause);
+        // Linked batch: the rest of the network goes off, once each.
+        if (g.LinkId != 0 && batch == null)
+            FireLinked(s, tile, cause);
 
         // Cascade self-spread onto adjacent empty tiles
         if (g.CascadeSpread > 0 && _grid != null)
@@ -497,17 +505,21 @@ public sealed class GlyphManager
                 {
                     copy.Fire(under, s);
                     if (!OnGlyphFired(s, nbr, under))
-                        Remove(nbr);
+                        Spend(nbr);
                 }
             }
             s.Log($"[GlyphManager] Cascade spread to {spread} tile(s).");
         }
 
+        if (!spend)
+            return true;
+
         // Tripwire Sentence: the rest of the pair is spent with it.
         if (g.PairId != 0 && _grid?.Tiles != null)
             foreach (var other in _grid.Tiles.Values.ToList())
-                if (other != tile && other.Glyph != null && other.Glyph.PairId == g.PairId)
-                    Remove(other);
+                if (other != tile && other.Glyph != null && other.Glyph.PairId == g.PairId
+                    && (batch == null || !batch.Contains(other.Glyph)))
+                    Spend(other);
 
         // Seven-Layer Ward: peel a layer; it stays until the last one is gone.
         if (g.Layers > 0)
@@ -536,30 +548,68 @@ public sealed class GlyphManager
         OnGlyphRemoved?.Invoke(tile);
     }
 
-    // ── Batch operations ─────────────────────────────────────────────
-    /// <summary>Fire every friendly glyph at once (Glyph Network). Each adds <paramref name="bonusPerOther"/> damage per other glyph fired. Glyphs with no enemy present still "fire" their payoff/owner portion. Returns the count fired.</summary>
-    public int TriggerAll(GameState s, int team, int bonusPerOther = 0, bool consume = true)
+    // ── Spent glyphs (Rearm) ─────────────────────────────────────────
+    private readonly List<(TileData Tile, GlyphData Glyph)> _spent = new();
+
+    /// <summary>Takes a glyph that went off from the board and remembers it, so a Rearm can
+    /// set it again. A glyph that ran out of time or was cleared is not remembered.</summary>
+    public void Spend(TileData tile)
     {
-        var glyphTiles = GetAllFriendly(team).ToList();
-        int n = glyphTiles.Count, fired = 0;
-        for (int i = 0; i < glyphTiles.Count; i++)
-        {
-            var tile = glyphTiles[i];
-            var g = tile.Glyph;
-            if (g == null)
-                continue;
-            int bonus = bonusPerOther * (n - 1);
-            var target = (tile.Occupant != null && tile.Occupant.TeamId != team) ? tile.Occupant : null;
-            g.Fire(target ?? tile.Occupant, s, bonus);
-            if (g.Owner?.Attunement is WeaveAttunement w)
-                w.OnGlyphTriggered();
-            fired++;
-            if (consume && !g.Reusable)
-                Remove(tile);
-        }
+        var g = tile?.Glyph;
+        if (g == null)
+            return;
+        g.Consumed = true;
+        _spent.Add((tile, g));
+        Remove(tile);
+    }
+
+    // ── Batch operations ─────────────────────────────────────────────
+    /// <summary>Fire every friendly glyph at once (Glyph Network). Each adds <paramref name="bonusPerOther"/> damage per other glyph fired, plus <paramref name="flatBonus"/>. Glyphs with no enemy present still "fire" their payoff/owner portion. Each glyph goes off once, however many links it has. Returns the count fired.</summary>
+    public int TriggerAll(GameState s, int team, int bonusPerOther = 0, bool consume = true, int flatBonus = 0)
+    {
+        var tiles = GetAllFriendly(team).ToList();
+        int fired = FireBatch(s, tiles, null, _ => bonusPerOther * (tiles.Count - 1) + flatBonus, consume);
         s.Log($"[GlyphManager] TriggerAll fired {fired} glyph(s) (bonus/other {bonusPerOther}).");
         return fired;
     }
+
+    /// <summary>Sets off a group of glyphs together. Each fires once, on the living unit
+    /// standing on it, else on <paramref name="cause"/>. A linked glyph adds its network's
+    /// cumulative bonus for every member that went before it. Then each one spreads, peels
+    /// or is spent as its own rules say.</summary>
+    private int FireBatch(GameState s, List<TileData> tiles, Unit cause, Func<int, int> bonusAt, bool consume,
+        GlyphData source = null)
+    {
+        var batch = new HashSet<GlyphData>(tiles.Where(t => t.Glyph != null).Select(t => t.Glyph));
+        var before = new Dictionary<int, int>();
+        if (source != null)
+        {
+            batch.Add(source);
+            before[source.LinkId] = 1;
+        }
+        int fired = 0;
+        foreach (var tile in tiles)
+        {
+            var g = tile.Glyph;
+            if (g == null || !batch.Contains(g))
+                continue;
+            int bonus = bonusAt(fired);
+            if (g.LinkId != 0)
+            {
+                before.TryGetValue(g.LinkId, out int n);
+                bonus += g.CumulativeBonus * n;
+                before[g.LinkId] = n + 1;
+            }
+            var who = Alive(tile.Occupant) ? tile.Occupant : Alive(cause) ? cause : null;
+            g.Fire(who, s, bonus);
+            fired++;
+            if (tile.Glyph == g && !OnGlyphFired(s, tile, who, batch, consume))
+                Spend(tile);
+        }
+        return fired;
+    }
+
+    private static bool Alive(Unit u) => u != null && GodotObject.IsInstanceValid(u) && u.Stats.IsAlive;
 
     /// <summary>Link up to <paramref name="count"/> friendly glyphs into a shared batch id so triggering one triggers the group. Returns the link id.</summary>
     public int Link(int team, int count, int cumulativeBonus = 0)
@@ -577,22 +627,15 @@ public sealed class GlyphManager
         return id;
     }
 
-    /// <summary>Fire every glyph sharing <paramref name="linkId"/> (called when any one in the group triggers).</summary>
-    public void FireLinked(GameState s, int linkId, Unit cause)
+    /// <summary>Fire every other glyph linked to the one on <paramref name="from"/>, which has just gone off itself.</summary>
+    public void FireLinked(GameState s, TileData from, Unit cause)
     {
-        if (linkId == 0 || _grid?.Tiles == null)
+        var g = from?.Glyph;
+        if (g == null || g.LinkId == 0 || _grid?.Tiles == null)
             return;
-        int idx = 0;
-        foreach (var tile in _grid.Tiles.Values.ToList())
-        {
-            var g = tile.Glyph;
-            if (g == null || g.LinkId != linkId)
-                continue;
-            g.Fire(tile.Occupant ?? cause, s, g.CumulativeBonus * idx);
-            idx++;
-            if (!g.Reusable)
-                Remove(tile);
-        }
+        var rest = _grid.Tiles.Values
+            .Where(t => t != from && t.Glyph != null && t.Glyph.LinkId == g.LinkId).ToList();
+        FireBatch(s, rest, cause, _ => 0, consume: true, source: g);
     }
 
     /// <summary>Swap the contents of two glyph tiles.</summary>
@@ -611,27 +654,28 @@ public sealed class GlyphManager
             b.TileView?.ShowGlyph(b.Glyph);
     }
 
-    /// <summary>Re-arm all consumed friendly glyphs (Rearm). Optionally grant +empower damage until they next fire.</summary>
+    /// <summary>Sets every glyph this team has spent back on its tile, where that tile is still free (Rearm). Optionally all of the team's glyphs deal <paramref name="empower"/> more until its next turn. Returns how many came back.</summary>
     public int Rearm(int team, int empower = 0)
     {
-        // Null-grid guard, matching every other board-wide method here. This
-        // was the ONE unguarded _grid use. With the grid never assigned it
-        // threw mid-enemy-turn and softlocked combat (2026-07-29 playtest).
         if (_grid?.Tiles == null)
             return 0;
         int n = 0;
-        foreach (var tile in _grid.Tiles.Values)
+        foreach (var (tile, g) in _spent.Where(p => p.Glyph.OwnerTeam == team).ToList())
         {
-            var g = tile.Glyph;
-            if (g == null || g.OwnerTeam != team)
+            if (tile.Glyph != null || tile.IsBlocked)
                 continue;
-            if (g.Consumed)
-            { g.Consumed = false; n++; }
-            if (empower > 0)
-                g.Damage += empower;
+            _spent.Remove((tile, g));
+            g.Consumed = false;
+            g.Layers = g.FullLayers;
+            tile.Glyph = g;
             if (!g.Invisible)
                 tile.TileView?.ShowGlyph(g);
+            OnGlyphPlaced?.Invoke(tile);
+            n++;
         }
+        if (empower > 0)
+            foreach (var tile in GetAllFriendly(team))
+                tile.Glyph.EmpowerDamage += empower;
         return n;
     }
 
@@ -680,7 +724,7 @@ public sealed class GlyphManager
             if (g.SpawnGlyphDamage > 0)
                 SpawnThread(tile, g, s);
             if (!g.Reusable)
-                Remove(tile);
+                Spend(tile);
         }
     }
 

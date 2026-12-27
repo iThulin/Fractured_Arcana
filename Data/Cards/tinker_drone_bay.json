@@ -8,7 +8,7 @@
 		"name": "Drone Bay",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Deploy 2 Drones on empty tiles within 2 (HP 6 / DMG 3 / SPD 1 / RNG 2). Drones advance and fire on their own.",
+		"rules_text": "Deploy 2 Drones on empty tiles within 2 (HP 6 / DMG 3 / SPD 1 / RNG 2 each). Drones advance and fire on their own.",
 		"tags": [
 			"construct"
 		],
@@ -54,6 +54,32 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 1
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy 2 Drones on empty tiles within 2 (HP 8 / DMG 4 / SPD 1 / RNG 2 each). Drones advance and fire on their own."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "redirector_field"
+							},
+							{
+								"type": "shield",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "The next damage you would take is rerouted in full to your sturdiest construct. Gain 2 shield."
 				}
 			]
 		},
@@ -67,6 +93,11 @@
 					"half": "top",
 					"field": "effect.count",
 					"value": 3
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy 3 Drones on empty tiles within 2 (HP 8 / DMG 4 / SPD 1 / RNG 2 each). Drones advance and fire on their own."
 				}
 			]
 		},
@@ -114,6 +145,11 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 2
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy 3 Drones on empty tiles within 2 (HP 10 / DMG 5 / SPD 1 / RNG 2 each). Drones advance and fire on their own."
 				}
 			]
 		},
@@ -160,7 +196,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deploy 4 Drones on empty tiles within 2. Drones advance and fire on their own."
+					"value": "Deploy 4 Drones on empty tiles within 2 (HP 10 / DMG 5 / SPD 1 / RNG 2 each). Drones advance and fire on their own."
 				}
 			]
 		},

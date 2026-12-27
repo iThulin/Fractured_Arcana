@@ -33,9 +33,10 @@ public static partial class CardScriptRegistry
         RegisterEffect("scuttle_constructs", n =>
             new ScuttleConstructsEffect(n.TryGetProperty("blast", out var b) ? b.GetInt32() : 4).WithTag("Construct"));
 
-        // Repair Pulse: { "type": "repair_constructs", "amount": 6 }
+        // Repair Pulse: { "type": "repair_constructs", "amount": 6, "armor": 3 }
         RegisterEffect("repair_constructs", n =>
-            new RepairConstructsEffect(n.TryGetProperty("amount", out var a) ? a.GetInt32() : 4).WithTag("Construct"));
+            new RepairConstructsEffect(n.TryGetProperty("amount", out var a) ? a.GetInt32() : 4,
+                n.TryGetProperty("armor", out var ar) ? ar.GetInt32() : 0).WithTag("Construct"));
 
         // Capacity: { "type": "set_construct_cap", "cap": 8 }
         RegisterEffect("set_construct_cap", n =>

@@ -54,6 +54,16 @@
 					"half": "bottom",
 					"field": "effect.amount",
 					"value": 6
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal damage equal to 3 times the number of constructs you control (max 15)."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Etch a workshop rune on a tile within 4. The next construct deployed there enters with +6 HP and +6 damage."
 				}
 			]
 		},
@@ -67,6 +77,11 @@
 					"half": "top",
 					"field": "effect.amount_per",
 					"value": 4
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal damage equal to 4 times the number of constructs you control (max 15)."
 				}
 			]
 		},
@@ -80,6 +95,11 @@
 					"half": "bottom",
 					"field": "effect.amount",
 					"value": 8
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Etch a workshop rune on a tile within 4. The next construct deployed there enters with +8 HP and +8 damage."
 				}
 			]
 		},
@@ -110,7 +130,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal damage equal to 4 times your constructs (max 16). Draw 1 card."
+					"value": "Deal damage equal to 4 times the number of constructs you control (max 16). Draw 1 card."
 				}
 			]
 		},
@@ -124,23 +144,24 @@
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "sequence",
-						"steps": [
-							{
-								"type": "etch_ward",
-								"amount": 6
-							},
-							{
-								"type": "etch_ward",
-								"amount": 6
-							}
-						]
+						"type": "etch_ward",
+						"amount": 6
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "targeting",
+					"value": {
+						"type": "tile_then_tile",
+						"range": 4,
+						"dest_range": 4,
+						"friendly_glyphs": false
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch 2 workshop runes on tiles within 4. The next construct deployed on each enters with +6 HP and +6 damage."
+					"value": "Etch 2 workshop runes: one within 4, and one within 4 of the first. The next construct deployed on each enters with +6 HP and +6 damage."
 				}
 			]
 		},
@@ -163,7 +184,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal damage equal to 5 times the number of constructs you control (max 25)."
+					"value": "Deal damage equal to 5 times the number of constructs you control (max 25). Draw 1 card."
 				}
 			]
 		},
@@ -175,13 +196,16 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 10
+					"field": "effect",
+					"value": {
+						"type": "etch_ward",
+						"amount": 10
+					}
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[1].amount",
-					"value": 10
+					"field": "rules_text",
+					"value": "Etch 2 workshop runes: one within 4, and one within 4 of the first. The next construct deployed on each enters with +10 HP and +10 damage."
 				}
 			]
 		}

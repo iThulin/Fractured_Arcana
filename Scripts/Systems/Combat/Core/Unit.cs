@@ -1103,7 +1103,11 @@ public partial class Unit : Node3D
                 glyph.Fire(this, state);
                 bool keep = state?.Glyphs?.OnGlyphFired(state, tile, this)
                             ?? glyph.Reusable;
-                if (!keep)
+                if (!keep && state?.Glyphs != null)
+                {
+                    state.Glyphs.Spend(tile);
+                }
+                else if (!keep)
                 {
                     glyph.Consumed = true;
                     tile.Glyph = null;
@@ -1543,12 +1547,12 @@ public partial class Unit : Node3D
         if (!_skipLinkRedistribution)
         {
             // Redirector Field: shunt this hit to a designated construct.
-            if (RedirectNextDamageTo != null)
+            if (RedirectCharges > 0)
             {
-                var redirect = RedirectNextDamageTo;
-                RedirectNextDamageTo = null;
-                if (redirect.Stats.IsAlive && !redirect.IsDeathQueued)
+                var redirect = RedirectPicker?.Invoke();
+                if (redirect != null && redirect != this)
                 {
+                    RedirectCharges--;
                     redirect.ApplyDamageSkippingLinks(amount);
                     RefreshHealthBar();
                     return;
