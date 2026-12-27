@@ -4,7 +4,7 @@
 Runs `--verify-finale` (Scripts/Dev/FinaleWalk.cs) in an empty throwaway profile, so no
 real guild is touched. The panels are walked with every fight decided, not fought. At the
 same time the Fracture's and Kassian's battlefields are opened and checked, and the three
-Thresholds are played to their objectives. Exits non-zero on any failure.
+Thresholds are played to their objectives, and every power is used once. Exits non-zero on any failure.
 
   python3 tools/verify_finale.py --godot <path> [--text finale.txt]
 
@@ -52,7 +52,7 @@ def play(part):
 
 
 with ThreadPoolExecutor() as pool:
-    results = list(pool.map(play, ("panels", "bosses", "thresholds")))
+    results = list(pool.map(play, ("panels", "bosses", "thresholds", "powers")))
 for lines, errors, passed in results:
     print("\n".join([line for line in lines if "[FinaleWalk]" in line] + errors))
     if not passed:

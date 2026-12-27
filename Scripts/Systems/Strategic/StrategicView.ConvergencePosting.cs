@@ -25,8 +25,9 @@ using System.Collections.Generic;
 // survivors back: the player chooses who stands in the hall, up to the
 // same cap, from the hall's own posting and the survivors, each shown
 // with the health they carry.
-// Not yet: Allied and Coerced archmagi (they are posted with their
-// powers, siege spec stage 5).
+// Allied and coerced archmages are posted here too, at most two to a
+// place. They take no party slot: their power works in that place's
+// fights (ConvergencePowers.cs, siege spec section 6).
 // ============================================================
 
 public partial class StrategicView
@@ -98,6 +99,16 @@ public partial class StrategicView
                 conv.Postings[place] = ids;
             }
             ids.RemoveAll(id => !able.Contains(id) || !seen.Add(id));
+        }
+        conv.ArchmagePostings ??= new Dictionary<string, List<string>>();
+        List<string> archmages = ConvergencePowers.Postable(save);
+        foreach (string place in ConvergencePostingPlaces(conv))
+        {
+            if (!conv.ArchmagePostings.TryGetValue(place, out List<string> ids) || ids == null)
+            {
+                conv.ArchmagePostings[place] = ids = new List<string>();
+            }
+            ids.RemoveAll(id => !archmages.Contains(id) || !seen.Add(id));
         }
         SaveManager.MarkDirty();
         ConvergencePostingRebuild();
@@ -258,12 +269,16 @@ public partial class StrategicView
                 UITheme.FontSizeSmall, UITheme.TextDim));
         }
 
+        List<string> idle = ConvergencePostingArchmages(save, conv, places, body);
+
         // The way out: only once nobody who could stand somewhere is left unposted.
-        bool ready = waiting.Count == 0 || everyPlaceFull;
+        bool ready = (waiting.Count == 0 || everyPlaceFull) && idle.Count == 0;
         var footer = new HBoxContainer();
         footer.AddThemeConstantOverride("separation", ConvergencePostingGap);
         string status = ready
             ? (waiting.Count > 0 ? $"Every place is full. {waiting.Count} will not fight." : "Everyone has a place.")
+            : waiting.Count == 0 || everyPlaceFull
+                ? (idle.Count == 1 ? "1 archmage is still to be posted." : $"{idle.Count} archmages are still to be posted.")
             : (waiting.Count == 1 ? "1 companion is still to be posted." : $"{waiting.Count} companions are still to be posted.");
         Label statusLabel = ConvergencePostingLabel(status, UITheme.NarrativeBodyFontSize,
             ready ? UITheme.TextSecondary : UITheme.Warning, wrap: false);
@@ -369,7 +384,90 @@ public partial class StrategicView
         {
             box.AddChild(ConvergencePostingLabel("Select a name to recall them.", UITheme.FontSizeSmall, UITheme.TextDim));
         }
+        foreach (string id in conv.ArchmagePostings[place])
+        {
+            string member = id;
+            box.AddChild(ConvergencePostingButton($"{ArchmageRegistry.Get(id).FullName}, archmage", false, true,
+                () => ConvergencePostingArchmage(member, null)));
+        }
         return card;
+    }
+
+    /// <summary>The allied and coerced archmages: what each does, when, and a button for each
+    /// place. Returns those still to be posted.</summary>
+    private List<string> ConvergencePostingArchmages(GuildSaveData save, ConvergenceState conv, List<string> places, VBoxContainer body)
+    {
+        var idle = new List<string>();
+        List<string> archmages = ConvergencePowers.Postable(save);
+        if (archmages.Count == 0)
+        {
+            return idle;
+        }
+        body.AddChild(ConvergencePostingLabel("Archmages", UITheme.NarrativeTitleFontSize, UITheme.TextPrimary, wrap: false));
+        body.AddChild(ConvergencePostingLabel(
+            "An archmage takes no party slot and cannot be hurt. Their power works in every fight at the place you post them to, "
+            + $"and nowhere else. A place holds {ConvergencePowers.ArchmagesPerPlace} archmages at most.",
+            UITheme.FontSizeSmall, UITheme.TextSecondary));
+        foreach (string id in archmages)
+        {
+            ArchmageDefinition who = ArchmageRegistry.Get(id);
+            bool allied = save.Cycle.Campaign.GetDisposition(id) == ArchmageDisposition.Allied;
+            string at = places.Find(place => conv.ArchmagePostings[place].Contains(id));
+            if (at == null)
+            {
+                idle.Add(id);
+            }
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", ConvergencePostingGap);
+            var words = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            words.AddChild(ConvergencePostingLabel(
+                $"{who.FullName}, {(allied ? "allied" : "coerced")}: {(at == null ? "not yet posted" : ConvergencePlaceName(at))}",
+                UITheme.NarrativeBodyFontSize, UITheme.TextPrimary));
+            words.AddChild(ConvergencePostingLabel(
+                $"At the start of {(allied ? "each of your turns" : "every second turn, from round 2")}: {who.AllyAbilityDescription}",
+                UITheme.FontSizeSmall, UITheme.TextSecondary));
+            if (!allied)
+            {
+                words.AddChild(ConvergencePostingLabel(
+                    "You forced them to come. Their loyalty is not certain: they may turn against you before the first fight in the hall.",
+                    UITheme.FontSizeSmall, UITheme.Warning));
+            }
+            row.AddChild(words);
+            foreach (string place in places)
+            {
+                string to = place;
+                string member = id;
+                bool room = conv.ArchmagePostings[place].Count < ConvergencePowers.ArchmagesPerPlace;
+                Button post = ConvergencePostingButton(
+                    room || at == place ? ConvergencePlaceName(place) : $"{ConvergencePlaceName(place)} (full)",
+                    at == place, room && at != place, () => ConvergencePostingArchmage(member, to));
+                post.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+                row.AddChild(post);
+            }
+            body.AddChild(row);
+        }
+        return idle;
+    }
+
+    /// <summary>Post an archmage to a place, or recall them when <paramref name="place"/> is null.</summary>
+    private void ConvergencePostingArchmage(string id, string place)
+    {
+        var conv = SaveManager.ActiveSave?.Cycle?.Convergence;
+        if (conv?.ArchmagePostings == null
+            || (place != null && conv.ArchmagePostings[place].Count >= ConvergencePowers.ArchmagesPerPlace))
+        {
+            return;
+        }
+        foreach (List<string> ids in conv.ArchmagePostings.Values)
+        {
+            ids.Remove(id);
+        }
+        if (place != null)
+        {
+            conv.ArchmagePostings[place].Add(id);
+        }
+        SaveManager.MarkDirty();
+        ConvergencePostingRebuild();
     }
 
     private void ConvergencePostingAssign(string companionId, string place)

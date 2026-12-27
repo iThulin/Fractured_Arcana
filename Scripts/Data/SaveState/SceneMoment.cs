@@ -112,6 +112,7 @@ public static class SceneMoments
         new(typeof(BattlefieldRoster), "_recipeHistory", "_lastDeploymentId"),
         new(typeof(CombatManager), "NextCombatIsCastleDefense"),
         new(typeof(MapRecipeRegistry), "_made"),
+        new(typeof(ConvergenceState), "LastFightParty", "UsedThisFight"),
         new(typeof(ChronicleScheduler), "_combatBorrowed", "_combatWeather"),
         new(typeof(RegisterManager), "PrologueMode"),
         new(typeof(PlayerDeckSave), "UseDebugDeck"),

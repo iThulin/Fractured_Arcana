@@ -144,11 +144,11 @@ The director raises `on_convergence` with each step in this order and shows what
 
 1. **The Conjunction** (live code): Open the Anchorhold. The director starts.
 2. **gathering:** The Gathering. Sets `chronicle_convergence_entered`.
-3. **The ledger** (the director's screen, from the ledger and invocation lines).
-4. **council:** The Council, with the votes the director composes from `council_lean` and `council_vote`, one per companion present. `council_split` counts them: unanimous, majority (one answer has more than half), split, or empty.
-5. **commit:** Answer Him. The card sets `convergence_path_<path>`; the director writes `Convergence.Path` from it.
-6. **dissent:** Not Everyone, only when somebody dissents.
-7. **nod:** The Nod. Sets `examiner_nod_complete`.
+3. **council:** The Council, with the votes the director composes from `council_lean` and `council_vote`, one per companion present. `council_split` counts them: unanimous, majority (one answer has more than half), split, or empty.
+4. **commit:** Answer Him. The card sets `convergence_path_<path>`; the director writes `Convergence.Path` from it.
+5. **dissent:** Not Everyone, only when somebody dissents.
+6. **nod:** The Nod. Sets `examiner_nod_complete`.
+7. **ledger:** What You Carry In (the director composes it from the ledger and invocation lines).
 8. **The fronts** (the director's screen, from `front_name` and `front_desc`).
 9. **fracture, mirror:** The East Doors, then the traitor's panel (none if overthrown). Then the Fracture fight, with the `fracture_wave`, `objective` and `warden_banner` lines.
 10. **fracture_won:** The Hall Holds, with the news the director composes from `front_news`.
@@ -1237,15 +1237,15 @@ The director reads these itself, with `ChronicleScheduler.Line(file, key, args)`
 
 **Rows** (`ledger_row`)
 
-- *kind=fragment:* {source}: {power_name}. {power}
+- *kind=fragment:* {source}: {power_name}, a power you can use {uses} in the whole finale. {power}
 - *kind=warden:* The ring of stones: {power_name}. {power}
-- *kind=allied:* {seat_name}, allied: {power}
-- *kind=coerced:* {seat_name}, bought: {power} At reduced strength.
-- *kind=overthrown:* {seat_name}, emptied. Once: {power}
+- *kind=allied:* {seat_name}, allied. At the start of each of your turns, where you post them: {power}
+- *kind=coerced:* {seat_name}, coerced. At the start of every second turn, from round 2, where you post them: {power}
+- *kind=overthrown:* {seat_name}, overthrown. A power you can use once in the whole finale: {power}
 - *kind=corrupted:* {seat_name}, lost. If you lose the front its forces attack, its elite joins Kassian in the last fight. At most 2 elites join him.
-- *kind=morale:* The council, and how they feel about it: {morale_text}
-- *kind=campus:* The campus: every building you raised stands with you tonight.
-- *kind=loyalty:* Loyalty: {loyalty_text}
+- *kind=annotation:* Aurel's note in the margin: the Anchor starts the Fracture at full health.
+- *kind=layer:* Cael's seventh layer: if you lose the Long Stair, the enemies who came through it do not reach the Fracture.
+- *kind=none:* You carry no powers into this. You have your deck, your companions and your health.
 - *kind=wall:* He does not grow stronger for your waiting, and he does not grow weaker for your hurry. Everything else on this page is yours.
 
 **Invocations** (`invocation_name`)
@@ -1260,13 +1260,13 @@ The director reads these itself, with `ChronicleScheduler.Line(file, key, args)`
 
 **What each does** (`invocation_desc`)
 
-- *piece=primal:* Every tile on the field is imbued at once, and every enemy takes elemental damage by the tile it stands on.
-- *piece=axiom:* For one round, no enemy ability applies.
-- *piece=moment:* Once, when a blow would kill one of yours, it does not land. They stand back up at half strength.
-- *piece=binding:* No use of its own. Every other invocation may be used twice.
-- *piece=schema:* The fronts' campus bonuses double, and a Grand Turret deploys in the fight at hand.
-- *piece=deathless:* The honored dead answer: up to two of them fight beside you for the rest of the fight.
-- *piece=warden:* At the start of every fight tonight, the land holds the strongest of them still for two rounds.
+- *piece=primal:* Imbues every free tile with fire, frost, lightning or earth, and deals 10 damage to every enemy. This ground affects your units too.
+- *piece=axiom:* Turns off every enemy's abilities until your next turn. Kassian still changes form at half health.
+- *piece=moment:* The next time you or a companion would fall in this fight, they stay up at half health instead.
+- *piece=binding:* No use of its own. Each of your other shards can be used twice.
+- *piece=schema:* A Grand Turret joins you at the centre of the battlefield for the rest of the fight. It has range 5.
+- *piece=deathless:* 2 honored dead fight for you for the rest of the fight. They act by themselves after your turn, this turn included.
+- *piece=warden:* In every fight of the finale, the enemy with the most health that is not a boss cannot move for the first 2 rounds.
 
 ### The fronts
 
@@ -1614,7 +1614,7 @@ In evaluation order. Lines are file-local, so these beats read only `chronicle_f
 | `reckoning_shift` | path: restoration, harness, synthesis | (none) | Said when he changes form, per path. On Synthesis, at the start of the second fight. |
 | `ledger_title` | (none) | (none) | The prep ledger's title (spec 5). |
 | `ledger_intro` | (none) | (none) | The prep ledger's first line. |
-| `ledger_row` | kind: 10 values | `{source}`, `{power_name}`, `{power}`, `{seat_name}`, `{morale_text}`, `{loyalty_text}` | One ledger row per source. power is the archmage's allyAbilityDescription or shardInvocationDescription, or an invocation_desc line. |
+| `ledger_row` | kind: 10 values | `{source}`, `{power_name}`, `{power}`, `{seat_name}`, `{uses}` | One ledger row per source. power is the archmage's allyAbilityDescription or shardInvocationDescription, or an invocation_desc line. |
 | `recap` | outcome: Abandoned, CorruptionLoss, ConvergenceDefeat, WizardFallen, Victory, current | `{reading_ordinal}` | The minutes: one paragraph per closed reading in LoopHistory (its Outcome), then current for this one. reading_ordinal is the director's word for its number (first, second). |
 | `era_banner` | path: restoration, harness, synthesis | `{year}` | One line on the strategic view after Perfect the Timeline (spec 8). |
 

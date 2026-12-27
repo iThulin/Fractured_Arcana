@@ -90,12 +90,19 @@ public static class ProgressionSaveAssert
         src.Convergence.Postings[ConvergenceState.HallPosting] = new System.Collections.Generic.List<string>();
         src.Convergence.Dissenters = new System.Collections.Generic.List<string> { "sable_voss" };
         src.Convergence.AnchorId = "wizard";
+        src.Convergence.ArchmagePostings["stair"] = new System.Collections.Generic.List<string> { "hess", "namer" };
+        src.Convergence.PowersSpent["primal"] = 2;
         src.Companions.Add(new Companion { Id = "gone_for_good", HasLeftGuild = true });
         ok &= Check(sb, "Convergence: nobody dissents and nobody is the anchor before the answer",
                     fresh.Convergence.Dissenters == null && fresh.Convergence.AnchorId == "");
         var rt = RoundTrip(src);
         ok &= Check(sb, "ConvergenceState.Dissenters", rt?.Convergence?.Dissenters != null
                     && rt.Convergence.Dissenters.Count == 1 && rt.Convergence.Dissenters[0] == "sable_voss");
+        ok &= Check(sb, "ConvergenceState.ArchmagePostings", rt?.Convergence?.ArchmagePostings != null
+                    && rt.Convergence.ArchmagePostings.TryGetValue("stair", out var archmages)
+                    && archmages.Count == 2 && archmages[1] == "namer");
+        ok &= Check(sb, "ConvergenceState.PowersSpent", rt?.Convergence?.PowersSpent != null
+                    && rt.Convergence.PowersSpent.TryGetValue("primal", out int spent) && spent == 2);
         ok &= Check(sb, "ConvergenceState.AnchorId", rt?.Convergence != null && rt.Convergence.AnchorId == "wizard");
         ok &= Check(sb, "Companion.HasLeftGuild", rt?.Companions != null
                     && rt.Companions.Exists(c => c.Id == "gone_for_good" && c.HasLeftGuild));

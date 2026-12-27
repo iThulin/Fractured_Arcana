@@ -36,6 +36,7 @@ public partial class CombatUI : CanvasLayer
 	[Signal] public delegate void ConfirmDeploymentPressedEventHandler();
 	[Signal] public delegate void EndTurnPressedEventHandler();
 	[Signal] public delegate void WithdrawPressedEventHandler();   // C1
+	[Signal] public delegate void PowerPressedEventHandler(string powerId);   // the finale's one-use powers
 	// Consumables (2026-08-13): the Scrolls button + a pick from its popup.
 	[Signal] public delegate void ScrollsPressedEventHandler();
 	[Signal] public delegate void UseConsumablePressedEventHandler(string instanceId);
@@ -730,10 +731,10 @@ public partial class CombatUI : CanvasLayer
 			GrowVertical = Control.GrowDirection.Begin,
 			Alignment = BoxContainer.AlignmentMode.End,
 			MouseFilter = Control.MouseFilterEnum.Ignore,
-			Visible = false,
 		};
 		_withdrawBar.AddThemeConstantOverride("separation", 4);
 		AddChild(_withdrawBar);
+		BuildPowers(_withdrawBar);
 
 		// The reason a disabled button is disabled, in visible text (CLAUDE.md).
 		_withdrawReason = MakeLabel("", UITheme.FontSizeSmall, UITheme.Gold);
@@ -751,6 +752,7 @@ public partial class CombatUI : CanvasLayer
 			Text = "Withdraw",
 			CustomMinimumSize = new Vector2(EndTurnWidth, 36),
 			SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+			Visible = false,
 		};
 		_withdrawButton.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
 		UITheme.ApplyGlassButtonStyle(_withdrawButton);
@@ -764,14 +766,97 @@ public partial class CombatUI : CanvasLayer
 	{
 		if (_withdrawBar == null || _withdrawButton == null || _withdrawReason == null)
 			return;
-		_withdrawBar.Visible = offered;
+		_withdrawButton.Visible = offered;
 		_withdrawButton.Disabled = !enabled;
 		if (_withdrawButton.Text != label)
 			_withdrawButton.Text = label;
-		string line = reason ?? "";
+		string line = offered ? reason ?? "" : "";
 		if (_withdrawReason.Text != line)
 			_withdrawReason.Text = line;
 		_withdrawReason.Visible = line.Length > 0;
+	}
+
+	// ── The finale's one-use powers (docs/convergence_finale_v3_siege.md, section 6) ─────
+	// A button above Withdraw that opens the list: each power's name, uses left and rule.
+
+	private const int PowersListHeight = 380;
+
+	private Button _powersButton;
+	private PanelContainer _powersPanel;
+	private VBoxContainer _powersList;
+
+	private void BuildPowers(VBoxContainer bar)
+	{
+		_powersPanel = new PanelContainer { Name = "PowersPanel", Visible = false };
+		_powersPanel.AddThemeStyleboxOverride("panel", UITheme.MakeGlassPanelStyle());
+		var scroll = new ScrollContainer
+		{
+			CustomMinimumSize = new Vector2(300, PowersListHeight),
+			HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+		};
+		_powersPanel.AddChild(scroll);
+		_powersList = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+		_powersList.AddThemeConstantOverride("separation", 8);
+		scroll.AddChild(_powersList);
+		bar.AddChild(_powersPanel);
+
+		_powersButton = new Button
+		{
+			Name = "PowersButton",
+			CustomMinimumSize = new Vector2(EndTurnWidth, 36),
+			SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+			Visible = false,
+		};
+		_powersButton.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
+		UITheme.ApplyGlassButtonStyle(_powersButton);
+		_powersButton.Pressed += () => _powersPanel.Visible = !_powersPanel.Visible;
+		bar.AddChild(_powersButton);
+	}
+
+	/// <summary>Shows the one-use powers, or hides the button when there are none.
+	/// <paramref name="ready"/> is false while the player cannot act.</summary>
+	public void SetPowers(List<ConvergencePowers.Power> powers, bool ready)
+	{
+		if (_powersButton == null || _powersList == null)
+			return;
+		int left = 0;
+		foreach (Node old in _powersList.GetChildren())
+		{
+			_powersList.RemoveChild(old);
+			old.QueueFree();
+		}
+		if (!ready)
+			_powersList.AddChild(PowerLabel("You can use a power only on your turn, once your last action is finished.", UITheme.Gold));
+		foreach (ConvergencePowers.Power power in powers)
+		{
+			left += power.Uses;
+			string id = power.Id;
+			var use = new Button
+			{
+				Text = power.Uses == 0 ? $"{power.Name}: used up" : $"{power.Name}: {power.Uses} {(power.Uses == 1 ? "use" : "uses")} left",
+				Disabled = !ready || power.Uses == 0,
+			};
+			use.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
+			UITheme.ApplyGlassButtonStyle(use);
+			use.Pressed += () =>
+			{
+				_powersPanel.Visible = false;
+				EmitSignal(SignalName.PowerPressed, id);
+			};
+			_powersList.AddChild(use);
+			_powersList.AddChild(PowerLabel(power.Rule, UITheme.TextSecondary));
+		}
+		_powersButton.Text = $"Powers ({left})";
+		_powersButton.Visible = powers.Count > 0;
+		if (powers.Count == 0)
+			_powersPanel.Visible = false;
+	}
+
+	private Label PowerLabel(string text, Color color)
+	{
+		Label label = MakeLabel(text, UITheme.FontSizeSmall, color);
+		label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+		return label;
 	}
 
 	public void SetHintText(string text)

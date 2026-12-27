@@ -147,6 +147,8 @@ public partial class CombatManager
         if (finale?.Step == ConvergenceState.ReckoningSecondFight
             && enemyUnits.Find(u => UnitRegistry.Get(u.DefinitionId)?.IsBoss == true) is Unit kassian)
             AnnounceConvergenceForm(UnitRegistry.Get(kassian.DefinitionId));
+        if (finale != null)
+            ConvergencePowersBegin();
         int order = ConvergenceWallOrder();
         if (order <= 0 || grid == null)
             return;

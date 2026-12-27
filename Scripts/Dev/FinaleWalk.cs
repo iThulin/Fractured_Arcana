@@ -19,7 +19,9 @@ using System.Text.RegularExpressions;
 //                 It then opens the Fracture's battlefield twice and
 //                 reads the Anchor's health, and opens Kassian's on
 //                 each path and brings him to half health. The three
-//                 Thresholds are played to their objectives.
+//                 Thresholds are played to their objectives. Every
+//                 archmage's and every shard's power is used on a
+//                 real battlefield and its result read.
 // Layer:          Dev
 // Collaborators:  GameBootstrap.cs (--verify-finale),
 //                 StrategicView.Convergence.cs (the director),
@@ -112,7 +114,7 @@ internal static class FinaleWalk
             Active = true;
             // The runner plays the three parts side by side, each in its own process.
             string part = OS.GetEnvironment("FA_FINALE_PART");
-            bool panels = part == "panels", bosses = part == "bosses", thresholds = part == "thresholds";
+            bool panels = part == "panels", bosses = part == "bosses", thresholds = part == "thresholds", powers = part == "powers";
             foreach (Case next in panels ? Cases : Array.Empty<Case>())
             {
                 _case = next;
@@ -139,6 +141,12 @@ internal static class FinaleWalk
             {
                 _case = new Case { Name = $"Threshold, {path}", Shards = path == "Restoration" };
                 await OpenThreshold(tree, path);
+            }
+            if (powers)
+            {
+                CheckUses();
+                await OpenPowers(tree, ArchmageDisposition.Allied);
+                await OpenPowers(tree, ArchmageDisposition.Overthrown);
             }
             File.WriteAllText(Path.Combine(home, "finale.txt"), Script.ToString());
             GD.Print(Failures.Count == 0 ? "[FinaleWalk] PASS" : $"[FinaleWalk] FAIL ({Failures.Count})");
@@ -405,6 +413,82 @@ internal static class FinaleWalk
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
     }
 
+    private static readonly string[] Seats = { "wenna", "aurel", "hess", "joren", "namer", "conductor", "engineer" };
+    private static readonly string[] ShardPowers = { "axiom", "deathless", "moment", "schema", "primal" };
+
+    /// <summary>How many uses each power has, by path and by fight, and what a coerced traitor
+    /// takes away. No battlefield is needed.</summary>
+    private static void CheckUses()
+    {
+        _case = new Case { Name = "Uses", Shards = true };
+        GuildSaveData save = Found();
+        ConvergenceState conv = save.Cycle.Convergence;
+        conv.Phase = 2;
+        int Uses(string id) => ConvergencePowers.Invocations(save).Find(p => p.Id == id)?.Uses ?? -1;
+
+        conv.Path = "Synthesis";
+        conv.Step = ConvergenceState.FractureFight;
+        Check("the Binding Thread gives the others two uses and none itself",
+              ShardPowers.All(id => Uses(id) == 2) && Uses("binding") == -1);
+        ConvergenceState.UsedThisFight.Add("primal");
+        Check("a use counts at once", Uses("primal") == 1);
+        ConvergencePowers.CommitUses(conv);
+        Check("and stays spent when the fight counts", Uses("primal") == 1 && conv.PowersSpent["primal"] == 1);
+        conv.PowersSpent["primal"] = 2;
+
+        conv.Path = "Harness";
+        conv.Step = ConvergenceState.ThresholdFight;
+        Check("Dominion's Threshold allows even a spent shard once", ShardPowers.All(id => Uses(id) == 1));
+        ConvergenceState.UsedThisFight.Add("primal");
+        int left = Uses("primal");
+        ConvergencePowers.CommitUses(conv);
+        Check("for free", left == 0 && conv.PowersSpent["primal"] == 2);
+
+        conv.Path = "Restoration";
+        Check("Restoration has no shard left at the Threshold", ShardPowers.All(id => Uses(id) == -1));
+
+        string traitor = save.Ledger.CoConspiratorId;
+        conv.FrontOrder = new List<string> { "stair", "observatory", "door" };
+        foreach (string place in new[] { "stair", ConvergenceState.HallPosting })
+            conv.ArchmagePostings[place] = new List<string> { traitor };
+        save.Cycle.Campaign.SetDisposition(traitor, ArchmageDisposition.Coerced);
+        bool hall = ConvergencePowers.PostedNow(save).Count > 0;
+        conv.Step = ConvergenceState.FrontFightPrefix + "1";
+        Check("a coerced traitor helps at a wall and not in the hall", !hall && ConvergencePowers.PostedNow(save).Count == 1);
+        Check("a coerced archmage helps every second round",
+              !ConvergencePowers.WorksInRound(save, traitor, 1) && ConvergencePowers.WorksInRound(save, traitor, 2));
+        int against = StrategicView.ConvergenceWalkFracture(save).Enemies.Count;
+        save.Cycle.Campaign.SetDisposition(traitor, ArchmageDisposition.Allied);
+        Check("two of the traitor's units join the Fracture",
+              against == StrategicView.ConvergenceWalkFracture(save).Enemies.Count + 2);
+        Check("an allied archmage helps every round", ConvergencePowers.WorksInRound(save, traitor, 1));
+    }
+
+    /// <summary>Kassian's fight with every archmage posted and every shard, or with every
+    /// archmage overthrown.</summary>
+    private static async System.Threading.Tasks.Task OpenPowers(SceneTree tree, ArchmageDisposition disposition)
+    {
+        bool allied = disposition == ArchmageDisposition.Allied;
+        _case = new Case { Name = $"Powers, {disposition}", Shards = allied };
+        GuildSaveData save = Found();
+        save.Cycle.SetFlag("warden_communion_earned");
+        foreach (string seat in Seats)
+            save.Cycle.Campaign.SetDisposition(seat, disposition);
+        ConvergenceState conv = save.Cycle.Convergence;
+        conv.Phase = 4;
+        conv.Path = "Synthesis";
+        conv.Step = ConvergenceState.ReckoningFight;
+        conv.Postings[ConvergenceState.HallPosting] = new List<string>();
+        conv.ArchmagePostings[ConvergenceState.HallPosting] = Seats.ToList();
+        ConvergenceState.UsedThisFight.Clear();
+        CombatManager combat = await OpenFight(tree, conv.Step);
+        if (allied)
+            await combat.FinaleWalkAllies(Check);
+        else
+            await combat.FinaleWalkInvocations(Check);
+        Check("every power used is counted", ConvergencePowers.Invocations(save).All(p => p.Uses == (allied ? 1 : 0)));
+    }
+
     private static IEnumerable<Unit> Units(Node root) => root == null
         ? Enumerable.Empty<Unit>()
         : root.FindChildren("*", "", true, false).OfType<Unit>();
@@ -455,6 +539,9 @@ public partial class StrategicView
         CallDeferred(nameof(ConvergenceAfterFight));
     }
 
+    internal static EncounterDefinition ConvergenceWalkFracture(GuildSaveData save) =>
+        ConvergenceBuildFracture(save, out string problem) ?? throw new InvalidOperationException(problem);
+
     internal static void ConvergenceWalkOpen(SceneTree tree, string step)
     {
         GuildSaveData save = SaveManager.ActiveSave;
@@ -489,7 +576,8 @@ public partial class CombatManager
             EndDeploymentPhase();
         if (currentPhase != CombatPhase.PlayerTurn)
             return false;
-        foreach (Unit unit in playerUnits)
+        OnChoiceCancelled();   // the opening hand is kept
+        foreach (Unit unit in playerUnits.Where(u => u.IsPlayerControlled))
             unit.Stats.Health = unit.Stats.MaxHealth = 5000;
         return true;
     }
@@ -559,6 +647,96 @@ public partial class CombatManager
                 OnPriorityPassPressed();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
+    }
+
+    internal async System.Threading.Tasks.Task FinaleWalkUse(string id)
+    {
+        await Pass(() => ConvergencePowersReady);
+        UseConvergencePower(id);
+        await Pass(() => ConvergencePowersReady);
+    }
+
+    /// <summary>Every archmage posted here, then every shard.</summary>
+    internal async System.Threading.Tasks.Task FinaleWalkAllies(Action<string, bool> check)
+    {
+        Unit wizard = ConvergenceCaster(), kassian = _slayTarget;
+        List<Unit> foes = ConvergenceEnemies();
+        check("Wenna added a card", wizard.DeckData.Hand.Count == wizard.DeckData.MaxHandSize + 1);
+        Unit silent = _convergenceSilenced.Keys.SingleOrDefault();
+        List<UnitAbilityDef> had = silent == null ? null : _convergenceSilenced[silent].had;
+        check($"Aurel switched off {silent?.DisplayName}", silent != null && silent.Abilities.All(a => a.Key == "mode_shift"));
+        check("Hess shows every plan", foes.All(e => e.CurrentIntent?.Revealed == true));
+        check("Joren imbued the ground under the strongest",
+              foes.Exists(e => e.CurrentTile.ElementType == ConvergenceStorm[0]));
+        Unit named = foes.Find(e => e.HasStatus("named"));
+        check($"Cael named {named?.DisplayName}", named != null && named.HasStatus("rooted") && named.CanAct());
+        Unit watched = foes.Find(e => e != kassian && e.Stats.StatusEffects.GetValueOrDefault("rooted") == ConvergenceWatchTurns);
+        check($"the Warden's Watch holds {watched?.DisplayName}", watched != null
+              && watched.Stats.Health == foes.Where(e => e != kassian).Max(e => e.Stats.Health));
+        Unit turret = _convergenceTurret;
+        check($"Bram placed a turret with {turret?.Stats.Health} health and {turret?.AttackDamage} damage",
+              turret?.Stats.Health == 22 && turret.AttackDamage == 6 && turret.AttackRange == 4);
+
+        await FinaleWalkUse(Pinnacles.Athenaeum);
+        check("the Axiom Stone switched off every enemy", foes.All(e => e.Abilities.All(a => a.Key == "mode_shift")));
+        await FinaleWalkUse(Pinnacles.PatternFoundry);
+        Unit grand = playerUnits.Find(u => u.DefinitionId == "engineer_grand_turret");
+        check($"the Schema Core brought a Grand Turret, {grid.Distance(grand?.CurrentTile?.Axial ?? new Vector2I(99, 99), grid.RecipeMidpoint)} tiles from the centre",
+              grand?.CurrentTile != null && grid.Distance(grand.CurrentTile.Axial, grid.RecipeMidpoint) <= 2);
+        await FinaleWalkUse(Pinnacles.Ossuary);
+        check("two honored dead came", playerUnits.Count(u => u.DefinitionId == "conductor_honored_dead") == 2);
+        await FinaleWalkUse(Pinnacles.StilledHour);
+        wizard.ApplyDamage(99999);
+        check($"the Moment Eternal left the wizard at {wizard.Stats.Health}", wizard.Stats.Health == wizard.Stats.MaxHealth / 2);
+        int[] before = foes.Select(e => e.Stats.Health + e.Stats.Armor + e.Stats.Shield).ToArray();
+        await FinaleWalkUse(Pinnacles.Hearth);
+        check("the Primal Shard hurt every enemy and imbued the ground",
+              foes.Select((e, i) => !IsValidActor(e) || e.Stats.Health + e.Stats.Armor + e.Stats.Shield < before[i]).All(x => x)
+              && ConvergenceStorm.All(kind => grid.Tiles.Values.Count(t => t.ElementType == kind) >= 5));
+
+        Unit fell = foes.First(e => e != kassian && IsValidActor(e) && CanRise(e));
+        fell.ApplyDamage(9999);
+        _convergenceTurret.ApplyDamage(9999);
+        await FinaleWalkEndTurn();
+        check($"Ondria raised {_convergenceRaised.FirstOrDefault()?.DisplayName}", _convergenceRaised.Count == 1
+              && _convergenceRaised[0].TeamId == 0 && _convergenceRaised[0].IsRisen);
+        check($"the next turret deals {_convergenceTurret.AttackDamage}", _convergenceTurret != turret && _convergenceTurret.AttackDamage == 9);
+        check("abilities came back after a round", IsValidActor(silent) == false || _convergenceSilenced.ContainsKey(silent)
+              ? _convergenceSilenced.Count <= 1 : ReferenceEquals(silent.Abilities, had));
+        check("the units that came act by themselves", playerUnits.Where(u => u.IsRisen).All(u => u.CurrentIntent != null));
+    }
+
+    /// <summary>The one-use power of every overthrown archmage.</summary>
+    internal async System.Threading.Tasks.Task FinaleWalkInvocations(Action<string, bool> check)
+    {
+        Unit wizard = ConvergenceCaster(), kassian = _slayTarget;
+        List<Unit> foes = ConvergenceEnemies();
+        int hand = wizard.DeckData.Hand.Count;
+        await FinaleWalkUse("wenna");
+        check($"Wenna's power drew {wizard.DeckData.Hand.Count - hand}", wizard.DeckData.Hand.Count == hand + ConvergenceCardsDrawn);
+        await FinaleWalkUse("aurel");
+        State.ActiveCasterUnit = wizard;
+        var free = State.ActiveEffects.OfType<FreeSpellsEffect>().Single();
+        bool first = ManaCost.EffectiveAmount(State, 3) == 0;
+        for (int i = 0; i < ConvergenceFreeSpells; i++)
+            free.OnSpellResolved(State, wizard, null);
+        check("Aurel's power makes 3 spells free", first && free.IsExpired && ManaCost.EffectiveAmount(State, 3) == 3);
+        State.ActiveCasterUnit = null;
+        await FinaleWalkUse("hess");
+        check("Hess's power brought 3 dire wolves", playerUnits.Count(u => u.DefinitionId == "dire_wolf") == ConvergenceWolves);
+        await FinaleWalkUse("engineer");
+        check("Bram's power brought a Grand Turret", playerUnits.Exists(u => u.DefinitionId == "engineer_grand_turret"));
+        await FinaleWalkUse("joren");
+        check("Joren's power imbued the ground", grid.Tiles.Values.Count(t => t.ElementType != TileElementType.None) >= 20);
+        await FinaleWalkUse("namer");
+        check("Cael's power stops every enemy but Kassian", foes.Where(IsValidActor)
+              .All(e => e == kassian ? e.CanAct() && e.HasStatus("named") && e.HasStatus("rooted") : !e.CanAct()));
+        wizard.ApplyDamage(20, kassian);
+        int health = kassian.Stats.Health, dealt = _convergenceDealt.GetValueOrDefault(kassian);
+        int guard = kassian.Stats.Armor + kassian.Stats.Shield;
+        await FinaleWalkUse("conductor");
+        check($"Ondria's power gave Kassian back the {dealt} he dealt", dealt >= 20
+              && health - kassian.Stats.Health <= dealt && health - kassian.Stats.Health >= dealt - guard);
     }
 
     internal int FinaleWalkHandLimitLost() => playerUnits.Where(u => u.DeckData != null)
