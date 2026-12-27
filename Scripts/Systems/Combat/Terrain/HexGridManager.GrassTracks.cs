@@ -4,10 +4,11 @@ using System.Collections.Generic;
 // ============================================================
 // HexGridManager.GrassTracks.cs
 //
-// Purpose:        Stamp visible feet and their fading trails into one
-//                 world-space texture shared by all grass chunks.
+// Purpose:        Stamp visible feet, their fading trails and the forms that
+//                 stand on imbued tiles into one world-space texture shared
+//                 by all grass chunks.
 // Layer:          System
-// Collaborators:  Unit.cs, HexGridManager.PainterlyGrass.cs, painterly_grass.gdshader
+// Collaborators:  Unit.cs, HexTile.cs, HexGridManager.PainterlyGrass.cs, painterly_grass.gdshader
 // See:            docs/meadow_grass_v1.md
 // ============================================================
 
@@ -21,6 +22,10 @@ public partial class HexGridManager : Node3D
     /// <summary>Seconds for a track to return to the wind after a unit passes.</summary>
     [Export(PropertyHint.Range, "0.1,3,0.05")] public float GrassRecoveryTime = 0.95f;
 
+    // An element's form fills its tile and is lower than the meadow, so the grass has to
+    // give way a little past the tile's edge or the blades in front still cover it.
+    private const float FormRadiusInHexes = 1.45f;
+
     private const int MaxTrackPixels = 512;
     private readonly record struct Track(Vector2 From, Vector2 To, double Time);
     private readonly List<Track> _tracks = new();
@@ -31,6 +36,8 @@ public partial class HexGridManager : Node3D
     private float _pixelsPerUnit;
     private int _trackSize;
     private byte[] _trackPixels;
+    private byte[] _formPixels;     // the forms alone, which every change of the tracks starts from
+    private bool _formsChanged;
     private Image _trackImage;
     private ImageTexture _trackTexture;
     private ShaderMaterial _trackMaterial;
@@ -61,6 +68,8 @@ public partial class HexGridManager : Node3D
         _trackSize = Mathf.Clamp(Mathf.CeilToInt(extent * 8f), 32, MaxTrackPixels);
         _pixelsPerUnit = _trackSize / extent;
         _trackPixels = new byte[_trackSize * _trackSize * 4];
+        _formPixels = new byte[_trackPixels.Length];
+        _formsChanged = true;
         _trackImage = Image.CreateFromData(_trackSize, _trackSize, false, Image.Format.Rgba8, _trackPixels);
         _trackTexture = ImageTexture.CreateFromImage(_trackImage);
         _trackMaterial = material;
@@ -84,10 +93,29 @@ public partial class HexGridManager : Node3D
         _trackTexture?.Dispose();
         _trackTexture = null;
         _trackPixels = null;
+        _formPixels = null;
         _tracks.Clear();
         _feet.Clear();
         _lastFeet.Clear();
         _trackTime = 0;
+    }
+
+    /// <summary>Call when an element or a reaction appears on a tile or leaves it.</summary>
+    internal void PartGrassAroundForms() => _formsChanged = true;
+
+    private void StampForms()
+    {
+        _formsChanged = false;
+        System.Array.Clear(_trackPixels);
+        foreach (TileData tile in Tiles.Values)
+        {
+            if (tile.TileView?.HasForm != true)
+                continue;
+            Vector3 p = tile.TileView.GlobalPosition;
+            var xz = new Vector2(p.X, p.Z);
+            StampTrack(xz, xz, 1f, HexRadius * FormRadiusInHexes);
+        }
+        System.Array.Copy(_trackPixels, _formPixels, _trackPixels.Length);
     }
 
     public override void _Process(double delta)
@@ -96,7 +124,7 @@ public partial class HexGridManager : Node3D
             return;
 
         _trackTime += delta;
-        bool dirty = _tracks.Count > 0;
+        bool dirty = _tracks.Count > 0 || _formsChanged;
         float lifetime = Mathf.Max(GrassRecoveryTime, 0.01f);
         int expired = 0;
         while (expired < _tracks.Count && _trackTime - _tracks[expired].Time >= lifetime)
@@ -133,22 +161,25 @@ public partial class HexGridManager : Node3D
         if (!dirty && _feet.Count == _lastFeet.Count)
             return;
 
-        System.Array.Clear(_trackPixels);
+        if (_formsChanged)
+            StampForms();
+        else
+            System.Array.Copy(_formPixels, _trackPixels, _trackPixels.Length);
         foreach (Track track in _tracks)
         {
             float age = (float)(_trackTime - track.Time) / lifetime;
-            StampTrack(track.From, track.To, 1f - Mathf.SmoothStep(0.08f, 1f, age));
+            StampTrack(track.From, track.To, 1f - Mathf.SmoothStep(0.08f, 1f, age), GrassTrackRadius);
         }
         foreach (Vector2 pos in _feet.Values)
-            StampTrack(pos, pos, 1f);
+            StampTrack(pos, pos, 1f, GrassTrackRadius);
 
         _trackImage.SetData(_trackSize, _trackSize, false, Image.Format.Rgba8, _trackPixels);
         _trackTexture.Update(_trackImage);
     }
 
-    private void StampTrack(Vector2 from, Vector2 to, float strength)
+    private void StampTrack(Vector2 from, Vector2 to, float strength, float worldRadius)
     {
-        float radius = GrassTrackRadius * _pixelsPerUnit;
+        float radius = worldRadius * _pixelsPerUnit;
         Vector2 start = (from - _trackCorner) * _pixelsPerUnit;
         Vector2 end = (to - _trackCorner) * _pixelsPerUnit;
         Vector2 step = end - start;
