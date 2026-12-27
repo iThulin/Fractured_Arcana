@@ -232,8 +232,7 @@ public partial class ExpeditionManager
         }
         dlg.Confirmed += Done;
         dlg.Canceled += Done;
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.Popup(this, dlg);
     }
 
     // ── Looking up ───────────────────────────────────────────────────────

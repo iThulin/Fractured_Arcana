@@ -818,6 +818,22 @@ public static class UITheme
         ApplyGlassButtonStyle(btn, isPrimary, glow: false, displayFont: false);
     }
 
+    /// <summary>The card of a message that comes and goes over the game (a toast, the reason
+    /// a march stopped): nearly solid ink with a thick left edge in the message's colour.</summary>
+    public static StyleBoxFlat MakeNoticeStyle(Color accent)
+    {
+        var s = MakePanelStyle(new Color(BgBase, 0.97f), accent);
+        s.BorderColor = accent;
+        s.BorderWidthLeft = 4;
+        s.ContentMarginLeft = 14;
+        s.ContentMarginRight = 14;
+        s.ContentMarginTop = 10;
+        s.ContentMarginBottom = 10;
+        s.ShadowColor = GlassShadow;
+        s.ShadowSize = 6;
+        return s;
+    }
+
     // ── Daylight glass helpers ────────────────────────────────────
 
     private static Font _glassDisplayFont;

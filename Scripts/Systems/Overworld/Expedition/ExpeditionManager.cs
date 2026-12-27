@@ -5006,8 +5006,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             }
         };
         dlg.Canceled += dlg.QueueFree;
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.Popup(this, dlg);
     }
 
     /// <summary>Difficulty multiplier applied to fragment-guardian boss units.</summary>
@@ -6036,6 +6035,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         };
         _dryFurnaceConfirm.Confirmed += OnDryFurnaceMakeCamp;
         _dryFurnaceConfirm.Canceled += OnDryFurnacePushOn;
+        DialogFit.Dress(_dryFurnaceConfirm);
         _hudCanvas.AddChild(_dryFurnaceConfirm);
 
         // §3.4 Stride: a Halt button appears (top-centre) only while marching.
@@ -6067,6 +6067,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             OkButtonText = "Extract",
         };
         _emergencyConfirm.Confirmed += () => EmergencyExtract();
+        DialogFit.Dress(_emergencyConfirm);
         _hudCanvas.AddChild(_emergencyConfirm);
 
         // Ledger button (C3), stacked under Extract.
@@ -6661,8 +6662,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             }
         }
 
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.Popup(this, dlg);
     }
 
     /// <summary>One row of the table picker: a name, its state, and a button
@@ -6820,23 +6820,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
     private void BuildHaltNotice()
     {
-        _haltStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(UITheme.BgBase, 0.96f),
-            BorderColor = UITheme.Gold,
-            BorderWidthLeft = 5,
-            BorderWidthTop = 1,
-            BorderWidthRight = 1,
-            BorderWidthBottom = 1,
-            CornerRadiusTopLeft = 4,
-            CornerRadiusTopRight = 4,
-            CornerRadiusBottomLeft = 4,
-            CornerRadiusBottomRight = 4,
-            ContentMarginLeft = 18,
-            ContentMarginTop = 12,
-            ContentMarginRight = 18,
-            ContentMarginBottom = 12,
-        };
+        _haltStyle = UITheme.MakeNoticeStyle(UITheme.Gold);
 
         // Bottom centre: the Grimoire owns the bottom left and the toasts own
         // the bottom right, and the middle of the screen belongs to the map.

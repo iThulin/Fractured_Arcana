@@ -197,8 +197,7 @@ public partial class PrologueScreen : Control
             dialog.QueueFree();
             onNo?.Invoke();
         };
-        AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.Popup(this, dialog);
     }
 
     // ── The way out ──────────────────────────────────────────────────────

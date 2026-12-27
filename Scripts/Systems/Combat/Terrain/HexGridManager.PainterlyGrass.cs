@@ -184,9 +184,7 @@ public partial class HexGridManager : Node3D
                 Mathf.FloorToInt(axial.Y / (float)chunkSpan));
             if (!chunkBuckets.TryGetValue(key, out var arr))
             {
-                arr = new List<Transform3D>[variantCount];
-                for (int v = 0; v < variantCount; v++)
-                    arr[v] = new List<Transform3D>();
+                arr = VariantBuckets<Transform3D>(variantCount);
                 chunkBuckets[key] = arr;
             }
             return arr;
@@ -227,16 +225,8 @@ public partial class HexGridManager : Node3D
             };
         }
 
-        float densityScalar = DensityPreset switch
-        {
-            MapDensityPreset.Sparse => 0.5f,
-            MapDensityPreset.Standard => 1.0f,
-            MapDensityPreset.Dense => 1.4f,
-            MapDensityPreset.Wild => 1.8f,
-            _ => 1.0f
-        };
-
-        var rng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x6B61736D) };
+        var field = new ScatterField(this, 0x6B61736D);
+        var rng = field.Rng;
 
         // SEPARATE stream for variant selection + per-variant scale, so adding
         // or removing mesh variants does NOT perturb blade positions/scales for
@@ -302,24 +292,8 @@ public partial class HexGridManager : Node3D
             return variantRng.RandfRange(lo, hi);
         }
 
-        var clumpNoise = new FastNoiseLite
-        {
-            Seed = unchecked(MapSeed ^ 0x13577531),
-            Frequency = GrassClumpFrequency,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-        };
-
-        // Regular lattice: neighbour directions + apothem are constant everywhere.
-        // AxialToWorld is linear with AxialToWorld(0,0) == origin, so the world
-        // delta to neighbour k is simply AxialToWorld(HexDirs[k]).
-        var nbrDir = new Vector2[6];
-        for (int k = 0; k < 6; k++)
-        {
-            Vector3 d = AxialToWorld(HexDirs[k]);
-            nbrDir[k] = new Vector2(d.X, d.Z).Normalized();
-        }
-        Vector3 d0 = AxialToWorld(HexDirs[0]);
-        float apothem = 0.5f * new Vector2(d0.X, d0.Z).Length();     // centre -> shared edge
+        var nbrDir = field.EdgeDirs;
+        float apothem = field.Apothem;                               // centre -> shared edge
         float reach = HexRadius * (1.0f + GrassEdgeOverlap);         // candidate disc covers corners + overlap
         float overlapDist = HexRadius * GrassEdgeOverlap;
 
@@ -347,7 +321,7 @@ public partial class HexGridManager : Node3D
             int baseCount = isForest
                 ? Mathf.RoundToInt(GrassBladesPerTile * 1.35f)
                 : GrassBladesPerTile;
-            int count = Mathf.Max(0, Mathf.RoundToInt(baseCount * densityScalar * scatterDensity));
+            int count = Mathf.Max(0, Mathf.RoundToInt(baseCount * ScatterDensityScale * scatterDensity));
 
             // X/Z come from the tile centre; Y is sampled per-blade below so
             // the carpet hugs the blended mesh instead of forming a flat shelf.
@@ -386,7 +360,7 @@ public partial class HexGridManager : Node3D
                 {
                     float cnx = top.X + p.X;
                     float cnz = top.Z + p.Y;
-                    float cn = clumpNoise.GetNoise2D(cnx, cnz) * 0.5f + 0.5f; // 0..1
+                    float cn = field.Clump.GetNoise2D(cnx, cnz) * 0.5f + 0.5f; // 0..1
                     if (cn < GrassBareThreshold)
                         continue;                                   // hard bare pocket
                     growth = Mathf.Lerp(0.68f, 1.12f, Mathf.SmoothStep(0.15f, 0.78f, cn));
@@ -450,12 +424,6 @@ public partial class HexGridManager : Node3D
 
         Node parent = PropParent ?? this;
 
-        // Per-instance mesh height is ALWAYS written (cheap, 16 bytes/instance)
-        // so stiffness_from_instance_height works regardless of variant count or
-        // a null/empty palette slot. Gating this on variantCount once silently
-        // disabled instance-height mode whenever a slot was empty -> never again.
-        const bool writeHeights = true;
-
         // Optional distance-density LOD controller. Rebuilt with the field on
         // every spawn (it lives in the same group, so ClearPainterlyGrass frees
         // it); each chunk MultiMesh registers below and the controller thins
@@ -518,8 +486,6 @@ public partial class HexGridManager : Node3D
                     (list[i], list[j]) = (list[j], list[i]);
                 }
 
-                bool tinted = tints[v] != Colors.White;
-
                 // Object-space height of THIS variant's mesh. Written per-instance
                 // (custom-data .r) so the shader can normalise the height gradient
                 // PER MESH, so a tall and a short mesh each get a correct 0->1 ramp.
@@ -528,74 +494,25 @@ public partial class HexGridManager : Node3D
                 if (meshHeight <= 0.0001f)
                     meshHeight = 1.0f;
 
-                // On the Compatibility renderer, enabling custom data but NOT colors
-                // leaves the shader's COLOR builtin reading an uninitialised instance
-                // slot (black) -> ALBEDO = col * COLOR collapses to 0 and every blade
-                // renders black regardless of base_color. So whenever custom data is
-                // on we MUST also enable AND explicitly fill the colour slot
-                // (white = inert tint hook). Pair them, always.
-                bool useColors = tinted || writeHeights;
-                Color instanceColor = tinted ? tints[v] : Colors.White;
-
-                var mm = new MultiMesh
+                // Height, meadow, LOD and mark number -> INSTANCE_CUSTOM. ALWAYS written,
+                // so stiffness_from_instance_height works whatever the palette holds.
+                var custom = new List<Color>(list.Count);
+                foreach (Transform3D blade in list)
                 {
-                    TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                    Mesh = meshes[v],
-                    UseColors = useColors,          // both flags must precede InstanceCount
-                    UseCustomData = writeHeights
-                };
-                mm.InstanceCount = list.Count;
-
-                var customHeight = new Color(meshHeight, meadow[v] ? 1f : 0f, meadow[v] && lod != null ? 1f : 0f, 0f);
-                for (int i = 0; i < list.Count; i++)
-                {
-                    mm.SetInstanceTransform(i, list[i]);
-                    if (useColors)
-                        mm.SetInstanceColor(i, instanceColor);
-                    if (writeHeights)
-                    {
-                        customHeight.A = GrassMarkNumber(toGrid * list[i].Origin);
-                        mm.SetInstanceCustomData(i, customHeight);
-                    }
+                    custom.Add(new Color(meshHeight, meadow[v] ? 1f : 0f, meadow[v] && lod != null ? 1f : 0f,
+                        GrassMarkNumber(toGrid * blade.Origin)));
                 }
 
-                // --- Explicit visibility AABB (per chunk) ---
-                // Godot's auto-computed MultiMesh AABB is unreliable for world-space
-                // scattered grass (whole field culls as one unit on a small camera
-                // turn), so bounds are built from the actual instance origins. The
-                // grow margin covers blade height × jitter plus wind sway, kept
-                // TIGHT here (unlike the old map-wide box) so chunk frustum culling
-                // and LOD distances stay accurate.
-                Vector3 mn = list[0].Origin;
-                Vector3 mx = mn;
-                for (int i = 0; i < list.Count; i++)
-                {
-                    Vector3 o = list[i].Origin;
-                    mn.X = Mathf.Min(mn.X, o.X);
-                    mn.Y = Mathf.Min(mn.Y, o.Y);
-                    mn.Z = Mathf.Min(mn.Z, o.Z);
-                    mx.X = Mathf.Max(mx.X, o.X);
-                    mx.Y = Mathf.Max(mx.Y, o.Y);
-                    mx.Z = Mathf.Max(mx.Z, o.Z);
-                }
-                // Allow for clump height and the widened surround on tall meshes.
+                // The margin allows for blade height, jitter, clump height and the widened
+                // surround, plus wind sway. Kept TIGHT, so that chunk culling and LOD
+                // distances stay accurate.
                 float worldBladeHeight = meshHeight * GrassScale * sMax[v];
-                float grow = Mathf.Max(2.0f, worldBladeHeight * (1f + GrassHeightJitter) * (meadow[v] ? 1.5f : 1f) + 0.8f);
-                mm.CustomAabb = new Aabb(mn, mx - mn).Grow(grow);
+                float margin = Mathf.Max(2.0f, worldBladeHeight * (1f + GrassHeightJitter) * (meadow[v] ? 1.5f : 1f) + 0.8f);
+                var mmi = AddScatterField(PainterlyGrassGroup, $"PainterlyGrass_c{chunkKey.X}_{chunkKey.Y}_v{v}",
+                    meshes[v], mat, list, custom, margin,
+                    GeometryInstance3D.ShadowCastingSetting.Off, tints[v]);
 
-                var mmi = new MultiMeshInstance3D
-                {
-                    Name = $"PainterlyGrass_c{chunkKey.X}_{chunkKey.Y}_v{v}",
-                    Multimesh = mm,
-                    MaterialOverride = mat,
-                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-                };
-                mmi.AddToGroup(PainterlyGrassGroup);
-
-                parent.AddChild(mmi);
-                mmi.GlobalTransform = Transform3D.Identity; // instance transforms are world-space
-
-                lod?.Register(mmi, mm.CustomAabb, meadow[v] ? overviewMesh : null);
+                lod?.Register(mmi, mmi.Multimesh.CustomAabb, meadow[v] ? overviewMesh : null);
             }
         }
     }
@@ -618,12 +535,7 @@ public partial class HexGridManager : Node3D
     {
         ClearGrassTracks();
         ClearGrassMarks();
-        Node parent = PropParent ?? this;
-        foreach (Node child in parent.GetChildren())
-        {
-            if (child.IsInGroup(PainterlyGrassGroup))
-                child.QueueFree();
-        }
+        ClearScatter(PainterlyGrassGroup);
     }
 
     // Ambient colour and sun direction only change when a map is built or
