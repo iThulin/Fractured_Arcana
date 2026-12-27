@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://cmy15kdfht3q1" path="res://Scripts/Cards/DeckManager.cs" id="2_tfvp6"]
 [ext_resource type="Script" uid="uid://c07b4kiher343" path="res://Scripts/UI/DeckUiManager.cs" id="3_pqsji"]
 [ext_resource type="PackedScene" uid="uid://iuge2orfh1hw" path="res://Scenes/Cards/CardUI.tscn" id="4_f341a"]
-[ext_resource type="PackedScene" uid="uid://csdmm1n6b4hoe" path="res://Scenes/Cards/DropSlot.tscn" id="5_fcnvh"]
 [ext_resource type="Script" uid="uid://dqk28nqqm6ql4" path="res://Scripts/Systems/Combat/Terrain/HexGridManager.cs" id="6_duw5d"]
 [ext_resource type="PackedScene" uid="uid://kr82jj8kd6i1" path="res://Scenes/Combat/HexTile.tscn" id="7_vjrxi"]
 [ext_resource type="PackedScene" uid="uid://dpnt6dp1jietn" path="res://Scenes/Combat/Summons/HexTile_Stone_Blocker.tscn" id="8_qd0yx"]
@@ -77,35 +76,6 @@ mouse_filter = 2
 [node name="DeckUIManager" type="Node2D" parent="DeckUI" unique_id=1949982600]
 script = ExtResource("3_pqsji")
 CardUIPackedScene = ExtResource("4_f341a")
-DropSlotScene = ExtResource("5_fcnvh")
-
-[node name="DrawButton" type="Button" parent="DeckUI" unique_id=563659168]
-offset_left = 1.0
-offset_top = 844.0
-offset_right = 51.0
-offset_bottom = 875.0
-text = "Draw"
-
-[node name="DiscardButton" type="Button" parent="DeckUI" unique_id=1931340658]
-offset_left = 1.0
-offset_top = 875.0
-offset_right = 68.0
-offset_bottom = 906.0
-text = "Discard"
-
-[node name="ReshuffleButton" type="Button" parent="DeckUI" unique_id=1927374555]
-offset_left = 1.0
-offset_top = 906.0
-offset_right = 82.0
-offset_bottom = 937.0
-text = "Reshuffle"
-
-[node name="RemoveButton" type="Button" parent="DeckUI" unique_id=376783027]
-offset_left = 1.0
-offset_top = 937.0
-offset_right = 82.0
-offset_bottom = 968.0
-text = "Remove"
 
 [node name="HexGridManager" type="Node3D" parent="." unique_id=1283187122 node_paths=PackedStringArray("ThemeSun", "ThemeWorldEnvironment", "WaterSunLight")]
 script = ExtResource("6_duw5d")
