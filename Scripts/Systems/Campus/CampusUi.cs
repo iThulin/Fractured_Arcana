@@ -67,6 +67,24 @@ public static class CampusUi
         return v;
     }
 
+    /// <summary>The opening of a building's panel: margins, its title, and a wrapped note on
+    /// what the place is for. The rule under the note is the caller's to add, since some
+    /// panels put a status line above it.</summary>
+    public static VBoxContainer AddPanelLayout(ScrollContainer scroll, string title, string note)
+    {
+        var margins = MakeMargins(32, 20);
+        scroll.AddChild(margins);
+        var layout = MakeVBox(10);
+        margins.AddChild(layout);
+
+        AddSectionHeader(layout, title);
+        var label = new Label { Text = note, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        label.Modulate = UITheme.CampusSubtleText;
+        layout.AddChild(label);
+        return layout;
+    }
+
     /// <summary>Margin container with symmetric horizontal/vertical insets, expanding
     /// horizontally and hugging its content vertically.</summary>
     public static MarginContainer MakeMargins(int horizontal, int vertical)

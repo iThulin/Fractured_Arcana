@@ -73,8 +73,64 @@ engine closes, after its expedition has finished. 252825f does the same: 3 of
   exact saves inside fights. `CombatManager.Sundering.cs` still clears its
   return by hand for that reason.
 - NEGOT-45 waits for exact saves inside negotiations.
-- UI-35, the rest of UI-36, STRAT-UI-30, STRAT-UI-31, ARCH-24, INFRA-30, STRAT-SIM-39 and
-  STRAT-SIM-40.
+- The rest of UI-36. See part 2 below for what is left of its items.
 - EXPED-51 needs nothing: the save fixes already left one capture of the run.
 - Winning a castle defence pays no gold, unlike a posting fight, but it hands
   back the resupply days the assault cost. Left as it is.
+
+## Part 2: travel, threats, map drawing, cards, logs and loaders
+
+Nothing here is meant to change how the game plays or looks. No save field changed.
+
+- **Threats** (STRAT-SIM-39): `ThreatRules` holds the stance shift, the
+  reduction for company, a raid's share, injuries and the seeded roll. The four
+  threat modules keep their own numbers and pass them in. Seeds are the same,
+  so a saved game rolls the same threats.
+- **Travel** (STRAT-SIM-40): `WorldRoutes` holds the hops between provinces,
+  the cost of every tile to one destination, the straight line between two
+  tiles and the charted corridor. `FieldMarch`, `CastleMarch`, `CastleHops`,
+  `KeeperHunt`, the war fronts, the atlas and the strategic view use it. In
+  `OverworldMovementCost` the two copies of the step cost are one. The three
+  cost models stay: a party on foot, the castle and an expedition step pay
+  different things.
+- **Map drawing** (STRAT-UI-30, STRAT-UI-31): `HexField3D` holds what
+  `WorldAtlas3D` and `ExpeditionWindow3D` both drew from their own copies.
+  Water and fog heights, the window's gentler relief and each view's brightness
+  noise stay apart on purpose. In the atlas a click and a hover now share one
+  pick (`TryTileAt`), and both kinds of city share framing and grounds.
+- **Cards** (UI-35): `CardUi.AddPreview` replaces seven hand-built previews.
+  The card is in place on its first frame, where a timer used to put it there up
+  to 0.05 seconds later. `CardRowHelpers.AddCardColumns` is the row of the deck
+  editor, its stash and the upgrade screen.
+- **Logs** (INFRA-30): `CsvSink` writes the combat, run and negotiation
+  telemetry. Column names are the same.
+- **Loaders** (ARCH-24): `JsonData.Read` and `JsonData.Files` read the authored
+  JSON in 26 files. A file that cannot be parsed is always an error in the
+  log that names the loader and the file. What is cached stays with each loader.
+- **Campus panels** (CAMPUS-42): `CampusUi.AddPanelLayout` opens the Workshop,
+  Scribe, Undercroft and Seat panels.
+
+### Checks
+
+- Build clean. All five `--verify-*` runs, `verify_content.py` and
+  `verify_negotiations.py` pass.
+- Pictures before and after, pixel for pixel the same: nine of the atlas and
+  the expedition window (overview, fog edge, home, home city, another city),
+  six of the card library, upgrade, deck, reward and pile screens, and two of
+  the card rows (a chosen card, a finished card, a stash). The atlas's own lead
+  ring was not in any picture. The window's was.
+- Everything the loaders hold, written out and compared before and after: the
+  same.
+- Headless, 43 cases in 11 suites: no errors, limits or timeouts. The campaign,
+  guild, quests and recruitment suites were also run on the old build: trips,
+  decisions, events and battles are identical. One quests case on the old build
+  ended with the known engine shutdown error and matched when run again.
+- Not compared in pictures: the four campus panels. Nothing was played by hand.
+
+### Left
+
+- `CombatManager.CardChoice` builds its own preview and
+  `CombatManager.EnemyActions` its own CSV line. Both are combat code and go
+  with part 3.
+- Found, not changed: on the upgrade screen the names on the chosen row are dark
+  text on a dark row and can hardly be read.

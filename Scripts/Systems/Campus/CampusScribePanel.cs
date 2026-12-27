@@ -30,21 +30,9 @@ public sealed class CampusScribePanel : CampusPanel
 
     protected override void OnBuild(ScrollContainer scroll)
     {
-        var margins = MakeMargins(32, 20);
-        scroll.AddChild(margins);
-        var layout = MakeVBox(10);
-        margins.AddChild(layout);
-
-        AddSectionHeader(layout, "The Scribe's Tower");
-        var note = new Label
-        {
-            Text = "Scrolls for the road, spells sealed in glass for the fight, and the " +
-                   "binding of wands. Glass and scrolls wait in the Armory once made.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
-        note.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        note.Modulate = UITheme.CampusSubtleText;
-        layout.AddChild(note);
+        var layout = AddPanelLayout(scroll, "The Scribe's Tower",
+            "Scrolls for the road, spells sealed in glass for the fight, and the " +
+            "binding of wands. Glass and scrolls wait in the Armory once made.");
         layout.AddChild(new HSeparator());
 
         _container = MakeVBox(8);

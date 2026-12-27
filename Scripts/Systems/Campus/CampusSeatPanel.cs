@@ -26,22 +26,10 @@ public sealed class CampusSeatPanel : CampusPanel
 
     protected override void OnBuild(ScrollContainer scroll)
     {
-        var margins = MakeMargins(32, 20);
-        scroll.AddChild(margins);
-        var layout = MakeVBox(10);
-        margins.AddChild(layout);
-
-        AddSectionHeader(layout, "School Seats");
-        var note = new Label
-        {
-            Text = "One seat per school. You can build a seat once you have unlocked its discipline. Its higher " +
-                   "tiers need facets, pieces of that school's fragment that you find on expeditions. " +
-                   "The doctrine of the school you play this timeline is free.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
-        note.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        note.Modulate = UITheme.CampusSubtleText;
-        layout.AddChild(note);
+        var layout = AddPanelLayout(scroll, "School Seats",
+            "One seat per school. You can build a seat once you have unlocked its discipline. Its higher " +
+            "tiers need facets, pieces of that school's fragment that you find on expeditions. " +
+            "The doctrine of the school you play this timeline is free.");
         layout.AddChild(new HSeparator());
 
         _container = MakeVBox(10);
