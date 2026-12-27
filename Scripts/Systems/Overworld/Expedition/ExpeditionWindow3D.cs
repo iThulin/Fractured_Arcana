@@ -28,7 +28,7 @@ using System.Collections.Generic;
 //                 HexCoord (disc + neighbours), UITheme (colors),
 //                 WorldAtlas3D (shares the render vocabulary),
 //                 CampusWindowPanel (its host test tab)
-// See:            docs/atlas_expedition_convergence_v1.md (Stage 2)
+// See:            docs/archive/atlas_expedition_convergence_v1.md (Stage 2)
 //
 // COLOR NOTE: the terrain base-colour / ocean-dissolve / grade helpers
 // now live in the shared Hex3DPalette (used by WorldAtlas3D too), so a

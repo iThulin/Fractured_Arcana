@@ -10,7 +10,7 @@ using static CampusUi;
 // Collaborators:  CampusPanel.cs (base), CampusContext.cs,
 //                 StanceRegistry.cs, Companion.cs,
 //                 GuildSaveData.MartialStanceSlots / TrainingGroundsTier
-// See:            docs/campus_tab_extraction_v1.md (Phase 2)
+// See:            docs/archive/campus_tab_extraction_v1.md (Phase 2)
 // ============================================================
 
 /// <summary>Stance training. The one tab that is legitimately empty until a building is

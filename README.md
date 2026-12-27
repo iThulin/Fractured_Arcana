@@ -2,7 +2,7 @@
 
 A tactical roguelite card game built in Godot 4 / C#. You play as a wizard leading a guild, exploring fog-of-war hex maps, resolving encounters through tactical card combat or negotiation, and building out a persistent campus between runs. Each wizard school has a distinct combat identity, exploration passive, and negotiation style.
 
-**Current development phase: systems close-out (see docs/systems_audit_2026-11-09.md)**
+**Current development phase: combat overhaul (see docs/current_state.md)**
 All eight schools (Adept, Elementalist, Arcanist, Enchanter, Chronomancer, Druid, Necromancer, Tinker) have card sets and starter decks. Combat, the card engine, negotiation, the courts and the campus are built. The strategic layer (provinces, the castle, troops) is built and not yet playtested, and the time loop is still being settled.
 
 ---

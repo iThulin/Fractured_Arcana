@@ -45,7 +45,7 @@ using System;
 //                 ExpeditionAnchors.Crew (who is aboard to fight),
 //                 WorldClock.StepDay (the caller, once a day since
 //                 2026-09-29; RunLunationTick before that)
-// See:            docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md
+// See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
 
 /// <summary>What came for the castle.</summary>

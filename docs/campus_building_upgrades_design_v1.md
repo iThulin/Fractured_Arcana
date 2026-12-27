@@ -650,7 +650,7 @@ Every doctrine in §4 is built: Scribe's Tower, Enchanter's Workshop, Teleport S
 
 ## 21. Blighted forms for every building, and two stance slots (ruled by Magos 2026-09-30; built)
 
-Follows the close-out audit (`docs/building_spec_closeout_audit_2026-09-29.md`), whose cleanup patch fixed the dead text and half-wired tiers.
+Follows the close-out audit (`docs/archive/building_spec_closeout_audit_2026-09-29.md`), whose cleanup patch fixed the dead text and half-wired tiers.
 
 ### 21a. Blighted forms (level 2 only; overrun stops the building instead)
 

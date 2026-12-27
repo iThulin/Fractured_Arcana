@@ -43,7 +43,7 @@ using Godot;
 //                 ExpeditionAnchors (anchors, the castle park),
 //                 FieldThreats (the road is watched),
 //                 StrategicView.RunLunationTick (the caller)
-// See:            docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md
+// See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
 
 /// <summary>Moves the field party across the world map.</summary>

@@ -38,7 +38,7 @@ using System.Threading.Tasks;
 // Collaborators:  ExpeditionManager (RollIn before the switch, Dissipate
 //                 once the new run is built), UITheme (colours),
 //                 project.godot [autoload]
-// See:            docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md
+// See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
 
 /// <summary>Fog over the scrying stone, persistent across scene changes.</summary>

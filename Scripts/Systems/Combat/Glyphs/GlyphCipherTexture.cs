@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 //                 GlyphCipherTags.cs (semantic extraction),
 //                 HexTile.cs (the consumer, i.e. the tile decal),
 //                 CardDatabase.cs (blueprint lookup by id)
-// See:            docs/glyph_cipher_spec_v1.md §10, tile decal
+// See:            docs/glyph_cipher_spec_v2.md, tile decal
 // ============================================================
 //
 // Add as an autoload named "GlyphCipherTexture" (Project Settings ->

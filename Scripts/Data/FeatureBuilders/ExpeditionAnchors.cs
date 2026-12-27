@@ -34,7 +34,7 @@ using System.Collections.Generic;
 //                 FieldExpeditionState.cs (Waypoint, FieldParty,
 //                 CompanionPosting), CompanionDefinition.cs
 // See:            docs/expedition_bastion_and_field_party_handoff_v1.md,
-//                 docs/expedition_bastion_pressure_test_2026-09-21.md
+//                 docs/archive/expedition_bastion_pressure_test_2026-09-21.md
 // ============================================================
 
 /// <summary>One destination in the unified anchor list. A runtime view over

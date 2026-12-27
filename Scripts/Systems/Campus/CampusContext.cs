@@ -14,7 +14,7 @@ using System;
 // Layer:          UI
 // Collaborators:  CampusScreen.cs (constructs exactly one),
 //                 every extracted Campus*Panel / *View
-// See:            docs/campus_tab_extraction_v1.md, Phase 1
+// See:            docs/archive/campus_tab_extraction_v1.md, Phase 1
 // ============================================================
 
 /// <summary>Everything a campus panel is allowed to reach for. One instance, built by

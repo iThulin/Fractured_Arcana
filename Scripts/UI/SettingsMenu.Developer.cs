@@ -13,7 +13,7 @@ using Godot;
 // Layer:          UI (SettingsMenu partial)
 // Collaborators:  SettingsMenu.cs (calls BuildDeveloperRow from _Ready),
 //                 DebugToolsPanel.cs (the tools)
-// See:            docs/guild_screen_retirement_v1.md
+// See:            docs/archive/guild_screen_retirement_v1.md
 // ============================================================
 public partial class SettingsMenu
 {

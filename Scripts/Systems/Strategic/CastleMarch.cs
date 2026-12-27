@@ -37,7 +37,7 @@ using Godot;
 //                 CastleHops and CastleManeuvers (provinces PV4: where
 //                 the world has provinces, the march goes province by
 //                 province, and the font's maneuvers arm it)
-// See:            docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md
+// See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
 
 /// <summary>Orders the fortress to relocate across the world map.</summary>

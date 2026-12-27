@@ -2,7 +2,7 @@
 
 *Sequencing roadmap · audited 2026-07-31 against HEAD `331b910` on `desktop-2e3anmt` (`D:\Development\Fractured Arcana`).*
 
-***SUPERSEDES `docs/build_order_v3.md`*** *(written 2026-07-06, last touched 2026-07-12 — 61 commits and ~40 sessions stale; it lists the entire overworld spell system as "Not started" when S1–S5 shipped 07-15/07-16). v3's **sequencing principles survive verbatim**; its phase contents do not.*
+***SUPERSEDES `docs/archive/build_order_v3.md`*** *(written 2026-07-06, last touched 2026-07-12 — 61 commits and ~40 sessions stale; it lists the entire overworld spell system as "Not started" when S1–S5 shipped 07-15/07-16). v3's **sequencing principles survive verbatim**; its phase contents do not.*
 
 *v3 in turn superseded `guild_expansion_action_plan.docx` (2026-04-16). That document is now two generations obsolete and should be treated as historical only.*
 
@@ -50,7 +50,7 @@ The uncomfortable synthesis: **this project is in danger of being permanently pr
 | **World / single-world refactor** | **Done.** WorldGenerator, StrategicView, expedition windows, corruption drain. |
 | **W-track — sliding window** | **Done and playtest-verified 2026-07-15** (`a235a15`). Open: `HardWindowMode` A/B parity, patrol freeze/resume (check #9), leash exact-sum under non-debug steps, W4 remainder (staging reach estimate, overworld fringe ring). Known-not-fixed: vista-bias neighbour capture off-by-one on odd columns (`ExpeditionManager.CommitCombat`, one-line fix identified). |
 | **Council C1–C5** | **Done and verified.** |
-| **Council C6** | **Not started — scoped** (`docs/council_c6_scope.md`, deps all met since 07-08). Four rulings R-C6a–d still due. **Now 23 days idle.** |
+| **Council C6** | **Not started — scoped** (`docs/archive/council_c6_scope.md`, deps all met since 07-08). Four rulings R-C6a–d still due. **Now 23 days idle.** |
 | **Units U1–U3** | **Done and verified** (U1/U2/U3 core 07-08/07-09). |
 | **Enemy identity U3a–U3e** | **Built 07-27/07-28** (intent cycle, triggers, defensive shapes, composition keys, resource denial); U3d/U3e playtested. **U3f (chassis inheritance) not started** — no `chassis` field in any of the 84 unit JSONs. |
 | **Enemy Step 3 — bosses** | **Not started.** `BuildGuardianEncounter`, its `CampusScreen` twin, and `ResolutionEncounterBuilder.BuildOverthrowCombat` still use hardcoded `"Brute"`/`"Wizard"` arrays (14 hits). Every boss in the game is a scaled generic. |

@@ -9,7 +9,7 @@ recorded in section 14.
 Checked against: `single_world_refactor_v2.docx` sections 5 and 6,
 `claude/expedition_window_sliding_v1.md` section 2, `docs/mobile_fortress_expedition_spec_v1.md`
 (approved 2026-08-21, built through F8d), `claude/session_log_2026-07-21_lunation_deploy_cost.md`,
-`docs/campus_building_audit_2026-09-21.md`, `docs/convergence_finale_spec_v1.md` section 10,
+`docs/archive/campus_building_audit_2026-09-21.md`, `docs/convergence_finale_spec_v1.md` section 10,
 `overworld_spell_system_v1_1.docx` section 5, `companion_item_systems_v2_1.docx`,
 and the source on `main` at 88ab403.
 
@@ -335,7 +335,7 @@ the first.
 | Supply anchors during a dive | **Rework the leash**, rather than adding the dive target to the existing anchor list. Redo against Hull and MaxFuel, not the retired party-pool numbers. |
 | Build order | Handoff steps 1 to 4 as written. |
 
-Step 1 is built: see `docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md`.
+Step 1 is built: see `claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md`.
 
 Still open: which building grants extra field parties; how party size funds two
 rosters (finding 9); which module grants waypoint charges; the leash rework

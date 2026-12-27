@@ -105,7 +105,7 @@ public partial class CampusScreen : Control
     /// <summary>The one seam handed to extracted campus panels. Built in <see cref="BuildUI"/>
     /// before the tab bodies run. Nothing consumes it yet, since the tab bodies are still
     /// methods on this class; each one that moves out takes this as its build argument.
-    /// See docs/campus_tab_extraction_v1.md.</summary>
+    /// See docs/archive/campus_tab_extraction_v1.md.</summary>
     private CampusContext _ctx;
 
     // Armory tab

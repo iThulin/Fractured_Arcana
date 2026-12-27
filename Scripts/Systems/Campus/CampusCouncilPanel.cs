@@ -11,7 +11,7 @@ using static CampusUi;
 // Collaborators:  CampusPanel.cs (base), CampusContext.cs,
 //                 CouncilOverviewPanel.cs, CampusMentorPanel.cs,
 //                 ArchmageRegistry.cs, ResolutionEncounterBuilder.cs
-// See:            Step 9; docs/campus_tab_extraction_v1.md (Phase 2)
+// See:            Step 9; docs/archive/campus_tab_extraction_v1.md (Phase 2)
 // ============================================================
 
 /// <summary>Council tab. Mostly a host: <see cref="CouncilOverviewPanel"/> and

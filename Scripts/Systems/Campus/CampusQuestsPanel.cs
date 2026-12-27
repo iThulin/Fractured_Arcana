@@ -12,7 +12,7 @@ using static CampusUi;
 //                 QuestLogView.cs (THE renderer, shared with the
 //                 global QuestLogScreen overlay), QuestTracker.cs,
 //                 CompanionArcTracker.cs, NarrativeEncounterLoader.cs
-// See:            docs/campus_tab_extraction_v1.md, Phase 2
+// See:            docs/archive/campus_tab_extraction_v1.md, Phase 2
 // ============================================================
 
 /// <summary>Quests tab. Deliberately thin: <see cref="QuestLogView"/> owns the actual

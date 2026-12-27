@@ -51,7 +51,7 @@ using System.Collections.Generic;
 //                 CompanionInjurySystem (the injury), StrategicView
 //                 .RunLunationTick (the caller, immediately BEFORE
 //                 FieldMarch.Tick)
-// See:            docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md
+// See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
 
 /// <summary>What caught the party.</summary>

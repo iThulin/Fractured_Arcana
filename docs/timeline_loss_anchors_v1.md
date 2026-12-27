@@ -1,6 +1,6 @@
 # Timeline loss: Anchors (v1, proposed) and the 2026-11-10 close-out rulings
 
-Status: the four rulings in section 1 are Magos's (2026-11-10, 00:16). Sections 2 to 5 are a proposal built on ruling 1; its open questions are in section 6. No code is written for it yet. Follows docs/systems_audit_2026-11-09.md.
+Status: the four rulings in section 1 are Magos's (2026-11-10, 00:16). Sections 2 to 5 are a proposal built on ruling 1; its open questions are in section 6. No code is written for it yet. Follows docs/archive/systems_audit_2026-11-09.md.
 
 ---
 
