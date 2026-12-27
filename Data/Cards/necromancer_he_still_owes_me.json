@@ -1,0 +1,313 @@
+{
+	"id": "necromancer_he_still_owes_me",
+	"status": "ready",
+	"name": "He Still Owes Me",
+	"school": "Necromancer",
+	"rarity": "Common",
+	"top": {
+		"name": "He Still Owes Me",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "The target is Owed for 2 turns. If it dies while Owed, it rises and fights for you with 8 HP, its own attack and its own intents. It acts by itself after your turn.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 6,
+			"los": true,
+			"enemies_only": true
+		},
+		"effect": {
+			"type": "mark_owed",
+			"duration": 2,
+			"hp": 8
+		}
+	},
+	"bottom": {
+		"name": "Mark It Paid",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "If an enemy died this turn, gain 1 Grief.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "conditional",
+			"if": {
+				"type": "unit_died_this_turn",
+				"enemy_only": true
+			},
+			"then": {
+				"type": "gain_grief",
+				"amount": 1
+			}
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "He Still Owes Me+",
+			"bottom_name": "Mark It Paid+",
+			"description": "The enemy rises with 12 HP. Mark It Paid also draws a card.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "mark_owed",
+						"duration": 2,
+						"hp": 12
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The target is Owed for 2 turns. If it dies while Owed, it rises and fights for you with 12 HP, its own attack and its own intents. It acts by itself after your turn."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "unit_died_this_turn",
+							"enemy_only": true
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "gain_grief",
+									"amount": 1
+								},
+								{
+									"type": "draw",
+									"count": 1
+								}
+							]
+						}
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "If an enemy died this turn, gain 1 Grief and draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "A Long Memory",
+			"description": "A Long Memory: The debt stands for 3 turns.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "mark_owed",
+						"duration": 3,
+						"hp": 12
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The target is Owed for 3 turns. If it dies while Owed, it rises and fights for you with 12 HP, its own attack and its own intents. It acts by itself after your turn."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Cross It Off",
+			"description": "Cross It Off: Gains 2 Grief.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "unit_died_this_turn",
+							"enemy_only": true
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "gain_grief",
+									"amount": 2
+								},
+								{
+									"type": "draw",
+									"count": 1
+								}
+							]
+						}
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "If an enemy died this turn, gain 2 Grief and draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Plus Interest",
+			"description": "Plus Interest: The target is also Haunted.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "mark_owed",
+								"duration": 3,
+								"hp": 12
+							},
+							{
+								"type": "apply_status",
+								"status": "haunted",
+								"duration": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The target is Owed for 3 turns. If it dies while Owed, it rises and fights for you with 12 HP, its own attack and its own intents. It acts by itself after your turn. The target is also Haunted for 3 turns."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Keep the Change",
+			"description": "Keep the Change: Also gives 1 mana.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "unit_died_this_turn",
+							"enemy_only": true
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "gain_grief",
+									"amount": 2
+								},
+								{
+									"type": "draw",
+									"count": 1
+								},
+								{
+									"type": "gain_mana",
+									"amount": 1
+								}
+							]
+						}
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "If an enemy died this turn, gain 2 Grief and 1 mana and draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Paid in Full",
+			"description": "Paid in Full: Also deals 5 damage, and the enemy rises with 20 HP.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "mark_owed",
+								"duration": 3,
+								"hp": 20
+							},
+							{
+								"type": "apply_status",
+								"status": "haunted",
+								"duration": 3
+							},
+							{
+								"type": "damage",
+								"amount": 5
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The target is Owed for 3 turns. If it dies while Owed, it rises and fights for you with 20 HP, its own attack and its own intents. It acts by itself after your turn. The target is also Haunted for 3 turns. Deal 5 damage."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Close the Book",
+			"description": "Close the Book: Gains 3 Grief and 2 mana.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "unit_died_this_turn",
+							"enemy_only": true
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "gain_grief",
+									"amount": 3
+								},
+								{
+									"type": "draw",
+									"count": 1
+								},
+								{
+									"type": "gain_mana",
+									"amount": 2
+								}
+							]
+						}
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "If an enemy died this turn, gain 3 Grief and 2 mana and draw 1 card."
+				}
+			]
+		}
+	]
+}

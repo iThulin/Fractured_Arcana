@@ -1195,23 +1195,11 @@ public partial class CouncilScreen : CanvasLayer
             return;
         }
 
-        save.Gold -= CouncilMissions.GoldFor(save, def);
-
         // Envoys leave the expedition pool: instant dispatch (v1.1 ruling).
         CompanionRoster.RemoveFromParty(_selCompanionId);
 
-        cycle.Council.ActiveMissions.Add(new EnvoyMission
-        {
-            CompanionId = _selCompanionId,
-            KingdomId = court.KingdomId,
-            MissionType = def.Id,
-            LunationsRemaining = def.Lunations,
-            TargetCourtierId = _selTargetCourtierId ?? "",
-            Recalled = false,
-        });
-
-        GD.Print($"[Council] Dispatched {_selCompanionId} to {court.KingdomId} " +
-                 $"({def.Id}, {def.Lunations} moon(s), {CouncilMissions.GoldFor(save, def)}g).");
+        CouncilMissions.Dispatch(cycle, def, _selCompanionId, court.KingdomId, _selTargetCourtierId,
+                                 CouncilMissions.GoldFor(save, def), def.Lunations);
 
         CloseFlow();
         SaveManager.Save();

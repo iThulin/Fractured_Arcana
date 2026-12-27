@@ -13,7 +13,7 @@ using static CampusUi;
 // Layer:          UI (campus)
 // Collaborators:  WorkshopEnchants (catalog + verbs),
 //                 ItemInstance (slot + blight fields),
-//                 CouncilQueries.BuildingTier (the tier gate),
+//                 CampusBuildings.WorkingTier (the tier gate),
 //                 CampusPanel / CampusScreen (hosting).
 // ============================================================
 
@@ -62,7 +62,7 @@ public class CampusWorkshopPanel : CampusPanel
             return;
         }
 
-        int tier = CouncilQueries.BuildingTier(save, "enchanters_workshop");
+        int tier = CampusBuildings.WorkingTier(save, "enchanters_workshop");
         if (tier < 1)
         {
             _container.AddChild(MakeStubLabel(
@@ -218,7 +218,7 @@ public class CampusWorkshopPanel : CampusPanel
                 {
                     var it = FindItem(capturedItem);
                     if (it != null && WorkshopEnchants.TryEnchant(it, capturedEnchant,
-                            CouncilQueries.BuildingTier(Ctx?.Save, "enchanters_workshop")) != null)
+                            CampusBuildings.WorkingTier(Ctx?.Save, "enchanters_workshop")) != null)
                         Refresh();
                 };
                 row.AddChild(ButtonReason.Wrap(btn, ButtonReason.Shortfall(save, gold: cost)));

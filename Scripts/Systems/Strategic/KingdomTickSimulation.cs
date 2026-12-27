@@ -45,7 +45,9 @@ using System.Collections.Generic;
 //           KingdomTickSimulation.Castle.cs.
 // ============================================================
 
-/// <summary>Per-lunation kingdom drift + warfront (siege) resolution. Stateless.</summary>
+/// <summary>Per-lunation kingdom drift + warfront (siege) resolution. Stateless
+/// except a cached kingdom-adjacency map derived once per world. Reset() on a new
+/// world / cycle.</summary>
 public static partial class KingdomTickSimulation
 {
     // ── Stability / pressure dials (primary knobs; tune after a full cycle) ──
@@ -102,6 +104,10 @@ public static partial class KingdomTickSimulation
     /// <summary>Sentinel faction id a province seized by the guild carries.</summary>
     public const string GuildFactionId = "guild";
 
+    // Cached adjacency: kingdom id -> bordering kingdom ids. Dropped on Reset().
+    private static Dictionary<string, HashSet<string>> _adjacency;
+    private static WorldData _adjacencyWorld;
+
     // ══════════════════════════════════════════════════════════════════════
     // Lunation tick
     // ══════════════════════════════════════════════════════════════════════
@@ -117,7 +123,6 @@ public static partial class KingdomTickSimulation
         var world = cycle.World;
         var campaign = cycle.Campaign;
         var kingdoms = cycle.Kingdoms;
-        cycle.PendingSiegeReports ??= new List<string>();
         cycle.Warfronts ??= new List<Warfront>();
 
         // Provinces PV3a: realms border where the provinces they rule touch, and a front
@@ -267,7 +272,7 @@ public static partial class KingdomTickSimulation
         cycle.Warfronts.Add(wf);
 
         string rep = $"War breaks out: {aggName} presses into {ProvinceControl.Name(cycle.World.Provinces[contested])}, {defName}.";
-        cycle.PendingSiegeReports.Add(rep);
+        cycle.AddNews(rep);
         GD.Print($"[Warfront] {rep} (front {fc},{fr} · stronghold {sc},{sr})");
     }
 
@@ -334,7 +339,6 @@ public static partial class KingdomTickSimulation
     {
         if (cycle?.Kingdoms == null)
             return;
-        cycle.PendingSiegeReports ??= new List<string>();
         cycle.Warfronts ??= new List<Warfront>();
         MigrateLegacyFronts(cycle);   // the front may come from a save older than provinces
 
@@ -345,7 +349,7 @@ public static partial class KingdomTickSimulation
         if (wf == null)
         {
             string late = "You reach the front, but the war there had already run its course.";
-            cycle.PendingSiegeReports.Add(late);
+            cycle.AddNews(late);
             GD.Print($"[Warfront] {late}");
             return;
         }
@@ -379,7 +383,7 @@ public static partial class KingdomTickSimulation
                     // The front's own province gains (provinces PV2a).
                     ProvinceInfluence.AddNear(cycle, wf.DefenderKingdomId, wf.FocusCol, wf.FocusRow, 15);
                 }
-                cycle.PendingSiegeReports.Add(success
+                cycle.AddNews(success
                     ? $"You held the line at {defName}. The assault falters."
                     : $"Your defence of {defName} was broken.");
                 break;
@@ -394,7 +398,7 @@ public static partial class KingdomTickSimulation
                     // The front's own province gains (provinces PV2a).
                     ProvinceInfluence.AddNear(cycle, wf.DefenderKingdomId, wf.FocusCol, wf.FocusRow, 20);
                 }
-                cycle.PendingSiegeReports.Add(success
+                cycle.AddNews(success
                     ? $"You bleed both armies at {defName} and raise the guild's banner."
                     : $"Your bid for {defName} was thrown back.");
                 break;
@@ -404,7 +408,7 @@ public static partial class KingdomTickSimulation
                 // the invader, won or lost, costs Regard at a court that welcomed the guild.
                 ProvinceCourts.Betrayal(cycle, wf.DefenderKingdomId);
                 wf.Advance += success ? WarfrontWinSwing : -WarfrontLossSwing;
-                cycle.PendingSiegeReports.Add(success
+                cycle.AddNews(success
                     ? $"You spearhead the assault on {defName}."
                     : $"Your assault on {defName} stalled.");
                 break;
@@ -492,10 +496,54 @@ public static partial class KingdomTickSimulation
         return joined.StartsWith("The ", StringComparison.OrdinalIgnoreCase) ? joined : "The " + joined;
     }
 
-    private static string ConvergenceKingdomId(WorldData world)
+    /// <summary>Every kingdom and the kingdoms whose land touches it, worked out once per world.
+    /// Corruption spreads along it too (CorruptionSpread).</summary>
+    public static IReadOnlyDictionary<string, HashSet<string>> BordersOf(WorldData world)
+    {
+        EnsureAdjacency(world);
+        return _adjacency;
+    }
+
+    private static void EnsureAdjacency(WorldData world)
+    {
+        if (_adjacency != null && _adjacencyWorld == world)
+            return;
+
+        _adjacency = new Dictionary<string, HashSet<string>>();
+        _adjacencyWorld = world;
+
+        for (int y = 0; y < world.Height; y++)
+        {
+            for (int x = 0; x < world.Width; x++)
+            {
+                string kid = world.GetTile(x, y).KingdomId;
+                if (string.IsNullOrEmpty(kid))
+                    continue;
+                if (!_adjacency.ContainsKey(kid))
+                    _adjacency[kid] = new HashSet<string>();
+
+                foreach (var (nx, ny) in HexCoord.Neighbors(x, y, world.Width, world.Height))
+                {
+                    string nkid = world.GetTile(nx, ny).KingdomId;
+                    if (!string.IsNullOrEmpty(nkid) && nkid != kid)
+                        _adjacency[kid].Add(nkid);
+                }
+            }
+        }
+    }
+
+    /// <summary>The kingdom the Convergence stands in, or "" for none.</summary>
+    public static string ConvergenceKingdomId(WorldData world)
     {
         if (world.ConvergenceX < 0 || world.ConvergenceY < 0)
             return "";
         return world.GetTile(world.ConvergenceX, world.ConvergenceY).KingdomId ?? "";
+    }
+
+    /// <summary>Drop cached adjacency (call on new world / cycle reset).</summary>
+    public static void Reset()
+    {
+        _adjacency = null;
+        _adjacencyWorld = null;
     }
 }

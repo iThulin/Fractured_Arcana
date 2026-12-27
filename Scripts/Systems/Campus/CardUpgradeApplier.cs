@@ -25,19 +25,14 @@ using System.Text.Json.Nodes;
 //
 // Layer:          Loader
 // Collaborators:  PlayerDeckService.cs (calls Apply at run start),
-//                 JsonCardLoader.cs (BuildCardPublic must be public),
+//                 JsonCardLoader.cs (SourceOf for the JSON,
+//                 BuildCardPublic to rebuild it),
 //                 CardDatabase.cs (blueprint lookup),
 //                 GuildSaveData / OwnedCard (UpgradeTier source),
 // ============================================================
 
 public static class CardUpgradeApplier
 {
-    private const string CARD_DIR = "res://Data/Cards/";
-
-    // Cache handling for card lookup
-    private static readonly Dictionary<string, string> _jsonCache = new();
-    public static void ClearCache() => _jsonCache.Clear();
-
     // ── Public API ──────────────────────────────────────────────────
 
     /// <summary>
@@ -52,7 +47,7 @@ public static class CardUpgradeApplier
         if (bp == null) return null;
         if (topTier <= 0 && botTier <= 0) return CardDatabase.Instantiate(bp);
 
-        string json = FindAndReadCardJson(bp);
+        string json = JsonCardLoader.SourceOf(bp.Id);
         if (json == null) return CardDatabase.Instantiate(bp);
 
         JsonNode root;
@@ -142,7 +137,7 @@ public static class CardUpgradeApplier
     {
         var bp = CardDatabase.Blueprints.Find(b =>
             string.Equals(b.Id, blueprintId, StringComparison.OrdinalIgnoreCase));
-        string json = bp == null ? null : FindAndReadCardJson(bp);
+        string json = bp == null ? null : JsonCardLoader.SourceOf(bp.Id);
         if (json == null)
             return false;
         try
@@ -174,7 +169,7 @@ public static class CardUpgradeApplier
         var bp = CardDatabase.Blueprints.Find(b =>
             string.Equals(b.Id, blueprintId, StringComparison.OrdinalIgnoreCase));
         if (bp == null) return "";
-        string json = FindAndReadCardJson(bp);
+        string json = JsonCardLoader.SourceOf(bp.Id);
         if (json == null) return "";
         try
         {
@@ -194,52 +189,6 @@ public static class CardUpgradeApplier
 
     public static string GetSharedUpgradeDescription(string blueprintId)
         => GetHalfUpgradeDescription(blueprintId, 1, "both");
-
-    // ── JSON file finder ────────────────────────────────────────────
-
-    private static string FindAndReadCardJson(CardBlueprint bp)
-    {
-        // Return cached result if available
-        if (_jsonCache.TryGetValue(bp.Id, out var cached)) return cached;
-
-        using var dir = DirAccess.Open(CARD_DIR);
-        if (dir == null)
-        {
-            GD.PrintErr($"[CardUpgradeApplier] Could not open {CARD_DIR}");
-            return null;
-        }
-
-        dir.ListDirBegin();
-        string file;
-        while ((file = dir.GetNext()) != "")
-        {
-            if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
-
-            string path = $"{CARD_DIR}{file}";
-            using var f = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (f == null) continue;
-
-            string json = f.GetAsText();
-            try
-            {
-                var doc = JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("id", out var cardId)) continue;
-
-                if (string.Equals(cardId.GetString(), bp.Id, StringComparison.OrdinalIgnoreCase))
-                {
-                    dir.ListDirEnd();
-                    _jsonCache[bp.Id] = json;
-                    return json;
-                }
-            }
-            catch { continue; }
-        }
-
-        dir.ListDirEnd();
-        GD.PrintErr($"[CardUpgradeApplier] No JSON found for blueprint '{bp.Id}'");
-        _jsonCache[bp.Id] = null; // cache the miss too so we don't retry on every click
-        return null;
-    }
 
     // ── Field-path patcher ──────────────────────────────────────────
 

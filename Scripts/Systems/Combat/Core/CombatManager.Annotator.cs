@@ -76,7 +76,7 @@ public partial class CombatManager
             combatUI?.AppendActionLog($"The blot runs: {enemy.Name}'s spell deals {cut} less.");
         }
 
-        foreach (var p in playerUnits)
+        foreach (var p in FoesOf(enemy))
         {
             if (value <= 0)
                 break;
@@ -142,7 +142,7 @@ public partial class CombatManager
     {
         if (blast <= 0 || CombatSim.Active)
             return;
-        foreach (var p in playerUnits)
+        foreach (var p in FoesOf(enemy))
         {
             if (p == null || !IsInstanceValid(p) || !p.Stats.IsAlive || p.CurrentTile == null
                 || p.RevisedEditionRadius <= 0 || grid.Distance(p.CurrentTile.Axial, tile) > p.RevisedEditionRadius)

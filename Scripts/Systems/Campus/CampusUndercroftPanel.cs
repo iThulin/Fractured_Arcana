@@ -105,7 +105,7 @@ public sealed class CampusUndercroftPanel : CampusPanel
 
     private void BuildNetwork(GuildSaveData save, CycleState cycle, CouncilState council)
     {
-        AddSubheader("Network");
+        AddSubheader(_container, "Network");
         int tier = Networks.UndercroftTier(save);
         int guildContracts = 0;
         foreach (var c in council.ConcordContracts)
@@ -115,19 +115,19 @@ public sealed class CampusUndercroftPanel : CampusPanel
                 guildContracts++;
             }
         }
-        AddLine(tier > 0 ? $"Undercroft tier {tier}." : "The Undercroft is not built: one informant is all the guild can run.",
+        AddLine(_container, tier > 0 ? $"Undercroft tier {tier}." : "The Undercroft is not built: one informant is all the guild can run.",
             UITheme.TextPrimary);
-        AddLine($"Informants {council.Informants.Count}/{Networks.InformantCap(save)}"
+        AddLine(_container, $"Informants {council.Informants.Count}/{Networks.InformantCap(save)}"
               + (Networks.SpyNetworkActive(save) ? " (the Spy Network runs two more)" : "")
               + $"   ·   Concord contracts {guildContracts}/{ShadowVocab.ContractCap(tier)}"
               + $"   ·   Marked {council.Marked}/{ShadowVocab.MarkedMax}", UITheme.TextSecondary);
         if (Networks.SilentFloorActive(save))
         {
-            AddLine("The Silent Floor: Assassination is on the Concord's list, and every contract leaves 1 less Marked.", UITheme.Gold);
+            AddLine(_container, "The Silent Floor: Assassination is on the Concord's list, and every contract leaves 1 less Marked.", UITheme.Gold);
         }
         if (Networks.WhisperMarketActive(save))
         {
-            AddLine("The Whisper Market: held secrets may be sold to rival courts.", UITheme.Gold);
+            AddLine(_container, "The Whisper Market: held secrets may be sold to rival courts.", UITheme.Gold);
         }
     }
 
@@ -135,10 +135,10 @@ public sealed class CampusUndercroftPanel : CampusPanel
 
     private void BuildInformants(CycleState cycle, CouncilState council)
     {
-        AddSubheader("Informants");
+        AddSubheader(_container, "Informants");
         if (council.Informants.Count == 0)
         {
-            AddLine("No informants run yet. How to begin: turn a held secret below (pick a role, press Turn), "
+            AddLine(_container, "No informants run yet. How to begin: turn a held secret below (pick a role, press Turn), "
                   + "or, once the Concord deals with you, buy \"Plant an asset\" in a court. An informant grows "
                   + "access the longer it stays; Saboteur strikes need access "
                   + $"{ShadowVocab.SaboteurStrikeMinAccess}, a Cutout's forgery access {ShadowVocab.ForgeEchoMinAccess}.",
@@ -199,7 +199,7 @@ public sealed class CampusUndercroftPanel : CampusPanel
 
     private void BuildSecrets(GuildSaveData save, CycleState cycle, CouncilState council)
     {
-        AddSubheader("Held secrets");
+        AddSubheader(_container, "Held secrets");
         var contacted = new List<string>();
         foreach (var kv in council.Courts)
         {
@@ -301,7 +301,7 @@ public sealed class CampusUndercroftPanel : CampusPanel
         }
         if (!any)
         {
-            AddLine("The guild holds no courtier's secret yet. How to begin: open the Council, choose a court, "
+            AddLine(_container, "The guild holds no courtier's secret yet. How to begin: open the Council, choose a court, "
                   + "and send an envoy on Gather Intelligence. On the mission's second moon it usually uncovers "
                   + "one courtier's secret, which appears here. Cutout informants and a Concord theft bring more.",
                 UITheme.TextDim);
@@ -312,10 +312,10 @@ public sealed class CampusUndercroftPanel : CampusPanel
 
     private void BuildConcord(GuildSaveData save, CycleState cycle, CouncilState council)
     {
-        AddSubheader("The Veiled Concord");
+        AddSubheader(_container, "The Veiled Concord");
         if (!council.ConcordContacted)
         {
-            AddLine("The Concord has not made contact yet. How to begin: the Veiled Concord keeps a few unmarked "
+            AddLine(_container, "The Concord has not made contact yet. How to begin: the Veiled Concord keeps a few unmarked "
                   + "doors across the kingdoms. Gather Intelligence at a court can reveal hidden sites; walk a "
                   + "field party onto a Concord door and they will deal with you. Their market then opens here, "
                   + "paid in favour (fence a secret to earn it).",
@@ -323,12 +323,12 @@ public sealed class CampusUndercroftPanel : CampusPanel
             return;
         }
         var band = ShadowVocab.EffectiveBand(council.ConcordContacted, council.ConcordDealings);
-        AddLine($"Favour {council.ConcordFavor}   ·   standing {band}   ·   dealings {council.ConcordDealings}", UITheme.TextSecondary);
+        AddLine(_container, $"Favour {council.ConcordFavor}   ·   standing {band}   ·   dealings {council.ConcordDealings}", UITheme.TextSecondary);
 
         foreach (var c in council.ConcordContracts)
         {
             string target = CouncilTick.CourtDisplayName(cycle, c.TargetKingdomId);
-            AddLine(c.AgainstPlayer
+            AddLine(_container, c.AgainstPlayer
                     ? $"Against the guild: in {c.LunationsRemaining} moon(s) the Astrologer "
                       + (c.TargetId != null && c.TargetId.StartsWith(ShadowVocab.AgainstSeize)
                           ? $"seizes your envoy at {target} and gaols them."
@@ -483,21 +483,5 @@ public sealed class CampusUndercroftPanel : CampusPanel
         _status.Text = message ?? "";
         _status.Visible = !string.IsNullOrEmpty(message);
         _status.AddThemeColorOverride("font_color", ok ? UITheme.Success : UITheme.Danger);
-    }
-
-    private void AddSubheader(string text)
-    {
-        var lbl = new Label { Text = text };
-        lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
-        lbl.AddThemeColorOverride("font_color", UITheme.Gold);
-        _container.AddChild(lbl);
-    }
-
-    private void AddLine(string text, Color color)
-    {
-        var lbl = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        lbl.AddThemeColorOverride("font_color", color);
-        _container.AddChild(lbl);
     }
 }

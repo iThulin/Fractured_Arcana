@@ -518,8 +518,7 @@ public static class ExpeditionAnchors
             string ended = BankFrozenCastle(cycle, "The castle", MinResupplyDays, MaxResupplyDays);
             if (!string.IsNullOrEmpty(ended))
             {
-                cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-                cycle.PendingSiegeReports.Add("The castle no longer goes on expeditions itself. " + ended);
+                cycle.AddNews("The castle no longer goes on expeditions itself. " + ended);
                 GD.Print("[ExpeditionAnchors] A castle sortie in progress was ended on load.");
             }
         }

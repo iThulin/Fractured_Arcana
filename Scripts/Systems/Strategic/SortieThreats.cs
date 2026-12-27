@@ -160,7 +160,7 @@ public static class SortieThreats
         string kingdomId = ProvinceControl.KingdomAt(cycle, slot.X, slot.Y);
         var stance = ProvinceControl.StanceAt(cycle, slot.X, slot.Y, KingdomStance.Hostile);
 
-        int defenders = PartyStrength(cycle, forceId);
+        int defenders = FieldPostings.AbleCount(cycle, cycle.FieldParties?.Find(p => p != null && p.Id == forceId));
         int reduction = Math.Min(MaxDefenderReduction,
                                  Math.Max(0, defenders - 1) * DefenderPercentEach);
 
@@ -268,32 +268,6 @@ public static class SortieThreats
         => ScryInbox.Post(cycle, channel, title, body, forceId, "sortie");
 
     // ── Helpers ──────────────────────────────────────────────────────────
-
-    private static int PartyStrength(CycleState cycle, string partyId)
-    {
-        if (cycle.FieldParties == null || cycle.Companions == null)
-        {
-            return 0;
-        }
-        foreach (var p in cycle.FieldParties)
-        {
-            if (p == null || p.Id != partyId || p.MemberCompanionIds == null)
-            {
-                continue;
-            }
-            int n = 0;
-            foreach (var id in p.MemberCompanionIds)
-            {
-                var c = cycle.Companions.Find(x => x != null && x.Id == id);
-                if (c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured)
-                {
-                    n++;
-                }
-            }
-            return n;
-        }
-        return 0;
-    }
 
     private static Random RngFor(CycleState cycle, SortieState slot, string forceId)
     {

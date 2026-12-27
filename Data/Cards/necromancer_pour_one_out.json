@@ -1,0 +1,268 @@
+{
+	"id": "necromancer_pour_one_out",
+	"status": "ready",
+	"name": "Pour One Out",
+	"school": "Necromancer",
+	"rarity": "Common",
+	"top": {
+		"name": "Pour One Out",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Consume target memorial within 4. For 3 turns, allies on that tile or adjacent to it heal 2 HP at the start of your turn.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "tile",
+			"range": 4
+		},
+		"requires": [
+			"memorial_tile"
+		],
+		"effect": {
+			"type": "pour_one_out",
+			"turns": 3,
+			"heal": 2,
+			"range": 1
+		}
+	},
+	"bottom": {
+		"name": "Lean on the Bar",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Gain 3 shield per memorial on or adjacent to your tile (max 9).",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"requires": [
+			"memorial_within_1"
+		],
+		"effect": {
+			"type": "shield_per_memorial",
+			"amount_per": 3,
+			"max": 9,
+			"range": 1
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Pour One Out+",
+			"bottom_name": "Lean on the Bar+",
+			"description": "The ground heals 3 HP a turn. Lean on the Bar gives 4 shield per memorial.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "pour_one_out",
+						"turns": 3,
+						"heal": 3,
+						"range": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Consume target memorial within 4. For 3 turns, allies on that tile or adjacent to it heal 3 HP at the start of your turn."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "shield_per_memorial",
+						"amount_per": 4,
+						"max": 12,
+						"range": 1
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 4 shield per memorial on or adjacent to your tile (max 12)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Leave the Bottle",
+			"description": "Leave the Bottle: Heals for 4 turns.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "pour_one_out",
+						"turns": 4,
+						"heal": 3,
+						"range": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Consume target memorial within 4. For 4 turns, allies on that tile or adjacent to it heal 3 HP at the start of your turn."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Old Friends",
+			"description": "Old Friends: Counts memorials within 2.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "shield_per_memorial",
+						"amount_per": 4,
+						"max": 12,
+						"range": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "requires",
+					"value": [
+						"memorial_within_2"
+					]
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 4 shield per memorial within 2 of you (max 12)."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Drinks for the House",
+			"description": "Drinks for the House: Reaches allies within 2.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "pour_one_out",
+						"turns": 4,
+						"heal": 3,
+						"range": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Consume target memorial within 4. For 4 turns, allies within 2 of that tile heal 3 HP at the start of your turn."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "They Remember You",
+			"description": "They Remember You: Also draws a card.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "shield_per_memorial",
+								"amount_per": 4,
+								"max": 12,
+								"range": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "requires",
+					"value": [
+						"memorial_within_2"
+					]
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 4 shield per memorial within 2 of you (max 12). Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Until the Lights Go Out",
+			"description": "Until the Lights Go Out: Heals 4 HP for 5 turns.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "pour_one_out",
+						"turns": 5,
+						"heal": 4,
+						"range": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Consume target memorial within 4. For 5 turns, allies within 2 of that tile heal 4 HP at the start of your turn."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Your Name on the Stool",
+			"description": "Your Name on the Stool: 5 shield per memorial, up to 20.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "shield_per_memorial",
+								"amount_per": 5,
+								"max": 20,
+								"range": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "requires",
+					"value": [
+						"memorial_within_2"
+					]
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 5 shield per memorial within 2 of you (max 20). Draw 1 card."
+				}
+			]
+		}
+	]
+}

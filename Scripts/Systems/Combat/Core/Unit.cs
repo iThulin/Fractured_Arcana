@@ -779,6 +779,21 @@ public partial class Unit : Node3D
     public int SummonerTeamId = -1;
     /// <summary>What this spirit does beyond its stats, and the summon that made it. Null for others.</summary>
     public SpiritTraits Traits;
+    /// <summary>Sent away by a card rather than struck down: it did not fall, so its going
+    /// pays through the card and not as a death.</summary>
+    public bool IsDismissed;
+    /// <summary>A fallen enemy fighting for the player (the Tally, CombatManager.Tally.cs). It
+    /// keeps its own attack and intent pattern and acts by itself after the player's units.</summary>
+    public bool IsRisen;
+    /// <summary>Player turns this risen enemy still has, 0 when it stays for the fight.</summary>
+    public int RisenTurns;
+    /// <summary>HP this unit rises with if it dies while "owed".</summary>
+    public int OwedHp;
+    /// <summary>One of the living: not a spirit, a risen enemy, a construct or a piece of the
+    /// map. What a card means by "ally".</summary>
+    public bool IsPerson => !IsSpirit && !IsRisen && !IsConstruct && !IsStructure && !IsMapObject;
+    /// <summary>The memorial or spirit a "tethered" unit cannot walk away from.</summary>
+    public Vector2I TetherAnchor;
     public SummonSpiritEffect Summoning;
     /// <summary>The unit whose attack or spell last hit this one.</summary>
     public Unit LastStruckBy;
@@ -1646,6 +1661,8 @@ public partial class Unit : Node3D
             AnchorLethalSave = false;
             AnchorLethalSaved?.Invoke(this);
         }
+        if (Stats.Health <= 0 && !IsDeathQueued && LethalStandIn?.Invoke(this) == true)
+            Stats.Health = 1;
 
         // Presentation seam (spell_vfx_pipeline_v1): the rules are final here; the
         // DISPLAY of them (bar refresh + damage number) is deferred to the presenter
@@ -1873,6 +1890,10 @@ public partial class Unit : Node3D
     /// <summary>Attack damage the board adds to or takes from a unit: spirit auras, spirit
     /// walls, hallowed ground. Set by CombatManager while a fight runs.</summary>
     public static Func<Unit, int> AttackShift;
+
+    /// <summary>Set by CombatManager.Spirits: true when something else is spent in this unit's
+    /// place, which leaves it at 1 HP (Chip In).</summary>
+    public static Func<Unit, bool> LethalStandIn;
 
     /// <summary>False while something holds this unit in place or keeps it from acting.</summary>
     public bool CanMoveByCard => !HasStatus("rooted") && !HasStatus("frozen") && !HasStatus("stunned")
@@ -2224,7 +2245,27 @@ public partial class Unit : Node3D
             ? new Color(1.0f, 0.85f, 0.55f)
             : new Color(0.55f, 0.78f, 1.0f);
 
-        // ── Ethereal material ────────────────────────────────────────────
+        ApplyGhostMaterial(meshNode, baseAlbedo, emission, record?.WasAlly == true
+            ? new Color(1.0f, 0.92f, 0.72f, 0.9f)    // warm gold
+            : new Color(0.75f, 0.90f, 1.0f, 0.85f)); // cool blue
+
+        // ── Slightly larger scale; spirits feel weightless ────────────────
+        meshNode.Scale = new Vector3(1.05f, 1.12f, 1.05f);
+    }
+
+    /// <summary>A fallen enemy risen for the player keeps its own model, seen through in the
+    /// Necromancer's colour.</summary>
+    public void ApplyRisenAppearance()
+    {
+        var meshNode = GetNodeOrNull<MeshInstance3D>("MeshInstance3D");
+        if (meshNode == null)
+            return;
+        Color school = SchoolColors.GetBorderColor(CardSchool.Necromancer);
+        ApplyGhostMaterial(meshNode, school with { A = 0.6f }, school, school.Lightened(0.4f));
+    }
+
+    private void ApplyGhostMaterial(MeshInstance3D meshNode, Color baseAlbedo, Color emission, Color label)
+    {
         var etherealMat = new StandardMaterial3D
         {
             AlbedoColor = baseAlbedo,
@@ -2242,14 +2283,8 @@ public partial class Unit : Node3D
 
         meshNode.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
 
-        // ── Name label tint ──────────────────────────────────────────────
         if (_nameLabel != null)
-            _nameLabel.Modulate = record?.WasAlly == true
-                ? new Color(1.0f, 0.92f, 0.72f, 0.9f)   // warm gold
-                : new Color(0.75f, 0.90f, 1.0f, 0.85f);  // cool blue
-
-        // ── Slightly larger scale; spirits feel weightless ────────────────
-        meshNode.Scale = new Vector3(1.05f, 1.12f, 1.05f);
+            _nameLabel.Modulate = label;
     }
 
     public void InitializeAttunement()

@@ -660,7 +660,6 @@ public static partial class KingdomTickSimulation
             || !cycle.Kingdoms.TryGetValue(defenderKid, out var def) || def == null)
             return null;
         cycle.Warfronts ??= new List<Warfront>();
-        cycle.PendingSiegeReports ??= new List<string>();
         string faction = !string.IsNullOrEmpty(aggressorKid) && cycle.Kingdoms.TryGetValue(aggressorKid, out var agg)
                          && agg != null ? agg.ControllingFactionId : "";
         OpenWarfront(cycle, def, defenderKid, aggressorKid, faction, fd);
@@ -675,7 +674,6 @@ public static partial class KingdomTickSimulation
             || !cycle.Kingdoms.TryGetValue(wf.DefenderKingdomId, out var def) || def == null)
             return;
         cycle.Warfronts ??= new List<Warfront>();
-        cycle.PendingSiegeReports ??= new List<string>();
         ResolveProvinceFront(cycle, wf, def, fd);
         cycle.Warfronts.RemoveAll(w => w.Closed);
     }
@@ -729,7 +727,7 @@ public static partial class KingdomTickSimulation
         if (at >= 0 && at <= cycle.PendingSiegeReports.Count)
             cycle.PendingSiegeReports.Insert(at, line);
         else
-            cycle.PendingSiegeReports.Add(line);
+            cycle.AddNews(line);
         GD.Print($"[Warfront] {line}");
     }
 

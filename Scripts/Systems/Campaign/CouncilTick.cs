@@ -56,6 +56,25 @@ public static class CouncilMissions
     public const string SpreadRumor = "spread_rumor";
     public const string BrokerCompact = "broker_compact";
 
+    /// <summary>Charge for a mission and put the envoy on it. The caller has checked the gates
+    /// and set the price and the length: the council screen charges full, a force already at the
+    /// gate half, and a Courtier's rank lowers both.</summary>
+    public static void Dispatch(CycleState cycle, CouncilMissionDef def, string companionId, string kingdomId,
+                                string targetCourtierId, int gold, int moons)
+    {
+        cycle.Gold = System.Math.Max(0, cycle.Gold - gold);
+        cycle.Council.ActiveMissions.Add(new EnvoyMission
+        {
+            CompanionId = companionId,
+            KingdomId = kingdomId,
+            MissionType = def.Id,
+            LunationsRemaining = moons,
+            TargetCourtierId = targetCourtierId ?? "",
+            Recalled = false,
+        });
+        GD.Print($"[Council] {companionId} sent to {kingdomId} ({def.Id}, {moons} moon(s), {gold}g, target '{targetCourtierId}').");
+    }
+
     public static readonly List<CouncilMissionDef> All = new()
     {
         new CouncilMissionDef
@@ -198,28 +217,9 @@ public static class CouncilQueries
         return null;
     }
 
-    /// <summary>Working tier of any campus building by id: 0 if absent, or if
-    /// unsited or overrun (audit 2026-09-29: an overrun Embassy, Undercroft or
-    /// Courier Station used to keep working).</summary>
-    public static int BuildingTier(GuildSaveData save, string buildingId)
-    {
-        if (save?.Buildings == null)
-        {
-            return 0;
-        }
-        foreach (var b in save.Buildings)
-        {
-            if (b.Id == buildingId)
-            {
-                return b.IsFunctional ? b.Tier : 0;
-            }
-        }
-        return 0;
-    }
-
     /// <summary>Embassy tier from the campus (0 if the building doesn't
     /// exist in the save, since the template may not be authored yet).</summary>
-    public static int EmbassyTier(GuildSaveData save) => BuildingTier(save, "embassy");
+    public static int EmbassyTier(GuildSaveData save) => CampusBuildings.WorkingTier(save, "embassy");
 
     // ── Standing unification (v1.2 ruling): court standing is the SINGLE
     // source of truth for how a kingdom regards the guild. Stance is a

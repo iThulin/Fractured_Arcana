@@ -50,18 +50,18 @@ public partial class CombatManager
 
     // ── Shared measures ──────────────────────────────────────────────────────
 
-    private bool IsLivePlayerUnit(Unit player)
+    private bool IsLiveFighter(Unit player)
         => player != null && IsInstanceValid(player) && player.Stats.IsAlive
            && player.CurrentTile != null && !player.IsStructure && !player.IsMapObject;
 
-    /// <summary>Distance from <paramref name="coord"/> to the nearest living player unit, or a
-    /// large number when there is none.</summary>
-    private int NearestPlayerDistance(Vector2I coord)
+    /// <summary>Distance from <paramref name="coord"/> to the nearest living unit
+    /// <paramref name="enemy"/> fights, or a large number when there is none.</summary>
+    private int NearestFoeDistance(Unit enemy, Vector2I coord)
     {
         int best = 999;
-        foreach (var player in playerUnits)
+        foreach (var player in FoesOf(enemy))
         {
-            if (!IsLivePlayerUnit(player))
+            if (!IsLiveFighter(player))
                 continue;
             int d = grid.Distance(coord, player.CurrentTile.Axial);
             if (d < best)
@@ -70,11 +70,11 @@ public partial class CombatManager
         return best;
     }
 
-    private int PlayersWithin(Vector2I coord, int radius)
+    private int FoesWithin(Unit enemy, Vector2I coord, int radius)
     {
         int n = 0;
-        foreach (var player in playerUnits)
-            if (IsLivePlayerUnit(player) && grid.Distance(coord, player.CurrentTile.Axial) <= radius)
+        foreach (var player in FoesOf(enemy))
+            if (IsLiveFighter(player) && grid.Distance(coord, player.CurrentTile.Axial) <= radius)
                 n++;
         return n;
     }
@@ -118,13 +118,13 @@ public partial class CombatManager
                 continue;
             var here = enemy.CurrentTile.Axial;
             Vector2I best = here;
-            int bestDist = NearestPlayerDistance(here);
+            int bestDist = NearestFoeDistance(enemy, here);
             foreach (var coord in grid.GetReachableTiles(enemy))
             {
                 var tile = grid.GetTile(coord);
                 if (tile == null || !tile.CanEnter(enemy))
                     continue;
-                int d = NearestPlayerDistance(coord);
+                int d = NearestFoeDistance(enemy, coord);
                 if (d > bestDist)
                 {
                     bestDist = d;
@@ -214,7 +214,7 @@ public partial class CombatManager
                 if (s < score)
                     score = s;
             }
-            int away = NearestPlayerDistance(coord);
+            int away = NearestFoeDistance(enemy, coord);
             if (score < bestScore || (score == bestScore && away > bestAway))
             {
                 bestScore = score;

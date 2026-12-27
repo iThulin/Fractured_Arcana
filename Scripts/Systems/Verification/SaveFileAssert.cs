@@ -35,6 +35,7 @@ public static class SaveFileAssert
         var all = new (string Name, Func<bool> Run)[]
         {
             ("save files", AssertAll),
+            ("fight launch", FightLaunchAssert.AssertAll),
             ("council", CouncilSaveAssert.AssertAll),
             ("progression", ProgressionSaveAssert.AssertAll),
             ("armory", ArmorySaveAssert.AssertAll),

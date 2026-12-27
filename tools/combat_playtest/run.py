@@ -23,7 +23,7 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DEFAULTS = dict(map="quarry_clear", seed=1, school="Elementalist", companion="brannoc_helm",
-                shuffle=11, difficulty=1, roster="regular", approach="mission", roundLimit=40)
+                shuffle=11, difficulty=1, roster="regular", approach="mission", roundLimit=40, drill="")
 FINISHED = ("Victory", "Defeat", "Withdrawn", "Stopped")
 RECORDED = (*FINISHED, "Completed")
 COUNTERS = ("rounds", "kills", "moves", "completions", "reactionsFired", "freeStrikes", "companionActions")
@@ -93,6 +93,8 @@ def expand(blocks, repeat):
                     raise ValueError(f"Unknown {key} {item!r}")
                 if key == "roster" and (not isinstance(item, str) or not re.fullmatch("[a-z][a-z0-9_]*", item)):
                     raise ValueError("Invalid roster")
+                if key == "drill" and item not in ("", "necromancer"):
+                    raise ValueError(f"Unknown drill {item!r}")
                 if key in ("seed", "shuffle", "roundLimit") and type(item) is not int:
                     raise ValueError(f"{key} must be an integer")
                 if key == "difficulty" and (type(item) not in (int, float) or not 0.5 <= item <= 3):

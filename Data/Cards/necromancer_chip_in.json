@@ -1,0 +1,251 @@
+{
+	"id": "necromancer_chip_in",
+	"status": "ready",
+	"name": "Chip In",
+	"school": "Necromancer",
+	"rarity": "Common",
+	"top": {
+		"name": "Chip In",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Dismiss target spirit within 4. The ally adjacent to it with the lowest HP (you count as one) gains shield equal to the spirit's HP. The spirit leaves a memorial.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"los": false,
+			"spirits_only": true
+		},
+		"requires": [
+			"spirit_by_ally"
+		],
+		"effect": {
+			"type": "chip_in"
+		}
+	},
+	"bottom": {
+		"name": "On My Tab",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Until your next turn, when an ally would drop to 0 HP, a memorial within 3 of it is consumed instead and the ally stays at 1 HP. You count as an ally.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"requires": [
+			"any_memorial"
+		],
+		"effect": {
+			"type": "memorial_stand_in",
+			"range": 3
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Chip In+",
+			"bottom_name": "On My Tab+",
+			"description": "The shield is 3 larger. On My Tab reaches memorials within 4.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "chip_in",
+						"bonus_shield": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss target spirit within 4. The ally adjacent to it with the lowest HP (you count as one) gains shield equal to the spirit's HP plus 3. The spirit leaves a memorial."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "memorial_stand_in",
+						"range": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Until your next turn, when an ally would drop to 0 HP, a memorial within 4 of it is consumed instead and the ally stays at 1 HP. You count as an ally."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "A Generous Round",
+			"description": "A Generous Round: The spirit leaves a Strong memorial.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "chip_in",
+						"bonus_shield": 3,
+						"strength": "strong"
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss target spirit within 4. The ally adjacent to it with the lowest HP (you count as one) gains shield equal to the spirit's HP plus 3. The spirit leaves a Strong memorial."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Good for It",
+			"description": "Good for It: Also draws a card.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "memorial_stand_in",
+								"range": 4
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Until your next turn, when an ally would drop to 0 HP, a memorial within 4 of it is consumed instead and the ally stays at 1 HP. You count as an ally. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Everybody Eats",
+			"description": "Everybody Eats: Every ally adjacent to the spirit gains the shield.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "chip_in",
+						"bonus_shield": 3,
+						"strength": "strong",
+						"all": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss target spirit within 4. Each ally adjacent to it (you count as one) gains shield equal to the spirit's HP plus 3. The spirit leaves a Strong memorial."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Long Credit",
+			"description": "Long Credit: Reaches memorials within 6.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "memorial_stand_in",
+								"range": 6
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Until your next turn, when an ally would drop to 0 HP, a memorial within 6 of it is consumed instead and the ally stays at 1 HP. You count as an ally. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Whole Collection",
+			"description": "The Whole Collection: 6 more shield, and you draw a card.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "chip_in",
+								"bonus_shield": 6,
+								"strength": "strong",
+								"all": true
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss target spirit within 4. Each ally adjacent to it (you count as one) gains shield equal to the spirit's HP plus 6. The spirit leaves a Strong memorial. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The House Pays",
+			"description": "The House Pays: Any memorial on the board will do.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "memorial_stand_in",
+								"range": 99
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Until your next turn, when an ally would drop to 0 HP, a memorial is consumed instead and the ally stays at 1 HP. You count as an ally. Draw 1 card."
+				}
+			]
+		}
+	]
+}

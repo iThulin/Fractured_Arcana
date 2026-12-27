@@ -43,6 +43,26 @@
       "note": "Summoning a spirit spends the memorial it rises from. Spirits fight on your side. The Procession sends every spirit forward, and any spirit already beside an enemy strikes instead."
     },
     {
+      "key": "necro.first_grief",
+      "category": "explain",
+      "once": true,
+      "title": "Grief",
+      "lines": [
+        "Something was lost, and you noticed. The Register has a column for that. It is... a long column."
+      ],
+      "note": "You gain Grief from loss: a death that leaves a memorial, a spirit that falls, a memorial you consume, a spirit you dismiss, or a card you exile from your discard pile. You lose 1 at the start of each turn. At 1 Grief, spirits you raise have 2 more HP. At 2, your spirits deal 1 more damage. At 3, cards that heal by spending a memorial or a spirit heal 2 more. At 4 comes the Flood: your spirits act again and your Grief returns to 0."
+    },
+    {
+      "key": "necro.first_risen",
+      "category": "explain",
+      "once": true,
+      "title": "A risen enemy",
+      "lines": [
+        "It was struck from one column. It has been entered in... yours."
+      ],
+      "note": "A risen enemy fights for you with its own attack and its own intents. You do not choose its target. It shows its plan above its head and acts by itself after your turn. It cannot rise twice."
+    },
+    {
       "key": "druid.first_root",
       "category": "explain",
       "once": true,

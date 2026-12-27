@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // CorePredicates.cs
@@ -494,4 +495,42 @@ public sealed class TargetHasStatusPredicate : IPredicate
     }
 
     public bool IsSatisfied(GameState s, Entity caster) => false; // needs a target set
+}
+
+/// <summary>A unit fell since the current side's turn began (GameState.FallenThisTurn).
+/// With <see cref="EnemyOnly"/>, one of the caster's enemies.</summary>
+public sealed class UnitDiedThisTurnPredicate : IPredicate
+{
+    public bool EnemyOnly;
+
+    public bool Evaluate(PredicateContext ctx) => IsSatisfied(ctx.Game, ctx.Caster);
+
+    public bool IsSatisfied(GameState s, Entity caster)
+    {
+        if (s == null)
+            return false;
+        int team = s.ActiveCasterUnit?.TeamId ?? 0;
+        return s.FallenThisTurn.Exists(f => !EnemyOnly || f.TeamId != team);
+    }
+}
+
+/// <summary>One of the caster's allies, or the caster, has lost HP since the last player turn
+/// began (Unit.DamageTakenThisRound).</summary>
+public sealed class AllyHurtThisRoundPredicate : IPredicate
+{
+    public bool Evaluate(PredicateContext ctx) => IsSatisfied(ctx.Game, ctx.Caster);
+
+    public bool IsSatisfied(GameState s, Entity caster) => s?.ActiveCasterUnit != null
+        && NecroEffectUtil.Allies(s, s.ActiveCasterUnit).Exists(u => u.DamageTakenThisRound > 0);
+}
+
+/// <summary>The target has less than half of its HP left, or the same card has just killed
+/// it.</summary>
+public sealed class TargetBelowHalfHpPredicate : IPredicate
+{
+    public bool Evaluate(PredicateContext ctx) =>
+        ctx.Targets?.Items?.OfType<Unit>().FirstOrDefault() is { } unit
+        && unit.Stats.Health * 2 < unit.Stats.MaxHealth;
+
+    public bool IsSatisfied(GameState s, Entity caster) => false;   // it has no target to read
 }

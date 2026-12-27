@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // FieldPostings.cs: what a field party can be LEFT to do (2026-09-24)
@@ -545,7 +546,7 @@ public static class FieldPostings
                 {
                     // The guild-control check above is the one that matters: a
                     // crew member in the field counts as "in the active party".
-                    string first = FirstAble(cycle, force);
+                    string first = FirstAble(cycle, force)?.Id ?? "";
                     if (!string.IsNullOrEmpty(first))
                     {
                         poi.OverseerCompanionId = first;
@@ -560,8 +561,7 @@ public static class FieldPostings
                 if (poi != null && SupplyCacheSystem.SiegeFor(cycle, idx) == null)
                 {
                     SupplyCacheSystem.OpenPlayerSiege(cycle, idx);
-                    cycle.PendingSiegeReports ??= new List<string>();
-                    cycle.PendingSiegeReports.Add(
+                    cycle.AddNews(
                         $"Siege laid on the supply cache in {SupplyCacheSystem.HostName(cycle, poi)}.");
                 }
                 break;
@@ -573,7 +573,7 @@ public static class FieldPostings
                     break;
                 }
                 var def = CouncilMissions.Get(missionId);
-                string envoyId = FirstAble(cycle, force);
+                string envoyId = FirstAble(cycle, force)?.Id ?? "";
                 if (def == null || string.IsNullOrEmpty(envoyId) || cycle.Council == null)
                 {
                     break;
@@ -586,23 +586,11 @@ public static class FieldPostings
                     ? CouncilMissions.GoldFor(SaveManager.ActiveSave, def) / Vocations.CourtierGoldDivisor
                     : opt.Gold;
                 int moons = courtier >= 2 ? Math.Max(1, def.Lunations - 1) : def.Lunations;
-                cycle.Gold = Math.Max(0, cycle.Gold - gold);
                 if (courtier >= 3 && cycle.Council.Courts.TryGetValue(kid, out var courtNow))
                 {
                     courtNow.HasContact = true;
                 }
-                // The same record the council screen writes, so CouncilTick
-                // resolves it with no idea where it was dispatched from.
-                cycle.Council.ActiveMissions.Add(new EnvoyMission
-                {
-                    CompanionId = envoyId,
-                    KingdomId = kid,
-                    MissionType = def.Id,
-                    LunationsRemaining = moons,
-                    TargetCourtierId = opt.TargetId ?? "",
-                    Recalled = false,
-                });
-                GD.Print($"[FieldPostings] {envoyId} dispatched from the field to {kid} ({def.Id}, {gold}g, target '{opt.TargetId}').");
+                CouncilMissions.Dispatch(cycle, def, envoyId, kid, opt.TargetId, gold, moons);
                 break;
             }
         }
@@ -862,7 +850,7 @@ public static class FieldPostings
                 }
                 if (string.IsNullOrEmpty(poi.OverseerCompanionId))
                 {
-                    string first = FirstAble(cycle, force);
+                    string first = FirstAble(cycle, force)?.Id ?? "";
                     if (!string.IsNullOrEmpty(first))
                     {
                         poi.OverseerCompanionId = first;
@@ -1247,40 +1235,30 @@ public static class FieldPostings
         return $"{what}{left}{stalled}";
     }
 
-    public static int AbleCount(CycleState cycle, FieldParty force)
+    /// <summary>Can this person take the field: recruited, alive and not hurt.</summary>
+    private static bool IsAble(Companion c) => c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured;
+
+    /// <summary>The members of a force who can take the field, in the force's own order.</summary>
+    private static IEnumerable<Companion> AbleMembers(CycleState cycle, FieldParty force)
     {
-        int n = 0;
         if (cycle?.Companions == null || force?.MemberCompanionIds == null)
         {
-            return 0;
+            yield break;
         }
         foreach (var id in force.MemberCompanionIds)
         {
             var c = cycle.Companions.Find(x => x != null && x.Id == id);
-            if (c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured)
+            if (IsAble(c))
             {
-                n++;
+                yield return c;
             }
         }
-        return n;
     }
 
-    private static string FirstAble(CycleState cycle, FieldParty force)
-    {
-        if (cycle?.Companions == null || force?.MemberCompanionIds == null)
-        {
-            return "";
-        }
-        foreach (var id in force.MemberCompanionIds)
-        {
-            var c = cycle.Companions.Find(x => x != null && x.Id == id);
-            if (c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured)
-            {
-                return c.Id;
-            }
-        }
-        return "";
-    }
+    public static int AbleCount(CycleState cycle, FieldParty force) => AbleMembers(cycle, force).Count();
+
+    /// <summary>The first member who can take the field, or null.</summary>
+    public static Companion FirstAble(CycleState cycle, FieldParty force) => AbleMembers(cycle, force).FirstOrDefault();
 
     private static WorldPoi PoiOf(CycleState cycle, string zoneId, out int index)
     {

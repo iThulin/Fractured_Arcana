@@ -277,7 +277,9 @@ public static partial class CardScriptRegistry
             };
             return new ExileDiscardForMemorialEffect(count, strength)
             {
-                Grief = n.TryGetProperty("grief", out var gr) ? gr.GetInt32() : 0,
+                Grief = Int(n, "grief", 1),
+                DamagePerName = Int(n, "damage_per_name", 0),
+                AtTarget = Flag(n, "at_target"),
                 LeaveMemorial = !n.TryGetProperty("memorial", out var lm) || lm.GetBoolean(),
             }.WithTag("Memorial");
         });
@@ -858,6 +860,14 @@ public static partial class CardScriptRegistry
 /// </summary>
 public static class JsonCardLoader
 {
+    /// <summary>The JSON text of every loaded card by id, so an upgrade can patch it without
+    /// reading the files again.</summary>
+    private static readonly Dictionary<string, string> _sources = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The JSON a loaded card was built from, or null when no file made it.</summary>
+    public static string SourceOf(string cardId)
+        => cardId != null && _sources.TryGetValue(cardId, out string json) ? json : null;
+
     // ── Status constants ────────────────────────────────────────────
     private const string STATUS_READY = "ready";
     private const string STATUS_WIP = "wip";
@@ -937,7 +947,11 @@ public static class JsonCardLoader
 
                 var card = BuildCard(root);
                 if (card != null)
+                {
                     cards.Add(card);
+                    if (card.BlueprintId != null)
+                        _sources[card.BlueprintId] = json;
+                }
             }
             catch (Exception ex)
             {

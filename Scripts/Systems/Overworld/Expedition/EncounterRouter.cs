@@ -174,15 +174,99 @@ public partial class EncounterRouter : Node
         SavedWeather = WeatherType.Clear;
         SavedGoldMult = 1f;
         HasSavedSeed = false;
-        SuppressRewards = false;
-        ScriptedFightId = "";
-        ScriptedReturnTitle = "";
-        ScriptedFightYielded = false;
-        EndOnUnitFall = "";
-        ExamFitting = null;
+        ClearScript();
         FallenEnemyUnitIds.Clear();
         LastWizardHealth = LastWizardMaxHealth = -1;
         WizardFieldedThisFight = false;
+    }
+
+    // ── The one way into a fight and the one way back ─────────────────────
+
+    /// <summary>The router, added to the tree the first time anything needs it. It can still be null
+    /// when the tree refuses the child, so a launcher checks.</summary>
+    public static EncounterRouter Ensure(SceneTree tree)
+    {
+        if (Instance == null)
+        {
+            tree?.Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
+        }
+        return Instance;
+    }
+
+    /// <summary>Set the router up for a new fight, with nothing left on it from the last one. Every
+    /// launcher starts here and then sets what its own fight needs (a guardian, the weather, a
+    /// scripted fight's rules). <paramref name="returnScene"/> is where the fight comes back to,
+    /// empty for the expedition. <paramref name="terrain"/> overrides the encounter's own. The run's
+    /// numbers and patrols are the expedition's to write (LeaveForEncounter) and are left alone.</summary>
+    public void BeginFight(EncounterDefinition def, string returnScene = "", string terrain = null,
+                           string[] neighborTerrains = null)
+    {
+        ClearReturn();
+        ClearScript();
+        SavedWeather = WeatherType.Clear;
+        SavedGoldMult = 1f;
+        ReturnSceneOverride = returnScene ?? "";
+        SetCurrentTier(def.Tier);
+        EncounterContextCarrier.Set(def);
+        EncounterContextCarrier.SetContext(terrain ?? def.TerrainType, def.Tier, neighborTerrains);
+    }
+
+    /// <summary>Save, and leave for the battlefield behind the transition card.</summary>
+    public void EnterFight(SceneTree tree, string title, string line, float minHoldSeconds = 0.6f)
+    {
+        SaveManager.SaveIfDirty();
+        SceneTransition.Go(tree, CombatScenePath, title, line, minHoldSeconds);
+    }
+
+    /// <summary>True when a finished fight is waiting for <paramref name="scenePath"/>.</summary>
+    public static bool IsReturningTo(string scenePath) =>
+        Instance != null && Instance.HasPendingReturn && Instance.ReturnSceneOverride == scenePath;
+
+    /// <summary>Take the finished fight waiting for <paramref name="scenePath"/>, so that nobody else
+    /// reads it. False when there is none. The result, the rewards and what the fight was attributed
+    /// to stay on <paramref name="router"/> for the caller.</summary>
+    public static bool TakeReturn(string scenePath, out EncounterRouter router)
+    {
+        router = Instance;
+        if (!IsReturningTo(scenePath))
+        {
+            return false;
+        }
+        router.HasPendingReturn = false;
+        router.ReturnSceneOverride = "";
+        return true;
+    }
+
+    /// <summary>Drop a return whole, with its attributions and its family kills: for a fight that
+    /// counts for nothing outside its own host (the prologue's, an exam's).</summary>
+    public void DropReturn()
+    {
+        ClearReturn();
+        ReturnSceneOverride = "";
+    }
+
+    /// <summary>Pay a won fight's gold, splinters and materials into the guild's stores. Fights on an
+    /// expedition pay into the run instead (ExpeditionManager).</summary>
+    public void PayInto(GuildSaveData save)
+    {
+        if (save == null)
+        {
+            return;
+        }
+        save.Gold += GoldReward;
+        save.ArcaneSplinters += SplinterReward;
+        save.BuildMaterials += MaterialReward;
+    }
+
+    /// <summary>No scripted fight's rules or report are left (PrologueDirector sets them).</summary>
+    public void ClearScript()
+    {
+        SuppressRewards = false;
+        EndOnUnitFall = "";
+        ScriptedFightId = "";
+        ScriptedReturnTitle = "";
+        ScriptedFightYielded = false;
+        ExamFitting = null;
     }
 
     /// <summary>No return is waiting, and no archmage, guardian or patrol is attributed to one.</summary>

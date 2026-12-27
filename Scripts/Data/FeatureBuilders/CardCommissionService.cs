@@ -97,12 +97,7 @@ public static class CardCommissionService
     /// what keeps the pity-timer a deliberate choice rather than a bulk order that
     /// floods discovery in a single wait.</summary>
     public static int MaxConcurrent(GuildSaveData save)
-    {
-        var lib = save?.Ledger?.Buildings?.FirstOrDefault(b =>
-            b != null && string.Equals(b.Id, LibraryId, StringComparison.OrdinalIgnoreCase));
-        if (lib == null || !lib.IsFunctional) return 0;
-        return Math.Max(0, lib.Tier);
-    }
+        => CardHalls.LibraryTier(save);
 
     public static int InFlightCount(GuildSaveData save) =>
         save?.Ledger?.CardCommissions?.Count ?? 0;

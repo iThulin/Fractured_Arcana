@@ -199,13 +199,7 @@ public static class QuestTracker
                 return n;
             }
             case "fragments_collected":
-            {
-                int f = 0;
-                var mf = save.Ledger?.MetaNarrativeFlags;
-                if (mf != null) foreach (var s in mf)
-                    if (s.StartsWith("fragment_") && s.EndsWith("_collected")) f++;
-                return f;
-            }
+                return RegaliaService.ShardsCollected(save);
             case "lore_count":
                 return save.UnlockedLoreEntries?.Count ?? 0;
             case "companions_recruited":

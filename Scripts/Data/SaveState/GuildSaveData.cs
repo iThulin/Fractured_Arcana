@@ -120,7 +120,7 @@ public class GuildSaveData
     { get => Cycle.MaxPartySize; set => Cycle.MaxPartySize = value; }
 
     // ── Training Grounds helpers (read the eternal campus) ──────────────
-    [JsonIgnore] public int TrainingGroundsTier => GetBuildingTier("training_grounds");
+    [JsonIgnore] public int TrainingGroundsTier => CampusBuildings.WorkingTier(this, "training_grounds");
 
     /// <summary>Stances a martial fields (ruled 2026-09-30): two to start, which
     /// their authored pair fills; a third at Training Grounds T2. The signature
@@ -149,17 +149,6 @@ public class GuildSaveData
         3 => 6,
         _ => 3,
     };
-
-    /// <summary>A building's tier while it works: 0 when unbuilt, unsited or
-    /// overrun by blight (campus corruption), so an overrun Training Grounds
-    /// stops drilling.</summary>
-    private int GetBuildingTier(string buildingId)
-    {
-        foreach (var b in Ledger.Buildings)
-            if (b.Id == buildingId)
-                return b.IsFunctional ? b.Tier : 0;
-        return 0;
-    }
 
     // ── Equipment armory ─────────────────────────────────────────────────
     [JsonIgnore]

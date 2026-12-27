@@ -177,10 +177,7 @@ public static class CardHalls
     public const int ArchivesResearchLunations = 2;
 
     public static int LibraryTier(GuildSaveData save)
-    {
-        var b = CampusBlight.Find(save, LibraryId);
-        return b != null && b.IsFunctional ? b.Tier : 0;
-    }
+        => CampusBuildings.WorkingTier(save, LibraryId);
 
     public static bool ForbiddenArchivesActive(GuildSaveData save) => Charters.IsActive(save, LibraryId, ForbiddenArchives);
 

@@ -195,10 +195,7 @@ public static class BuildingDatabase
     {
         if (save == null) return null;
 
-        int currentTier = 0;
-        foreach (var b in save.Buildings)
-            if (b.Id == buildingId) { currentTier = b.Tier; break; }
-
+        int currentTier = CampusBuildings.BuiltTier(save, buildingId);
         if (currentTier <= 0) return null;
 
         var template = GetTemplate(buildingId);

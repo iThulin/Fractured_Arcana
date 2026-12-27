@@ -42,7 +42,9 @@ public static partial class CardVerifier
         "stone_tile", "ice_tile", "fire_tile", "storm_tile", "enemy_casting", "non_elite_target",
         "friendly_glyph_tile", "empty_tile", "memorial_tile", "memorial_or_spirit_tile",
         "any_memorial", "two_memorials_nearby", "memorial_or_spirit_nearby", "any_spirit",
-        "spirit_or_memorial", "growth_tile", "old_growth_tile", "any_growth"
+        "spirit_or_memorial", "memorial_within_1", "memorial_within_2", "memorial_near_target",
+        "memorial_by_target", "spirit_pair", "spirit_by_ally", "discard_pile",
+        "enemy_died_this_turn", "any_risen", "growth_tile", "old_growth_tile", "any_growth"
     };
 
     /// <summary>Keys JsonCardLoader.BuildHalf reads from a half.</summary>

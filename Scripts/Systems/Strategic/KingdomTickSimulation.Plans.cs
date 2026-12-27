@@ -58,7 +58,6 @@ public static partial class KingdomTickSimulation
         {
             return;
         }
-        cycle.PendingSiegeReports ??= new List<string>();
         TickVaultClaims(cycle);   // H4 (S5)
         Ascension.NewMoon(cycle);   // H6d: guards that stand again, the world rebuilding
         bool faster = Ascension.Active(cycle, Ascension.Moment);

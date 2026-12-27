@@ -292,8 +292,7 @@ public static class StrategicDebug
             GD.Print("[StrategicDebug] The Keeper walks only where the world has provinces and the castle stands in one.");
             return false;
         }
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-        cycle.PendingSiegeReports.Add(line);
+        cycle.AddNews(line);
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
         GD.Print($"[StrategicDebug] {line}");
@@ -318,8 +317,7 @@ public static class StrategicDebug
             GD.Print("[StrategicDebug] The army musters only where the world has provinces.");
             return false;
         }
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-        cycle.PendingSiegeReports.Add(line);
+        cycle.AddNews(line);
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
         GD.Print($"[StrategicDebug] {line}");
@@ -501,8 +499,7 @@ public static class StrategicDebug
             GD.Print("[StrategicDebug] Nothing came.");
             return;
         }
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-        cycle.PendingSiegeReports.Add(result.Report);
+        cycle.AddNews(result.Report);
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
         GD.Print($"[StrategicDebug] {result.Kind}: {result.Report}");
@@ -551,8 +548,7 @@ public static class StrategicDebug
         string line = CastleMarch.Execute(cycle, best.X, best.Y, "The castle");
         if (!string.IsNullOrEmpty(line))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(line);
+            cycle.AddNews(line);
             SaveManager.MarkDirty();
             SaveManager.SaveIfDirty();
             GD.Print($"[StrategicDebug] {line}");

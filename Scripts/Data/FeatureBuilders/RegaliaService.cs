@@ -126,19 +126,8 @@ public static class RegaliaService
 
     // ── Carry limit ──────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Shards permanently collected, counted off the fragment metaflags that
-    /// ExpeditionManager stamps (fragment_&lt;key&gt;_collected).
-    /// </summary>
-    public static int ShardsCollected(GuildSaveData save)
-    {
-        var flags = save?.Ledger?.MetaNarrativeFlags;
-        if (flags == null) return 0;
-
-        return flags.Count(f => !string.IsNullOrEmpty(f)
-                                && f.StartsWith("fragment_", StringComparison.Ordinal)
-                                && f.EndsWith("_collected", StringComparison.Ordinal));
-    }
+    /// <summary>How many of the six shards the guild holds, for good.</summary>
+    public static int ShardsCollected(GuildSaveData save) => Ascension.Opened(save).Count;
 
     /// <summary>
     /// K: how many Regalia may be carried into a cycle. Anchored to the Sixfold

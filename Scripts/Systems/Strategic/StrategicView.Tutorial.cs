@@ -216,7 +216,7 @@ public partial class StrategicView
             _atlas3D.EnterCityMode();
         }
         ShowFloatingPanel(panel, buildingId);
-        var entry = SaveManager.ActiveSave?.Buildings?.Find(b => b != null && b.Id == buildingId);
+        var entry = CampusBuildings.Find(SaveManager.ActiveSave, buildingId);
         if (entry != null && entry.IsPlaced)
         {
             _atlas3D.FocusHomeBuilding(new Vector2I(entry.Q, entry.R));

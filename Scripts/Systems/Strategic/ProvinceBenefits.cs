@@ -189,7 +189,7 @@ public static class ProvinceBenefits
         LeadService.Prune(cycle);   // a lead on a place now Sighted resolves, as from camp
         foreach (var kv in counts)
         {
-            string label = Label(cycle, world.Provinces[kv.Key]);
+            string label = ProvinceControl.Label(cycle, world.Provinces[kv.Key]);
             lines.Add(kv.Value == 1
                 ? $"Word comes in from {label}: one new place there is marked on the map."
                 : $"Word comes in from {label}: {kv.Value} new places there are marked on the map.");
@@ -265,23 +265,5 @@ public static class ProvinceBenefits
         }
         GD.Print($"[ProvinceBenefits] Opened land at ({x},{y}) joins {world.Provinces[nearest].Id}.");
         return nearest;
-    }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // Words
-    // ══════════════════════════════════════════════════════════════════════
-
-    /// <summary>"North Weald, Veyra": the province's name, then its realm's, as the hold
-    /// news names it (ProvinceInfluence).</summary>
-    private static string Label(CycleState cycle, Province province)
-    {
-        string name = string.IsNullOrEmpty(province.Name) ? province.Id : province.Name;
-        if (string.IsNullOrEmpty(province.KingdomId) || cycle?.Kingdoms == null
-            || !cycle.Kingdoms.TryGetValue(province.KingdomId, out var kingdom) || kingdom == null)
-        {
-            return name;
-        }
-        string realm = string.IsNullOrEmpty(kingdom.DisplayName) ? province.KingdomId : kingdom.DisplayName;
-        return $"{name}, {realm}";
     }
 }

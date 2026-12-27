@@ -80,8 +80,6 @@ public static class CorruptionSpread
 
     // Cached adjacency: kingdom id -> set of bordering kingdom ids. Derived once
     // per world from tile borders. Cleared when a new world is seen.
-    private static Dictionary<string, HashSet<string>> _adjacency;
-    private static WorldData _adjacencyWorld;
 
     // kingdom_N -> real region id, for translating to the campaign's region-keyed
     // corruption/archmage maps. Pressure + adjacency stay in kingdom space (tile
@@ -157,7 +155,6 @@ public static class CorruptionSpread
             foreach (var kvp in kingdoms)
                 _kingdomToRegion[kvp.Key] = kvp.Value.TemplateRegionId;
 
-        EnsureAdjacency(world);
         SeedPressureFromLevels(campaign);
 
         // Founding-scenario spread-rate multiplier (CycleState.CorruptionSpreadMult),
@@ -191,12 +188,12 @@ public static class CorruptionSpread
                                                 float rateMult = 1f)
     {
         // The convergence kingdom is the eternal source (always max pressure).
-        string convergenceKingdom = ConvergenceKingdomId(world);
+        string convergenceKingdom = KingdomTickSimulation.ConvergenceKingdomId(world);
 
         // Snapshot current pressure so spread is simultaneous, not order-dependent.
         var before = new Dictionary<string, float>(_pressure);
 
-        foreach (var kvp in _adjacency)
+        foreach (var kvp in KingdomTickSimulation.BordersOf(world))
         {
             string kid = kvp.Key;
             if (kid == convergenceKingdom)
@@ -363,47 +360,6 @@ public static class CorruptionSpread
         return false;
     }
 
-    // ════════════════════════════════════════════════════════════════════
-    // Adjacency (derived once from tile borders)
-    // ════════════════════════════════════════════════════════════════════
-
-    private static void EnsureAdjacency(WorldData world)
-    {
-        if (_adjacency != null && _adjacencyWorld == world)
-            return;
-
-        _adjacency = new Dictionary<string, HashSet<string>>();
-        _adjacencyWorld = world;
-
-        for (int y = 0; y < world.Height; y++)
-        {
-            for (int x = 0; x < world.Width; x++)
-            {
-                string kid = world.GetTile(x, y).KingdomId;
-                if (string.IsNullOrEmpty(kid))
-                    continue;
-                if (!_adjacency.ContainsKey(kid))
-                    _adjacency[kid] = new HashSet<string>();
-
-                foreach (var (nx, ny) in HexCoord.Neighbors(x, y, world.Width, world.Height))
-                {
-                    string nkid = world.GetTile(nx, ny).KingdomId;
-                    if (!string.IsNullOrEmpty(nkid) && nkid != kid)
-                        _adjacency[kid].Add(nkid);
-                }
-            }
-        }
-
-        GD.Print($"[Corruption] Derived adjacency for {_adjacency.Count} kingdoms.");
-    }
-
-    private static string ConvergenceKingdomId(WorldData world)
-    {
-        if (world.ConvergenceX < 0 || world.ConvergenceY < 0)
-            return "";
-        return world.GetTile(world.ConvergenceX, world.ConvergenceY).KingdomId ?? "";
-    }
-
     // Raise the fractional pressure (kingdom-keyed) to the campaign's integer
     // levels (region-keyed) where it is missing or behind them.
     // Each kingdom inherits its region's level.
@@ -423,8 +379,6 @@ public static class CorruptionSpread
     /// delays are the cycle's own and go with it.</summary>
     public static void Reset()
     {
-        _adjacency = null;
-        _adjacencyWorld = null;
         _pressure = new Dictionary<string, float>();
         _delayedRegions = new List<string>();
     }

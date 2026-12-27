@@ -3637,34 +3637,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         // Before anything the fight uses up is spent: a game closed during it comes back to this.
         LeaveForEncounter(router, hexCoord, pendingKind, pendingId);
-        // W3: carry the weather over the combat tile into the fight; the
-        // battlefield injects a matching weather_turns hazard (§combat).
-        router.SavedWeather = WeatherSystem.WeatherAt(hexCoord);
-        // SP3: Ember Ward clears the sky over this fight. Bone Scout is spent by the fight it weakened.
-        if (OverworldSpellEffects.ClearSkiesArmed)
-        {
-            OverworldSpellEffects.ClearSkiesArmed = false;
-            router.SavedWeather = WeatherType.Clear;
-        }
-        OverworldSpellEffects.NextFightMult = 1f;
-        // §3.4: record whether the castle was mid-stride at combat launch. Only an
-        // ambush interrupts a march (a normal fight cancels the stride first), so
-        // this is true exactly for a stride-interrupting ambush. F6 adds +1 round
-        // to the wizard's teleport delay from it.
-        router.HasPendingReturn = false;
-        // Reset ambush attribution: OnPatrolCapturedPlayer re-marks it AFTER
-        // this call for genuine patrol fights. Without this reset, the flag
-        // from a previous ambush survives on the scene-persistent router and
-        // every later ordinary win re-emits patrol_slain.
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = guardianKey;
-        router.GuardApproach = "";   // C2b: the scout report sets it after this call, for a realm guard only
-        router.SavedGoldMult = InSeep(hexCoord) ? Shardfall.SeepPayMult : 1f;   // H1: a seeped fight pays more
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = ""; // Step 9: set AFTER this call by resolution launchers
-        router.ReturnSceneOverride = "";       // expedition launches always return to the overworld
-
         // Vista world-adjacency (combat_environments §5): capture what surrounds
         // this fight on the overworld, per hex direction. HexCoord.AxialDirections
         // matches the combat grid's HexDirs order 1:1, so index k here becomes
@@ -3684,13 +3656,25 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             }
         }
 
-        EncounterContextCarrier.Set(encounterDef);
-        EncounterContextCarrier.SetContext(terrainType, encounterDef.Tier, neighborTerrains);
-        router.SetCurrentTier(encounterDef.Tier);
+        // Nothing from an earlier fight stays on the router. An ambush, a guard approach and an
+        // overthrow are marked by their own launchers AFTER this call.
+        router.BeginFight(encounterDef, returnScene: "", terrainType, neighborTerrains);
+        router.SavedCombatGuardianKey = guardianKey;
+        router.SavedGoldMult = InSeep(hexCoord) ? Shardfall.SeepPayMult : 1f;   // H1: a seeped fight pays more
+        // W3: carry the weather over the combat tile into the fight; the
+        // battlefield injects a matching weather_turns hazard (§combat).
+        router.SavedWeather = WeatherSystem.WeatherAt(hexCoord);
+        // SP3: Ember Ward clears the sky over this fight. Bone Scout is spent by the fight it weakened.
+        if (OverworldSpellEffects.ClearSkiesArmed)
+        {
+            OverworldSpellEffects.ClearSkiesArmed = false;
+            router.SavedWeather = WeatherType.Clear;
+        }
+        OverworldSpellEffects.NextFightMult = 1f;
 
         ShowInfo("Entering combat...");
         string foeLine = string.IsNullOrEmpty(encounterDef.DisplayName) ? "The enemy" : ReadableName(encounterDef.DisplayName);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.EnterFight(GetTree(), "To Arms",
             $"{foeLine} · {encounterDef.Tier} · {terrainType}");
     }
 
@@ -5209,128 +5193,34 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 ShowInfo($"Intel: {marked} unknown site{(marked == 1 ? "" : "s")} named and marked on the map.");
         }
 
-        if (SaveManager.ActiveSave != null && !string.IsNullOrEmpty(encounter.Id) && !choice.KeepsOpen)
-            if (!SaveManager.ActiveSave.CompletedEvents.Contains(encounter.Id))
-                SaveManager.ActiveSave.CompletedEvents.Add(encounter.Id);
+        // What the choice does to the guild is the same everywhere (NarrativeOutcome).
+        var gains = NarrativeOutcome.ApplyToGuild(encounter, choice);
+        if (gains.Arc != null)
+            _toasts?.Push(NarrativeOutcome.ArcLine(gains.Arc), QuestToastKind.Progress);
 
-        if (choice.SetFlags != null && SaveManager.ActiveSave != null)
-        {
-            bool anyNewFlag = false;
-            foreach (var flag in choice.SetFlags)
-                anyNewFlag |= SaveManager.ActiveSave.SetFlag(flag);
-            if (anyNewFlag) SaveManager.MarkDirty();
-        }
-
-        // Permanent story flags (fragment-arc milestones) ride the ledger so
-        // they survive a cycle reset. Read by quests + choice gating (HasFlag).
-        if (choice.SetMetaFlags != null && SaveManager.ActiveSave?.Ledger != null)
-        {
-            bool anyMeta = false;
-            var meta = SaveManager.ActiveSave.Ledger.MetaNarrativeFlags;
-            foreach (var flag in choice.SetMetaFlags)
-                if (!string.IsNullOrEmpty(flag) && !meta.Contains(flag))
-                { meta.Add(flag); anyMeta = true; }
-            if (anyMeta) SaveManager.MarkDirty();
-        }
-
-        // C5: the choice's sway (the seat arcs' panels carry it).
-        ChronicleScheduler.ApplySway(choice);
-
-        // Companion arc delivery (Step 9 follow-up): if this encounter was the
-        // companion's current arc stage, advance the arc and toast it.
-        var arcStatus = CompanionArcTracker.TryCompleteByEncounter(encounter.Id, SaveManager.ActiveSave);
-        if (arcStatus != null)
-        {
-            _toasts?.Push(arcStatus.IsComplete
-                ? $"{arcStatus.CompanionName}: \"{arcStatus.ArcName}\" complete."
-                : $"{arcStatus.CompanionName}: \"{arcStatus.ArcName}\" advances ({arcStatus.CurrentStage}/{arcStatus.TotalStages}).",
-                QuestToastKind.Progress);
-            SaveManager.MarkDirty();
-        }
-
-        // S4 (§11): lore POIs are the terrain-flavored acquisition path.
-        // An authored SpellReward on the chosen option grants exactly that
-        // spell; otherwise a bonus roll may teach an unknown learnable from
-        // the tile's flavored pool. KnownSpellIds rides CycleState, so the
-        // learn persists through any save (the S4 exit criterion).
-        string learnedId = "";
+        // S4 (§11): lore POIs are the terrain-flavored acquisition path. With no authored
+        // SpellReward, a bonus roll may teach an unknown learnable from the tile's flavored pool.
+        string learnedId = gains.SpellId;
         var grimL = SaveManager.ActiveSave?.Cycle?.Grimoire;
-        if (grimL != null)
+        if (grimL != null && string.IsNullOrEmpty(choice.SpellReward)
+            && GD.Randf() < SpellAcquisition.NarrativeDropChance)
         {
-            if (!string.IsNullOrEmpty(choice.SpellReward))
-            {
-                if (SpellAcquisition.Learn(grimL, choice.SpellReward))
-                    learnedId = choice.SpellReward;
-            }
-            else if (GD.Randf() < SpellAcquisition.NarrativeDropChance)
-            {
-                string roll = SpellAcquisition.RollUnknownLearnable(grimL, terrain);
-                if (roll != "" && SpellAcquisition.Learn(grimL, roll))
-                    learnedId = roll;
-            }
+            string roll = SpellAcquisition.RollUnknownLearnable(grimL, terrain);
+            if (roll != "" && SpellAcquisition.Learn(grimL, roll))
+                learnedId = roll;
         }
 
-        // ── Explore→named codices (§8): the card analogue of the spell block
-        // above. An authored CardReward discovers exactly that blueprint; a
-        // CardCodex choice with no named reward rolls an unknown in-school Rare.
-        // Discovery is permanent (rides the ledger), so a card found in the field
-        // is known across every timeline, the same knowledge/power split. ──
-        string discoveredCard = "";
-        var cardSave = SaveManager.ActiveSave;
-        if (cardSave?.Ledger != null)
-        {
-            if (!string.IsNullOrEmpty(choice.CardReward))
-                discoveredCard = CardAcquisition.Discover(cardSave, choice.CardReward);
-            else if (choice.CardCodex)
-            {
-                string roll = CardAcquisition.RollUnknownInSchoolRare(
-                    cardSave, cardSave.Cycle?.SelectedSchool);
-                if (!string.IsNullOrEmpty(roll))
-                    discoveredCard = CardAcquisition.Discover(cardSave, roll);
-            }
-        }
-
-        // ── Tranche 2 reward verbs: item / companion / reputation / lore ──
+        string discoveredCard = gains.CardName;
         var t2 = new System.Collections.Generic.List<string>();
-        var t2save = SaveManager.ActiveSave;
-        if (t2save != null)
-        {
-            if (!string.IsNullOrEmpty(choice.ItemReward))
-            {
-                var def = ItemDatabase.Get(choice.ItemReward);
-                if (def != null)
-                {
-                    t2save.Armory.AddItem(def);
-                    SaveManager.MarkDirty();
-                    t2.Add($"gain the {def.Name}");
-                }
-                else GD.PrintErr($"[Encounter] ItemReward '{choice.ItemReward}' not in ItemDatabase.");
-            }
-
-            if (!string.IsNullOrEmpty(choice.CompanionUnlock))
-            {
-                string joined = CompanionRoster.GrantFromEncounter(choice.CompanionUnlock);
-                if (joined != null) t2.Add($"are joined by {joined}");
-            }
-
-            if (!string.IsNullOrEmpty(choice.ReputationFactionId) && choice.ReputationAmount != 0)
-            {
-                var rep = t2save.FactionReputation;
-                rep.TryGetValue(choice.ReputationFactionId, out int cur);
-                rep[choice.ReputationFactionId] = cur + choice.ReputationAmount;
-                SaveManager.MarkDirty();
-                t2.Add($"gain {(choice.ReputationAmount >= 0 ? "+" : "")}{choice.ReputationAmount} " +
-                       $"standing with {FactionStanding.NameOf(choice.ReputationFactionId)}");
-            }
-
-            if (!string.IsNullOrEmpty(choice.LoreId) &&
-                !t2save.UnlockedLoreEntries.Contains(choice.LoreId))
-            {
-                t2save.UnlockedLoreEntries.Add(choice.LoreId);
-                SaveManager.MarkDirty();
-                t2.Add("uncover a truth for the Hall of Records");
-            }
-        }
+        if (gains.ItemName != "")
+            t2.Add($"gain the {gains.ItemName}");
+        if (gains.CompanionName != "")
+            t2.Add($"are joined by {gains.CompanionName}");
+        if (!string.IsNullOrEmpty(choice.ReputationFactionId) && choice.ReputationAmount != 0)
+            t2.Add($"gain {(choice.ReputationAmount >= 0 ? "+" : "")}{choice.ReputationAmount} " +
+                   $"standing with {FactionStanding.NameOf(choice.ReputationFactionId)}");
+        if (gains.LoreFound)
+            t2.Add("uncover a truth for the Hall of Records");
 
         string msg = learnedId != ""
             ? $"Encounter resolved. +{spl} Arcane Splinters. The site yields the secret of " +
@@ -8971,11 +8861,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
     private void EnsureEncounterRouter()
     {
-        if (EncounterRouter.Instance == null)
-        {
-            var router = new EncounterRouter { Name = "EncounterRouter" };
-            GetTree().Root.AddChild(router);
-        }
+        EncounterRouter.Ensure(GetTree());
 
         // ALWAYS claim the return path: the router is a persistent singleton that
         // survives scene changes, so if the retired OverworldRunManager (or a prior

@@ -83,7 +83,7 @@ public partial class HexGridManager
             var (current, costUsed) = frontier.Dequeue();
             foreach (var neighbor in GetNeighbors(current))
             {
-                if (!Tiles.TryGetValue(neighbor, out var tile))
+                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
                     continue;
                 // Ghost Road: a phasing unit traverses blocked/occupied tiles
                 // freely but may only END on an enterable one.
@@ -141,7 +141,7 @@ public partial class HexGridManager
 
             foreach (var neighbor in GetNeighbors(current))
             {
-                if (!Tiles.TryGetValue(neighbor, out var tile))
+                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
                     continue;
                 // Ghost Road: phasing traversal (see GetReachableTiles).
                 bool traversable = unit.IsPhasing
@@ -195,7 +195,7 @@ public partial class HexGridManager
 
             foreach (var neighbor in GetNeighbors(current))
             {
-                if (!Tiles.TryGetValue(neighbor, out var tile))
+                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
                     continue;
                 bool traversable = unit.IsPhasing
                     || (tile.IsWalkable && !tile.IsBlocked
@@ -246,7 +246,7 @@ public partial class HexGridManager
 
             foreach (var neighbor in GetNeighbors(current))
             {
-                if (!Tiles.TryGetValue(neighbor, out var tile))
+                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
                     continue;
 
                 if (!tile.IsWalkable || tile.IsBlocked)
@@ -276,6 +276,12 @@ public partial class HexGridManager
 
         return bestCost.TryGetValue(goal, out int finalCost) ? finalCost : -1;
     }
+
+    /// <summary>A tethered unit (Unfinished Business) walks only onto tiles that take it no
+    /// farther from the memorial or spirit that holds it. Forced movement ignores this.</summary>
+    private static bool TetherAllows(Unit unit, Vector2I tile) =>
+        unit?.CurrentTile == null || !unit.HasStatus("tethered")
+        || AxialDistance(tile, unit.TetherAnchor) <= AxialDistance(unit.CurrentTile.Axial, unit.TetherAnchor);
 
     /// <summary>Scale that keeps movement cost dominant over strike count in
     /// GetPathTo's combined key. No walk draws anywhere near this many strikes.</summary>
@@ -318,7 +324,7 @@ public partial class HexGridManager
 
             foreach (var neighbor in GetNeighbors(current))
             {
-                if (!Tiles.TryGetValue(neighbor, out var tile))
+                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
                     continue;
                 if (!tile.IsWalkable || tile.IsBlocked)
                     continue;
@@ -480,7 +486,7 @@ public partial class HexGridManager
                 if (visited.ContainsKey(neighbor))
                     continue;
 
-                if (!Tiles.TryGetValue(neighbor, out var tile))
+                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
                     continue;
 
                 if (!tile.IsWalkable || tile.IsBlocked)
@@ -544,7 +550,7 @@ public partial class HexGridManager
             {
                 if (visited.ContainsKey(neighbor))
                     continue;
-                if (!Tiles.TryGetValue(neighbor, out var tile))
+                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
                     continue;
                 if (!tile.IsWalkable || tile.IsBlocked)
                     continue;
@@ -601,7 +607,7 @@ public partial class HexGridManager
             {
                 if (visited.ContainsKey(neighbor))
                     continue;
-                if (!Tiles.TryGetValue(neighbor, out var tile))
+                if (!Tiles.TryGetValue(neighbor, out var tile) || !TetherAllows(unit, neighbor))
                     continue;
                 if (!tile.IsWalkable || tile.IsBlocked)
                     continue;

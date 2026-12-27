@@ -46,21 +46,7 @@ public static class TimelineAnchors
     /// <summary>The Grand Hall's built tier. Blight is ignored on purpose: an
     /// overrun hall must not take an Anchor away in the middle of a timeline.</summary>
     private static int GrandHallTier(GuildSaveData save)
-    {
-        var buildings = save?.Ledger?.Buildings;
-        if (buildings == null)
-        {
-            return 0;
-        }
-        foreach (var b in buildings)
-        {
-            if (b != null && b.Id == GrandHallId)
-            {
-                return b.Tier;
-            }
-        }
-        return 0;
-    }
+        => CampusBuildings.BuiltTier(save, GrandHallId);
 
     /// <summary>Anchors a timeline opens with.</summary>
     public static int Max(GuildSaveData save)
