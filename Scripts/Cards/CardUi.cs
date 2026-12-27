@@ -247,6 +247,9 @@ public partial class CardUi : Control
             ApplyCardData(_pendingCard.TopHalf, _pendingCard.BottomHalf);
             _pendingCard = null;
         }
+
+        if (_previewScale > 0f)
+            PinPreview();
     }
 
     public override void _Process(double delta)
@@ -1364,6 +1367,74 @@ public partial class CardUi : Control
         Rotation = 0f;
         Position = Vector2.Zero;
         Scale = new Vector2(scale, scale);
+    }
+
+    // ── Previews ─────────────────────────────────────────────────
+
+    // Above 0 on a card made by AddPreview: _Ready pins the card at this scale in place of
+    // parking it for the draw-in animation.
+    private float _previewScale;
+    private bool _previewHover;
+    private bool _previewLitTop;
+    private bool _previewLitBottom;
+
+    /// <summary>A card shown for reading, on any screen outside the hand: still, at its place
+    /// in <paramref name="host"/> and at this scale from its first frame, whether or not the
+    /// host is in the tree yet. It ignores the mouse unless <paramref name="mouse"/> is set, so
+    /// a button under it works. With <paramref name="hover"/> it also turns to its full art
+    /// under the pointer. A lit half takes the brighter border of an upgrade.</summary>
+    public static CardUi AddPreview(Control host, PackedScene scene, CardHalf top, CardHalf bottom, float scale,
+                                    bool mouse = false, bool hover = false, bool litTop = false, bool litBottom = false)
+    {
+        var ui = scene.Instantiate<CardUi>();
+        ui.SetCard(top, bottom);
+        ui.PlacePreview(host, scale, mouse, hover, litTop, litBottom);
+        return ui;
+    }
+
+    /// <summary>As above for a whole <see cref="Card"/>, which also colours the divider by its
+    /// rarity.</summary>
+    public static CardUi AddPreview(Control host, PackedScene scene, Card card, float scale,
+                                    bool mouse = false, bool hover = false)
+    {
+        var ui = scene.Instantiate<CardUi>();
+        ui.SetCard(card);
+        ui.PlacePreview(host, scale, mouse, hover, false, false);
+        return ui;
+    }
+
+    private void PlacePreview(Control host, float scale, bool mouse, bool hover, bool litTop, bool litBottom)
+    {
+        _previewScale = scale;
+        _previewHover = hover;
+        _previewLitTop = litTop;
+        _previewLitBottom = litBottom;
+        AnchorLeft = AnchorTop = AnchorRight = AnchorBottom = 0f;   // the scene anchors to a full screen
+        OffsetLeft = OffsetTop = 0f;
+        OffsetRight = UITheme.LibraryCardWidth;
+        OffsetBottom = UITheme.LibraryCardHeight;
+        PivotOffset = Vector2.Zero;
+        SetProcess(false);
+        if (!mouse)
+            IgnoreMouse(this);
+        host.AddChild(this);
+    }
+
+    private void PinPreview()
+    {
+        SetStaticDisplay(_previewScale);
+        _entryTweenComplete = _previewHover;   // OnCardEnter answers the pointer only once this is set
+        SetHalfHighlight(_previewLitTop, _previewLitBottom);
+    }
+
+    private static void IgnoreMouse(Control root)
+    {
+        root.MouseFilter = MouseFilterEnum.Ignore;
+        foreach (var child in root.GetChildren())
+        {
+            if (child is Control c)
+                IgnoreMouse(c);
+        }
     }
 
     /// <summary>

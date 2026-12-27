@@ -182,24 +182,7 @@ public partial class FoundingStage : Node3D
     {
         if (_words != null)
             return _words;
-        _words = new FoundingStageWords();
-        if (!FileAccess.FileExists(WordsPath))
-        {
-            GD.PushError($"[FoundingStage] {WordsPath} is missing.");
-            return _words;
-        }
-        try
-        {
-            using var f = FileAccess.Open(WordsPath, FileAccess.ModeFlags.Read);
-            if (f != null)
-                _words = JsonSerializer.Deserialize<FoundingStageWords>(f.GetAsText(), SaveManager.JsonOptions)
-                         ?? new FoundingStageWords();
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"[FoundingStage] error reading {WordsPath}: {e.Message}");
-            _words = new FoundingStageWords();
-        }
+        _words = JsonData.Read<FoundingStageWords>(WordsPath, "FoundingStage") ?? new FoundingStageWords();
         return _words;
     }
 

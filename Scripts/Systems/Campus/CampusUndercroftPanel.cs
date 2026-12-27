@@ -50,22 +50,10 @@ public sealed class CampusUndercroftPanel : CampusPanel
 
     protected override void OnBuild(ScrollContainer scroll)
     {
-        var margins = MakeMargins(32, 20);
-        scroll.AddChild(margins);
-        var layout = MakeVBox(10);
-        margins.AddChild(layout);
-
-        AddSectionHeader(layout, "The Undercroft");
-        var note = new Label
-        {
-            Text = "The guild's hidden network: informants embedded in the courts, the secrets they bring "
-                 + "home, and the Veiled Concord, who sell what the guild cannot do itself. Every "
-                 + "dealing leaves a shadow (Marked); too long a shadow and the Concord sells you out.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
-        note.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        note.Modulate = UITheme.CampusSubtleText;
-        layout.AddChild(note);
+        var layout = AddPanelLayout(scroll, "The Undercroft",
+            "The guild's hidden network: informants embedded in the courts, the secrets they bring "
+            + "home, and the Veiled Concord, who sell what the guild cannot do itself. Every "
+            + "dealing leaves a shadow (Marked); too long a shadow and the Concord sells you out.");
 
         _status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
         _status.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);

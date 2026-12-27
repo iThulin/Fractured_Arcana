@@ -2,7 +2,6 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 // ============================================================
@@ -31,13 +30,6 @@ public static class ItemDatabase
 {
     private const string ITEMS_DIR = "res://Data/Items/";
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private static Dictionary<string, ItemDefinition> _cache = new();
     private static bool _loaded = false;
 
@@ -47,45 +39,16 @@ public static class ItemDatabase
         _loaded = true;
         _cache.Clear();
 
-        // Open res:// directly: GlobalizePath on res:// does not work in an exported build.
-        using var dir = DirAccess.Open(ITEMS_DIR);
-        if (dir == null)
+        foreach (string filename in JsonData.Files(ITEMS_DIR, "ItemDatabase"))
         {
-            GD.PrintErr($"ItemDatabase: No items directory at {ITEMS_DIR}");
-            return;
-        }
-
-        dir.ListDirBegin();
-        string filename = dir.GetNext();
-        while (filename != "")
-        {
-            if (!dir.CurrentIsDir() && filename.EndsWith(".json"))
+            var def = JsonData.Read<ItemDefinition>($"{ITEMS_DIR}{filename}", "ItemDatabase");
+            if (!string.IsNullOrEmpty(def?.Id))
             {
-                LoadFile($"{ITEMS_DIR}{filename}");
+                _cache[def.Id] = def;
             }
-            filename = dir.GetNext();
         }
-        dir.ListDirEnd();
 
         GD.Print($"ItemDatabase: Loaded {_cache.Count} items.");
-    }
-
-    private static void LoadFile(string path)
-    {
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null) return;
-
-            var def = JsonSerializer.Deserialize<ItemDefinition>(file.GetAsText(), JsonOptions);
-            if (def == null || string.IsNullOrEmpty(def.Id)) return;
-
-            _cache[def.Id] = def;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"ItemDatabase: Error loading {path}: {e.Message}");
-        }
     }
 
     public static ItemDefinition Get(string id)

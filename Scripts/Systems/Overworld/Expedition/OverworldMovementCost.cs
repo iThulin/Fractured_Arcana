@@ -107,57 +107,52 @@ public static class OverworldMovementCost
         _ => "The wilds bite",
     };
 
-    // ── Step 3 (convergence spec): WorldTile overloads ───────────────────
-    // Same math, fed by the world's tile instead of a render node. WorldTile
-    // carries the identical both-sides edge masks. The node overloads remain
-    // for OverworldPartyToken's preview until Step 4 turns tokens into views.
+    /// <summary>True when an edge mask carries the step from `from` to adjacent `to`.</summary>
+    private static bool OnEdge(byte edges, Vector2I from, Vector2I to)
+    {
+        int d = EdgeDirection(from, to);
+        return d >= 0 && (edges & (1 << d)) != 0;
+    }
 
-    /// <summary>WorldTile overload of the node StepCost. Null fromTile =
-    /// off-world/fringe: terrain cost only, matching the null-node case.</summary>
+    // ── Edge-adjusted step cost ──────────────────────────────────────────
+
+    /// <summary>Full step cost from `from` across the shared edge into the
+    /// destination terrain. A null fromTile (off the world) pays terrain only.
+    /// `pathfinderReduction` comes off the terrain cost, and the last Max(1)
+    /// means it never makes a step free.</summary>
     public static int StepCost(OverworldHex.TerrainType destTerrain,
                                WorldTile? fromTile, Vector2I from, Vector2I to,
                                int pathfinderReduction = 0)
     {
         int cost = TerrainStep(destTerrain) - Mathf.Max(0, pathfinderReduction);
+
+        // S2: active traversal spells (Verdant Passage) cap the terrain
+        // component. Applied HERE, the single source of truth, so the
+        // charge path and the preview path cannot diverge (G1: reduction
+        // within a bounded window, never a refund).
         cost = OverworldSpellEffects.AdjustTerrainStep(destTerrain, cost);
 
-        int d = EdgeDirection(from, to);
-        if (d >= 0 && fromTile.HasValue)
-        {
-            int bit = 1 << d;
-            bool road = (fromTile.Value.RoadEdges & bit) != 0;
-            bool river = (fromTile.Value.RiverEdges & bit) != 0;
-            bool bridge = road && river;   // road over a river
+        // A road over a river is a bridge: it takes the discount and skips the ford.
+        if (OnEdge(fromTile?.RoadEdges ?? 0, from, to))
+            cost -= RoadDiscount;
+        else if (OnEdge(fromTile?.RiverEdges ?? 0, from, to))
+            cost += FordPenalty;
 
-            if (road)
-                cost -= RoadDiscount;
-            if (river && !bridge)
-                cost += FordPenalty;
-        }
-
-        // Weather (W2): same front surcharge as the node overload. Preview
-        // and charge read the identical WeatherAt(to), so they cannot diverge.
+        // Weather (W2): a front over the destination raises the burn. Applied
+        // HERE, in the single source of truth, so the preview ribbon and the
+        // charge cannot diverge (G1). WeatherAt returns Clear (0) when inactive.
         cost += WeatherCatalog.Def(WeatherSystem.WeatherAt(to)).FuelPerTile;
 
         return Mathf.Max(1, cost);
     }
 
-    /// <summary>WorldTile overload of the node EdgeHasRoad.</summary>
+    /// <summary>True if a road runs along the edge from `from` to `to`.</summary>
     public static bool EdgeHasRoad(WorldTile? fromTile, Vector2I from, Vector2I to)
-    {
-        int d = EdgeDirection(from, to);
-        return d >= 0 && fromTile.HasValue && (fromTile.Value.RoadEdges & (1 << d)) != 0;
-    }
+        => OnEdge(fromTile?.RoadEdges ?? 0, from, to);
 
-    /// <summary>WorldTile overload of the node EdgeHasUnbridgedRiver.</summary>
+    /// <summary>True if a river without a bridge runs along the edge (a ford).</summary>
     public static bool EdgeHasUnbridgedRiver(WorldTile? fromTile, Vector2I from, Vector2I to)
-    {
-        int d = EdgeDirection(from, to);
-        if (d < 0 || !fromTile.HasValue)
-            return false;
-        int bit = 1 << d;
-        return (fromTile.Value.RiverEdges & bit) != 0 && (fromTile.Value.RoadEdges & bit) == 0;
-    }
+        => OnEdge(fromTile?.RiverEdges ?? 0, from, to) && !OnEdge(fromTile?.RoadEdges ?? 0, from, to);
 
     // ── Hex direction ────────────────────────────────────────────────────
 

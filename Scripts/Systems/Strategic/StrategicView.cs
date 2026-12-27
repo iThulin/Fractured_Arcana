@@ -5208,20 +5208,13 @@ public partial class StrategicView : Node2D
         GetTree().ReloadCurrentScene();
     }
 
-    /// <summary>The tiles of a straight march, the same axial lerp
-    /// CastleMarch.ChartCorridor walks, deduplicated. Presentation only.</summary>
+    /// <summary>The tiles of a straight march, the same line
+    /// WorldRoutes.ChartCorridor charts, deduplicated. Presentation only.</summary>
     private System.Collections.Generic.List<Vector2I> CorridorTiles(int fromX, int fromY, int toX, int toY)
     {
         var tiles = new System.Collections.Generic.List<Vector2I>();
-        int steps = _world.HexDistance(fromX, fromY, toX, toY);
-        var (aq, ar) = HexCoord.OffsetToAxial(fromX, fromY);
-        var (bq, br) = HexCoord.OffsetToAxial(toX, toY);
-        for (int i = 0; i <= steps; i++)
+        foreach (var (c, rr) in WorldRoutes.StraightLine(_world, fromX, fromY, toX, toY))
         {
-            float t = steps == 0 ? 1f : (float)i / steps;
-            int q = Mathf.RoundToInt(Mathf.Lerp(aq, bq, t));
-            int r = Mathf.RoundToInt(Mathf.Lerp(ar, br, t));
-            var (c, rr) = HexCoord.AxialToOffset(q, r);
             var tile = new Vector2I(c, rr);
             if (tiles.Count == 0 || tiles[tiles.Count - 1] != tile)
             {

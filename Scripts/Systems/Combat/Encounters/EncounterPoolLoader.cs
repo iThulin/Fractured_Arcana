@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 // ============================================================
@@ -122,13 +121,6 @@ public class TierPoolData
 /// </summary>
 public static class EncounterPoolLoader
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     // Cache: regionId → TierPoolData
     private static readonly Dictionary<string, TierPoolData> _cache = new();
 
@@ -142,40 +134,20 @@ public static class EncounterPoolLoader
             return cached;
 
         string path = $"res://Data/Regions/{regionId}.json";
-        if (!FileAccess.FileExists(path))
+        // The pools are one key of the region's file; RegionLoader reads the rest of it.
+        var pool = JsonData.Read<RegionPools>(path, "EncounterPoolLoader", optional: true)?.EncounterPools;
+        if (pool == null)
         {
-            GD.PrintErr($"EncounterPoolLoader: No region file at {path}");
+            GD.Print($"EncounterPoolLoader: No encounter pools in {path}. Using defaults.");
             return null;
         }
+        _cache[regionId] = pool;
+        return pool;
+    }
 
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null)
-                return null;
-
-            // Parse the whole file as a generic JSON document so we can extract
-            // just the encounterPools key without duplicating RegionDefinition fields.
-            using var doc = JsonDocument.Parse(file.GetAsText());
-            if (!doc.RootElement.TryGetProperty("encounterPools", out var poolEl))
-            {
-                GD.Print($"EncounterPoolLoader: No 'encounterPools' key in {path}. Using defaults.");
-                return null;
-            }
-
-            var pool = JsonSerializer.Deserialize<TierPoolData>(
-                poolEl.GetRawText(), JsonOptions);
-
-            if (pool != null)
-                _cache[regionId] = pool;
-
-            return pool;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"EncounterPoolLoader: Error loading {path}: {e.Message}");
-            return null;
-        }
+    private sealed class RegionPools
+    {
+        public TierPoolData EncounterPools = null;
     }
 
     /// <summary>
