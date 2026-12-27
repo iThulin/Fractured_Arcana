@@ -577,17 +577,26 @@ public sealed class HallowTerms
 	/// <summary>Mana you get back when you summon here.</summary>
 	public int SummonRefund;
 	public int OwnerTeam;
+	/// <summary>Set when a card hallows more than one tile at once.</summary>
+	public HallowedArea Area;
 
-	public HallowTerms For(int team)
+	public HallowTerms For(int team, HallowedArea area)
 	{
 		var copy = (HallowTerms)MemberwiseClone();
 		copy.OwnerTeam = team;
+		copy.Area = area;
 		return copy;
 	}
 }
 
+/// <summary>Ground one card hallowed together. It counts as one memorial.</summary>
+public sealed class HallowedArea
+{
+	public Vector2I Centre;
+}
+
 /// <summary>Hallows the target tile, or with <see cref="Radius"/> every tile that close to it
-/// (to the caster when nothing is targeted).</summary>
+/// (to the caster when nothing is targeted). An area counts as one memorial.</summary>
 public sealed class HallowTileEffect : EffectBase
 {
 	public int Radius;
@@ -604,11 +613,12 @@ public sealed class HallowTileEffect : EffectBase
 			return;
 
 		int count = 0;
+		var area = Radius > 0 ? new HallowedArea { Centre = center.Axial } : null;
 		foreach (var tile in s.Grid.Tiles.Values.ToList())
 		{
 			if (s.Grid.Distance(center.Axial, tile.Axial) > Radius)
 				continue;
-			s.Memorials.HallowTile(tile, Terms.For(casterUnit.TeamId));
+			s.Memorials.HallowTile(tile, Terms.For(casterUnit.TeamId, area));
 			count++;
 		}
 		s.Log($"[Hallow] {count} tile(s) hallowed for {Terms.Turns} turn(s).");
@@ -1271,15 +1281,15 @@ public sealed class PullMemorialsAndMergeEffect : EffectBase
 			.OrderBy(t => s.Grid.Distance(center, t.Axial)).ToList())
 		{
 			int dist = s.Grid.Distance(center, tile.Axial);
-			if (!tile.HasMemorial || dist <= 1)
-				continue;   // merged away this cast, or already beside the caster
+			if (!tile.HasMemorial || dist <= 1 || tile.Memorial.Area != null)
+				continue;   // merged away this cast, already beside the caster, or ground
 
 			var best = s.Grid.GetNeighbors(tile.Axial).Select(n => s.Grid.GetTile(n))
 				.Where(n => n != null && !n.IsBlocked && s.Grid.Distance(center, n.Axial) < dist)
-				.OrderByDescending(n => n.HasMemorial).FirstOrDefault();
+				.OrderByDescending(n => n.HasMemorial && n.Memorial.Area == null).FirstOrDefault();
 			if (best == null)
 				continue;
-			if (!best.HasMemorial)
+			if (!best.HasMemorial || best.Memorial.Area != null)
 			{
 				if (s.Memorials.MoveMemorial(tile, best))
 					moves++;
@@ -2369,11 +2379,11 @@ public sealed class PerMemorialPassedEffect : EffectBase
 			return;
 
 		var start = casterUnit.CurrentTile;
-		var counted = new HashSet<Vector2I>();
+		var counted = new HashSet<object>();   // tiles, and areas of hallowed ground
 		void Visit(TileData tile)
 		{
 			if (tile == null || tile == start || !tile.HasMemorial || counted.Count >= MaxTimes
-				|| !counted.Add(tile.Axial))
+				|| !counted.Add((object)tile.Memorial.Area ?? tile))
 				return;
 			if (GrantArmor)
 			{

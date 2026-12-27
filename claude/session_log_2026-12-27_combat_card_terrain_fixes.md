@@ -14,6 +14,9 @@ Run headless only. Nobody has played it with a mouse yet.
   are reworded.
 - Worldshaper and Cataclysm count the enemy's own tile plus the changed tiles
   that touch it.
+- Hallowing an area makes one memorial for everything that counts or lists them,
+  not one per tile. A card aimed at a single tile of the area can still use it,
+  and a death there leaves its own memorial.
 
 ## Built
 
@@ -68,6 +71,11 @@ calls. CARDS-16, CARDS-29 and the double damage in CARDS-17 were already fixed.
 - Glyph self-test: the 43 expected values were stale before this branch. With
   PR 6's repaired table it passes on these cards, 148 checks and 0 failures.
 
+- The Necromancer redesign (13 cards, the tether). Magos said to build it now, as
+  its own piece of work.
+- The Adept off-school draft slot and the 10 Adept-only cards. Magos has these in
+  process.
+
 ## Checks run
 
 - Card checker: PASS. Schema: 0 violations (37 before).
@@ -88,12 +96,6 @@ calls. CARDS-16, CARDS-29 and the double damage in CARDS-17 were already fixed.
 
 ## Rulings needed
 
-1. Hallowing an area makes a Strong memorial on every tile, so "per memorial"
-   cards explode. Should an area count as one memorial?
-2. The Grief tier bonuses (Kindled, Burning, Flooding) are named and do nothing.
-   What should each give?
-3. The Necromancer redesign (13 cards, the tether) is ruled but not built. When?
-4. Adepts: the off-school draft slot needs its defaults
-   (docs/class_identity_adept_v1.md, section 3c), and the 10 Adept-only cards are
-   not written.
-5. Control and shields are stronger now. The balance pass has to be scheduled.
+1. The Grief tier bonuses (Kindled, Burning, Flooding) are named and do nothing.
+   What should each give? Magos is unsure. The redesign brings options.
+2. Control and shields are stronger now. The balance pass has to be scheduled.

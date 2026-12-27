@@ -188,7 +188,7 @@ public partial class CombatManager
     {
         if (State?.Memorials == null || grid == null)
             return;
-        foreach (var tile in State.Memorials.GetAllMemorials())
+        foreach (var tile in State.Memorials.GetHallowedTiles())
         {
             if (!tile.HasMemorial || tile.Memorial.Hallowing is not { } hallow)
                 continue;

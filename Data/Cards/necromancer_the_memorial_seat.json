@@ -38,7 +38,7 @@
 		"name": "Hallowed Ground",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Hallow every tile within 2 of you for the rest of the fight. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1).",
+		"rules_text": "Hallow every tile within 2 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1).",
 		"tags": [
 			"spirit"
 		],
@@ -111,7 +111,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 3 of you for the rest of the fight. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1)."
+					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -178,7 +178,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 3 of you for the rest of the fight. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn."
+					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn."
 				}
 			]
 		},
@@ -247,7 +247,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 3 of you for the rest of the fight. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn. Each enemy that dies on it gives your spirits +1 damage for the rest of the fight."
+					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn. Each enemy that dies on it gives your spirits +1 damage for the rest of the fight."
 				}
 			]
 		},
@@ -323,7 +323,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile for the rest of the fight. Each enemy or ally that dies raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn. Each enemy that dies gives your spirits +1 damage for the rest of the fight."
+					"value": "Hallow every tile for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Rooted for 1 turn. Each enemy that dies gives your spirits +1 damage for the rest of the fight."
 				}
 			]
 		}

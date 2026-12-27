@@ -221,7 +221,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target tile within 4 and the tiles adjacent to it become Memorial Ground, memorials that last 5 turns. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
+					"value": "Target tile within 4 and the tiles adjacent to it become Memorial Ground for 5 turns. The area counts as one memorial. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
 				}
 			]
 		},
@@ -303,7 +303,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every tile becomes Memorial Ground, a memorial, for the rest of the fight. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
+					"value": "Every tile becomes Memorial Ground for the rest of the fight. The area counts as one memorial. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
 				},
 				{
 					"half": "bottom",

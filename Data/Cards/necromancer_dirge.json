@@ -225,7 +225,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 2 of target tile within 4 for the rest of the fight. At the start of your turn, each unhallowed memorial within 2 of them raises a Spirit (HP 8 / DMG 4 / SPD 1). Enemies standing on them deal 2 less damage."
+					"value": "Hallow every tile within 2 of target tile within 4 for the rest of the fight. The area counts as one memorial. At the start of your turn, each unhallowed memorial within 2 of them raises a Spirit (HP 8 / DMG 4 / SPD 1). Enemies standing on them deal 2 less damage."
 				}
 			]
 		}

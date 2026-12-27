@@ -54,6 +54,9 @@ public class MemorialData
     public HallowTerms Hallowing;
     /// <summary>Made by hallowing bare ground rather than by a death.</summary>
     public bool IsGround;
+    /// <summary>The area this tile was hallowed with, null for a memorial that stands on its
+    /// own. Everything that lists or counts memorials takes an area as one.</summary>
+    public HallowedArea Area => IsGround ? Hallowing?.Area : null;
 
     public void Hallow(HallowTerms terms)
     {

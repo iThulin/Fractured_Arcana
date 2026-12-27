@@ -28,22 +28,8 @@ public class MemorialManager
     {
         if (tile == null) return;
 
-        if (tile.HasMemorial)
-        {
-            // Overlap, so strengthen the existing memorial
-            Strengthen(tile);
-            return;
-        }
-
-        bool wasAlly = deceased.TeamId == ownerTeamId;
         string name = deceased.DisplayName.Length > 0 ? deceased.DisplayName : deceased.Name;
-        var strength = DetermineStrength(deceased);
-
-        tile.Memorial = new MemorialData(name, wasAlly, strength, ownerTeamId);
-        CreatedSinceLastTick.Add(tile);
-        OnMemorialCreated?.Invoke(tile);
-        if (!CombatSim.Active)
-            RegisterManager.Fire("necro.first_memorial");   // C4
+        CreateMemorial(tile, name, deceased.TeamId == ownerTeamId, DetermineStrength(deceased), ownerTeamId);
     }
 
     // ── Overload for non-unit deaths (constructs, summons, etc.) ────
@@ -52,13 +38,18 @@ public class MemorialManager
     {
         if (tile == null) return;
 
-        if (tile.HasMemorial)
+        // A death on an area of hallowed ground is a memorial of its own, still hallowed.
+        var ground = tile.HasMemorial && tile.Memorial.Area != null ? tile.Memorial.Hallowing : null;
+        if (tile.HasMemorial && ground == null)
         {
+            // Overlap, so strengthen the existing memorial
             Strengthen(tile);
             return;
         }
 
         tile.Memorial = new MemorialData(sourceName, wasAlly, strength, ownerTeamId);
+        if (ground != null)
+            tile.Memorial.Hallow(ground);
         CreatedSinceLastTick.Add(tile);
         OnMemorialCreated?.Invoke(tile);
         if (!CombatSim.Active)
@@ -101,13 +92,16 @@ public class MemorialManager
     }
 
     // ── Called by Congregation / The Flood (pull_memorials_and_merge) ──
-    /// <summary>Relocates a memorial to another tile, firing removal/creation events so visuals track it. Fails if the destination already holds one.</summary>
+    /// <summary>Relocates a memorial to another tile, firing removal/creation events so visuals track it.
+    /// Fails if the destination already holds one. An area of hallowed ground is open to it.</summary>
     public bool MoveMemorial(TileData from, TileData to)
     {
-        if (from?.Memorial == null || to == null || to.HasMemorial)
+        if (from?.Memorial == null || to == null || (to.HasMemorial && to.Memorial.Area == null))
             return false;
 
         var data = from.Memorial;
+        if (data.Hallowing == null && to.HasMemorial)
+            data.Hallow(to.Memorial.Hallowing);
         from.Memorial = null;
         OnMemorialRemoved?.Invoke(from);
         to.Memorial = data;
@@ -167,16 +161,36 @@ public class MemorialManager
     }
 
     // ── Queries used by card effects and targeter validation ─────────
+    // Ruling (Magos, 2026-12-27): an area of hallowed ground counts as one memorial.
     public List<TileData> GetAllMemorials()
-        => _grid.Tiles.Values.Where(t => t.HasMemorial).ToList();
+        => OnePerArea(_grid.Tiles.Values.Where(t => t.HasMemorial));
 
     public List<TileData> GetMemorialsInRange(Vector2I origin, int range)
-        => _grid.Tiles.Values
-                .Where(t => t.HasMemorial && _grid.Distance(origin, t.Axial) <= range)
-                .ToList();
+        => OnePerArea(_grid.Tiles.Values.Where(t => t.HasMemorial && _grid.Distance(origin, t.Axial) <= range));
 
-    public int CountMemorials()
-        => _grid.Tiles.Values.Count(t => t.HasMemorial);
+    public int CountMemorials() => GetAllMemorials().Count;
+
+    /// <summary>Every hallowed tile, each one of an area included.</summary>
+    public List<TileData> GetHallowedTiles()
+        => _grid.Tiles.Values.Where(t => t.IsHallowed).ToList();
+
+    /// <summary>The memorials among these tiles, with each hallowed area given by the one of
+    /// its tiles nearest its centre.</summary>
+    private List<TileData> OnePerArea(IEnumerable<TileData> tiles)
+    {
+        var found = new List<TileData>();
+        var areas = new Dictionary<HallowedArea, TileData>();
+        foreach (var tile in tiles)
+        {
+            if (tile.Memorial.Area is not { } area)
+                found.Add(tile);
+            else if (!areas.TryGetValue(area, out var best)
+                     || _grid.Distance(area.Centre, tile.Axial) < _grid.Distance(area.Centre, best.Axial))
+                areas[area] = tile;
+        }
+        found.AddRange(areas.Values);
+        return found;
+    }
 
     // ── Private helpers ──────────────────────────────────────────────
     private void Strengthen(TileData tile)
