@@ -62,7 +62,6 @@ public static class CardLoaderV2
     public static void Reload(string directoryPath)
     {
         CardDatabase.Blueprints.Clear();
-        CardUpgradeApplier.ClearCache();
         _registered = false;
         LoadCardsFromJson(directoryPath);
     }

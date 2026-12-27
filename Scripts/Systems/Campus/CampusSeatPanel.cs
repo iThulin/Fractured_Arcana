@@ -218,12 +218,4 @@ public sealed class CampusSeatPanel : CampusPanel
         }
         return top;
     }
-
-    private static void AddLine(VBoxContainer parent, string text, Color color)
-    {
-        var lbl = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        lbl.AddThemeColorOverride("font_color", color);
-        parent.AddChild(lbl);
-    }
 }

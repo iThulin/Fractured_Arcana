@@ -74,24 +74,8 @@ public static class CampusBlight
         _ => "Clean",
     };
 
-    public static BuildingSaveData Find(GuildSaveData save, string buildingId)
-    {
-        if (save?.Buildings == null)
-        {
-            return null;
-        }
-        foreach (var b in save.Buildings)
-        {
-            if (b != null && b.Id == buildingId)
-            {
-                return b;
-            }
-        }
-        return null;
-    }
-
     /// <summary>The building's cached blight level (0 when unknown).</summary>
-    public static int Level(GuildSaveData save, string buildingId) => Find(save, buildingId)?.BlightLevel ?? 0;
+    public static int Level(GuildSaveData save, string buildingId) => CampusBuildings.Find(save, buildingId)?.BlightLevel ?? 0;
 
     /// <summary>Blighted (level 2) or worse: the doctrine is dark and the
     /// blighted form is in force. An overrun building is not functional at all,
@@ -197,7 +181,7 @@ public static class CampusBlight
     /// the building has no ground on the campus.</summary>
     public static string CorruptBuildingLand(GuildSaveData save, string buildingId, int steps)
     {
-        var b = Find(save, buildingId);
+        var b = CampusBuildings.Find(save, buildingId);
         if (b == null || steps <= 0)
         {
             return "";
@@ -280,7 +264,7 @@ public static class CampusBlight
     /// <summary>Lower every footprint tile one step. Returns the report line or null.</summary>
     public static string TryCleanse(GuildSaveData save, string buildingId)
     {
-        var b = Find(save, buildingId);
+        var b = CampusBuildings.Find(save, buildingId);
         if (CannotCleanseReason(save, b) != null)
         {
             return null;

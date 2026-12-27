@@ -286,8 +286,7 @@ public static class IntervalStore
         lines.Add($"+{StoreCoin} gold from the store's cash box.");
         SetMeta(save, KitchenOrderFlag);
         lines.Add("The kitchen-master's order book, open at the feast's last order, never delivered.");
-        cycle.PendingSiegeReports ??= new List<string>();
-        cycle.PendingSiegeReports.Add("The field store is taken back from the looters, and its wagon fills the "
+        cycle.AddNews("The field store is taken back from the looters, and its wagon fills the "
                                       + $"castle's furnace ({cycle.CastleFuel}/{cycle.CastleMaxFuel}).");
         StandingOrders.Tick(save, StandingOrders.Store);
         SaveManager.MarkDirty();

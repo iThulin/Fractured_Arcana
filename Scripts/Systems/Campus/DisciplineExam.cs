@@ -147,10 +147,10 @@ public static class DisciplineExam
     /// waiting on the router.</summary>
     public static Outcome ConsumeReturn(string scenePath)
     {
-        var router = EncounterRouter.Instance;
-        if (_pendingSchool.Length == 0 || _pendingScene != scenePath || router == null
-            || !router.HasPendingReturn || router.ReturnSceneOverride != scenePath)
+        if (_pendingSchool.Length == 0 || _pendingScene != scenePath
+            || !EncounterRouter.IsReturningTo(scenePath))
             return null;
+        var router = EncounterRouter.Instance;
 
         string school = _pendingSchool;
         _pendingSchool = "";
@@ -158,11 +158,7 @@ public static class DisciplineExam
         bool won = router.CombatWon;
         bool yielded = router.ScriptedFightYielded;   // a yield is the bell (PauseMenu, 2026-10-27)
         var fallen = new List<string>(router.FallenEnemyUnitIds);
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedResolutionArchmageId = "";
-        router.SavedCombatFamilyKills = new Dictionary<string, int>();   // the apparatus is no faction
+        router.DropReturn();   // the apparatus is no faction: its kills do not count
         PrologueDirector.ClearScriptedSession();
 
         var outcome = new Outcome

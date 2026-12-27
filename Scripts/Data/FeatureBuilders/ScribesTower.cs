@@ -45,20 +45,7 @@ public static class ScribesTower
 
     /// <summary>The Tower's tier, 0 when unbuilt or unsited.</summary>
     public static int Tier(GuildSaveData save)
-    {
-        if (save?.Buildings == null)
-        {
-            return 0;
-        }
-        foreach (var b in save.Buildings)
-        {
-            if (b.Id == Id)
-            {
-                return b.IsFunctional ? b.Tier : 0;
-            }
-        }
-        return 0;
-    }
+        => CampusBuildings.WorkingTier(save, Id);
 
     public static bool CanScribeScrolls(GuildSaveData save) => Tier(save) >= 1;
 

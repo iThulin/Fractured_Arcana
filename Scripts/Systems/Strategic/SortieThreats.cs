@@ -194,7 +194,7 @@ public static class SortieThreats
 
         int defenders = isCastle
             ? ExpeditionAnchors.Crew(cycle).Count
-            : PartyStrength(cycle, forceId);
+            : FieldPostings.AbleCount(cycle, cycle.FieldParties?.Find(p => p != null && p.Id == forceId));
         int reduction = Math.Min(MaxDefenderReduction,
                                  Math.Max(0, defenders - 1) * DefenderPercentEach);
 
@@ -320,32 +320,6 @@ public static class SortieThreats
         => ScryInbox.Post(cycle, channel, title, body, forceId, "sortie");
 
     // ── Helpers ──────────────────────────────────────────────────────────
-
-    private static int PartyStrength(CycleState cycle, string partyId)
-    {
-        if (cycle.FieldParties == null || cycle.Companions == null)
-        {
-            return 0;
-        }
-        foreach (var p in cycle.FieldParties)
-        {
-            if (p == null || p.Id != partyId || p.MemberCompanionIds == null)
-            {
-                continue;
-            }
-            int n = 0;
-            foreach (var id in p.MemberCompanionIds)
-            {
-                var c = cycle.Companions.Find(x => x != null && x.Id == id);
-                if (c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured)
-                {
-                    n++;
-                }
-            }
-            return n;
-        }
-        return 0;
-    }
 
     private static string KingdomName(CycleState cycle, string kingdomId)
         => string.IsNullOrEmpty(kingdomId) ? "Soldiers" : ProvinceControl.RealmName(cycle, kingdomId);

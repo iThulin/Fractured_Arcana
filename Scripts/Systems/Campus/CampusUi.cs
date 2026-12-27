@@ -41,6 +41,24 @@ public static class CampusUi
         parent.AddChild(label);
     }
 
+    /// <summary>Left-aligned gold heading inside a panel, under its section header.</summary>
+    public static void AddSubheader(VBoxContainer parent, string text)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
+        label.AddThemeColorOverride("font_color", UITheme.Gold);
+        parent.AddChild(label);
+    }
+
+    /// <summary>A wrapping line of panel text in the given colour.</summary>
+    public static void AddLine(VBoxContainer parent, string text, Color color)
+    {
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        label.AddThemeColorOverride("font_color", color);
+        parent.AddChild(label);
+    }
+
     /// <summary>VBox with an explicit child separation.</summary>
     public static VBoxContainer MakeVBox(int separation)
     {

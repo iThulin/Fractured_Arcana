@@ -261,7 +261,7 @@ public static class ProvinceInfluence
         }
         int at = IndexNear(cycle.World, x, y, kingdomId);
         if (at < 0)
-            at = CapitalIndex(cycle.World, kingdomId);
+            at = ProvinceControl.CapitalIndex(cycle.World, kingdomId);
         if (at < 0)
         {
             AddLegacy(cycle, kingdomId, amount);
@@ -575,7 +575,7 @@ public static class ProvinceInfluence
                 held++;
         }
         sb.AppendLine(castle >= 0
-            ? $"The castle stands in {Label(cycle, provinces[castle])}."
+            ? $"The castle stands in {ProvinceControl.Label(cycle, provinces[castle])}."
             : "The castle is not on the map.");
         sb.AppendLine($"Held: {held} of {provinces.Count} provinces. Held at {HoldLine}, lost below {LoseLine}. " +
                       $"Each moon: +{PresenceGain} in the castle's province, +{PresenceNeighborGain} beside it, " +
@@ -618,7 +618,7 @@ public static class ProvinceInfluence
                     continue;
                 var contested = ProvinceControl.ProvinceById(world, front.ProvinceId);
                 sb.AppendLine($"Front {front.Id}: "
-                              + (contested != null ? Label(cycle, contested) : "the whole realm (opened before fronts walked)")
+                              + (contested != null ? ProvinceControl.Label(cycle, contested) : "the whole realm (opened before fronts walked)")
                               + $", Advance {front.Advance}" + (front.PlayerSeizing ? ", the guild bidding to seize it" : "") + ".");
             }
         }
@@ -637,7 +637,7 @@ public static class ProvinceInfluence
         var province = cycle.World.Provinces[at];
         int before = province.Influence;
         string news = AddToProvince(cycle, at, amount);
-        return $"[Debug] Deed in {Label(cycle, province)}: influence {before} to {province.Influence}."
+        return $"[Debug] Deed in {ProvinceControl.Label(cycle, province)}: influence {before} to {province.Influence}."
                + (news.Length > 0 ? " " + news : "");
     }
 
@@ -690,10 +690,9 @@ public static class ProvinceInfluence
         Derive(cycle, kingdomId, kingdom);
         if (news.Count == 0)
             return "";
-        cycle.PendingSiegeReports ??= new List<string>();
         foreach (string line in news)
         {
-            cycle.PendingSiegeReports.Add(line);
+            cycle.AddNews(line);
             GD.Print($"[Provinces] {line}");
         }
         return string.Join(" ", news);
@@ -749,12 +748,12 @@ public static class ProvinceInfluence
         if (!province.Held && province.Influence >= HoldLine)
         {
             province.Held = true;
-            news = $"The guild now holds {Label(cycle, province)}.";
+            news = $"The guild now holds {ProvinceControl.Label(cycle, province)}.";
         }
         else if (province.Held && province.Influence < LoseLine)
         {
             province.Held = false;
-            return $"The guild's hold on {Label(cycle, province)} is lost.";
+            return $"The guild's hold on {ProvinceControl.Label(cycle, province)} is lost.";
         }
         string claim = ProvinceControl.ClaimNeutral(cycle, province);
         if (claim.Length > 0)
@@ -835,33 +834,5 @@ public static class ProvinceInfluence
             frontier = next;
         }
         return -1;
-    }
-
-    /// <summary>The kingdom's capital province, or its first province when it has no
-    /// capital, or -1 when it has none.</summary>
-    private static int CapitalIndex(WorldData world, string kingdomId)
-    {
-        int first = -1;
-        for (int i = 0; i < world.Provinces.Count; i++)
-        {
-            if (world.Provinces[i].KingdomId != kingdomId)
-                continue;
-            if (world.Provinces[i].IsCapital)
-                return i;
-            if (first < 0)
-                first = i;
-        }
-        return first;
-    }
-
-    /// <summary>"North Weald, Veyra": the province's name, then its realm's.</summary>
-    private static string Label(CycleState cycle, Province province)
-    {
-        string name = string.IsNullOrEmpty(province.Name) ? province.Id : province.Name;
-        if (string.IsNullOrEmpty(province.KingdomId) || cycle?.Kingdoms == null
-            || !cycle.Kingdoms.TryGetValue(province.KingdomId, out var kingdom) || kingdom == null)
-            return name;
-        string realm = string.IsNullOrEmpty(kingdom.DisplayName) ? province.KingdomId : kingdom.DisplayName;
-        return $"{name}, {realm}";
     }
 }

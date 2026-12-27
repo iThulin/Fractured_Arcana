@@ -222,7 +222,7 @@ public static class FieldThreats
         string kingdomId = ProvinceControl.KingdomAt(cycle, party.X, party.Y);
         var stance = ProvinceControl.StanceAt(cycle, party.X, party.Y, KingdomStance.Hostile);
 
-        int escort = EscortCount(cycle, party);
+        int escort = FieldPostings.AbleCount(cycle, party);
         int reduction = Math.Min(MaxEscortReduction,
                                  Math.Max(0, escort - 1) * EscortPercentEach);
 
@@ -327,24 +327,6 @@ public static class FieldThreats
 
     private static int Share(int amount)
         => amount <= 0 ? 0 : Math.Max(1, amount * PatrolTakePercent / 100);
-
-    private static int EscortCount(CycleState cycle, FieldParty party)
-    {
-        if (cycle.Companions == null || party.MemberCompanionIds == null)
-        {
-            return 0;
-        }
-        int n = 0;
-        foreach (var id in party.MemberCompanionIds)
-        {
-            var c = cycle.Companions.Find(x => x != null && x.Id == id);
-            if (c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured)
-            {
-                n++;
-            }
-        }
-        return n;
-    }
 
     /// <summary>Hurt the first able member. Returns the name, or empty if the
     /// party is the wizard alone, in which case the lost march IS the whole

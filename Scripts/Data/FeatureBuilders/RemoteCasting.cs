@@ -54,10 +54,7 @@ public static class RemoteCasting
     }
 
     public static int ScryingTier(GuildSaveData save)
-    {
-        var b = CampusBlight.Find(save, LoreHalls.ScryingId);
-        return b != null && b.IsFunctional ? b.Tier : 0;
-    }
+        => CampusBuildings.WorkingTier(save, LoreHalls.ScryingId);
 
     public static bool TheHandActive(GuildSaveData save)
         => Charters.IsActive(save, LoreHalls.ScryingId, LoreHalls.TheHand);

@@ -160,13 +160,8 @@ public partial class StrategicView
     /// the first deferred moment, once the scene's own setup has run.</summary>
     private void ConvergenceOnReturn(CycleState cycle)
     {
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn ||
-            router.ReturnSceneOverride != StrategicScenePath)
-        {
-            return;
-        }
-        if (cycle?.Convergence == null || !cycle.Convergence.InProgress)
+        if (cycle?.Convergence == null || !cycle.Convergence.InProgress
+            || !EncounterRouter.TakeReturn(StrategicScenePath, out var router))
         {
             return;
         }
@@ -199,8 +194,6 @@ public partial class StrategicView
             }
             SaveManager.MarkDirty();
         }
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
         _convergenceActive = true;
         CallDeferred(nameof(ConvergenceAfterFight));
     }
@@ -725,33 +718,18 @@ public partial class StrategicView
             def = ConvergenceBuildReckoning(out problem);
         }
 
-        if (EncounterRouter.Instance == null)
-        {
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        }
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         if (def == null || def.Enemies.Count == 0 || router == null)
         {
             ConvergenceFailClosed(problem.Length > 0 ? problem : "The fight could not be built.");
             return;
         }
 
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
+        router.BeginFight(def, StrategicScenePath);
         ConvergenceState.LastFightParty = null;   // only this fight's own report is read on return
 
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
         GD.Print($"[Convergence] {def.DisplayName} begins ({def.Id}).");
-        SceneTransition.Go(GetTree(), router.CombatScenePath, def.DisplayName,
-            def.Objective?.Description ?? "", 1.0f);
+        router.EnterFight(GetTree(), def.DisplayName, def.Objective?.Description ?? "", 1.0f);
     }
 
     /// <summary>CF2-6: a fight that cannot be built is said plainly and the gate comes back.

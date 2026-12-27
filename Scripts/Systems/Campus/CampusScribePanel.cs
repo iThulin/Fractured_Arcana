@@ -362,22 +362,4 @@ public sealed class CampusScribePanel : CampusPanel
             row.AddChild(ButtonReason.Wrap(btn, why));
         }
     }
-
-    // ── Small helpers ────────────────────────────────────────────────────
-
-    private static void AddSubheader(VBoxContainer parent, string text)
-    {
-        var lbl = new Label { Text = text };
-        lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
-        lbl.AddThemeColorOverride("font_color", UITheme.Gold);
-        parent.AddChild(lbl);
-    }
-
-    private static void AddLine(VBoxContainer parent, string text, Color color)
-    {
-        var lbl = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        lbl.AddThemeColorOverride("font_color", color);
-        parent.AddChild(lbl);
-    }
 }

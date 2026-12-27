@@ -48,6 +48,6 @@
     "range": 1,
     "effectKey": "thornwall",
     "effectParams": { "steps": 8 },
-    "description": "Patrols cannot enter the chosen adjacent hex for 8 party steps. (S3: patrol APIs)"
+    "description": "Patrols cannot enter the chosen adjacent hex for 8 party steps."
   }
 ]

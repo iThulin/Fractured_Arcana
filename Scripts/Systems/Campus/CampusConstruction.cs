@@ -48,9 +48,7 @@ public static class CampusConstruction
         var template = BuildingDatabase.GetTemplate(buildingId);
         if (template == null) return "Unknown building.";
 
-        BuildingSaveData bs = null;
-        foreach (var b in save.Buildings)
-            if (b.Id == buildingId) { bs = b; break; }
+        var bs = CampusBuildings.Find(save, buildingId);
         if (bs == null) return "Not in the ledger.";
 
         int nextTier = bs.Tier + 1;
@@ -60,10 +58,7 @@ public static class CampusConstruction
 
         foreach (var reqId in tierData.RequiredBuildings)
         {
-            bool found = false;
-            foreach (var b in save.Buildings)
-                if (b.Id == reqId && b.Tier > 0) { found = true; break; }
-            if (!found)
+            if (CampusBuildings.BuiltTier(save, reqId) <= 0)
             {
                 var reqT = BuildingDatabase.GetTemplate(reqId);
                 return $"Requires {reqT?.Name ?? reqId}.";
@@ -95,9 +90,7 @@ public static class CampusConstruction
         var template = BuildingDatabase.GetTemplate(buildingId);
         if (template == null) return false;
 
-        BuildingSaveData buildingSave = null;
-        foreach (var b in save.Buildings)
-            if (b.Id == buildingId) { buildingSave = b; break; }
+        var buildingSave = CampusBuildings.Find(save, buildingId);
         if (buildingSave == null) return false;
 
         int nextTier = buildingSave.Tier + 1;
@@ -153,10 +146,7 @@ public static class CampusConstruction
     /// <summary>Mend a damaged building to full integrity for materials.</summary>
     public static bool TryRepair(GuildSaveData save, string buildingId)
     {
-        BuildingSaveData bs = null;
-        if (save != null)
-            foreach (var b in save.Buildings)
-                if (b.Id == buildingId) { bs = b; break; }
+        var bs = CampusBuildings.Find(save, buildingId);
         if (CannotRepairReason(save, bs) != null) return false;
         int cost = RepairCost(bs);
         save.BuildMaterials -= cost;
@@ -196,9 +186,7 @@ public static class CampusConstruction
         var template = BuildingDatabase.GetTemplate(buildingId);
         if (template == null) return;
 
-        BuildingSaveData bs = null;
-        foreach (var b in save.Buildings)
-            if (b.Id == buildingId) { bs = b; break; }
+        var bs = CampusBuildings.Find(save, buildingId);
         if (bs == null || bs.Tier <= 0) return;
 
         var tierData = template.Tiers.Find(t => t.Tier == bs.Tier);

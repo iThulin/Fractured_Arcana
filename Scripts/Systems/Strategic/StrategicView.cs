@@ -484,8 +484,7 @@ public partial class StrategicView : Node2D
         }
         if (events.Count > 0)
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add("While your party made its way home: " + string.Join(" ", events));
+            cycle.AddNews("While your party made its way home: " + string.Join(" ", events));
         }
 
         SaveManager.MarkDirty();
@@ -510,8 +509,7 @@ public partial class StrategicView : Node2D
     /// the fight's own consumer, which clears the router's pending return.</summary>
     private void CommitMapFightKills()
     {
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn || router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.IsReturningTo(StrategicScenePath))
             return;
         int before = _returnToasts.Count;
         CampusFightReturn.CommitFamilyKills(SaveManager.ActiveSave, _returnToasts);
@@ -573,10 +571,7 @@ public partial class StrategicView : Node2D
     /// <summary>Back into the outing the save was closed on.</summary>
     private void RouteToOpenExpedition()
     {
-        if (EncounterRouter.Instance == null)
-        {
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        }
+        EncounterRouter.Ensure(GetTree());
         GetTree().ChangeSceneToFile(SortieResume.Route(SaveManager.ActiveSave.Cycle));
     }
 
@@ -1145,8 +1140,7 @@ public partial class StrategicView : Node2D
 
         if (events.Count > 0)
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add($"{passed} day(s) pass. " + string.Join(" ", events));
+            cycle.AddNews($"{passed} day(s) pass. " + string.Join(" ", events));
         }
         SaveManager.SaveIfDirty();
 
@@ -2636,9 +2630,7 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         if (router == null)
             return;
 
@@ -2647,19 +2639,8 @@ public partial class StrategicView : Node2D
         cycle.PendingCityFightDr = entry.Dr;
         SaveManager.MarkDirty();
 
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.BeginFight(def, StrategicScenePath);
+        router.EnterFight(GetTree(), "To Arms",
             string.IsNullOrEmpty(def.DisplayName) ? "The district is contested." : def.DisplayName);
     }
 
@@ -2730,8 +2711,7 @@ public partial class StrategicView : Node2D
         cycle.CastleDefenseLaunched = false;
         cycle.CastleRepairLunations = Mathf.Min(
             cycle.CastleRepairLunations + CastleThreats.WithdrawResupplySetbackDays, CastleThreats.MaxTotalResupplyDays);
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-        cycle.PendingSiegeReports.Add(
+        cycle.AddNews(
             $"The camp is struck under fire and {FactionDisplay(kingdomId)} is left holding the ground. " +
             $"The resupply stands at {WorldClock.ResupplyDaysLeft(cycle)} day(s).");
         SaveManager.MarkDirty();
@@ -2754,9 +2734,7 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         if (router == null)
         {
             return;
@@ -2794,19 +2772,9 @@ public partial class StrategicView : Node2D
         cycle.CastleDefenseLaunched = true;
         SaveManager.MarkDirty();
 
-        router.HasPendingReturn = false;
+        router.BeginFight(def, StrategicScenePath);
         router.SavedCombatWasPatrolAmbush = true;   // the defence presentation
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.EnterFight(GetTree(), "To Arms",
             $"{FactionDisplay(kingdomId)} is in the camp.");
     }
 
@@ -2821,21 +2789,16 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn ||
-            router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.TakeReturn(StrategicScenePath, out var router))
         {
             return;   // the fight never resolved; it stays owed
         }
 
         bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
 
         string who = FactionDisplay(cycle.PendingCastleAssaultKingdomId);
         cycle.PendingCastleAssaultKingdomId = "";
         cycle.CastleDefenseLaunched = false;
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
 
         if (won)
         {
@@ -2844,7 +2807,7 @@ public partial class StrategicView : Node2D
             int before = cycle.CastleRepairLunations;
             cycle.CastleRepairLunations = Mathf.Max(
                 1, cycle.CastleRepairLunations - CastleThreats.AssaultResupplySetbackDays);
-            cycle.PendingSiegeReports.Add(
+            cycle.AddNews(
                 $"The Heart holds. {who} is thrown out of the camp and the crews are back on the " +
                 $"waystone: the resupply falls to {WorldClock.ResupplyDaysLeft(cycle)} day(s).");
         }
@@ -2853,7 +2816,7 @@ public partial class StrategicView : Node2D
             cycle.CastleRepairLunations = Mathf.Min(
                 cycle.CastleRepairLunations + CastleThreats.AssaultResupplySetbackDays,
                 CastleThreats.MaxTotalResupplyDays);
-            cycle.PendingSiegeReports.Add(
+            cycle.AddNews(
                 $"The camp is overrun. {who} burns what the crews had rebuilt: the resupply stands " +
                 $"at {WorldClock.ResupplyDaysLeft(cycle)} day(s).");
         }
@@ -2924,10 +2887,9 @@ public partial class StrategicView : Node2D
         {
             string line = PostingThreats.Yield(cycle, force);
             ClearOwedPostingFight(cycle);
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
             if (!string.IsNullOrEmpty(line))
             {
-                cycle.PendingSiegeReports.Add(line);
+                cycle.AddNews(line);
                 ScryInbox.Post(cycle, ScryChannel.Note, $"{force.Name}: yielded", line, force.Id, "post");
             }
             SaveManager.MarkDirty();
@@ -2972,14 +2934,11 @@ public partial class StrategicView : Node2D
         {
             // No roster to fight: the soldiers are turned back without one.
             ClearOwedPostingForce(cycle);
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add($"The soldiers who came for {force.Name} think better of it.");
+            cycle.AddNews($"The soldiers who came for {force.Name} think better of it.");
             return;
         }
 
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         if (router == null)
             return;
 
@@ -2989,19 +2948,8 @@ public partial class StrategicView : Node2D
         PlayerSession.ExpeditionRunKind = ExpeditionRunKind.Field;
         PlayerSession.ExpeditionFieldPartyId = force.Id;
 
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.BeginFight(def, StrategicScenePath);
+        router.EnterFight(GetTree(), "To Arms",
             $"{FactionDisplay(kid)} comes for {force.Name}.");
     }
 
@@ -3014,19 +2962,15 @@ public partial class StrategicView : Node2D
         {
             return;
         }
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn || router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.TakeReturn(StrategicScenePath, out var router))
         {
             return;
         }
         bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
 
         var force = OwedPostingForce(cycle);
         string who = FactionDisplay(cycle.PendingPostingAssaultKingdomId);
         ClearOwedPostingFight(cycle);
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
         var save = SaveManager.ActiveSave;
 
         string line;
@@ -3034,9 +2978,7 @@ public partial class StrategicView : Node2D
         {
             if (save != null)
             {
-                save.Gold += router.GoldReward;
-                save.ArcaneSplinters += router.SplinterReward;
-                save.BuildMaterials += router.MaterialReward;
+                router.PayInto(save);
             }
             line = force != null
                 ? $"{force.Name} throw back {who} and hold their post."
@@ -3046,7 +2988,7 @@ public partial class StrategicView : Node2D
         {
             line = force != null ? PostingThreats.Beaten(cycle, force) : $"{who} carries the ground.";
         }
-        cycle.PendingSiegeReports.Add(line);
+        cycle.AddNews(line);
         if (force != null)
         {
             ScryInbox.Post(cycle, won ? ScryChannel.Note : ScryChannel.Sending,
@@ -3068,14 +3010,10 @@ public partial class StrategicView : Node2D
         cycle.PendingCityFightDr = 0;
         SaveManager.MarkDirty();
 
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn ||
-            router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.TakeReturn(StrategicScenePath, out var router))
             return;   // stale record: the fight never resolved, district stays live
 
         bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
 
         var save = SaveManager.ActiveSave;
         if (save == null)
@@ -3089,9 +3027,7 @@ public partial class StrategicView : Node2D
 
         if (won)
         {
-            save.Gold += router.GoldReward;
-            save.ArcaneSplinters += router.SplinterReward;
-            save.BuildMaterials += router.MaterialReward;
+            router.PayInto(save);
 
             // Q4.4 loot faucet, tiered by the owning kingdom (expedition parity).
             // City ground is not corrupted, so no blight roll.
@@ -3132,8 +3068,8 @@ public partial class StrategicView : Node2D
 
     /// <summary>The non-expedition narrative outcome, shared by city district
     /// events and floated campus panels (2026-08-13 CampusScreen extraction,
-    /// session one). Mirrors CampusScreen.OnCampusNarrativeCompleted's save
-    /// mutations, including the item/companion/reputation/lore/arc verbs the
+    /// session one). Shares the save mutations with the campus and the
+    /// field, including the item/companion/reputation/lore/arc verbs the
     /// city path had deferred. HP/steps don't apply off-expedition;
     /// ResolutionKind/LaunchGuardian encounters must NOT route here (the
     /// Council panel stays on the campus overlay until session two).
@@ -6336,8 +6272,7 @@ public partial class StrategicView : Node2D
                 ShowStrategicNotice("Not posted", why);
                 return;
             }
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(line);
+            cycle.AddNews(line);
             SaveManager.MarkDirty();
             SaveManager.SaveIfDirty();
             RefreshPieceChrome();
@@ -6417,8 +6352,7 @@ public partial class StrategicView : Node2D
             string jump = FieldMarch.Teleport(cycle, party, col, row);
             if (!string.IsNullOrEmpty(jump))
             {
-                cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-                cycle.PendingSiegeReports.Add(jump);
+                cycle.AddNews(jump);
                 SaveManager.MarkDirty();
                 SaveManager.SaveIfDirty();
                 RefreshPieceChrome();
@@ -6467,8 +6401,7 @@ public partial class StrategicView : Node2D
             {
                 return;
             }
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(line);
+            cycle.AddNews(line);
             SaveManager.MarkDirty();
             SaveManager.SaveIfDirty();
             if (_marchModeBtn != null) _marchModeBtn.ButtonPressed = false;
@@ -6530,8 +6463,7 @@ public partial class StrategicView : Node2D
         }
         RegisterManager.Fire("strategic.first_march");   // S5: taught when first met
 
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-        cycle.PendingSiegeReports.Add(line);
+        cycle.AddNews(line);
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
 
@@ -6829,8 +6761,7 @@ public partial class StrategicView : Node2D
         string frozenReport = SortieThreats.RollForLunation(cycle);
         if (!string.IsNullOrEmpty(frozenReport))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(frozenReport);
+            cycle.AddNews(frozenReport);
         }
 
         // The road is not free, but it is no longer rolled here (2026-09-28):
@@ -6849,20 +6780,17 @@ public partial class StrategicView : Node2D
         string postingReport = FieldPostings.TickLunation(cycle);
         if (!string.IsNullOrEmpty(postingReport))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(postingReport);
+            cycle.AddNews(postingReport);
         }
         string regrowReport = HarvestSites.Tick(cycle);
         if (!string.IsNullOrEmpty(regrowReport))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(regrowReport);
+            cycle.AddNews(regrowReport);
         }
         string overrunReport = PostingThreats.RollOverruns(cycle);
         if (!string.IsNullOrEmpty(overrunReport))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(overrunReport);
+            cycle.AddNews(overrunReport);
         }
 
         CouncilTick.Tick(cycle);
@@ -6874,35 +6802,30 @@ public partial class StrategicView : Node2D
         // (now derived from its provinces) for stability and fronts.
         foreach (var provinceLine in ProvinceInfluence.Tick(cycle))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(provinceLine);
+            cycle.AddNews(provinceLine);
         }
         // Provinces 7i (PV2c): what holding gives, once the holds have moved. Each
         // province held for its benefits has its places Sighted and sends its supplies.
         foreach (var benefitLine in ProvinceBenefits.NewMoon(cycle))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(benefitLine);
+            cycle.AddNews(benefitLine);
         }
         // Provinces PV4 (the Bastion): the font fills again, a ward whose camp has ended
         // lapses, and holds on fronts that closed are dropped.
         foreach (var fontLine in CastleManeuvers.NewMoon(cycle))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(fontLine);
+            cycle.AddNews(fontLine);
         }
         // Provinces PV6: the Keeper wakes, or plays its card, and may fall on the castle.
         foreach (var keeperLine in KeeperHunt.NewMoon(cycle, FactionDisplay))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(keeperLine);
+            cycle.AddNews(keeperLine);
         }
         // Provinces PV7: the army is paid its upkeep, oldest line first, after the held
         // provinces' supplies have come in; a paid line refits, an unpaid one starves.
         foreach (var armyLine in ArmyMuster.NewMoon(cycle))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(armyLine);
+            cycle.AddNews(armyLine);
         }
         // Supply envy runs BEFORE the kingdom tick so cache imbalances feed the
         // same border-pressure boil-over that opens warfronts (wars erupt over
@@ -6925,21 +6848,18 @@ public partial class StrategicView : Node2D
         // path after a lunation passes through, after the castle's and a posting's.
         foreach (var portalLine in TeleportSigil.TickLunation(cycle, SaveManager.ActiveSave))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(portalLine);
+            cycle.AddNews(portalLine);
         }
         // Campus corruption (design §11): fouled ground drains splinters and the
         // blight creeps one tile outward from every blighted patch.
         foreach (var blightLine in CampusBlight.TickLunation(cycle, SaveManager.ActiveSave))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(blightLine);
+            cycle.AddNews(blightLine);
         }
         // Trade Routes (Courier Station doctrine, design §14): caravans pay, or are raided.
         foreach (var tradeLine in Networks.TickTradeRoutes(cycle, SaveManager.ActiveSave))
         {
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add(tradeLine);
+            cycle.AddNews(tradeLine);
         }
         // Q4.2: a united archmage's relic arrives when the unite moon returns.
         ArchmageRelics.TickUniteAnniversaries(cycle);

@@ -186,7 +186,6 @@ public static partial class KingdomTickSimulation
     {
         if (!FrontsWalk(cycle))
             return;
-        cycle.PendingSiegeReports ??= new List<string>();
         var provinces = cycle.World.Provinces;
         var open = new List<int>();
         var bidsOf = new List<List<AnnexBid>>();

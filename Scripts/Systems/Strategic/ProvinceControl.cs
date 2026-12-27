@@ -205,6 +205,17 @@ public static class ProvinceControl
     public static string Name(Province province)
         => province == null ? "" : string.IsNullOrEmpty(province.Name) ? province.Id : province.Name;
 
+    /// <summary>"North Weald, Veyra": the province's name, then its realm's. The province alone when
+    /// it belongs to no realm.</summary>
+    public static string Label(CycleState cycle, Province province)
+    {
+        string kingdomId = province?.KingdomId;
+        return string.IsNullOrEmpty(kingdomId) || cycle?.Kingdoms == null
+               || !cycle.Kingdoms.TryGetValue(kingdomId, out var kingdom) || kingdom == null
+            ? Name(province)
+            : $"{Name(province)}, {RealmName(cycle, kingdomId)}";
+    }
+
     /// <summary>The Province Influence report's tag for a province its own kingdom does not
     /// rule: "  ruled by Eastreach since lunation 7", "  the guild's since lunation 9",
     /// "  no one's since lunation 9, annexing: Eastreach 35" (the bids, PV3b). ""

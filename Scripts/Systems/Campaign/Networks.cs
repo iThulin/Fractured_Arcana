@@ -71,7 +71,7 @@ public static class Networks
 
     /// <summary>The Undercroft's tier as the espionage rules read it.</summary>
     public static int UndercroftTier(GuildSaveData save)
-        => save != null ? CouncilQueries.BuildingTier(save, UndercroftId) : 0;
+        => CampusBuildings.WorkingTier(save, UndercroftId);
 
     /// <summary>Concurrent informant cap: the Undercroft's, +2 with the Spy Network.</summary>
     public static int InformantCap(GuildSaveData save)

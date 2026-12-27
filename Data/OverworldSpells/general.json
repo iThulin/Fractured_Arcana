@@ -9,7 +9,7 @@
     "targetingType": "None",
     "effectKey": "mending_cant",
     "effectParams": { "heal": 5 },
-    "description": "Heal 5 party HP. The Essence price is the cap; no per-expedition charge limit."
+    "description": "Heal 5 party HP. You can cast this as often as you can pay for it."
   },
   {
     "id": "purifying_rite",

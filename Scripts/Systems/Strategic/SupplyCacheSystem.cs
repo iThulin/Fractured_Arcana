@@ -435,7 +435,6 @@ public static class SupplyCacheSystem
     {
         if (cycle?.World == null || cycle.Kingdoms == null)
             return;
-        cycle.PendingSiegeReports ??= new List<string>();
         cycle.Warfronts ??= new List<Warfront>();
         EnsureSeeded(cycle);
 
@@ -464,7 +463,7 @@ public static class SupplyCacheSystem
         }
         if (guildCaches > 0)
         {
-            cycle.PendingSiegeReports.Add(
+            cycle.AddNews(
                 $"Supply lines: +{guildIncome} supplies and +{guildMaterials} materials from {guildCaches} " +
                 (guildCaches == 1 ? "cache." : "caches."));
         }
@@ -525,7 +524,7 @@ public static class SupplyCacheSystem
                 {
                     wf.Closed = true;
                     wf.Resolution = "dispersed";
-                    cycle.PendingSiegeReports.Add(
+                    cycle.AddNews(
                         $"Your siege of the supply cache in {HostName(cycle, poi)} dispersed for want of pressure.");
                 }
                 continue;
@@ -604,7 +603,7 @@ public static class SupplyCacheSystem
         string rep = ours
             ? $"⚠ {aggName} lays siege to YOUR supply cache in {HostName(cycle, poi)}."
             : $"{aggName} lays siege to the supply cache in {HostName(cycle, poi)} (held by {ctrlName}).";
-        cycle.PendingSiegeReports.Add(rep);
+        cycle.AddNews(rep);
         GD.Print($"[SupplyCache] {rep}");
     }
 
@@ -658,7 +657,7 @@ public static class SupplyCacheSystem
         {
             wf.Closed = true;
             wf.Resolution = "repelled";
-            cycle.PendingSiegeReports.Add(
+            cycle.AddNews(
                 $"The siege of the supply cache in {HostName(cycle, poi)} is broken.");
         }
         else
@@ -676,7 +675,6 @@ public static class SupplyCacheSystem
                                               WarfrontSide side, bool success,
                                               Func<string, string> fd = null)
     {
-        cycle.PendingSiegeReports ??= new List<string>();
         var world = cycle.World;
         if (wf.TargetPoiIndex < 0 || wf.TargetPoiIndex >= world.Pois.Count)
         { wf.Closed = true; return; }
@@ -690,14 +688,14 @@ public static class SupplyCacheSystem
                 {
                     wf.Closed = true;
                     wf.Resolution = "repelled";
-                    cycle.PendingSiegeReports.Add(
+                    cycle.AddNews(
                         $"You broke the siege of the supply cache in {place}. The lines hold.");
                     ShiftHostSentiment(cycle, poi, ControllerOf(poi) == GuildId ? 0 : +8);
                 }
                 else
                 {
                     wf.Advance += CacheInterventionSwing;
-                    cycle.PendingSiegeReports.Add(
+                    cycle.AddNews(
                         $"Your defence of the supply cache in {place} failed. The siege tightens.");
                     ResolveCacheSiege(cycle, wf, poi, fd);
                 }
@@ -715,13 +713,13 @@ public static class SupplyCacheSystem
                 {
                     wf.Closed = true;
                     wf.Resolution = "repelled";
-                    cycle.PendingSiegeReports.Add(
+                    cycle.AddNews(
                         $"Your siege of the supply cache in {place} was thrown back.");
                 }
                 else
                 {
                     wf.Advance += CacheInterventionSwing / 2;
-                    cycle.PendingSiegeReports.Add(
+                    cycle.AddNews(
                         $"Your bid for the supply cache in {place} failed amid the fighting.");
                     ResolveCacheSiege(cycle, wf, poi, fd);
                 }
@@ -729,7 +727,7 @@ public static class SupplyCacheSystem
 
             case WarfrontSide.Aid:
                 wf.Advance += success ? CacheInterventionSwing : -CacheInterventionSwing / 2;
-                cycle.PendingSiegeReports.Add(success
+                cycle.AddNews(success
                     ? $"You spearhead the assault on the supply cache in {place}."
                     : $"Your assault on the supply cache in {place} stalled.");
                 ResolveCacheSiege(cycle, wf, poi, fd);
@@ -750,7 +748,6 @@ public static class SupplyCacheSystem
         if (world?.Pois == null || provinceIndex < 0 || string.IsNullOrEmpty(oldRuler)
             || string.IsNullOrEmpty(newRuler) || oldRuler == newRuler)
             return;
-        cycle.PendingSiegeReports ??= new List<string>();
         foreach (var poi in world.Pois)
         {
             if (poi == null || poi.Kind != PoiKind.SupplyCache || ControllerOf(poi) != oldRuler
@@ -775,7 +772,7 @@ public static class SupplyCacheSystem
             {
                 c.InjuredLunationsRemaining =
                     Math.Max(c.InjuredLunationsRemaining, 1 + (int)(GD.Randi() % 2));
-                cycle.PendingSiegeReports.Add(
+                cycle.AddNews(
                     $"⚠ {c.Name} was overseeing the cache and was wounded in the rout, " +
                     $"home in {c.InjuredLunationsRemaining} moon(s).");
             }
@@ -792,7 +789,7 @@ public static class SupplyCacheSystem
                 : newController == ProvinceControl.Neutral
                     ? $"The supply cache in {place} answers to no one now."
                     : $"The supply cache in {place} falls to {ControllerDisplay(cycle, newController)}.";
-        cycle.PendingSiegeReports.Add(report);
+        cycle.AddNews(report);
         GD.Print($"[SupplyCache] {report}");
         SaveManager.MarkDirty();
     }

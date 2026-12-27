@@ -182,10 +182,7 @@ public static class DeclarationService
     /// codebase's stated rule for anything gating a building's EFFECTS. A hall you
     /// own but have never sited on the campus map is not a room you can stand in.
     /// </remarks>
-    public static bool HasGrandHall(GuildSaveData save) =>
-        save?.Ledger?.Buildings?.Any(b => b != null
-                                          && string.Equals(b.Id, GrandHallId, StringComparison.OrdinalIgnoreCase)
-                                          && b.IsFunctional) ?? false;
+    public static bool HasGrandHall(GuildSaveData save) => CampusBuildings.WorkingTier(save, GrandHallId) > 0;
 
     /// <summary>
     /// Full report for one school. Blocker names the single most actionable

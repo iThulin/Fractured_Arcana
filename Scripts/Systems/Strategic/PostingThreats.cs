@@ -123,7 +123,7 @@ public static class PostingThreats
         // A Physician shortens the wound; a Master prevents it. The moon's
         // work is still lost: the skirmish happened (Vocations, 2026-09-25).
         int physician = Vocations.BestRank(cycle, force, Vocations.Physician);
-        var hurt = physician >= 3 ? null : FirstAble(cycle, force);
+        var hurt = physician >= 3 ? null : FieldPostings.FirstAble(cycle, force);
         if (physician >= 3)
         {
             result.LosesEffect = true;
@@ -163,7 +163,7 @@ public static class PostingThreats
             return $"{force.Name} give up the line at {place} rather than fight for it. They await orders.";
         }
         int physician = Vocations.BestRank(cycle, force, Vocations.Physician);
-        var hurt = FirstAble(cycle, force);
+        var hurt = FieldPostings.FirstAble(cycle, force);
         if (hurt == null || physician >= 3)
         {
             return $"{force.Name} give ground at {place} and nobody is hurt.";
@@ -184,7 +184,7 @@ public static class PostingThreats
         var names = new List<string>();
         for (int i = 0; i < 2; i++)
         {
-            var hurt = FirstAble(cycle, force);
+            var hurt = FieldPostings.FirstAble(cycle, force);
             if (hurt == null)
             {
                 break;
@@ -283,23 +283,6 @@ public static class PostingThreats
             }
         }
         return false;
-    }
-
-    private static Companion FirstAble(CycleState cycle, FieldParty force)
-    {
-        if (cycle?.Companions == null || force?.MemberCompanionIds == null)
-        {
-            return null;
-        }
-        foreach (var id in force.MemberCompanionIds)
-        {
-            var c = cycle.Companions.Find(x => x != null && x.Id == id);
-            if (c != null && c.IsRecruited && !c.IsPermadead && !c.IsInjured)
-            {
-                return c;
-            }
-        }
-        return null;
     }
 
     /// <summary>Deterministic per world seed, moon, tile, kind and force: a

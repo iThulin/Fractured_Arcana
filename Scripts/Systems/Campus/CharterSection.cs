@@ -90,7 +90,7 @@ public static class CharterSection
             container.AddChild(BuildBuildingCard(template, tier, save, toasts, onChanged));
             return;
         }
-        if (TierOf(save, buildingId) + 1 < tier.Tier)
+        if (CampusBuildings.BuiltTier(save, buildingId) + 1 < tier.Tier)
         {
             return;
         }
@@ -102,22 +102,6 @@ public static class CharterSection
         AddLine(container,
             $"At tier {tier.Tier}, a doctrine: {string.Join(" or ", names)}. You choose one. Each Grand Hall tier allows one more active doctrine.",
             UITheme.TextDim);
-    }
-
-    private static int TierOf(GuildSaveData save, string buildingId)
-    {
-        if (save?.Buildings == null)
-        {
-            return 0;
-        }
-        foreach (var b in save.Buildings)
-        {
-            if (b != null && b.Id == buildingId)
-            {
-                return b.Tier;
-            }
-        }
-        return 0;
     }
 
     private static void Clear(VBoxContainer container)
@@ -209,13 +193,5 @@ public static class CharterSection
             row.AddChild(ButtonReason.Wrap(charter, why));
         }
         return card;
-    }
-
-    private static void AddLine(VBoxContainer parent, string text, Color color)
-    {
-        var lbl = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        lbl.AddThemeColorOverride("font_color", color);
-        parent.AddChild(lbl);
     }
 }

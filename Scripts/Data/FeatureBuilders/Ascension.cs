@@ -107,7 +107,7 @@ public static class Ascension
 
     /// <summary>The least weight a new timeline's pact must carry: one for every two shards
     /// held, so it rises more slowly than the ceiling.</summary>
-    public static int Floor(GuildSaveData save) => Opened(save).Count / 2;
+    public static int Floor(GuildSaveData save) => RegaliaService.ShardsCollected(save) / 2;
 
     /// <summary>True when this timeline is played under the rule.</summary>
     public static bool Active(CycleState cycle, string key)
@@ -219,7 +219,6 @@ public static class Ascension
         {
             return;
         }
-        cycle.PendingSiegeReports ??= new List<string>();
         int now = cycle.Calendar?.CurrentLunation ?? 0;
 
         if (Active(cycle, Deathless) && world.Pois != null)
@@ -240,7 +239,7 @@ public static class Ascension
             }
             if (stood > 0)
             {
-                cycle.PendingSiegeReports.Add($"Nothing stays beaten: {stood} guard(s) you broke stand at their posts again.");
+                cycle.AddNews($"Nothing stays beaten: {stood} guard(s) you broke stand at their posts again.");
             }
         }
 
@@ -256,7 +255,7 @@ public static class Ascension
             }
             if (posted > 0)
             {
-                cycle.PendingSiegeReports.Add($"The world rebuilds: {posted} new guard post(s) across the provinces.");
+                cycle.AddNews($"The world rebuilds: {posted} new guard post(s) across the provinces.");
             }
         }
     }

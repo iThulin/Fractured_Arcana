@@ -60,7 +60,6 @@ public static class CardMintService
     public const int CostUncommon = 35;
     public const int CostRare     = 60;
 
-    private const string LibraryId = "arcane_library";
 
     // ── Budget ───────────────────────────────────────────────────────────
 
@@ -70,13 +69,7 @@ public static class CardMintService
     /// to mint more" is a campus investment, which is the meta-layer doing its job.
     /// </summary>
     public static int MintsAllowed(GuildSaveData save)
-    {
-        var lib = save?.Ledger?.Buildings?.FirstOrDefault(b =>
-            b != null && string.Equals(b.Id, LibraryId, StringComparison.OrdinalIgnoreCase));
-
-        if (lib == null || !lib.IsFunctional) return 0;
-        return Math.Max(0, lib.Tier);
-    }
+        => CardHalls.LibraryTier(save);
 
     public static int MintsUsed(GuildSaveData save) => Math.Max(0, save?.Cycle?.MintsThisCycle ?? 0);
 

@@ -53,7 +53,7 @@ public static class Charters
     /// Hall's built tiers.</summary>
     public static int Slots(GuildSaveData save)
     {
-        var hall = Find(save, GrandHallId);
+        var hall = CampusBuildings.Find(save, GrandHallId);
         var template = BuildingDatabase.GetTemplate(GrandHallId);
         if (hall == null || template == null || !hall.IsFunctional)
         {
@@ -114,7 +114,7 @@ public static class Charters
     /// is it standing on the map?</summary>
     public static bool CanHoldDoctrine(GuildSaveData save, string buildingId)
     {
-        var entry = Find(save, buildingId);
+        var entry = CampusBuildings.Find(save, buildingId);
         var tier = DoctrineTier(BuildingDatabase.GetTemplate(buildingId));
         return entry != null && tier != null && entry.IsFunctional && entry.Tier >= tier.Tier;
     }
@@ -336,22 +336,6 @@ public static class Charters
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
-
-    private static BuildingSaveData Find(GuildSaveData save, string buildingId)
-    {
-        if (save?.Buildings == null)
-        {
-            return null;
-        }
-        foreach (var b in save.Buildings)
-        {
-            if (b.Id == buildingId)
-            {
-                return b;
-            }
-        }
-        return null;
-    }
 
     private static int CurrentLunation(GuildSaveData save)
         => save?.Cycle?.Calendar?.CurrentLunation ?? 1;

@@ -1350,8 +1350,9 @@ public partial class CampusScreen : Control
         ShowCampusNarrative(enc);
     }
 
-    /// <summary>Campus-side choice resolution: the Snapshot-Mutate-Diff-Toast
-    /// pattern over campus state (save.Gold, flags, rewards). HPDelta and
+    /// <summary>Campus-side choice resolution: resolution verbs and trials are the
+    /// campus's own, and everything else is NarrativeOutcome.Apply, between two looks
+    /// at the quest log so what moved can be said. HPDelta and
     /// StepDelta are expedition currencies and do not apply at the campus;
     /// campus beats are authored with gold/flag costs instead.</summary>
     private void OnCampusNarrativeCompleted(NarrativeEncounterData encounter, EncounterChoice choice)
@@ -1376,54 +1377,12 @@ public partial class CampusScreen : Control
 
         var before = QuestNotifier.Snapshot(save);
 
-        if (choice.GoldDelta != 0)
-            save.Gold = Mathf.Max(0, save.Gold + choice.GoldDelta);
-
-        if (!string.IsNullOrEmpty(encounter.Id) && !choice.KeepsOpen &&
-            !save.CompletedEvents.Contains(encounter.Id))
-            save.CompletedEvents.Add(encounter.Id);
-
-        if (choice.SetFlags != null)
-            foreach (var flag in choice.SetFlags)
-                save.SetFlag(flag);
-
-        if (choice.SetMetaFlags != null && save.Ledger != null)
-            foreach (var flag in choice.SetMetaFlags)
-                if (!string.IsNullOrEmpty(flag) && !save.Ledger.MetaNarrativeFlags.Contains(flag))
-                    save.Ledger.MetaNarrativeFlags.Add(flag);
-
-        if (!string.IsNullOrEmpty(choice.ItemReward))
-        {
-            var idef = ItemDatabase.Get(choice.ItemReward);
-            if (idef != null) save.Armory.AddItem(idef);
-        }
-
-        if (!string.IsNullOrEmpty(choice.CompanionUnlock))
-            CompanionRoster.GrantFromEncounter(choice.CompanionUnlock);
-
-        if (!string.IsNullOrEmpty(choice.ReputationFactionId) && choice.ReputationAmount != 0)
-        {
-            FactionStanding.Add(save, choice.ReputationFactionId, choice.ReputationAmount);
-        }
-
-        if (!string.IsNullOrEmpty(choice.LoreId) &&
-            !save.UnlockedLoreEntries.Contains(choice.LoreId))
-            save.UnlockedLoreEntries.Add(choice.LoreId);
-
-        // Companion arc delivery (Step 9 follow-up): campus-located arc stages
-        // resolve here. Advance the arc and toast it.
-        var arcStatus = CompanionArcTracker.TryCompleteByEncounter(encounter.Id, save);
+        var gained = new List<string>();
+        var arcStatus = NarrativeOutcome.Apply(encounter, choice, gained: gained);
+        foreach (var line in gained)
+            _campusToasts?.Push(line, QuestToastKind.Progress);
         if (arcStatus != null)
-            _campusToasts?.Push(arcStatus.IsComplete
-                ? $"{arcStatus.CompanionName}: \"{arcStatus.ArcName}\" complete."
-                : $"{arcStatus.CompanionName}: \"{arcStatus.ArcName}\" advances ({arcStatus.CurrentStage}/{arcStatus.TotalStages}).",
-                QuestToastKind.Progress);
-
-        // C5: the choice's sway, after its other effects.
-        ChronicleScheduler.ApplySway(choice);
-
-        SaveManager.MarkDirty();
-        SaveManager.SaveIfDirty();
+            _campusToasts?.Push(NarrativeOutcome.ArcLine(arcStatus), QuestToastKind.Progress);
 
         foreach (var qt in QuestNotifier.NotifyNew(before, save))
             _campusToasts?.Push(qt.Text, qt.Kind);
@@ -1530,19 +1489,12 @@ public partial class CampusScreen : Control
 
     /// <summary>Step 9: launch a combat FROM the campus. Sets the router's
     /// return-scene override so the fight (and any card draft after it) routes
-    /// back to the campus, then swaps to the battlefield. Attribution fields
-    /// follow the expedition's reset-then-mark pattern.</summary>
+    /// back to the campus, then swaps to the battlefield.</summary>
     private void LaunchCampusCombat(EncounterDefinition def,
                                     string guardianKey = "",
                                     string resolutionArchmageId = "")
     {
-        // The router is created lazily by ExpeditionManager; a fresh session
-        // that goes campus → audience → overthrow has never deployed, so
-        // ensure it here too (same pattern as EnsureEncounterRouter).
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         var save = SaveManager.ActiveSave;
         if (router == null || def == null || def.Enemies.Count == 0)
         {
@@ -1570,24 +1522,15 @@ public partial class CampusScreen : Control
             return;
         }
 
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = guardianKey;
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = resolutionArchmageId;
         // The overlay lives inside the strategic scene, so its fights go back to the home city
         // there. Only the standalone campus scene comes back to itself.
         bool overlay = OverlayLeaveHandler != null;
-        router.ReturnSceneOverride = overlay ? PrologueDirector.StrategicScenePath : CampusScenePath;
+        router.BeginFight(def, overlay ? PrologueDirector.StrategicScenePath : CampusScenePath);
+        router.SavedCombatGuardianKey = guardianKey;
+        router.SavedResolutionArchmageId = resolutionArchmageId;
         if (overlay)
             PlayerSession.StartInCityOnOpen = true;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.EnterFight(GetTree(), "To Arms",
             string.IsNullOrEmpty(def.DisplayName) ? "The campus answers the call." : def.DisplayName);
     }
 
@@ -1597,9 +1540,7 @@ public partial class CampusScreen : Control
     /// a later expedition doesn't misread the pending state, and toasts.</summary>
     private void ConsumeCampusCombatReturn()
     {
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn ||
-            router.ReturnSceneOverride != CampusScenePath)
+        if (!EncounterRouter.IsReturningTo(CampusScenePath))
             return;
 
         // The declaration exam (DisciplineExam, R7e) consumes its own return: a pass declares

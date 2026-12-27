@@ -47,20 +47,7 @@ public static class SchoolSeats
 
     /// <summary>A seat's tier, 0 when unbuilt or unsited.</summary>
     public static int Tier(GuildSaveData save, string buildingId)
-    {
-        if (save?.Buildings == null)
-        {
-            return 0;
-        }
-        foreach (var b in save.Buildings)
-        {
-            if (b.Id == buildingId)
-            {
-                return b.IsFunctional ? b.Tier : 0;
-            }
-        }
-        return 0;
-    }
+        => CampusBuildings.WorkingTier(save, buildingId);
 
     /// <summary>The timeline's front as an element, or null for none.</summary>
     public static ElementTag? Front(GuildSaveData save)

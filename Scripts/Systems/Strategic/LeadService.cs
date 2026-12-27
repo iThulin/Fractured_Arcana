@@ -265,7 +265,7 @@ public static class LeadService
     /// <summary>How many rumors a settlement tells in a lunation (D214): two with a Courier
     /// Station at tier 2, otherwise one.</summary>
     public static int TalkCount()
-        => CouncilQueries.BuildingTier(SaveManager.ActiveSave, "courier_station") >= 2 ? 2 : 1;
+        => CampusBuildings.WorkingTier(SaveManager.ActiveSave, "courier_station") >= 2 ? 2 : 1;
 
     /// <summary>The castle makes camp at (x, y) (D213): the nearest settlement whose center
     /// lies within <see cref="TalkReach"/> talks, if it has not this lunation. The guild's
@@ -688,8 +688,7 @@ public static class LeadService
         ScryInbox.Post(cycle, ScryChannel.Note, HeldTitle,
                        $"{heard}It held true. The place is on your map: {what}."
                        + (record.Length > 0 ? "\n" + record : ""), "", "lead");
-        cycle.PendingSiegeReports ??= new List<string>();
-        cycle.PendingSiegeReports.Add($"A lead held true. On your map now: {what}.");
+        cycle.AddNews($"A lead held true. On your map now: {what}.");
         GD.Print($"[Leads] {lead.Id} held true: {what} at ({poi.X},{poi.Y}).");
         // Provinces PV2b-1 (docs/provinces_v1_7g_deeds_and_courts.md): a rumor followed home is
         // a deed in its place's province, once, as the lead goes.
@@ -706,8 +705,7 @@ public static class LeadService
             : "A rumor";
         ScryInbox.Post(cycle, ScryChannel.Note, title,
                        (lead.Line ?? "") + (record.Length > 0 ? "\n" + record : ""), "", "lead");
-        cycle.PendingSiegeReports ??= new List<string>();
-        cycle.PendingSiegeReports.Add(lead.Line ?? "");
+        cycle.AddNews(lead.Line ?? "");
     }
 
     /// <summary>A false lead searched (D217, D219): it goes, its kingdom's record counts it,
@@ -724,8 +722,7 @@ public static class LeadService
         ScryInbox.Post(cycle, ScryChannel.Note, NothingTitle,
                        $"{heard}It came to nothing: nothing of the kind is in that ring."
                        + (record.Length > 0 ? "\n" + record : ""), "", "lead");
-        cycle.PendingSiegeReports ??= new List<string>();
-        cycle.PendingSiegeReports.Add(record.Length > 0 ? $"A lead came to nothing. {record}" : "A lead came to nothing.");
+        cycle.AddNews(record.Length > 0 ? $"A lead came to nothing. {record}" : "A lead came to nothing.");
         GD.Print($"[Leads] {lead.Id} came to nothing at ({lead.CenterX},{lead.CenterY}).");
     }
 
