@@ -65,7 +65,7 @@ public static class BlightedForms
     /// and standing; an overrun building has stopped working instead.</summary>
     public static bool Active(GuildSaveData save, string buildingId)
     {
-        var b = CampusBlight.Find(save, buildingId);
+        var b = CampusBuildings.Find(save, buildingId);
         return b != null && b.Tier > 0 && b.IsPlaced && b.BlightLevel == 2;
     }
 

@@ -83,7 +83,7 @@ public static class CouncilEcho
             return null;
         }
 
-        int delay = CouncilQueries.BuildingTier(SaveManager.ActiveSave, "courier_station") >= 1
+        int delay = CampusBuildings.WorkingTier(SaveManager.ActiveSave, "courier_station") >= 1
             ? 0 : 1;
 
         cycle.Council.EchoesInFlight.Add(new EchoEvent

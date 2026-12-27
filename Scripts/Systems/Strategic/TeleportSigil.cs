@@ -85,26 +85,12 @@ public static class TeleportSigil
     public const int StrikeRounds = 8;
     /// <summary>Pattern knowledge at which the Undercroft (T1+) sends early word.</summary>
     public const int UndercroftWarnAt = 2;
-    public const string UndercroftId = "undercroft";
 
     // ── Gates ────────────────────────────────────────────────────────────
 
     /// <summary>The Sigil's tier, 0 when unbuilt or unsited.</summary>
     public static int Tier(GuildSaveData save)
-    {
-        if (save?.Buildings == null)
-        {
-            return 0;
-        }
-        foreach (var b in save.Buildings)
-        {
-            if (b.Id == Id)
-            {
-                return b.IsFunctional ? b.Tier : 0;
-            }
-        }
-        return 0;
-    }
+        => CampusBuildings.WorkingTier(save, Id);
 
     public static bool RecallAnywhere(GuildSaveData save) => Tier(save) >= 2;
 
@@ -112,15 +98,8 @@ public static class TeleportSigil
     /// Sigil still stands to be struck through). 0 when unbuilt or unsited.</summary>
     public static int SitedTier(GuildSaveData save)
     {
-        var b = CampusBlight.Find(save, Id);
+        var b = CampusBuildings.Find(save, Id);
         return b != null && b.Tier > 0 && b.IsPlaced ? b.Tier : 0;
-    }
-
-    /// <summary>The Undercroft's tier (0 when unbuilt, unsited or overrun).</summary>
-    public static int UndercroftTier(GuildSaveData save)
-    {
-        var b = CampusBlight.Find(save, UndercroftId);
-        return b != null && b.IsFunctional ? b.Tier : 0;
     }
 
     /// <summary>The guild dock's tile (the "Start" staging point), or null.</summary>
@@ -246,7 +225,7 @@ public static class TeleportSigil
         // A blighted Sigil (§11c) leaks its pattern: learning doubles. The
         // Undercroft's handlers (T2+) feed false patterns back and slow it by one.
         bool leaking = CampusBlight.IsBlighted(save, Id);
-        int undercroft = UndercroftTier(save);
+        int undercroft = Networks.UndercroftTier(save);
         var knowers = new List<string>();
         foreach (var kv in cycle.Kingdoms)
         {

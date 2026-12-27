@@ -89,7 +89,7 @@ public static class ShadowTick
         int lun = cycle.Calendar.CurrentLunation;
         var save = SaveManager.ActiveSave;
         int ripen = (save != null &&
-                     CouncilQueries.BuildingTier(save, ShadowVocab.BuildingArcaneLibrary) > 0)
+                     CampusBuildings.WorkingTier(save, ShadowVocab.BuildingArcaneLibrary) > 0)
             ? RipenLunationsLibrary : RipenLunations;
         bool changed = false;
 
@@ -236,7 +236,7 @@ public static class ShadowTick
         var save = SaveManager.ActiveSave;
         int embassyTier = save != null ? CouncilQueries.EmbassyTier(save) : 0;
         int undercroft = save != null
-            ? CouncilQueries.BuildingTier(save, ShadowVocab.BuildingUndercroft) : 0;
+            ? CampusBuildings.WorkingTier(save, ShadowVocab.BuildingUndercroft) : 0;
         // Marked >= Sold Out: the Concord fences the guild's movements, so the
         // Astrologer's agents get one free extra burn roll per lunation (§3d).
         bool soldOut = council.Marked >= ShadowVocab.MarkedSoldOut;
@@ -352,7 +352,7 @@ public static class ShadowTick
 
             // Undercroft III shaves Marked off each contract (§6).
             int undercroft = SaveManager.ActiveSave != null
-                ? CouncilQueries.BuildingTier(SaveManager.ActiveSave, ShadowVocab.BuildingUndercroft) : 0;
+                ? CampusBuildings.WorkingTier(SaveManager.ActiveSave, ShadowVocab.BuildingUndercroft) : 0;
             int markedGain = MarkedGainFor(c.ContractType);
             if (undercroft >= ShadowVocab.UndercroftMarkedDiscountTier
                 && Networks.SilentFloorActive(SaveManager.ActiveSave))   // a doctrine now (§14)
@@ -868,7 +868,7 @@ public static class ShadowTick
         // has worked before starts with more Cover, up to a cap. Gated on the
         // records building; the banked value persists cross-cycle in the ledger.
         int cover = Mathf.Clamp(coverStart, ShadowVocab.CoverMin, ShadowVocab.CoverMax);
-        if (save != null && CouncilQueries.BuildingTier(save, ShadowVocab.BuildingScriptorum) > 0)
+        if (save != null && CampusBuildings.WorkingTier(save, ShadowVocab.BuildingScriptorum) > 0)
         {
             int renown = Mathf.Min(BankedRenown(save, kingdomId), ShadowVocab.ExfilRenownCoverCap);
             cover = Mathf.Clamp(cover + renown, ShadowVocab.CoverMin, ShadowVocab.CoverMax);

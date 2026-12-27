@@ -262,10 +262,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         if (_tierLabel == null || _upgradeBtn == null) return;
         var save = SaveManager.ActiveSave;
         var template = BuildingDatabase.GetTemplate(_buildingId);
-        BuildingSaveData bs = null;
-        if (save != null)
-            foreach (var b in save.Buildings)
-                if (b.Id == _buildingId) { bs = b; break; }
+        var bs = CampusBuildings.Find(save, _buildingId);
 
         if (save == null || template == null || bs == null)
         {
@@ -325,10 +322,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     private void OnUpgradePressed()
     {
         var save = SaveManager.ActiveSave;
-        BuildingSaveData bs = null;
-        if (save != null)
-            foreach (var b in save.Buildings)
-                if (b.Id == _buildingId) { bs = b; break; }
+        var bs = CampusBuildings.Find(save, _buildingId);
         if (CampusConstruction.RepairCost(bs) > 0)
         {
             if (CampusConstruction.TryRepair(save, _buildingId))

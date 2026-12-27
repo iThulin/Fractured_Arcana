@@ -169,7 +169,7 @@ public static class ShadowMarket
                                                             string courtierId)
     {
         int undercroft = SaveManager.ActiveSave != null
-            ? CouncilQueries.BuildingTier(SaveManager.ActiveSave, ShadowVocab.BuildingUndercroft) : 0;
+            ? CampusBuildings.WorkingTier(SaveManager.ActiveSave, ShadowVocab.BuildingUndercroft) : 0;
         if (undercroft < ShadowVocab.AssassinationMinUndercroft)
         {
             return ShadowMarketResult.Fail(
@@ -287,7 +287,7 @@ public static class ShadowMarket
         // Undercroft contract cap (§6): only guild contracts count; the
         // Astrologer's against-guild work is not the guild's to run.
         int undercroft = SaveManager.ActiveSave != null
-            ? CouncilQueries.BuildingTier(SaveManager.ActiveSave, ShadowVocab.BuildingUndercroft) : 0;
+            ? CampusBuildings.WorkingTier(SaveManager.ActiveSave, ShadowVocab.BuildingUndercroft) : 0;
         int activeGuild = 0;
         foreach (var c in council.ConcordContracts)
         {
