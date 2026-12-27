@@ -4,40 +4,25 @@ using System.Collections.Generic;
 // ============================================================
 // WorldAtlas3D.cs
 //
-// Purpose:        The 3D translation of the strategic view: a
-//                 side-by-side PROTOTYPE for evaluating a Civ-style
-//                 terrain read of the world against StrategicView's
-//                 2D quad paint. Renders the SAME WorldData: one hex
-//                 prism per tile via two MultiMeshes, land (tapered
-//                 rim, matte) and water (seamless, glinting), with
-//                 per-instance transform carrying terraced elevation
-//                 as height and per-instance color carrying the
-//                 active lens (graded + jittered), river/road edges as
-//                 a second MultiMesh, discovered POIs / settlements /
-//                 staging points / shard zones as marker meshes, and
-//                 settlement names as Label3Ds. Read-only: it renders
-//                 the world, it does not deploy expeditions. The
-//                 strategic scene stays the functional map while the
-//                 two renderers are compared.
-// Layer:          UI (strategic view, 3D prototype)
+// Purpose:        The strategic map the player sees. Renders WorldData
+//                 as low-relief 3D hexes: one prism per tile through
+//                 two MultiMeshes (land and water), terraced elevation
+//                 as height, the active lens as per-instance colour,
+//                 rivers and roads as a second MultiMesh, marker meshes
+//                 for POIs, settlements, staging points and shard
+//                 zones, and settlement names as Label3Ds. It holds the
+//                 camera, the picking and the city view; StrategicView
+//                 hosts it and owns every rule and order.
+// Layer:          UI (strategic view)
 // Collaborators:  WorldData.cs (the data it renders),
-//                 UITheme.cs (all colors), HexCoord.cs (layout math),
-//                 StrategicView.cs (the 2D renderer it mirrors),
-//                 CampusAtlasPanel.cs (its host tab)
-// See:            single_world_refactor_v2.docx §4.2 (the strategic
-//                 renderer's cost contract: no per-tile nodes; a
-//                 MultiMesh of prisms is one draw call, same as the
-//                 quad version)
+//                 StrategicView.cs (its host), UITheme.cs and
+//                 Hex3DPalette.cs (colours), HexCoord.cs (layout math)
+// See:            docs/single_world_refactor_v2.docx §4.2 (the
+//                 renderer's cost contract: no per-tile nodes)
 //
-// COLOR PARITY NOTE: the lens color logic below is a deliberate,
-// marked COPY of StrategicView's private color methods (TileColor,
-// PoliticalLensColor, TerrainColor, KingdomColor, ...). Two renderers
-// answering the same questions must not drift. If the 3D atlas is
-// adopted past the comparison stage, extract that logic from
-// StrategicView into a shared static TileColors class and delete the
-// copy here (the QuestLogView precedent: one renderer, many hosts).
-// Kept as a copy FOR NOW so the comparison leaves StrategicView
-// byte-identical.
+// The lens colours below are a copy of StrategicView's own methods, from
+// when the 2D map was the live one. Keep the two in step until the 2D
+// renderer is removed.
 // ============================================================
 
 using TT = OverworldHex.TerrainType;
@@ -1217,7 +1202,6 @@ public partial class WorldAtlas3D : Node3D
         UpdateInkWidths();     // provinces 7d: every ink keeps a least width on screen
         UpdateProvinceNameFade(zoom01);   // provinces 7d: names show only when the camera is close
         UpdateSettlementMarks();          // provinces 7e (PR32): the marks keep their width and fade close in
-        UpdateSeaByZoom(zoom01);          // provinces 7f (PR36): the sea's glints only close in
     }
 
     // ── Input: pan / zoom / pick ────────────────────────────────────────────

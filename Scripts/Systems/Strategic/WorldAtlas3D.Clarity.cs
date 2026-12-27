@@ -17,7 +17,7 @@ using Godot;
 //                 smaller than its font size stays smooth.
 // Layer:          UI (strategic view)
 // Collaborators:  WorldAtlas3D.cs (RebuildTiles hands over the water
-//                 material; PlaceCamera calls UpdateSeaByZoom; the drag
+//                 material; the drag
 //                 pan, the orbit and FlyToTile read RenderScale; MakeLabel
 //                 takes MapLabelFont), WorldAtlas3D.Dispatch.cs (the
 //                 screen pick reads RenderScale), StrategicView (sets
@@ -29,44 +29,17 @@ public partial class WorldAtlas3D
 {
     // ── The sea (PR36) ───────────────────────────────────────────────────
 
-    /// <summary>The glints show in full at this zoom and closer, and are gone from
-    /// SeaGlintGoneAt out. The whole-world view sits near 0.80.</summary>
-    private const float SeaGlintFullAt = 0.10f;
-    private const float SeaGlintGoneAt = 0.30f;
-
-    /// <summary>The glints' strength up close. Off since provinces 7h (fix 2): magnified,
-    /// the glint's step-cut noise read as hard-edged blotches. The ramp above is kept, so a
-    /// softer glint can come back by raising this (the water shader's own default is 0.35).</summary>
-    private const float SeaGlintStrength = 0f;
-
-    private ShaderMaterial _seaMaterial;
-    private float _seaGlintShown = -1f;
-
     /// <summary>From RebuildTiles: the water layer's material, the atlas's own (PainterlyPrism
     /// makes a new one per call, so the expedition window and the rivers keep theirs). The sky
-    /// band goes for good; the glints follow the zoom. A flat fallback material (the painterly
-    /// path off) has neither, and is left alone.</summary>
-    private void AdoptSeaMaterial(Material material)
+    /// band and the glints are off: magnified, the glint's step-cut noise read as hard-edged
+    /// blotches (provinces 7h, fix 2). A flat fallback material (the painterly path off) has
+    /// neither, and is left alone.</summary>
+    private static void AdoptSeaMaterial(Material material)
     {
-        _seaMaterial = material as ShaderMaterial;
-        _seaGlintShown = -1f;
-        if (_seaMaterial == null)
+        if (material is not ShaderMaterial sea)
             return;
-        _seaMaterial.SetShaderParameter("sky_mix", 0.0f);
-        UpdateSeaByZoom(CurrentZoom01());
-    }
-
-    /// <summary>From PlaceCamera: the glints' strength for this zoom, set only when it moves.</summary>
-    private void UpdateSeaByZoom(float zoom01)
-    {
-        if (_seaMaterial == null)
-            return;
-        float close = Mathf.Clamp((SeaGlintGoneAt - zoom01) / (SeaGlintGoneAt - SeaGlintFullAt), 0f, 1f);
-        float strength = SeaGlintStrength * close;
-        if (Mathf.Abs(strength - _seaGlintShown) < 0.002f)
-            return;
-        _seaGlintShown = strength;
-        _seaMaterial.SetShaderParameter("sparkle_strength", strength);
+        sea.SetShaderParameter("sky_mix", 0.0f);
+        sea.SetShaderParameter("sparkle_strength", 0.0f);
     }
 
     // ── The render scale (PR37) ──────────────────────────────────────────

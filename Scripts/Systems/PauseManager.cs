@@ -136,9 +136,9 @@ public partial class PauseManager : Node
         string path = current.SceneFilePath ?? "";
         string lower = path.ToLower();
 
-        if (lower.Contains("/combat/") || lower.Contains("gamerunner") || lower.Contains("combatscene"))
+        if (lower.Contains("/combat/"))
             CurrentContext = PauseContext.InCombat;
-        else if (lower.Contains("/overworld") || lower.Contains("overworldscene"))
+        else if (lower.Contains("/overworld"))
             CurrentContext = PauseContext.Overworld;
         else
             CurrentContext = PauseContext.MainMenu;

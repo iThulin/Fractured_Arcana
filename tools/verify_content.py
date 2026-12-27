@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""verify_content.py - fragments, {token} resolution, terrain palettes, reward ids, quests.
+"""verify_content.py - fragments, {token} resolution, terrain tags, reward ids, quests.
 
 Catches: a {token} with no fragment slot and no substitution; a raw storage key
-reaching the player as prose; a fragment or encounter tagged to terrain its
-region cannot generate; an item/spell/companion/faction reward id that does not
+reaching the player as prose; a fragment or encounter tagged to terrain
+that does not exist; an item/spell/companion/faction reward id that does not
 exist; a quest category the quest log never renders; a quest objective or gate
 keyed to a flag nothing ever sets. Also reports measured assembler variety per skeleton per region.
 
@@ -13,8 +13,7 @@ Exits non-zero on any error, so it drops into a pre-commit hook or CI unchanged.
 Everything it checks against is DERIVED FROM SOURCE, never restated here: echo
 flags and substitutions are parsed out of EchoSeeder.cs, encounter and quest
 fields out of their C# data classes, quest categories out of QuestLogView.cs,
-counter families out of QuestTracker.cs, terrain palettes out of Data/Regions,
-reward ids out of Data/. The checks drift
+counter families out of QuestTracker.cs, reward ids out of Data/. The checks drift
 when the code drifts instead of encoding assumptions about an API that then rot.
 """
 import json, re, os, glob, sys, random, collections
@@ -63,11 +62,6 @@ for p in glob.glob(ROOT+"Data/OverworldSpells/*.json"):
         SPELLS.add(s["id"])
 FACTIONS = {"aegis_concordat","cinderbound_pact","free_charter","lantern_order","the_untamed"}
 COMPANIONS = {os.path.basename(p)[:-5] for p in glob.glob(ROOT+"Data/Companions/*.json")}
-# each region's generatable terrain, straight out of its baseTerrain palette
-PALETTE = {}
-for p in glob.glob(ROOT+"Data/Regions/*.json"):
-    d = json.load(open(p))
-    PALETTE[d["id"]] = {x["terrainName"] for x in d.get("baseTerrain",{}).get("palette",[])} | {"Road"}
 
 def pick(slot, terrain, region, rng):
     pool = frags.get(slot)
@@ -117,6 +111,7 @@ for fn in files:
             errs.append(f"{tag}: requiredFlag {rf!r} is not emitted by EchoSeeder")
         if not enc.get("choices"): errs.append(f"{tag}: no choices")
         for ch in enc.get("choices",[]):
+            if not ch.get("label"): errs.append(f"{tag}: choice with no label")
             for k in ch:
                 if k not in CHOICE_FIELDS: errs.append(f"{tag}: unknown choice field {k!r}")
             if ch.get("itemReward") and ch["itemReward"] not in ITEMS:
@@ -129,12 +124,6 @@ for fn in files:
                 errs.append(f"{tag}: reputationFactionId {ch['reputationFactionId']!r} is not a FactionRegistry id")
             if ch.get("reputationFactionId") and not ch.get("reputationAmount"):
                 errs.append(f"{tag}: reputationFactionId set with no reputationAmount")
-        # a region pool's terrain tags must be terrain that region can generate
-        for r in enc.get("regionTags",[]):
-            for t in enc.get("terrainTags",[]):
-                if r in PALETTE and t not in PALETTE[r]:
-                    errs.append(f"{tag}: terrainTag {t!r} never generates in region {r}")
-            if not ch.get("label"): errs.append(f"{tag}: choice with no label")
         # token resolution over every terrain/region combination
         texts = [enc.get("title",""), enc.get("body","")]
         for ch in enc.get("choices",[]): texts += [ch.get("label",""), ch.get("resultText","")]

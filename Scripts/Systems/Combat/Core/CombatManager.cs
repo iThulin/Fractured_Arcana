@@ -311,7 +311,6 @@ public partial class CombatManager : Node3D
             combatUI.WithdrawPressed += OnWithdrawPressed;           // C1 (CombatManager.Outcome.cs)
             combatUI.ScrollsPressed += OnScrollsPressed;             // consumables (2026-08-13)
             combatUI.UseConsumablePressed += OnUseConsumablePressed;
-            combatUI.StanceSwitchRequested += OnStanceSwitchRequested;   // 2026-07-29 stance switcher
             combatUI.UnitActionRequested += OnUnitActionRequested;       // 2026-09-08 action bar
             combatUI.ActionProvider = ActionsFor;
             combatUI.PriorityPassPressed += OnPriorityPassPressed;   // U3 trigger window

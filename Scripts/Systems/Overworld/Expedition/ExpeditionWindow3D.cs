@@ -27,7 +27,7 @@ using System.Collections.Generic;
 //                 OverworldMovementCost (WorldTile? overloads, Step 3),
 //                 HexCoord (disc + neighbours), UITheme (colors),
 //                 WorldAtlas3D (shares the render vocabulary),
-//                 CampusWindowPanel (its host test tab)
+//                 ExpeditionManager (its host)
 // See:            docs/archive/atlas_expedition_convergence_v1.md (Stage 2)
 //
 // COLOR NOTE: the terrain base-colour / ocean-dissolve / grade helpers

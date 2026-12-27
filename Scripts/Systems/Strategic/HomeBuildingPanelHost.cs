@@ -26,9 +26,8 @@ using System;
 /// <para><b>Why only some panels.</b> A floated panel is handed a <see cref="CampusContext"/>
 /// built here, NOT by <c>CampusScreen</c>, so it cannot reach the shell's cycle lifecycle. The
 /// panels whose context surface is fully satisfiable without that lifecycle (Guild, Companions,
-/// Armory, Training, Records; they only use Save / Host / RefreshGold /
-/// RequestRefreshAll) float here. Expedition (BeginNextCycle, EnterStrategicMap) and Quests /
-/// Council (ShowNarrative with its persist-on-completion wiring) genuinely need the shell, so
+/// Armory, Training, Records, Quests and the rest listed in <see cref="CanFloat"/>) float here.
+/// Expedition (BeginNextCycle, EnterStrategicMap) and Council genuinely need the shell, so
 /// <see cref="CanFloat"/> rejects them and StrategicView keeps routing those to the full overlay
 /// until that machinery is generalized (Phase 3). Reconstructing half of it here would be a
 /// parallel system that looks correct and silently drops persistence.</para></summary>

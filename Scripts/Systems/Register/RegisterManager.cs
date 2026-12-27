@@ -456,7 +456,7 @@ public partial class RegisterManager : Node
         var current = GetTree().CurrentScene;
         string lower = (current?.SceneFilePath ?? "").ToLowerInvariant();
         // Same rule as HudManager: pre-game menus only.
-        return current == null || lower.Contains("mainmenu") || lower.Contains("newgame") || lower.Contains("titlescreen");
+        return current == null || lower.Contains("newgame") || lower.Contains("titlescreen");
     }
 
     // ════════════════════════════════════════════════════════════════════════

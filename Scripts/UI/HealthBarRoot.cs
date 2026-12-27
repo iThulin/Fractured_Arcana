@@ -72,13 +72,6 @@ public partial class HealthBarRoot : Node3D
         // Place the plate after the camera has moved this frame, or it trails by one frame.
         ProcessPriority = 100;
 
-        // Retire the world-space bar: every mesh, label and sprite under this node.
-        foreach (Node child in GetChildren())
-        {
-            if (child is Node3D n3)
-                n3.Visible = false;
-        }
-
         var layer = NameplateLayer.For(this);
         if (layer != null)
         {

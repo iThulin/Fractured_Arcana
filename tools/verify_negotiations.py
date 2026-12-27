@@ -27,7 +27,7 @@ arch_src = open(R + "Scripts/Systems/Negotiation/NpcArchetype.cs").read()
 def _read(rel):
     try: return open(R + rel).read()
     except OSError: return ""
-enum_src = arch_src + _read("Scripts/Systems/Negotiation/ParleyDeck.cs") + _read("Scripts/Cards/CardData.cs")
+enum_src = arch_src + _read("Scripts/Systems/Negotiation/ParleyDeck.cs") + _read("Scripts/Cards/CardRuntime.cs")
 def enum_values(name):
     m = re.search(r'enum ' + name + r'\s*\{([^}]*)\}', enum_src)
     if m is None: return None

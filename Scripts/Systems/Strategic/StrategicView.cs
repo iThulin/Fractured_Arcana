@@ -192,7 +192,7 @@ public partial class StrategicView : Node2D
     private CityServicesHost _cityServices;   // Phase 3: a visited enemy capital's services menu (auto-opened)
     private NarrativeEncounterPanel _cityNarrativePanel;  // Phase 3 explore: hosts a district EVENT over the city view
     private CanvasLayer _cityExploreLayer;    // Phase 3 explore: hosts the narrative panel + toasts above the atlas
-    private ToastManager _cityExploreToasts;  // Phase 3 explore: stub messages for Fight/Story districts
+    private ToastManager _cityExploreToasts;  // Phase 3 explore: district results
     private WorldSettlement _reenterNpcCity;  // Phase 3 fights: land back inside this city after a combat round-trip
     private string _reenterToast = "";        // outcome toast shown once the city view is back up
     private QuestToastKind _reenterToastKind = QuestToastKind.Progress;
@@ -1649,10 +1649,6 @@ public partial class StrategicView : Node2D
         ShowProvinceCard(col, row);
     }
 
-    /// <summary>Stage 2 (Phase 2), the "descend into your city" transition: swoop the
-    /// atlas camera into the home city, then change to the campus scene once the fly
-    /// completes. Returns false when there's no atlas/home to fly to, so the caller
-    /// (HudManager's Return-to-Campus) falls back to the plain scene warp.</summary>
     /// <summary>True while the atlas is in city view (home or NPC). Read by HudManager
     /// to hide its Return-to-Campus warp; the button is moot (home) or a dead click
     /// (NPC city, where EnterCityMode early-returns) while a city fills the screen.</summary>
@@ -2984,7 +2980,6 @@ public partial class StrategicView : Node2D
         };
     }
 
-    /// <summary>Mark a district's content consumed, refresh the atlas markers, and persist.</summary>
     /// <summary>Phase 3 contracts: a district was scouted, so advance any accepted
     /// "scout" contracts in the owning kingdom and toast completions.</summary>
     private void OnDistrictScouted(WorldSettlement city)
