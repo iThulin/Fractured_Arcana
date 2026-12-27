@@ -966,7 +966,6 @@ public sealed class RedirectEffect : EffectBase
 	public string To;
 	/// <summary>Every enemy attack on the stack, not only the top one.</summary>
 	public bool All;
-	private static readonly Random _rng = new();
 
 	public RedirectEffect(string to) { To = to; }
 
@@ -1006,7 +1005,7 @@ public sealed class RedirectEffect : EffectBase
 						&& (casterUnit == null || u.TeamId != casterUnit.TeamId)).ToList();
 					var others = foes.Where(u => !original.Contains(u)).ToList();
 					var pool = others.Count > 0 ? others : foes;
-					return pool.Count > 0 ? pool[_rng.Next(pool.Count)] : null;
+					return pool.Count > 0 ? pool[(int)(GD.Randi() % (uint)pool.Count)] : null;
 				}
 			case "chosen":
 				return chosen?.Items?.Select(o => ResolveTargetUnit(s, o)).FirstOrDefault(u => u != null);

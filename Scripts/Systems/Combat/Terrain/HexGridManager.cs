@@ -585,10 +585,10 @@ public partial class HexGridManager : Node3D
 
         if (MapSeed == 0)
         {
-            _rng.Randomize();
+            // From the global stream, which a saved fight seeds again to get the same board (SceneMoments).
             do
             {
-                MapSeed = (int)_rng.Randi();
+                MapSeed = (int)GD.Randi();
             } while (MapSeed == 0);
         }
         // Start at the recorded seed even on the first, random launch.

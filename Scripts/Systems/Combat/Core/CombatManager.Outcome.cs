@@ -289,7 +289,7 @@ public partial class CombatManager
     private int _leftWizardHealth = -1;
     private int _leftWizardMaxHealth = -1;
     private bool _wizardSeenOnBoard;
-    private bool _exitZoneShown;
+    [NotSaved] private bool _exitZoneShown;
 
     private HashSet<Vector2I> _playerDeployTiles;
     private Timer _outcomeTicker;

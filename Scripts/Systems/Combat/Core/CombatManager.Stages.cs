@@ -252,7 +252,7 @@ public partial class CombatManager
 
     // ── Measuring (place_first_maps_v1 section 7, advancing_fights_v1 AF0) ───
 
-    private double _planLongestMs;
+    [NotSaved] private double _planLongestMs;
 
     /// <summary>PlanAllEnemyIntents, timed. From the end of the enemy's turn. Writes how
     /// long the enemy took to plan the coming round, for how many enemies, on how

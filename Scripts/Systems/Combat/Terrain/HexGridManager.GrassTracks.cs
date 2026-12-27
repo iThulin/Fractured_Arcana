@@ -28,16 +28,16 @@ public partial class HexGridManager : Node3D
 
     private const int MaxTrackPixels = 512;
     private readonly record struct Track(Vector2 From, Vector2 To, double Time);
-    private readonly List<Track> _tracks = new();
-    private Dictionary<ulong, Vector2> _feet = new();
-    private Dictionary<ulong, Vector2> _lastFeet = new();
-    private double _trackTime;
-    private Vector2 _trackCorner;
-    private float _pixelsPerUnit;
-    private int _trackSize;
-    private byte[] _trackPixels;
-    private byte[] _formPixels;     // the forms alone, which every change of the tracks starts from
-    private bool _formsChanged;
+    [NotSaved] private readonly List<Track> _tracks = new();
+    [NotSaved] private Dictionary<ulong, Vector2> _feet = new();
+    [NotSaved] private Dictionary<ulong, Vector2> _lastFeet = new();
+    [NotSaved] private double _trackTime;
+    [NotSaved] private Vector2 _trackCorner;
+    [NotSaved] private float _pixelsPerUnit;
+    [NotSaved] private int _trackSize;
+    [NotSaved] private byte[] _trackPixels;
+    [NotSaved] private byte[] _formPixels;     // the forms alone, which every change of the tracks starts from
+    [NotSaved] private bool _formsChanged;
     private Image _trackImage;
     private ImageTexture _trackTexture;
     private ShaderMaterial _trackMaterial;

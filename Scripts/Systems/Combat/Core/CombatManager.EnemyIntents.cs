@@ -301,7 +301,7 @@ public partial class CombatManager
         _ => "?"
     };
 
-    private readonly HashSet<Vector2I> _paintedThreatTiles = new();
+    [NotSaved] private readonly HashSet<Vector2I> _paintedThreatTiles = new();
 
     /// <summary>Floating reticle glyphs over threatened tiles, keyed by coord.
     /// Markers, not tints: the threat TINT layers under the move-zone overlay
@@ -386,7 +386,7 @@ public partial class CombatManager
     // ── U2: BehaviorKey → planner map. The catalog here must stay in sync with
     // UnitRegistry.AssertParityAndRoundTrip's knownKeys oracle. Adding a roster
     // key (units doc §13, U3+) = one entry here + one handler method.
-    private Dictionary<string, Func<Unit, EnemyIntent>> _behaviorPlanners;
+    [NotSaved] private Dictionary<string, Func<Unit, EnemyIntent>> _behaviorPlanners;
     private readonly HashSet<string> _warnedBehaviorKeys = new();
 
     private EnemyIntent PlanIntent(Unit enemy)

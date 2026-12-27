@@ -315,8 +315,15 @@ public static class LongArgument
             h.Damage = Math.Max(h.Damage, damage);
             h.AttunementPer = Math.Max(h.AttunementPer, attunementPer);
         }
+        Listen();
+    }
+
+    /// <summary>Connect the listener. Also called for a fight put back from a save.</summary>
+    public static void Listen()
+    {
         ElementReactions.OnFormed -= Heard;
-        ElementReactions.OnFormed += Heard;
+        if (_holders.Count > 0)
+            ElementReactions.OnFormed += Heard;
     }
 
     private static void Heard(TileData tile, ElementReaction reaction, Unit source)

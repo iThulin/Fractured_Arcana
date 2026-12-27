@@ -27,6 +27,20 @@ temporary profile. The game checks the actual Godot save directory before
 creating the test guild. It refuses to proceed if that directory falls
 outside the temporary profile. The player is available in Debug builds only.
 
+## Check that a fight is saved where it stops
+
+`--moments record` saves the fight after every action. `--moments reload` also
+leaves it and opens it again each time, and fails if the reopened fight differs
+in anything from its record. The `moments` suite covers eleven maps and every
+school. Run it both ways: each case must end the same.
+
+```sh
+python3 tools/combat_playtest/run.py moments --moments record --jobs 3 --output /tmp/recorded
+python3 tools/combat_playtest/run.py moments --moments reload --jobs 3 --timeout 500 --output /tmp/reopened
+```
+
+See [scene_moment_v1.md](../../docs/scene_moment_v1.md).
+
 ## Balance dashboard
 
 From the project root, unpack the [saved reference](baseline-v1.json.gz)

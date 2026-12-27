@@ -43,6 +43,7 @@ public static class SessionReset
         KingdomTickSimulation.Reset();
 
         // The fight or the table, and what came of it.
+        SceneMoments.Forget();
         EncounterRouter.Instance?.Forget();
         EncounterContextCarrier.Clear();
         NegotiationContext.Clear();

@@ -9,7 +9,9 @@ using Godot;
 //                 initialization steps here. This keeps that wiring
 //                 out of individual scenes. Also hosts the dev
 //                 entry points for CardVerifier (F9 in debug
-//                 builds, or `--verify-cards` headless).
+//                 builds, or `--verify-cards` headless), saves on the
+//                 window's close button, and saves what changed soon
+//                 after each click (GameExit.KeepUp).
 // Layer:          System
 // Collaborators:  CardLoaderV2.cs (LoadCardsFromJson),
 //                 CardVerifier.cs (dev verification pass)
@@ -43,6 +45,12 @@ public partial class GameBootstrap : Node
             if (arg == "--play-combat")
             {
                 Callable.From(() => CombatDebugLauncher.StartHeadless(this)).CallDeferred();
+                return;
+            }
+            // `godot --headless -- --verify-moments`: close and reopen the game inside a real outing.
+            if (arg == "--verify-moments")
+            {
+                Callable.From(() => SceneMomentDrill.Start(this)).CallDeferred();
                 return;
             }
             if (arg == "--verify-finale")
@@ -87,6 +95,32 @@ public partial class GameBootstrap : Node
                 return;
             }
         }
+    }
+
+    // ── Keeping the save up with the player ──────────────────────────────
+
+    /// <summary>Seconds without a click or a key before what changed is written.</summary>
+    private const double AutosaveAfterSeconds = 0.5;
+
+    private bool _autosaveDue;
+    private double _sinceInput;
+
+    public override void _Input(InputEvent e)
+    {
+        if (e is InputEventMouseButton or InputEventKey { Echo: false } or InputEventJoypadButton)
+        {
+            _autosaveDue = true;
+            _sinceInput = 0;
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_autosaveDue || (_sinceInput += delta) < AutosaveAfterSeconds || SceneTransition.IsTransitioning)
+        {
+            return;
+        }
+        _autosaveDue = !GameExit.KeepUp(GetTree().CurrentScene);
     }
 
     public override void _Notification(int what)

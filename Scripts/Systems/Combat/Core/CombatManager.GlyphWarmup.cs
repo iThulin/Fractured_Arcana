@@ -18,7 +18,7 @@ using System.Collections.Generic;
 // ============================================================
 public partial class CombatManager
 {
-    private bool _glyphPrewarmed;
+    [NotSaved] private bool _glyphPrewarmed;
 
     private void PrewarmGlyphs()
     {
