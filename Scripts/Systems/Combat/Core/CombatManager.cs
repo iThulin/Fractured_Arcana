@@ -175,7 +175,7 @@ public partial class CombatManager : Node3D
         CardLoaderV2.LoadCardsFromJson("res://Data/Cards");
 
         State = new GameState();
-        CombatPresenter.Ensure(this);   // spell_vfx_pipeline_v1: presentation seam
+        CombatPresenter.Ensure(this).IsDeploying = () => isInDeploymentPhase;   // spell_vfx_pipeline_v1: presentation seam
         ConduitLinkSystem.Clear();
         ImbuementField.Clear();   // the last fight's ground marks never show on this one (S4a); the map's own stamp after this
         EtchingSystem.Clear();
@@ -2414,6 +2414,7 @@ public partial class CombatManager : Node3D
         _isExtraTurn = false;
 
         currentPhase = CombatPhase.PlayerTurn;
+        SoundManager.Play(SoundCue.TurnPlayer);
         enemyPhaseRunning = false;
         State.FallenThisTurn.Clear();
         _endTurnConfirmPending = false;   // a new turn never inherits last turn's warning
@@ -3416,6 +3417,7 @@ public partial class CombatManager : Node3D
         // spans exactly the enemy phase it was bought for.
 
         enemyPhaseRunning = true;
+        SoundManager.Play(SoundCue.TurnEnemy);
         State.FallenThisTurn.Clear();
 
         _zoneRenderer?.Clear();
@@ -4164,6 +4166,7 @@ public partial class CombatManager : Node3D
         RefreshPhaseUI();
         GD.Print("=== VICTORY ===");
         combatUI?.AppendActionLog("Victory!");
+        SoundManager.Play(SoundCue.Victory);
         RegisterManager.Fire("combat.victory");
         CombatTelemetry.EndFight(true, roundNumber);
 
@@ -4196,6 +4199,7 @@ public partial class CombatManager : Node3D
         RefreshPhaseUI();
         GD.Print("=== DEFEAT ===");
         combatUI?.AppendActionLog("Defeat.");
+        SoundManager.Play(SoundCue.Defeat);
         CombatTelemetry.EndFight(false, roundNumber);
 
         // Marginalia: a lost fight teaches nothing, so clear any stale tally
@@ -6736,6 +6740,7 @@ public partial class CombatManager : Node3D
     {
         GD.Print($"[CastFail] {msg}");
         combatUI?.AppendActionLog($"✕ {msg}");
+        SoundManager.Play(SoundCue.Refused);
     }
 
     /// <summary>Extend (Arcanist): the selected unit's bonus range for this cast.</summary>
@@ -6772,6 +6777,7 @@ public partial class CombatManager : Node3D
         {
             combatUI?.AppendActionLog("Studied spells cannot respond. Only Reflexes can.");
             GD.Print($"[Priority] rejected {half.Name}: Studied speed.");
+            SoundManager.Play(SoundCue.Refused);
             return;
         }
         if (!_priorityWindowOpen && currentPhase == CombatPhase.EnemyTurn)
@@ -6784,6 +6790,7 @@ public partial class CombatManager : Node3D
         {
             GD.Print($"{selectedUnit.Name} is frozen and cannot act!");
             combatUI?.AppendActionLog($"{selectedUnit.Name} is frozen!");
+            SoundManager.Play(SoundCue.Refused);
             return;
         }
 
@@ -7107,6 +7114,7 @@ public partial class CombatManager : Node3D
                 combatUI?.AppendActionLog($"[Channel] {half.Name} → {resolvedHalf.Name}");
             }
             combatUI?.AppendActionLog($"Cast: {resolvedHalf.Name}.");
+            SoundManager.Play(SoundCue.CardPlay);
             NoteTutorialCast(resolvedHalf);   // C4: the trial's Reflex step
             PayLeafCast(cardUi.CardInstance, isTop);   // before the discard below takes it off the page
             // Extend is spent by this cast. Reset BEFORE resolution, so an Extend cast
@@ -7272,6 +7280,7 @@ public partial class CombatManager : Node3D
         if (TwoStepPending)
             CancelTwoStep("started another card");
 
+        SoundManager.Play(SoundCue.CardPick);
         _isCardBeingDragged = true;
         var half = isTop ? cardUi.TopHalf : cardUi.BottomHalf;
         _draggedHalf = half;

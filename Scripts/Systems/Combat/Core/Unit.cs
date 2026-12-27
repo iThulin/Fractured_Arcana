@@ -1774,8 +1774,29 @@ public partial class Unit : Node3D
         _healthBar?.SetMana(Stats.Mana, Stats.MaxMana);
     }
 
+    [NotSaved] private int _shownHealth = -1;
+    [NotSaved] private int _shownGuard = -1;
+
+    /// <summary>What the bar is about to show has gone up since it was last drawn: healing, or new
+    /// shield or armor. Every source of either ends in RefreshHealthBar, so none has to say so.</summary>
+    private void SoundGains()
+    {
+        int guard = Stats.Shield + Stats.Armor;
+        if (_shownHealth >= 0 && CurrentTile != null)
+        {
+            if (Stats.Health > _shownHealth)
+                SoundManager.Play(SoundCue.Heal);
+            if (guard > _shownGuard)
+                SoundManager.Play(SoundCue.Guard);
+        }
+        _shownHealth = Stats.Health;
+        _shownGuard = guard;
+    }
+
     public void RefreshHealthBar()
     {
+        if (!CombatSim.Active)
+            SoundGains();
         _healthBar?.SetHealth(Stats.Health, Stats.MaxHealth, Stats.Armor, Stats.Shield, Stats.WitheredMaxHp);
         _healthBar?.SetMana(Stats.Mana, Stats.MaxMana);
         _healthBar?.SetAP(CurrentActionPoints, MaxActionPoints, Stats.Armor, Stats.Shield, Stats.CoverArmor);

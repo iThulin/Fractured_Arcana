@@ -110,6 +110,40 @@ public static class VfxLibrary
         return NeutralTint;
     }
 
+    /// <summary>What an event sounds like as it is let go, chosen in the same order as its colour:
+    /// style, element tag, school, plain. Weapons have their own.</summary>
+    public static SoundCue SoundFor(VisualEvent ev)
+    {
+        if (ev.IsStrike)
+            return ev.Delivery is Delivery.Bolt or Delivery.Arc ? SoundCue.Shoot : SoundCue.Swing;
+        return SoundOfMagic(ev.VfxStyle) ?? SoundOfMagic(ev.ElementTag)
+            ?? (ev.SchoolKnown ? SoundOfSchool(ev.School) : SoundCue.SpellPlain);
+    }
+
+    private static SoundCue? SoundOfMagic(string word) => word?.ToLowerInvariant() switch
+    {
+        "fire" or "ember" or "oil" or "steam" => SoundCue.SpellFire,
+        "ice" or "frost" => SoundCue.SpellIce,
+        "storm" or "lightning" => SoundCue.SpellStorm,
+        "earth" or "stone" or "construct" => SoundCue.SpellEarth,
+        "arcane" or "glyph" or "enchant" => SoundCue.SpellArcane,
+        "spirit" or "necrotic" or "void" or "shadow" or "blood" => SoundCue.SpellSpirit,
+        "nature" or "growth" => SoundCue.SpellNature,
+        "temporal" => SoundCue.SpellTime,
+        "holy" or "light" or "gold" => SoundCue.SpellLight,
+        _ => null
+    };
+
+    private static SoundCue SoundOfSchool(CardSchool school) => school switch
+    {
+        CardSchool.Arcanist or CardSchool.Enchanter => SoundCue.SpellArcane,
+        CardSchool.Necromancer => SoundCue.SpellSpirit,
+        CardSchool.Druid => SoundCue.SpellNature,
+        CardSchool.Chronomancer => SoundCue.SpellTime,
+        CardSchool.Tinker => SoundCue.SpellEarth,
+        _ => SoundCue.SpellPlain
+    };
+
     public static ProjectileVfx MakeProjectile(string archetype, VisualEvent ev)
     {
         var scene = Find(archetype, ev);

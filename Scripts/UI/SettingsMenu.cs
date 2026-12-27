@@ -29,6 +29,8 @@ public partial class SettingsMenu : Control
     private Label        _uiScaleValue;
     private HSlider      _volumeSlider;
     private Label        _volumeValue;
+    private HSlider      _effectsSlider;
+    private Label        _effectsValue;
     private Button       _backButton;
     private CheckBox     _registerCommentaryCheck;
     private CheckBox     _registerExplainCheck;
@@ -55,6 +57,7 @@ public partial class SettingsMenu : Control
         if (_volumeSlider  == null) GD.PrintErr("[SettingsMenu] VolumeSlider not found");
         if (_backButton    == null) GD.PrintErr("[SettingsMenu] BackButton not found");
 
+        BuildEffectsVolumeRow();
         BuildGraphicsRows();
         BuildRegisterRows();
         BuildDeveloperRow();   // 2026-11-05: the developer tools, in a debug build only
@@ -97,6 +100,28 @@ public partial class SettingsMenu : Control
 
         _registerCommentaryCheck = AddCheckRow(settings, vsyncRow, "RegisterCommentary", "Commentary");
         _registerExplainCheck = AddCheckRow(settings, vsyncRow, "RegisterExplanations", "Explanations");
+    }
+
+    /// <summary>Adds "Effects Volume" under the master volume, as a copy of that row.</summary>
+    private void BuildEffectsVolumeRow()
+    {
+        if (_volumeSlider?.GetParent() is not Control masterRow || masterRow.GetParent() is not Control settings)
+        {
+            GD.PrintErr("[SettingsMenu] Volume row not found, so the effects volume is not shown.");
+            return;
+        }
+
+        var row = (Control)masterRow.Duplicate();
+        row.Name = "EffectsVolumeRow";
+        settings.AddChild(row);
+        settings.MoveChild(row, masterRow.GetIndex() + 1);
+        _effectsSlider = row.GetNode<HSlider>("VolumeSlider");
+        _effectsValue = row.GetNode<Label>("VolumeValue");
+        var label = row.GetNode<Label>("VolumeLabel");
+        _effectsSlider.Name = "EffectsVolumeSlider";
+        _effectsValue.Name = "EffectsVolumeValue";
+        label.Name = "EffectsVolumeLabel";
+        label.Text = "Effects Volume";
     }
 
     /// <summary>Adds a "Graphics" section: the quality dropdown and the frame-rate readout
@@ -226,6 +251,7 @@ public partial class SettingsMenu : Control
         if (_vsyncCheck    != null) _vsyncCheck.ButtonPressed = sm.VSync;
         if (_uiScaleSlider != null) _uiScaleSlider.Value      = sm.UIScale;
         if (_volumeSlider  != null) _volumeSlider.Value       = sm.MasterVolume;
+        if (_effectsSlider != null) _effectsSlider.Value      = sm.EffectsVolume;
         if (_registerCommentaryCheck != null) _registerCommentaryCheck.ButtonPressed = sm.RegisterCommentary;
         if (_registerExplainCheck    != null) _registerExplainCheck.ButtonPressed    = sm.RegisterExplanations;
         if (_showFpsCheck != null) _showFpsCheck.ButtonPressed = sm.ShowFps;
@@ -243,7 +269,8 @@ public partial class SettingsMenu : Control
 
         RefreshResolutionRow();
         UpdateUIScaleLabel(sm.UIScale);
-        UpdateVolumeLabel(sm.MasterVolume);
+        ShowPercent(_volumeValue, sm.MasterVolume);
+        ShowPercent(_effectsValue, sm.EffectsVolume);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -257,6 +284,7 @@ public partial class SettingsMenu : Control
         if (_vsyncCheck    != null) _vsyncCheck.Toggled         += OnVSyncToggled;
         if (_uiScaleSlider != null) _uiScaleSlider.ValueChanged += OnUIScaleChanged;
         if (_volumeSlider  != null) _volumeSlider.ValueChanged  += OnVolumeChanged;
+        if (_effectsSlider != null) _effectsSlider.ValueChanged += OnEffectsVolumeChanged;
         if (_backButton    != null) _backButton.Pressed         += OnBackPressed;
         if (_graphicsDropdown != null)
             _graphicsDropdown.ItemSelected += index => SettingsManager.Instance?.SetGraphicsQuality(
@@ -312,7 +340,18 @@ public partial class SettingsMenu : Control
     private void OnVolumeChanged(double value)
     {
         SettingsManager.Instance?.SetMasterVolume((float)value);
-        UpdateVolumeLabel((float)value);
+        ShowPercent(_volumeValue, (float)value);
+        SoundManager.Play(VolumeSample);
+    }
+
+    /// <summary>Heard at the new volume each time a volume slider moves.</summary>
+    private const SoundCue VolumeSample = SoundCue.Hit;
+
+    private void OnEffectsVolumeChanged(double value)
+    {
+        SettingsManager.Instance?.SetEffectsVolume((float)value);
+        ShowPercent(_effectsValue, (float)value);
+        SoundManager.Play(VolumeSample);
     }
 
     private void OnBackPressed()
@@ -328,8 +367,8 @@ public partial class SettingsMenu : Control
         if (_uiScaleValue != null) _uiScaleValue.Text = $"{v * 100f:0}%";
     }
 
-    private void UpdateVolumeLabel(float v)
+    private static void ShowPercent(Label label, float v)
     {
-        if (_volumeValue != null) _volumeValue.Text = $"{v * 100f:0}%";
+        if (label != null) label.Text = $"{v * 100f:0}%";
     }
 }

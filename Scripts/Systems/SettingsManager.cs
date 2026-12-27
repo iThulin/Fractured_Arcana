@@ -16,7 +16,7 @@ using System.Collections.Generic;
 // See:            (none)
 // ============================================================
 
-/// <summary>Autoload that owns and persists user-facing settings (resolution, window mode, vsync, UI scale, master volume). Skips window-touching operations when running inside the editor's embedded player.</summary>
+/// <summary>Autoload that owns and persists user-facing settings (resolution, window mode, vsync, UI scale, volumes). Skips window-touching operations when running inside the editor's embedded player.</summary>
 public partial class SettingsManager : Node
 {
     public static SettingsManager Instance { get; private set; }
@@ -38,6 +38,8 @@ public partial class SettingsManager : Node
     public bool VSync { get; private set; } = true;
     public float UIScale { get; private set; } = 1.0f;
     public float MasterVolume { get; private set; } = 1.0f;
+    /// <summary>Sound effects, on top of the master volume.</summary>
+    public float EffectsVolume { get; private set; } = 1.0f;
 
     /// <summary>The Register's remarks and asides (comment + flavor barks).</summary>
     public bool RegisterCommentary { get; private set; } = true;
@@ -172,6 +174,13 @@ public partial class SettingsManager : Node
         SaveSettings();
     }
 
+    public void SetEffectsVolume(float vol)
+    {
+        EffectsVolume = Mathf.Clamp(vol, 0f, 1f);
+        ApplyVolume();
+        SaveSettings();
+    }
+
     public void SetGraphicsQuality(GraphicsQualityLevel level)
     {
         GraphicsQuality = level;
@@ -282,11 +291,16 @@ public partial class SettingsManager : Node
 
     private void ApplyVolume()
     {
-        int masterBus = AudioServer.GetBusIndex("Master");
-        if (masterBus >= 0)
+        SetBusVolume("Master", MasterVolume);
+        SetBusVolume(SoundManager.EffectsBus, EffectsVolume);
+    }
+
+    private static void SetBusVolume(string busName, float volume)
+    {
+        int bus = AudioServer.GetBusIndex(busName);
+        if (bus >= 0)
         {
-            float db = MasterVolume <= 0.0001f ? -80f : Mathf.LinearToDb(MasterVolume);
-            AudioServer.SetBusVolumeDb(masterBus, db);
+            AudioServer.SetBusVolumeDb(bus, volume <= 0.0001f ? -80f : Mathf.LinearToDb(volume));
         }
     }
 
@@ -318,6 +332,7 @@ public partial class SettingsManager : Node
         VSync = (bool)cfg.GetValue("display", "vsync", true);
         UIScale = (float)cfg.GetValue("ui", "scale", 1.0f);
         MasterVolume = (float)cfg.GetValue("audio", "master_volume", 1.0f);
+        EffectsVolume = (float)cfg.GetValue("audio", "effects_volume", 1.0f);
         RegisterCommentary = (bool)cfg.GetValue("register", "commentary", true);
         RegisterExplanations = (bool)cfg.GetValue("register", "explanations", true);
         GraphicsQuality = (GraphicsQualityLevel)Mathf.Clamp((int)cfg.GetValue("display", "graphics_quality", (int)GraphicsQualityLevel.Quality), 0, 2);
@@ -342,6 +357,7 @@ public partial class SettingsManager : Node
         cfg.SetValue("display", "vsync", VSync);
         cfg.SetValue("ui", "scale", UIScale);
         cfg.SetValue("audio", "master_volume", MasterVolume);
+        cfg.SetValue("audio", "effects_volume", EffectsVolume);
         cfg.SetValue("register", "commentary", RegisterCommentary);
         cfg.SetValue("register", "explanations", RegisterExplanations);
         cfg.SetValue("display", "graphics_quality", (int)GraphicsQuality);

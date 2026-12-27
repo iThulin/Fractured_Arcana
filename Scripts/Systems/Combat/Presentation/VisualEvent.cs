@@ -73,6 +73,8 @@ public sealed class VisualEvent
     /// an Elementalist fire card burns orange and an ice card glows pale blue with no
     /// vfx block at all. Null when the half carries none.</summary>
     public string ElementTag;
+    /// <summary>A weapon's blow or shot (CombatPresenter.EmitStrike), not a spell.</summary>
+    public bool IsStrike;
 
     // ── Damage / Death ──────────────────────────────────────────────────────
     public Unit Victim;

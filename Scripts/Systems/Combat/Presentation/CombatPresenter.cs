@@ -28,7 +28,7 @@ using System.Threading.Tasks;
 //                   overlapping visuals are cosmetic. IsPlaying is exposed for
 //                   a later lock.
 // Layer:          Systems / Combat / Presentation
-// Collaborators:  VisualEvent, VfxLibrary, ProjectileVfx, BurstVfx,
+// Collaborators:  VisualEvent, VfxLibrary, SoundManager, ProjectileVfx, BurstVfx,
 //                 DamageNumber; producers: Resolver.ResolveTop (cast),
 //                 Unit.ApplyDamage (damage), Unit.Die (death);
 //                 CombatManager._Ready (Ensure)
@@ -68,6 +68,10 @@ public partial class CombatPresenter : Node
     /// enough for the number to be read on the body; short enough not to block
     /// the tile it already freed for the rules.</summary>
     public float DeathHold = 0.35f;
+
+    /// <summary>Whether the party is being placed before the fight: a unit set down on a tile then
+    /// did not teleport there, and should not sound like it. Set by CombatManager.</summary>
+    public System.Func<bool> IsDeploying;
 
     public bool IsPlaying => _playing;
 
@@ -197,6 +201,7 @@ public partial class CombatPresenter : Node
         var ev = new VisualEvent
         {
             Kind = VisualEventKind.Cast,
+            IsStrike = true,
             Caster = attacker,
             Delivery = delivery,
             HasUnitTargets = true
@@ -299,6 +304,10 @@ public partial class CombatPresenter : Node
     private async Task PlayCast(VisualEvent ev, float speed)
     {
         string archetype = ResolveArchetype(ev);
+
+        // A cast with nothing to show is still heard when it came from a card.
+        if (ev.SchoolKnown || archetype != null)
+            SoundManager.Play(VfxLibrary.SoundFor(ev));
 
         Vector3 origin;
         bool casterValid = ev.Caster != null && GodotObject.IsInstanceValid(ev.Caster)
@@ -444,14 +453,26 @@ public partial class CombatPresenter : Node
             _fxRoot.AddChild(number);
             number.GlobalPosition = at + new Vector3(0f, NumberHeight, 0f);
             number.Play(speed);
+            SoundManager.Play(HitSound(ev, alive ? u.Stats.MaxHealth : 0));
         }
 
         await Wait(DamageStagger / speed);
     }
 
+    /// <summary>A hit that takes at least this share of the victim's full health sounds heavy.</summary>
+    private const float HeavyHitShare = 0.3f;
+
+    private static SoundCue HitSound(VisualEvent ev, int maxHealth)
+    {
+        if (ev.HpLoss > 0)
+            return maxHealth > 0 && ev.HpLoss >= maxHealth * HeavyHitShare ? SoundCue.HitHeavy : SoundCue.Hit;
+        return ev.ShieldLoss > ev.ArmorLoss ? SoundCue.HitShield : SoundCue.HitArmor;
+    }
+
     private async Task PlayDeath(VisualEvent ev, float speed)
     {
         var u = ev.Victim;
+        SoundManager.Play(SoundCue.Death);
         await Wait(DeathHold / speed);
         if (u != null && GodotObject.IsInstanceValid(u))
             u.Visible = false;
@@ -473,7 +494,16 @@ public partial class CombatPresenter : Node
             _ => 0f
         } / speed;
 
-        if (dur <= 0.01f || u.GlobalPosition.DistanceTo(ev.MoveTo) < 0.001f)
+        bool moves = u.GlobalPosition.DistanceTo(ev.MoveTo) >= 0.001f;
+        if (moves)
+            SoundManager.Play(ev.MoveKind switch
+            {
+                MovementKind.Walked => SoundCue.Step,
+                MovementKind.Forced => SoundCue.Shove,
+                _ => IsDeploying?.Invoke() == true ? SoundCue.Step : SoundCue.Blink
+            });
+
+        if (dur <= 0.01f || !moves)
         {
             u.GlobalPosition = ev.MoveTo;
             return;

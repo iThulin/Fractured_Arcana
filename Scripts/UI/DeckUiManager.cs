@@ -108,6 +108,9 @@ public partial class DeckUiManager : Node2D
 				}
 			}
 
+			if (targetHand.Exists(card => !existingCards.Contains(card)))
+				SoundManager.Play(SoundCue.CardDraw);
+
 			// Wait one frame for layout
 			await ToSignal(GetTree().CreateTimer(0.0f), "timeout");
 
