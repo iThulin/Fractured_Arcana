@@ -277,6 +277,7 @@ public partial class CombatManager
 
     private static bool AlwaysShowPlan(Unit enemy) =>
         enemy.CurrentIntent.Kind == IntentKind.Work ||
+        enemy.DefinitionId == "kassian_unread" ||   // his rule: the plan is always shown
         (enemy.FieldProfile is "astrologer_foregone" or "caster_mind_render" or "veil_warper" &&
          enemy.CurrentIntent.Kind is IntentKind.Channel or IntentKind.Release) ||
         (enemy.FieldProfile is "caster_pyre_tender" or "caster_rimecaller" &&
@@ -497,17 +498,23 @@ public partial class CombatManager
         if (def == null)
             return;
 
+        // The new form takes the fight's difficulty the way a spawn does
+        // (QueueEncounterFromContext): the square root on health, all of it on damage.
+        float scale = enemy.FieldDamageScale > 0f ? enemy.FieldDamageScale : 1f;
+        int fullHealth = Mathf.RoundToInt(def.MaxHealth * Mathf.Sqrt(scale));
         float frac = enemy.Stats.MaxHealth > 0
                    ? (float)enemy.Stats.Health / enemy.Stats.MaxHealth : 1f;
-        enemy.Stats.MaxHealth = def.MaxHealth;
-        enemy.Stats.Health = Mathf.Clamp(Mathf.RoundToInt(def.MaxHealth * frac), 1, def.MaxHealth);
+        enemy.DefinitionId = def.Id;   // the panel and the portrait describe the new form
+        enemy.Stats.MaxHealth = fullHealth;
+        enemy.Stats.Health = Mathf.Clamp(Mathf.RoundToInt(fullHealth * frac), 1, fullHealth);
         enemy.Stats.Armor = def.Armor;
         enemy.Stats.BaseSpeed = def.BaseSpeed;
         enemy.Readiness = def.Readiness;
         enemy.MinimumRange = def.MinimumRange;
         enemy.AreaRadius = def.AreaRadius;
         enemy.AttackRange = def.AttackRange;
-        enemy.AttackDamage = def.AttackDamage;
+        enemy.AttackDamage = Mathf.RoundToInt(def.AttackDamage * scale);
+        enemy.CasterSpell = def.CasterSpell;
         enemy.BehaviorKey = def.BehaviorKey;
         enemy.BehaviorTags = new List<string>(def.BehaviorTags);
         enemy.ImbueOnHit = MapRecipe.ParseElement(def.ImbueOnHit);  // "" → None
@@ -526,6 +533,8 @@ public partial class CombatManager
             $"becomes {def.ThreatLabel}", $"{enemy.Stats.Health}/{enemy.Stats.MaxHealth} HP");
         GD.Print(msg);
         combatUI?.AppendActionLog(msg);
+        AnnounceConvergenceForm(def);   // the finale (CombatManager.ConvergencePressure.cs)
+        ApplyEnemyAuras();              // an aura the old form carried ends now
         RefreshEnemyRoster();
     }
 
@@ -1370,7 +1379,7 @@ public partial class CombatManager
             else if (enemy.FieldProfile != "mire_lurker" && string.Equals(ab.Key, "regrowth", StringComparison.OrdinalIgnoreCase))
                 parts.Add($"REGROW>{ab.GetIntParam("threshold", 20)}/rnd");
             else if (string.Equals(ab.Key, "mode_shift", StringComparison.OrdinalIgnoreCase) && !enemy.HasModeShifted)
-                parts.Add($"SHIFT@{Mathf.Max(0, ab.GetIntParam("threshold", 25) - enemy.DamageTakenThisCombat)}");
+                parts.Add($"SHIFT@{ModeShiftEffect.DamageLeft(enemy, ab.GetIntParam("threshold", 25), ab.GetIntParam("healthPercent", 0))}");
             // U3e resource denial. Every one of these taxes something the player is
             // ABOUT to spend, so an unstated one reads as the game cheating rather
             // than as a fight being hard. Per §1a, a mechanic the player cannot read at
@@ -1424,6 +1433,8 @@ public partial class CombatManager
 
         if (enemy.Role == "elite")
             parts.Insert(0, "*ELITE*");
+        else if (enemy.Role == "boss")
+            parts.Insert(0, "*BOSS*");
 
         return string.Join(" ", parts);
     }

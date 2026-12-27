@@ -84,6 +84,8 @@ public static class FinaleDebug
         {
             ClearPathFlags(save);
             conv.Path = "Harness";
+            conv.Dissenters = null;
+            conv.AnchorId = "";
             save.Cycle.SetFlag("convergence_path_harness");
         }
         SaveManager.MarkDirty();

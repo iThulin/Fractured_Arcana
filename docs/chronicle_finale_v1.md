@@ -1242,7 +1242,7 @@ The director reads these itself, with `ChronicleScheduler.Line(file, key, args)`
 - *kind=allied:* {seat_name}, allied: {power}
 - *kind=coerced:* {seat_name}, bought: {power} At reduced strength.
 - *kind=overthrown:* {seat_name}, emptied. Once: {power}
-- *kind=corrupted:* {seat_name}, lost. The seat's strongest will stand with him at the end.
+- *kind=corrupted:* {seat_name}, lost. If you lose the front its forces attack, its elite joins Kassian in the last fight. At most 2 elites join him.
 - *kind=morale:* The council, and how they feel about it: {morale_text}
 - *kind=campus:* The campus: every building you raised stands with you tonight.
 - *kind=loyalty:* Loyalty: {loyalty_text}
@@ -1305,7 +1305,8 @@ The director reads these itself, with `ChronicleScheduler.Line(file, key, args)`
 - *phase=threshold, path=restoration:* Hold the breach until the glass takes.
 - *phase=threshold, path=harness:* Take the breach.
 - *phase=threshold, path=synthesis:* Hold the place between.
-- *phase=reckoning:* Finish the passage.
+- *phase=reckoning:* Kill Kassian. The others flee when he falls.
+- *phase=reckoning_2:* Kill Kassian. This is his last form.
 
 **The Fracture's waves** (`fracture_wave`)
 
@@ -1384,6 +1385,7 @@ The director reads these itself, with `ChronicleScheduler.Line(file, key, args)`
 - *outcome=Abandoned:* The {reading_ordinal} reading, let go at the Conjunction.
 - *outcome=CorruptionLoss:* The {reading_ordinal} reading, closed over before you could cross it.
 - *outcome=ConvergenceDefeat:* The {reading_ordinal} reading, where the door was opened and the anchor took you back.
+- *outcome=WizardFallen:* The {reading_ordinal} reading, where you fell, and there was no anchor left to take you back.
 - *outcome=Victory:* The {reading_ordinal} reading, where you were named, and let it rest.
 - *outcome=current:* This one, the {reading_ordinal}, where the door was opened and the sentence finished.
 
@@ -1607,18 +1609,18 @@ In evaluation order. Lines are file-local, so these beats read only `chronicle_f
 | `front_desc` | front: observatory, stair, door | (none) | One line under each front at assignment. |
 | `front_news` | front: observatory, stair, door; result: held, lost; holder: named, none | `{holder_name}` | One paragraph per front after the Fracture, in front order. holder is named when someone was posted there. |
 | `fracture_wave` | wave: 1, 2; layer: true, false | (none) | The Fracture's two wave announcements (ReinforcementWave.Announce). Wave 2 reads the seventh layer: when namer_seventh_layer is set, the gate turns the second wave back (F-4). |
-| `objective` | phase: fracture, threshold, reckoning; path: restoration, harness, synthesis | (none) | The objective banner for each finale fight (CombatObjectiveDef.Description). |
+| `objective` | phase: fracture, threshold, reckoning, reckoning_2; path: restoration, harness, synthesis | (none) | The objective banner for each finale fight (CombatObjectiveDef.Description). |
 | `warden_banner` | phase: fracture, threshold, reckoning | (none) | The Warden's Watch, at the start of each finale fight when warden_communion_earned is set (convergence spec 6.3). |
 | `invocation_name` | piece: primal, axiom, moment, binding, schema, deathless, warden | (none) | The Seal Invocations' names (convergence spec 6), and the Warden's Watch. |
 | `invocation_desc` | piece: primal, axiom, moment, binding, schema, deathless, warden | (none) | One line under each invocation in the ledger. The ledger is the contract; the mechanism may degrade gracefully (spec 6.4). |
 | `activation` | piece: primal, axiom, moment, binding, schema, deathless | (none) | Restoration's Threshold: one wave announcement per piece set back, in the order the pieces came home. |
 | `absence` | (none) | `{piece_name}` | Restoration's Threshold: the announcement for a piece that is not home (two more rounds each, spec 4). |
 | `weapon` | piece: primal, axiom, moment, binding, schema, deathless | (none) | Dominion's Threshold: the line when a piece's invocation is spent there, upgraded (spec 4, Phase 3). |
-| `reckoning_shift` | path: restoration, harness, synthesis | (none) | The banner at his mode_shift, per path (spec 4, Phase 4). |
+| `reckoning_shift` | path: restoration, harness, synthesis | (none) | Said when he changes form, per path. On Synthesis, at the start of the second fight. |
 | `ledger_title` | (none) | (none) | The prep ledger's title (spec 5). |
 | `ledger_intro` | (none) | (none) | The prep ledger's first line. |
 | `ledger_row` | kind: 10 values | `{source}`, `{power_name}`, `{power}`, `{seat_name}`, `{morale_text}`, `{loyalty_text}` | One ledger row per source. power is the archmage's allyAbilityDescription or shardInvocationDescription, or an invocation_desc line. |
-| `recap` | outcome: Abandoned, CorruptionLoss, ConvergenceDefeat, Victory, current | `{reading_ordinal}` | The minutes: one paragraph per closed reading in LoopHistory (its Outcome), then current for this one. reading_ordinal is the director's word for its number (first, second). |
+| `recap` | outcome: Abandoned, CorruptionLoss, ConvergenceDefeat, WizardFallen, Victory, current | `{reading_ordinal}` | The minutes: one paragraph per closed reading in LoopHistory (its Outcome), then current for this one. reading_ordinal is the director's word for its number (first, second). |
 | `era_banner` | path: restoration, harness, synthesis | `{year}` | One line on the strategic view after Perfect the Timeline (spec 8). |
 
 **Verified:** Every key matches its C# class on `main`; no id, title or quest collides with `main`, the prologue or any story package; every flag a beat, choice or quest waits on is produced; the copy rules hold; every step has its beat, one per path where it varies; the mirror beat follows T9-3; the entrance line, the spec's defeat copy (checked against `main`) and the prologue's clause are carried word for word; Kassian never apologizes, threatens or says Sundering; every director line key covers every combination of its arguments; the C3 patch applies after the prologue's and not without it; the log's last two objectives and the bell quest's last are produced here; every line about the traitor or a companion is filled in for each of them, and no other sentence about a variable person guesses a pronoun. `_build/simulate_finale.py` plays every step through the reference scheduler for every path, every traitor and none, every traitor disposition, every disposition of every seat, every report count and fragment count, every flag variant and every anchor, every council split, the archmagi present with and without the traitor, and each traitor's and companion's pronouns, and resolves every director line it can be asked for.

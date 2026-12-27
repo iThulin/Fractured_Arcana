@@ -3757,7 +3757,14 @@
       "when": {
         "phase": "reckoning"
       },
-      "text": "Finish the passage."
+      "text": "Kill Kassian. The others flee when he falls."
+    },
+    {
+      "key": "objective",
+      "when": {
+        "phase": "reckoning_2"
+      },
+      "text": "Kill Kassian. This is his last form."
     },
     {
       "key": "warden_banner",
@@ -4038,7 +4045,7 @@
       "when": {
         "kind": "corrupted"
       },
-      "text": "{seat_name}, lost. The seat's strongest will stand with him at the end."
+      "text": "{seat_name}, lost. If you lose the front its forces attack, its elite joins Kassian in the last fight. At most 2 elites join him."
     },
     {
       "key": "ledger_row",
@@ -4088,6 +4095,13 @@
         "outcome": "ConvergenceDefeat"
       },
       "text": "The {reading_ordinal} reading, where the door was opened and the anchor took you back."
+    },
+    {
+      "key": "recap",
+      "when": {
+        "outcome": "WizardFallen"
+      },
+      "text": "The {reading_ordinal} reading, where you fell, and there was no anchor left to take you back."
     },
     {
       "key": "recap",

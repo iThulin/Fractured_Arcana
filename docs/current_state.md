@@ -36,6 +36,10 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
 - The Necromancer redesign is built (2026-12-27). Record and open rulings:
   `claude/session_log_2026-12-27_necromancer_redesign.md`.
 
+- The Convergence finale: spec ruled 2026-12-27
+  (`docs/convergence_finale_v3_siege.md`). Stages 1 and 2 of 4 are built. Records:
+  `claude/session_log_2026-12-27_finale_stage_1.md` and `..._finale_stage_2.md`.
+
 ## Standing rulings that have no spec of their own
 
 - Order of work (2026-12-08): finish the gameplay workstreams above in order,

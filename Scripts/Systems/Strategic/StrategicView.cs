@@ -167,7 +167,7 @@ public partial class StrategicView : Node2D
     public override void _Ready()
     {
 #if DEBUG
-        if (HeadlessCombat.OnCampaign)
+        if (HeadlessCombat.OnCampaign || FinaleWalk.Active)
             return;   // The test host calls Deploy and runs the calendar without atlas rendering.
 #endif
         // Expedition v2: the run is over. ExpeditionRunKind is a handoff static
@@ -5763,6 +5763,15 @@ public partial class StrategicView : Node2D
         if (conv == null || !conv.Resolved)
             return;
         bool won = conv.Outcome == "Victory";
+        bool wizardStays = won && conv.AnchorId == ConvergenceWizardAnchor;   // CF3-11
+        string outcomeText = !won
+            ? "You lost the final battle. This timeline is over."
+            : wizardStays
+                ? "You won the final battle. You stayed in the Seal to hold it closed, so you cannot continue this timeline. You can only end it and start a new one."
+                : "You won the final battle. Continue this timeline into a harder year, or end it and start a new one.";
+        string departures = won ? ConvergenceDepartureLine(SaveManager.ActiveSave, conv) : "";
+        if (departures.Length > 0)
+            outcomeText += "\n\n" + departures;
 
         var panelLayer = new CanvasLayer { Name = "ConvergenceOutcomeUI" };
         AddChild(panelLayer);
@@ -5807,9 +5816,7 @@ public partial class StrategicView : Node2D
 
         var body = new Label
         {
-            Text = won
-                ? "You won the final battle. Continue this timeline into a harder year, or end it and start a new one."
-                : "You lost the final battle. This timeline is over.",
+            Text = outcomeText,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
@@ -5839,7 +5846,11 @@ public partial class StrategicView : Node2D
             GetTree().ChangeSceneToFile(TimelineEndScreen.ScenePath);
         }
 
-        if (won)
+        if (wizardStays)
+        {
+            vbox.AddChild(OutcomeButton("End This Timeline", true, ToCampus));
+        }
+        else if (won)
         {
             // R-F2: post-resolution, Continue is offered ONLY here, on a victory.
             int nextYear = (cycle?.CampaignYear ?? 1) + 1;
