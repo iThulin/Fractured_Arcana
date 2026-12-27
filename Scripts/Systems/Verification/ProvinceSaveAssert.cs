@@ -82,6 +82,7 @@ public static partial class ProvinceSaveAssert
         ok &= AssertBastion(sb);
         ok &= AssertKeeper(sb);
         ok &= AssertReach(sb);
+        ok &= AssertWaystones(sb);
         ok &= AssertArmy(sb);
         ok &= AssertProvinceLeads(sb);
         ok &= AssertBands(sb);

@@ -1439,6 +1439,7 @@ public partial class StrategicView : Node2D
             FieldPostings.Garrison => "[G]",
             FieldPostings.Survey => "[S]",
             FieldPostings.Grove => "[V]",
+            FieldPostings.RaiseStone => "[P]",
             FieldPostings.HoldLine => "[H]",
             FieldPostings.Siege => "[B]",
             FieldPostings.Envoy => "[E]",
@@ -4622,14 +4623,14 @@ public partial class StrategicView : Node2D
         if (stone != null)
         {
             var sb = new System.Text.StringBuilder();
-            sb.Append($"\n\n{stone.Charges} dive(s) left. ");
+            sb.Append($"\n\nYou can start {stone.Charges} more expedition{(stone.Charges == 1 ? "" : "s")} from here. Then it closes. ");
             if (stone.Affixes == null || stone.Affixes.Count == 0)
             {
-                sb.Append("The ground is quiet: no danger, no bounty.");
+                sb.Append("It has no traits: no added danger and no added reward.");
             }
             else
             {
-                sb.Append("The ground reads:");
+                sb.Append("Its traits:");
                 foreach (var id in stone.Affixes)
                 {
                     var def = WaystoneAffixes.Get(id);
@@ -4639,7 +4640,7 @@ public partial class StrategicView : Node2D
                     }
                 }
             }
-            sb.Append($"\nStores: {cycle.BuildMaterials} materials.");
+            sb.Append($"\nTemper removes one trait. Deepen adds one at random. You have {cycle.BuildMaterials} materials.");
             dlg.DialogText += sb.ToString();
 
             bool canTemper = WaystoneAffixes.CanTemper(cycle, stone, out string temperWhy);
@@ -4861,8 +4862,10 @@ public partial class StrategicView : Node2D
         {
             var o = options[Mathf.Clamp(i, 0, options.Count - 1)];
             string span = o.Days > 0 ? $"{o.Days} day(s)." : "Until recalled.";
-            detail.Text = $"{o.Detail}\n{o.SuppliesPerMoon} supplies a moon, paid at the new moon; "
-                        + $"unpaid, they stall and do no work. {span}";
+            string upkeep = o.SuppliesPerMoon > 0
+                ? $"{o.SuppliesPerMoon} supplies a moon, paid at the new moon; unpaid, they stall and do no work."
+                : "No supplies.";
+            detail.Text = $"{o.Detail}\n{upkeep} {span}";
         }
         ShowDetail(0);
         picker.ItemSelected += idx => ShowDetail((int)idx);

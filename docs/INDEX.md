@@ -141,6 +141,7 @@ root, named by date. They record what was built and what was left unverified.
 - `standing_orders_o3c_out_of_order_v1.md`: Standing Orders O3c: out of order (why the world is held)
 - `supply_cache_spec_v1.md`: Supply Caches: spec (as built; v1 2026-08-05, v1.1 fog addendum same day)
 - `timeline_loss_anchors_v1.md`: Timeline loss: Anchors (v1, proposed) and the 2026-11-10 close-out rulings
+- `waystones_v1.md`: Waystones v1: the field party raises them (2026-12-27)
 
 ## Shards
 

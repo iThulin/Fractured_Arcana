@@ -132,7 +132,16 @@ func run():
 	if heights.size() == 3:
 		check(heights[1] - heights[0] > 1.5 and heights[2] - heights[1] > 1.5, "Crown heights too similar")
 		check(is_equal_approx(material.get_shader_parameter("model_height"), heights[2]), "Tallest crown must set the wind height")
-	var tile = grid.GetTileView(Vector2i(8, 4))
+	# The forest's recipe sets the board's shape, so the tile nearest its middle is looked up.
+	var middle: Vector3 = (grid.GridBoundsMin + grid.GridBoundsMax) * 0.5
+	var coord := Vector2i.ZERO
+	var tile = null
+	for q in range(-40, 41):
+		for r in range(-40, 41):
+			var near = grid.GetTileView(Vector2i(q, r))
+			if near and (not tile or near.global_position.distance_to(middle) < tile.global_position.distance_to(middle)):
+				tile = near
+				coord = Vector2i(q, r)
 	var center: Vector3 = tile.global_position
 	camera.global_position = center + Vector3(0, 17, 22)
 	camera.look_at(center)
@@ -183,7 +192,7 @@ func run():
 	# Holding Alt draws the element marks. Arcane has no mark, but the trees still open over it.
 	var zone: Node3D = load("res://Scripts/Systems/Combat/Core/MovementZoneRenderer.cs").new()
 	field.add_child(zone)
-	grid.MapEventImbuePatch(Vector2i(8, 4), 0, 5)
+	grid.MapEventImbuePatch(coord, 0, 5)
 	await frames(18)
 	check(opening(center) < 0.01, "Element without Alt")
 	zone.RefreshGroundMarks(grid)
