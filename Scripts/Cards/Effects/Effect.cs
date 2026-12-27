@@ -434,7 +434,7 @@ public sealed class DealDamageEffect : EffectBase
 				lethal = true;
 		}
 
-		// Record for follow-up steps (heal_fraction_of_damage, grief_per_damage, ...).
+		// Record for follow-up steps (heal_fraction_of_damage, spend_memorial_to_heal, ...).
 		// Total across all targets, "the damage this step dealt".
 		if (hit > 0)
 			s.LastDamageDealt = totalDamage * hit;

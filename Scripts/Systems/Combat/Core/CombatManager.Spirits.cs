@@ -227,8 +227,5 @@ public partial class CombatManager
             combatUI?.AppendActionLog($"{defender.Name} strikes back at {attacker.Name} for {traits.Retaliate}.");
             attacker.ApplyDamage(traits.Retaliate);
         }
-        if (traits.RetaliatePush > 0 && defender.CurrentTile != null && attacker.CurrentTile != null && attacker.Stats.IsAlive)
-            ForcedMove.Push(grid, attacker, ForcedMove.StepAwayFrom(grid, defender.CurrentTile.Axial, attacker.CurrentTile.Axial),
-                traits.RetaliatePush, 0, null, State.Log);
     }
 }

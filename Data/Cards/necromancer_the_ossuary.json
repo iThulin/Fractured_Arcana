@@ -272,7 +272,7 @@
 			"tier": 4,
 			"half": "top",
 			"top_name": "The Soul Well",
-			"description": "The Soul Well: Indestructible. Regen range 4. Gains 1 Grief per turn.",
+			"description": "The Soul Well: Indestructible. Healing range 4. Spirits that fall near it give 1 more Grief.",
 			"changes": [
 				{
 					"half": "top",
@@ -295,7 +295,7 @@
 								"spirit_regen_range": 4,
 								"memorial_on_spirit_death_range": 4,
 								"auto_rise_range": 2,
-								"grief_per_turn": 1
+								"grief_on_spirit_death": 1
 							}
 						]
 					}
@@ -303,7 +303,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place the Soul Well on target tile within 4. It cannot move, attack or be destroyed. At the start of your turn, spirits within 4 of it heal 3 HP, each memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1), and you gain 1 Grief. A spirit that falls within 4 of it leaves a memorial."
+					"value": "Place the Soul Well on target tile within 4. It cannot move, attack or be destroyed. At the start of your turn, spirits within 4 of it heal 3 HP and each memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1). A spirit that falls within 4 of it leaves a memorial and gives you 1 more Grief."
 				}
 			]
 		},
