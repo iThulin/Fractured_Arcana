@@ -3734,7 +3734,7 @@
         "phase": "threshold",
         "path": "restoration"
       },
-      "text": "Hold the breach until the glass takes."
+      "text": "Survive 6 rounds. One shard goes home each round, and more enemies arrive with it."
     },
     {
       "key": "objective",
@@ -3742,7 +3742,7 @@
         "phase": "threshold",
         "path": "harness"
       },
-      "text": "Take the breach."
+      "text": "Take the breach at the far end of the hall within 8 rounds."
     },
     {
       "key": "objective",
@@ -3750,7 +3750,7 @@
         "phase": "threshold",
         "path": "synthesis"
       },
-      "text": "Hold the place between."
+      "text": "Hold the marked ground for 5 rounds. Do not be outnumbered on it."
     },
     {
       "key": "objective",
@@ -3926,11 +3926,6 @@
         "piece": "deathless"
       },
       "text": "The Deathless Covenant goes home into the glass. Up through the breach come the dead who never agreed to anything."
-    },
-    {
-      "key": "absence",
-      "when": {},
-      "text": "There is no {piece_name} to give back. Its place in the glass stays dark, and the breach holds open longer."
     },
     {
       "key": "weapon",

@@ -152,7 +152,7 @@ The director raises `on_convergence` with each step in this order and shows what
 8. **The fronts** (the director's screen, from `front_name` and `front_desc`).
 9. **fracture, mirror:** The East Doors, then the traitor's panel (none if overthrown). Then the Fracture fight, with the `fracture_wave`, `objective` and `warden_banner` lines.
 10. **fracture_won:** The Hall Holds, with the news the director composes from `front_news`.
-11. **threshold:** the path's panel, then its fight (Restoration announces `activation` and `absence`; Dominion shows `weapon` when an invocation is spent). On Synthesis, **question_1** to **question_3** after the fight.
+11. **threshold:** the path's panel, then its fight (Restoration announces `activation`; Dominion shows `weapon` when an invocation is spent). On Synthesis, **question_1** to **question_3** after the fight.
 12. **reckoning:** The Reckoning, then the fight, with the `reckoning_shift` banner. On Synthesis, **reckoning_mid** (The Next Line) between its two stages.
 13. **reckoning_won:** Not As Read.
 14. **aftermath, anchor, fates:** the path's world; on Restoration, The Seventh Light; then Who Stood With You (the director composes the fates, leaving the anchor out).
@@ -1302,9 +1302,9 @@ The director reads these itself, with `ChronicleScheduler.Line(file, key, args)`
 **Objective banners** (`objective`)
 
 - *phase=fracture:* Hold the hall. Keep the letter in the air.
-- *phase=threshold, path=restoration:* Hold the breach until the glass takes.
-- *phase=threshold, path=harness:* Take the breach.
-- *phase=threshold, path=synthesis:* Hold the place between.
+- *phase=threshold, path=restoration:* Survive 6 rounds. One shard goes home each round, and more enemies arrive with it.
+- *phase=threshold, path=harness:* Take the breach at the far end of the hall within 8 rounds.
+- *phase=threshold, path=synthesis:* Hold the marked ground for 5 rounds. Do not be outnumbered on it.
 - *phase=reckoning:* Kill Kassian. The others flee when he falls.
 - *phase=reckoning_2:* Kill Kassian. This is his last form.
 
@@ -1328,10 +1328,6 @@ The director reads these itself, with `ChronicleScheduler.Line(file, key, args)`
 - *piece=binding:* The Binding Thread goes home into the glass, and the other pieces lean toward it. Up through the breach come things that were never bound to anything.
 - *piece=schema:* The Schema Core goes home into the glass, and the glass remembers how it was made. Up through the breach come things nobody made.
 - *piece=deathless:* The Deathless Covenant goes home into the glass. Up through the breach come the dead who never agreed to anything.
-
-**Restoration: a piece not home** (`absence`)
-
-- *otherwise:* There is no {piece_name} to give back. Its place in the glass stays dark, and the breach holds open longer.
 
 **Dominion: a piece spent** (`weapon`)
 
@@ -1614,7 +1610,6 @@ In evaluation order. Lines are file-local, so these beats read only `chronicle_f
 | `invocation_name` | piece: primal, axiom, moment, binding, schema, deathless, warden | (none) | The Seal Invocations' names (convergence spec 6), and the Warden's Watch. |
 | `invocation_desc` | piece: primal, axiom, moment, binding, schema, deathless, warden | (none) | One line under each invocation in the ledger. The ledger is the contract; the mechanism may degrade gracefully (spec 6.4). |
 | `activation` | piece: primal, axiom, moment, binding, schema, deathless | (none) | Restoration's Threshold: one wave announcement per piece set back, in the order the pieces came home. |
-| `absence` | (none) | `{piece_name}` | Restoration's Threshold: the announcement for a piece that is not home (two more rounds each, spec 4). |
 | `weapon` | piece: primal, axiom, moment, binding, schema, deathless | (none) | Dominion's Threshold: the line when a piece's invocation is spent there, upgraded (spec 4, Phase 3). |
 | `reckoning_shift` | path: restoration, harness, synthesis | (none) | Said when he changes form, per path. On Synthesis, at the start of the second fight. |
 | `ledger_title` | (none) | (none) | The prep ledger's title (spec 5). |
