@@ -370,9 +370,8 @@ public partial class CombatUI : CanvasLayer
 		_hintLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		vbox.AddChild(_hintLabel);
 
-		// A line of its own, because every action rewrites the hint above. The key is
-		// named as on the player's keyboard: Option on a Mac.
-		_elementHintLabel = MakeLabel($"Hold {OS.GetKeycodeString(Key.Alt)} to show element tiles.",
+		// A line of its own, because every action rewrites the hint above.
+		_elementHintLabel = MakeLabel($"Hold {UIContent.AltKey} to show element tiles.",
 			UITheme.FontSizeSmall, UITheme.GlassTextDim);
 		_elementHintLabel.Name = "ElementHintLabel";
 		_elementHintLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;

@@ -71,7 +71,7 @@ public partial class CombatManager
             {
                 Kind = UnitAction.Shove,
                 Label = $"Shove ({MartialAPCosts.AttackMelee} AP)",
-                Tooltip = $"Push an adjacent enemy one tile straight away. {BodyCheckCollision(unit)} damage if it hits something. Ctrl+click does the same.",
+                Tooltip = $"Push an adjacent enemy one tile straight away. {BodyCheckCollision(unit)} damage if it hits something. {UIContent.CtrlKey}+click does the same.",
                 Enabled = myTurn && unit.CurrentActionPoints >= MartialAPCosts.AttackMelee && unit.CanAct(),
                 Armed = _armedAction == UnitAction.Shove,
             });
@@ -124,7 +124,7 @@ public partial class CombatManager
                 Kind = UnitAction.Station,
                 Label = $"Fire {st.Label} ({st.Ap} AP)",
                 Tooltip = $"{st.Damage} damage, range {st.Range}, throws the target {st.Push}. {st.Shots} shot(s) a round."
-                          + (spent ? " Spent: reloads at your next turn." : "") + " Alt+click does the same.",
+                          + (spent ? " Spent: reloads at your next turn." : "") + $" {UIContent.AltKey}+click does the same.",
                 Enabled = myTurn && !spent && unit.CurrentActionPoints >= st.Ap && unit.CanAct(),
                 Armed = _armedAction == UnitAction.Station,
             });
