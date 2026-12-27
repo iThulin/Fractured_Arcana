@@ -173,37 +173,6 @@ public static class PlayerDeckService
         return true;
     }
 
-    // ── Deck validity ────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Returns true if the active deck meets the minimum size requirement.
-    /// Call before starting a run to guard against empty/undersized decks.
-    /// </summary>
-    public static bool IsActiveDeckValid(GuildSaveData save)
-    {
-        int count = save?.PlayerDeck?.ActiveDeckInstanceIds?.Count ?? 0;
-        return count >= CardHalls.DeckFloor(save);   // one floor: 10, or 7 under Thin Deck
-    }
-
-    /// <summary>
-    /// Diagnostic: logs the full owned collection and active deck to console.
-    /// </summary>
-    public static void PrintDeckState(GuildSaveData save)
-    {
-        if (save?.PlayerDeck == null) { GD.Print("[PlayerDeckService] No PlayerDeck."); return; }
-
-        GD.Print($"[PlayerDeckService] Owned: {save.PlayerDeck.Cards?.Count ?? 0}, " +
-                 $"Active: {save.PlayerDeck.ActiveDeckInstanceIds?.Count ?? 0}");
-
-        if (save.PlayerDeck.Cards == null) return;
-        foreach (var c in save.PlayerDeck.Cards)
-        {
-            bool slotted = save.PlayerDeck.ActiveDeckInstanceIds?.Contains(c.InstanceId) ?? false;
-            GD.Print($"  [{(slotted ? "ACTIVE" : "stash ")}] {c.BlueprintId} " +
-                     $"top:{c.TopTier} bot:{c.BotTier} pts:{c.PointsSpent} starter:{c.IsStarter} id:{c.InstanceId[..8]}…");
-        }
-    }
-
     // ── Private helpers ──────────────────────────────────────────────────
 
     private static Card InstantiateOwnedCard(OwnedCard owned)

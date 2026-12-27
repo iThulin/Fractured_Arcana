@@ -57,9 +57,6 @@ public static class Facets
     /// usually meets them.</summary>
     public static readonly string[] FragmentSources = { Survey, Blight, Gate, Sanctum, Seat };
 
-    /// <summary>Facets a seat's tier 2 and tier 3 need (ruling 4). The Adept seat
-    /// reads its own thresholds from its JSON.</summary>
-    public const int SeatTier2 = 3;
     public const int SeatTier3 = 5;
 
     public static string Flag(string school, string source)

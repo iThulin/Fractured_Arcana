@@ -1,8 +1,8 @@
 # Field Party v1: the Task Force
 
-**Spec, 2026-09-24.** Written against `main` at 19678d5 ("UI for separate party actions and castle actions") and the increment log `docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md` through increment 12. Status: **design spec with rulings taken.** Numbers are starting values, tuned in play. Sections marked *[ruled here]* are decisions Claude took under the "resolve independently and log the rationale" delegation; section 12 lists the taste calls left to Magos.
+**Spec, 2026-09-24.** Written against `main` at 19678d5 ("UI for separate party actions and castle actions") and the increment log `claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md` through increment 12. Status: **design spec with rulings taken.** Numbers are starting values, tuned in play. Sections marked *[ruled here]* are decisions Claude took under the "resolve independently and log the rationale" delegation; section 12 lists the taste calls left to Magos.
 
-Read first: the increment log above (increments 3, 4, 5, 10, 12), `docs/expedition_bastion_pressure_test_2026-09-21.md` sections 9 to 11, `docs/espionage_veiled_concord_spec_v1.md` section 2a.
+Read first: the increment log above (increments 3, 4, 5, 10, 12), `docs/archive/expedition_bastion_pressure_test_2026-09-21.md` sections 9 to 11, `docs/espionage_veiled_concord_spec_v1.md` section 2a.
 
 ---
 
@@ -334,7 +334,7 @@ Answer with numbers and the build starts at step 1.
 
 ## 13. Build status (2026-09-24)
 
-Increments 14 and 15 in `docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md` (mirrored as `claude/session_log_2026-09-24_field_party_v1_postings.md` and `claude/session_log_2026-09-24_field_party_v1_increment15.md`). Built against the day clock (increment 13), which arrived after this spec was written: durations are days, costs and effects fire at the new moon, "costs a dive" is "costs the days the dive eats".
+Increments 14 and 15 in `claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md` (mirrored as `claude/session_log_2026-09-24_field_party_v1_postings.md` and `claude/session_log_2026-09-24_field_party_v1_increment15.md`). Built against the day clock (increment 13), which arrived after this spec was written: durations are days, costs and effects fire at the new moon, "costs a dive" is "costs the days the dive eats".
 
 | Spec section | Status |
 | --- | --- |

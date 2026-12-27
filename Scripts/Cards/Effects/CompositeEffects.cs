@@ -416,8 +416,6 @@ public sealed class RetargetEffect : EffectBase
             if (Child is EffectBase eb)
             {
                 var jump = eb.ResolveWithResult(c);
-                result.DamageDealt += jump.DamageDealt;
-                result.TargetsHit += jump.TargetsHit;
                 result.WasLethal |= jump.WasLethal;
             }
             else

@@ -37,7 +37,6 @@ public enum ParleyEffect
     Display,   // put a display of magic on your side (Amount = +npc over the table value, 1 = none)
     Hold,      // this turn's table action costs no patience
     Flip,      // turn one of their face-down cards face-up
-    Bundle,    // next Ask names two slips, judged on the sum
     Sweeten,   // +Amount to one of your slips' worth to them
     Bluff,     // threaten to walk: if the package is worth enough to them, they concede the cheapest open slip
     Draw,      // draw Amount
@@ -179,7 +178,6 @@ public class ParleyCard
         ParleyEffect.Display => "Put a display of your magic on your side of the table.",
         ParleyEffect.Hold => "Your next move won't tick their clock.",
         ParleyEffect.Flip => "Turn one of their face-down cards face-up.",
-        ParleyEffect.Bundle => "Your next ask takes everything they hold in that slip's category, judged as one.",
         ParleyEffect.Sweeten => $"{char.ToUpperInvariant(SweepWord[0])}{SweepWord.Substring(1)} slips of yours become worth more to them.",
         ParleyEffect.Bluff => "Threaten to walk. If the deal so far matters to them, they give up their cheapest slip; if not, goodwill falls.",
         ParleyEffect.Draw => $"Draw {Amount}. Doesn't spend the turn.",
@@ -304,12 +302,6 @@ public static class ParleyCardLibrary
         return kind == NpcCardKind.Mid ? "Their Price" : "Last Word";
     }
 
-    /// <summary>Test seam: install a card set without touching the file.</summary>
-    public static void InstallForTests(List<ParleyCard> cards)
-    {
-        _file = new FileShape { Cards = cards };
-        _byId = cards.Where(c => !string.IsNullOrEmpty(c.Id)).ToDictionary(c => c.Id, c => c);
-    }
 }
 
 /// <summary>Builds the deck for one table from the player's sources (spec §2d).</summary>
@@ -408,11 +400,4 @@ public static class ParleyTells
         _ => "sitting level",
     };
 
-    /// <summary>What their face would do if you asked now.</summary>
-    public static string TellFor(ReactionKind predicted) => predicted switch
-    {
-        ReactionKind.Agree => "they'd nod",
-        ReactionKind.Counter => "they'd hesitate",
-        _ => "they'd bristle",
-    };
 }

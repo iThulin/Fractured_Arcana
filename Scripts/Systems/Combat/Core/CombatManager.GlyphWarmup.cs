@@ -10,7 +10,7 @@ using System.Collections.Generic;
 //             1. The decal mask bake (SubViewport render, two-frame wait,
 //                GPU readback, CPU mipmaps). Cached per card half, so it
 //                hit once per distinct glyph card.
-//             2. Pipeline compilation for glyph_sigil, glyph_aura and the
+//             2. Pipeline compilation for glyph_sigil and the
 //                fallback Label3D the first time each is drawn. Godot
 //                compiles on first draw, not on load, and the sigil
 //                shader is large, so this was the bulk of the freeze.
@@ -67,7 +67,7 @@ public partial class CombatManager
     }
 
     /// <summary>
-    /// Draws one tiny sigil quad, aura cylinder and ✦ label just in front of the
+    /// Draws one tiny sigil quad and ✦ label just in front of the
     /// camera for a few frames, which forces Godot to build their render
     /// pipelines now. Same mesh types and render modes as HexTile uses, so the
     /// pipelines match. They are a few millimetres across: invisible in practice.
@@ -96,23 +96,6 @@ public partial class CombatManager
                     Mesh = new QuadMesh { Size = new Vector2(0.004f, 0.004f) },
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                     MaterialOverride = mat,
-                });
-            }
-
-            var auraShader = HexTile.GlyphAuraEnabled ? GD.Load<Shader>(HexTile.GlyphAuraShaderPath) : null;
-            if (auraShader != null)
-            {
-                var amat = new ShaderMaterial { Shader = auraShader };
-                amat.SetShaderParameter("progress", 1f);
-                root.AddChild(new MeshInstance3D
-                {
-                    Mesh = new CylinderMesh
-                    {
-                        TopRadius = 0.002f, BottomRadius = 0.002f, Height = 0.004f,
-                        RadialSegments = 32, Rings = 1, CapTop = false, CapBottom = false,
-                    },
-                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                    MaterialOverride = amat,
                 });
             }
 

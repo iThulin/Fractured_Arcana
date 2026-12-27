@@ -64,8 +64,6 @@ public static class ObstacleCatalog
     private static readonly HashSet<string> _warned = new(StringComparer.OrdinalIgnoreCase);
     private static bool _loaded;
 
-    public static IReadOnlyDictionary<string, ObstacleSpec> All { get { EnsureLoaded(); return _kinds; } }
-
     public static void EnsureLoaded(string path = "res://Data/Obstacles/obstacle_catalog.json")
     {
         if (_loaded)
@@ -105,9 +103,6 @@ public static class ObstacleCatalog
             GD.PushWarning($"[ObstacleCatalog] Unknown obstacle kind '{kind}': treated as a High rock mass. Add it to Data/Obstacles/obstacle_catalog.json.");
         return new ObstacleSpec { Kind = kind ?? "", Role = ObstacleRole.High, Silhouette = ObstacleSilhouette.Mass, Material = "rock" };
     }
-
-    /// <summary>True when the kind is registered as Low cover. Unknown kinds are High.</summary>
-    public static bool IsLow(string kind) => TryGet(kind, out var s) && s.IsLow;
 
     private static void Load(string path)
     {

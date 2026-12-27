@@ -72,12 +72,6 @@ public static class GlyphGrassField
             Push();
     }
 
-    public static void Clear()
-    {
-        _sites.Clear();
-        Push();
-    }
-
     private static void Push()
     {
         var arr = new Vector4[MaxSites];

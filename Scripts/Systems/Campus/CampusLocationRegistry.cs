@@ -10,7 +10,7 @@
 //                 the authored key this reads), BuildingDatabase.cs,
 //                 CampusScreen.cs (the only caller today)
 // See:            docs/foundational_buildings_v1.md §2;
-//                 docs/campus_tab_extraction_v1.md §7
+//                 docs/archive/campus_tab_extraction_v1.md §7
 // ============================================================
 
 /// <summary>Which campus panel is showing. Values are the tab-bar indices, and

@@ -174,12 +174,6 @@ public partial class CombatManager
         return list;
     }
 
-    private void HideTechniqueTray()
-    {
-        if (_techniqueTray != null && IsInstanceValid(_techniqueTray))
-            _techniqueTray.ShowCards(null, "");
-    }
-
     private void OnTechniquePressed(string maneuverId)
     {
         if (selectedUnit == null || !PlayerMayAct || isInDeploymentPhase)

@@ -86,8 +86,6 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   project moved from Godot 4.6 to 4.8 on 2026-12-10 and runs on Windows. The
   rules were written for 4.6 on the Mac and have not been re-tested there
   under 4.8. Keep following them until they are.
-- SDK version. The build scripts' comments ask for .NET 8 while the project
-  targets `net10.0` and README section 1 asks for the .NET 10 SDK.
 
 ## Known holes in the design record
 

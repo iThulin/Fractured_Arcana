@@ -46,7 +46,7 @@ using System.Text.Json.Serialization;
 //                 (PlayerDeckSave / OwnedCard, the collection tier),
 //                 CardDatabase.cs (CardBlueprint.Rarity),
 //                 FieldExpeditionSaveAssert.cs (round-trip proof)
-// See:            docs/expedition_bastion_pressure_test_2026-09-21.md,
+// See:            docs/archive/expedition_bastion_pressure_test_2026-09-21.md,
 //                 finding 4; handoff section 4.6
 // ============================================================
 

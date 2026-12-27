@@ -10,7 +10,7 @@
       "fileMatch": [
         "Data/Maps/*.json"
       ],
-      "url": "./Data/Schemas/map.schema.json"
+      "url": "./Schemas/map.schema.json"
     }
   ],
   "editor.formatOnSave": true,

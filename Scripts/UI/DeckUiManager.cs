@@ -22,7 +22,6 @@ using System.Threading.Tasks;
 public partial class DeckUiManager : Node2D
 {
 	[Export] public PackedScene CardUIPackedScene;
-	[Export] public PackedScene DropSlotScene;
 
 	// V1 (combat_ui_v2 §4): the old HandBound* screen-fraction exports are
 	// deleted. They were dead (PositionHandCards never read them) and were
@@ -38,46 +37,12 @@ public partial class DeckUiManager : Node2D
 	private bool _isRefreshing = false;
 	private bool _refreshPending = false;
 
-	private Label deckCountLabel;
-	private Label handCountLabel;
-	private Label discardCountLabel;
-
-	private Button drawButton;
-	private Button discardButton;
-	private Button reshuffleButton;
-	private Button removeButton;
-
 	public override void _Ready()
 	{
 		deckManager = GetNodeOrNull<DeckManager>("../../Player/DeckManager");
 		handUIContainer = GetNode<Control>("../HandUI");
 
 		CallDeferred(nameof(InitHandUISize));
-
-		// Hide debug buttons: deck/grave are managed by CombatUI's bottom bar
-		drawButton = GetNodeOrNull<Button>("../DrawButton");
-		discardButton = GetNodeOrNull<Button>("../DiscardButton");
-		reshuffleButton = GetNodeOrNull<Button>("../ReshuffleButton");
-		removeButton = GetNodeOrNull<Button>("../RemoveButton");
-
-		if (drawButton != null)
-			drawButton.Visible = false;
-		if (discardButton != null)
-			discardButton.Visible = false;
-		if (reshuffleButton != null)
-			reshuffleButton.Visible = false;
-		if (removeButton != null)
-			removeButton.Visible = false;
-
-		// Wire buttons even though hidden (DeckManager still calls them internally)
-		if (drawButton != null)
-			drawButton.Pressed += () => deckManager.DrawCards(1);
-		if (discardButton != null)
-			discardButton.Pressed += () => DiscardTopCard();
-		if (reshuffleButton != null)
-			reshuffleButton.Pressed += () => deckManager.Reshuffle();
-		if (removeButton != null)
-			removeButton.Pressed += () => RemoveTopCard();
 
 		GetViewport().SizeChanged += OnViewportSizeChanged;
 	}
@@ -356,41 +321,12 @@ public partial class DeckUiManager : Node2D
 					 $"globalCenter={(minX + maxX) * 0.5f:0} " +
 					 $"containerGlobal={handUIContainer.GlobalPosition}");
 		}
-
-		UpdateCardCounts();
 	}
 
 	private static void ClearPagePlate(Control c)
 	{
 		if (c is CardUi cu)
 			cu.SetPagePlate(null);
-	}
-
-	private void UpdateCardCounts()
-	{
-		if (deckCountLabel != null)
-			deckCountLabel.Text = $"{deckManager.DrawPile.Count}";
-		if (handCountLabel != null)
-			handCountLabel.Text = $"Hand: {deckManager.Hand.Count}";
-		if (discardCountLabel != null)
-			discardCountLabel.Text = $"Discard: {deckManager.DiscardPile.Count}";
-	}
-
-	private void DiscardTopCard()
-	{
-		if (deckManager.Hand.Count == 0)
-			return;
-		var card = deckManager.Hand[^1];
-		deckManager.DiscardCard(card);
-	}
-
-	private void RemoveTopCard()
-	{
-		if (deckManager.Hand.Count == 0)
-			return;
-		var card = deckManager.Hand[^1];
-		deckManager.Hand.RemoveAt(deckManager.Hand.Count - 1);
-		deckManager.DiscardPile.Add(card);
 	}
 
 	private void PlayDiscardAnimation(CardUi cardUi)

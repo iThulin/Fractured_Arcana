@@ -13,7 +13,7 @@ using Godot;
 //                 screen) so opening them doesn't unload the
 //                 underlying scene. The two card screens and the
 //                 guild's line came from the retired Guild screen on
-//                 2026-11-05 (docs/guild_screen_retirement_v1.md).
+//                 2026-11-05 (docs/archive/guild_screen_retirement_v1.md).
 // Layer:          UI
 // Collaborators:  PauseManager.cs (opens/closes this),
 //                 SettingsMenu.cs, CardLibraryUi.cs (inline

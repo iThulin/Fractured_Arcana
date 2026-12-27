@@ -17,8 +17,6 @@ public partial class MovementZoneRenderer : Node3D
 {
     // ── Exports ───────────────────────────────────────────────────────────
     [Export] public float HexRadius = 1.0f;   // match HexGridManager.HexRadius
-    [Export] public float LineWidth = 0.08f;  // world-space width of border line
-    [Export] public float LineHeight = 0.12f;  // Y offset above tile surface
     [Export] public float AnimSpeed = .35f;   // dash animation speed
     [Export] public float DashLength = 0.65f;  // fraction of each edge that is solid
     // Dulled 2026-09-02 (cast_preview_v1): the move zone is context, the cast
@@ -166,22 +164,6 @@ public partial class MovementZoneRenderer : Node3D
         _outlineFillAlpha = -1f;
         _lineMaterial.AlbedoColor = PlayerColor;
         _fillMaterial.AlbedoColor = PlayerColor;
-        HideCostLabel();
-        RebuildMesh();
-    }
-
-    /// <summary>Show the threat zone for an enemy unit (hover preview).</summary>
-    public void ShowEnemyZone(HashSet<Vector2I> reachable, HexGridManager grid)
-    {
-        _grid = grid;
-        _reachableSet = reachable;
-        _threatLevels = null;
-        _costMap.Clear();
-        _isPlayerZone = false;
-        _outlineColor = null;
-        _outlineFillAlpha = -1f;
-        _lineMaterial.AlbedoColor = EnemyColor;
-        _fillMaterial.AlbedoColor = EnemyColor;
         HideCostLabel();
         RebuildMesh();
     }

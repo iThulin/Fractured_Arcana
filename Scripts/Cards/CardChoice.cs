@@ -48,8 +48,6 @@ public sealed class CardChoiceRequest
     public string Title = "";
     /// <summary>What the player is deciding, in plain language.</summary>
     public string Prompt = "";
-    /// <summary>Whose cards these are. The picker shows and mutates this unit's deck.</summary>
-    public Unit Owner;
     /// <summary>The revealed cards, in the order they came off the pile.</summary>
     public List<Card> Candidates = new();
     /// <summary>How many the player must pick. Clamped to Candidates.Count.</summary>

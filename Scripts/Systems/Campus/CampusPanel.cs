@@ -12,7 +12,7 @@ using Godot;
 // Collaborators:  CampusScreen.cs (owns one instance per panel),
 //                 CampusContext.cs (the only shell state a panel
 //                 may reach), CampusUi.cs (widget factory)
-// See:            docs/campus_tab_extraction_v1.md, Phase 2
+// See:            docs/archive/campus_tab_extraction_v1.md, Phase 2
 // ============================================================
 
 /// <summary>One campus tab body: builds its widgets into a host <see cref="ScrollContainer"/>

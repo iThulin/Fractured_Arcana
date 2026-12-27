@@ -64,12 +64,9 @@ calls. CARDS-16, CARDS-29 and the double damage in CARDS-17 were already fixed.
 ## Not done
 
 - Cuts (COMBAT-A-20 and A-26, CARDS-19, 33 and 34) are left for the cut pass.
-- `GroundMarks.cs` still counts 0.5 per height step. PR 4 fixes that line.
 - The ground beyond the board's edge does not follow an edge tile that rises.
 - A casting circle used up inside a Mana Vortex unmarks that tile.
 - Etched runes have no marker you can see.
-- Glyph self-test: the 43 expected values were stale before this branch. With
-  PR 6's repaired table it passes on these cards, 148 checks and 0 failures.
 
 - The Necromancer redesign (13 cards, the tether). Magos said to build it now, as
   its own piece of work.
@@ -81,9 +78,14 @@ calls. CARDS-16, CARDS-29 and the double damage in CARDS-17 were already fixed.
 - Card checker: PASS. Schema: 0 violations (37 before).
 - Every card at every tier cast against several kinds of target: no exception.
 - Headless circuit: 12 of 12 won. All 8 schools with 2 shuffles: 16 of 16 won.
-- Six expedition plans on the seeds that stalled: none reaches the round limit.
-- `tools/verify_content.py`: only its 3 known false errors about
-  `ripple_borrowed_overheard`, which PR 6 repairs.
+- Six expedition plans on the seeds that stalled: none reached the round limit.
+  After PR 5 merged the plans met other fights, and one did: a village assault
+  where reinforcements keep coming and the automatic player holds its ground
+  instead of pushing on. Both sides still fight there, so it is not a stall.
+- `tools/verify_content.py`: 0 errors. Glyph self-test: 0 failures.
+- `--verify-saves`: passed.
+- The build, card checker, circuit and schools were run again after merging
+  PRs 3, 4, 5 and 6 into this branch, with the same results.
 
 ## To verify in the game
 

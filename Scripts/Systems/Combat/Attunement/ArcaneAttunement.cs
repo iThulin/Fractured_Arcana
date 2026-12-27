@@ -44,7 +44,7 @@ public enum ChargeTier
 /// The Arcanist class mechanic. Unlike the Elementalist (four opposed counters)
 /// or the Necromancer (one decaying Grief counter), the Arcanist banks a single
 /// non-decaying <see cref="Charge"/> counter and keeps a short Grimoire memory
-/// (<see cref="LastSpellId"/>, <see cref="SpellsCastThisTurn"/>) that meta-magic
+/// (<see cref="SpellsCastThisTurn"/>) that meta-magic
 /// cards consume. The bank-vs-spend tension is the school's identity: holding
 /// charge unlocks higher card thresholds and bigger Overcharge/Disintegrate hits,
 /// but every payoff card empties the reserve.
@@ -62,9 +62,6 @@ public class ArcaneAttunement : ISchoolAttunement
 
     /// <summary>Number of spells (card halves) the Arcanist has cast since the start of the current turn. Reset by <see cref="OnTurnStart"/>. Read by Spell Surge / Arcane Drift / Replicate-style cards.</summary>
     public int SpellsCastThisTurn { get; private set; } = 0;
-
-    /// <summary>Card id of the most recent spell cast this turn, or null if none yet. The Grimoire's "open page", the one Replicate copies. Reset by <see cref="OnTurnStart"/>.</summary>
-    public string LastSpellId { get; private set; } = null;
 
     /// <summary>Display name of the most recent spell cast this turn, for UI/logging. Reset by <see cref="OnTurnStart"/>.</summary>
     public string LastSpellName { get; private set; } = null;
@@ -123,7 +120,6 @@ public class ArcaneAttunement : ISchoolAttunement
         if (LockTurns > 0)
             LockTurns--;
         SpellsCastThisTurn = 0;
-        LastSpellId = null;
         LastSpellName = null;
         OnSpellRecorded?.Invoke(0);
     }
@@ -135,7 +131,6 @@ public class ArcaneAttunement : ISchoolAttunement
     public void OnSpellCast(string cardId, string displayName)
     {
         SpellsCastThisTurn++;
-        LastSpellId = cardId;
         LastSpellName = displayName;
         OnSpellRecorded?.Invoke(SpellsCastThisTurn);
     }
@@ -181,9 +176,6 @@ public class ArcaneAttunement : ISchoolAttunement
 
     /// <summary>Sets Charge to an exact value (clamped), bypassing overflow logic. For effects/tests that snap the counter.</summary>
     public void SetChargesDirectly(int value) => SetCharges(value);
-
-    /// <summary>Current passive band for this Charge value (read by cards / UI).</summary>
-    public ChargeTier Tier => TierFor(Charge);
 
     /// <summary>Maps a raw Charge value to its <see cref="ChargeTier"/> band.</summary>
     public static ChargeTier TierFor(int charge)

@@ -27,7 +27,7 @@ using Godot;
 // Collaborators:  UITheme (the authored color source), WorldTile,
 //                 OverworldHex (TerrainType), WorldAtlas3D +
 //                 ExpeditionWindow3D (the two callers)
-// See:            docs/atlas_expedition_convergence_v1.md (housekeeping:
+// See:            docs/archive/atlas_expedition_convergence_v1.md (housekeeping:
 //                 shared-palette extraction)
 // ============================================================
 

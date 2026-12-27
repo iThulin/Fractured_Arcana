@@ -141,18 +141,6 @@ public static class CompanionRoster
     }
 
     /// <summary>
-    /// Get all recruited companions from the active save.
-    /// </summary>
-    public static List<Companion> GetRecruited()
-    {
-        var save = SaveManager.ActiveSave;
-        if (save == null) return new List<Companion>();
-        return save.Companions
-            .Where(c => c.IsRecruited && !c.IsPermadead)
-            .ToList();
-    }
-
-    /// <summary>
     /// Get companions currently in the active party (chosen for next run).
     /// </summary>
     /// <summary>Debug-only party override set by CombatDebugLauncher. When non-null,
@@ -228,18 +216,6 @@ public static class CompanionRoster
         return save.Companions
             .Where(c => roster.Contains(c.Id) && !c.IsPermadead && !c.IsInjured
                         && !(PlayerSession.IsOnExpedition && c.ExpeditionHP == 0))
-            .ToList();
-    }
-
-    /// <summary>
-    /// Get companions available for recruitment but not yet recruited.
-    /// </summary>
-    public static List<Companion> GetRecruitable()
-    {
-        var save = SaveManager.ActiveSave;
-        if (save == null) return new List<Companion>();
-        return save.Companions
-            .Where(c => c.IsAvailable && !c.IsRecruited && !c.IsPermadead)
             .ToList();
     }
 

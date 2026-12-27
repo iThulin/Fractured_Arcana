@@ -33,7 +33,7 @@ using System.Collections.Generic;
 // Collaborators:  ExpeditionWindow3D (the desk, the door, the messenger,
 //                 the stone's pulse, the camera), CycleState.ScryInbox,
 //                 UITheme (the three accents), HaltNotice (the card)
-// See:            docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md
+// See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
 
 public partial class ExpeditionManager

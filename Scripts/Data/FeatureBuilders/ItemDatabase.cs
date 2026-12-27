@@ -366,8 +366,6 @@ public class ArmoryData
 /// </summary>
 public class ResolvedLoadout
 {
-    public string UnitId = "";
-
     // Aggregated stat deltas from all three slots
     public int BonusMaxHP = 0;
     public int BonusMaxMana = 0;
@@ -424,8 +422,6 @@ public static class EquipmentLoadout
 
     public static void Clear() => _loadouts.Clear();
 
-    public static bool HasLoadout(string unitId) => _loadouts.ContainsKey(unitId);
-
     public static ResolvedLoadout Get(string unitId)
         => _loadouts.TryGetValue(unitId, out var l) ? l : null;
 
@@ -474,7 +470,7 @@ public static class EquipmentLoadout
 
         foreach (var unitId in allUnitIds)
         {
-            var resolved = new ResolvedLoadout { UnitId = unitId };
+            var resolved = new ResolvedLoadout();
             var equipped = armory.GetEquipped(unitId);
 
             foreach (var (slot, instance) in equipped)

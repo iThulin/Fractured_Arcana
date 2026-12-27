@@ -510,20 +510,6 @@
       "note": "A furnace chimney on the deck. Blocks sight, cannot be broken."
     },
     {
-      "kind": "hull_plate",
-      "role": "high",
-      "silhouette": "slab",
-      "material": "ironwork",
-      "color": [
-        0.3,
-        0.27,
-        0.25
-      ],
-      "label": "Hull Plate",
-      "hp": 0,
-      "note": "Riveted hull wall where the deck meets the body. Blocks sight, cannot be broken."
-    },
-    {
       "kind": "glacier",
       "role": "high",
       "silhouette": "mass",

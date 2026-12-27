@@ -117,20 +117,6 @@ public static class FirstLunation
         "strategic.first_negotiation", "strategic.first_shard_zone", "cycle.first_unmaking",
     };
 
-    /// <summary>Every step id, in order.</summary>
-    public static IReadOnlyList<string> StepIds
-    {
-        get
-        {
-            var ids = new List<string>(Steps.Length);
-            foreach (var s in Steps)
-                ids.Add(s.Id);
-            return ids;
-        }
-    }
-
-    public static int StepCount => Steps.Length;
-
     public static bool IsStep(string step) => IndexOf(step) >= 0;
 
     /// <summary>The step's place in the order, from 0, or -1.</summary>

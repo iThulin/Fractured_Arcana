@@ -40,10 +40,6 @@ public class CityDistrictEntry
     /// <summary><see cref="DistrictContentType"/> as an int (JSON-friendly).</summary>
     public int Content = 0;
 
-    /// <summary>Optional content reference, e.g. a narrative encounter id, once
-    /// an event has been bound. Empty until used.</summary>
-    public string ContentRef = "";
-
     /// <summary>Scouted: the fog is lifted and the content marker is visible.</summary>
     public bool Revealed = false;
 

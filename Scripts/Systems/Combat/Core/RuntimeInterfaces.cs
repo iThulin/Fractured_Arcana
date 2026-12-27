@@ -7,9 +7,8 @@ using Godot;
 //
 // Purpose:        Core runtime interfaces and shared types
 //                 referenced by the card scripting system:
-//                 Entity, ICost (+ ManaCost), ICondition (+
-//                 AlwaysCondition), TargetSet, EffectSnapshot,
-//                 ITargetSelector. Cards' typed cost/condition/
+//                 Entity, ICost (+ ManaCost), ICondition,
+//                 TargetSet, EffectSnapshot, ITargetSelector. Cards' typed cost/condition/
 //                 target arrays use these contracts.
 // Layer:          Runtime
 // Collaborators:  ScriptingInterfaces.cs (companion IEffect /
@@ -166,7 +165,6 @@ public sealed class ManaCost : ICost
 }
 
 public interface ICondition { bool IsSatisfied(GameState s, Entity caster); }
-public sealed class AlwaysCondition : ICondition { public bool IsSatisfied(GameState s, Entity c) => true; }
 
 public sealed class TargetSet
 {

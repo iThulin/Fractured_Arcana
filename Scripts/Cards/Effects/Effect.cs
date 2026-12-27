@@ -68,47 +68,6 @@ internal static class InterfaceHelpers
 		return best;
 	}
 
-	/// <summary>
-	/// Places a standard enemy-enter glyph (damage + optional status) on a tile, mirroring PlaceGlyphEffect, and feeds the Weave attunement.
-	/// </summary>
-	internal static bool PlaceEnterGlyph(GameState s, Unit caster, TileData tile, int damage, string status, int statusDuration, bool reusable)
-	{
-		if (tile == null || tile.IsBlocked || tile.Glyph != null)
-			return false;
-
-		int dmg = damage + (caster?.BonusSpellDamage ?? 0);
-		string st = status;
-		int dur = statusDuration;
-		bool reuse = reusable;
-
-		tile.Glyph = new GlyphData
-		{
-			OwnerId = caster?.Name ?? "Enchanter",
-			OwnerTeam = caster?.TeamId ?? 0,
-			GameState = s,
-			// Display mirror only: Fire runs OnTrigger and never reads these when it is set.
-			Damage = dmg,
-			Status = st,
-			StatusDuration = dur,
-			Reusable = reuse,
-			OnTrigger = (victim, state) =>
-			{
-				if (dmg > 0)
-					victim.ApplyDamage(dmg);
-				if (!string.IsNullOrEmpty(st))
-					victim.ApplyStatus(st, dur);
-				state.Log($"[Glyph] {victim.Name} triggers glyph: {dmg} dmg" + (st != null ? $", {st} {dur}t" : ""));
-				// Reusable glyphs are re-armed by re-placing; Unit.PlaceOnTile clears on trigger.
-				// Full reusable/duration handling needs the GlyphManager tick (see writeup).
-			}
-		};
-		GlyphManager.StampFromCast(tile.Glyph);
-		tile.TileView?.ShowGlyph(tile.Glyph);
-
-		if (caster?.Attunement is WeaveAttunement w)
-			w.OnGlyphPrepared();
-		return true;
-	}
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -480,7 +439,7 @@ public sealed class DealDamageEffect : EffectBase
 			s.LastDamageDealt = totalDamage * hit;
 
 		s.Log($"Resolve: Deal {totalDamage} damage to {hit} target(s). lethal={lethal}");
-		var result = new EffectResult { DamageDealt = totalDamage * hit, WasLethal = lethal, TargetsHit = hit };
+		var result = new EffectResult { WasLethal = lethal };
 
 		// ── Chain bounce ─────────────────────────────────────────────────
 		int chainCount = 0;
@@ -2031,13 +1990,3 @@ public sealed class RetaliateEffect : EffectBase
 
 // ── No-Op Effect ────────────────────────────────────────────────────────
 
-/// <summary>Logs <see cref="Text"/> and does nothing else. Useful as a debug placeholder while authoring card data.</summary>
-public sealed class NoOpEffect : EffectBase
-{
-	public string Text;
-	public NoOpEffect(string t) { Text = t; }
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		s.Log($"[NoOp] {Text}");
-	}
-}

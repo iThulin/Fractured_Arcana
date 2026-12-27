@@ -3,7 +3,7 @@
 #  build-check.sh  -  compile-only verification (macOS / Linux)
 #  Mirror of tools/build-check.cmd. See that file for rationale.
 #
-#  Requires: .NET SDK 8 or newer  (brew install --cask dotnet-sdk)
+#  Requires: .NET SDK 10 or newer  (brew install --cask dotnet-sdk)
 #  Does NOT require the Godot editor — Godot.NET.Sdk and GodotSharp
 #  restore from NuGet, so this surfaces real C# compile errors.
 #

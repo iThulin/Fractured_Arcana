@@ -12,7 +12,7 @@ using System.Linq;
 //                 deployment → combat → resolution flow, wires
 //                 every signal between CombatUI / CardDropHandler
 //                 / DeckManager / RulesManager, and reports
-//                 results back via EncounterContext.
+//                 results back through CombatOutcome.
 // Layer:          System
 // Collaborators:  RulesManager.cs (stack/priority/resolution),
 //                 GameState.cs (state container),
@@ -22,7 +22,7 @@ using System.Linq;
 // See:            README §3 (combat orchestration layer)
 // ============================================================
 
-/// <summary>Top-level controller for a single combat encounter. Builds the GameState, spawns both teams from the encounter definition, runs the deployment phase, then hands off to RulesManager-driven turn cycles. Reports the result via <see cref="EncounterContext"/> on combat end. Massive file; see internal section banners for the deployment/turn-flow/spawning/end-condition split.</summary>
+/// <summary>Top-level controller for a single combat encounter. Builds the GameState, spawns both teams from the encounter definition, runs the deployment phase, then hands off to RulesManager-driven turn cycles. Reports the result as a <see cref="CombatOutcome"/> on combat end. Massive file; see internal section banners for the deployment/turn-flow/spawning/end-condition split.</summary>
 public partial class CombatManager : Node3D
 {
     // ── Scene references ────────────────────────────────────────────────────
@@ -35,7 +35,6 @@ public partial class CombatManager : Node3D
     // ── Core state ──────────────────────────────────────────────────────────
     public GameState State;
     private Entity Me, Opp;
-    private List<Card> _compiled = new();
     private DeckManager deckManager;
     private DeckUiManager deckUiManager;
     private CardDropHandler dropper;
@@ -77,7 +76,6 @@ public partial class CombatManager : Node3D
     private readonly Dictionary<string, int> _marginaliaFightTally = new();
 
     // ── Unit lists ──────────────────────────────────────────────────────────
-    [Export] public int TestPlayerCount = 2;
     [Export] public int TestEnemyCount = 3;
 
     private Unit playerUnit;   // primary player unit (kept for mana logic)
@@ -102,7 +100,6 @@ public partial class CombatManager : Node3D
     // combat_ui §8 aura hover extents: tiles ringed to show a selected player
     // construct's aura radius (Sentinel armor / Lattice / Foundry damage).
     private readonly HashSet<Vector2I> _auraHighlightTiles = new();
-    private CardHalf _lastHighlightedHalf = null;
     private bool _isCardBeingDragged = false;
     private CardHalf _draggedHalf = null;
 
@@ -116,7 +113,6 @@ public partial class CombatManager : Node3D
     private CardUi _twoStepCard;
     private bool _twoStepIsTop;
     private HexTile _twoStepTile;        // the tile the card was dropped on (the victim's)
-    private Unit _twoStepVictim;
     private SelectTwoStepTarget _twoStepTargeter;
     private TileData _twoStepChoice;     // set by the second click, consumed by the replay
     private bool? _pausedChannel;        // was Shift held when the paused cast began?
@@ -319,7 +315,6 @@ public partial class CombatManager : Node3D
             combatUI.WithdrawPressed += OnWithdrawPressed;           // C1 (CombatManager.Outcome.cs)
             combatUI.ScrollsPressed += OnScrollsPressed;             // consumables (2026-08-13)
             combatUI.UseConsumablePressed += OnUseConsumablePressed;
-            combatUI.StanceSwitchRequested += OnStanceSwitchRequested;   // 2026-07-29 stance switcher
             combatUI.UnitActionRequested += OnUnitActionRequested;       // 2026-09-08 action bar
             combatUI.ActionProvider = ActionsFor;
             combatUI.PriorityPassPressed += OnPriorityPassPressed;   // U3 trigger window
@@ -999,20 +994,6 @@ public partial class CombatManager : Node3D
         ClearMoveTiles();
         RefreshSelectedUnitUI();
         RefreshPlayerUnitBar();
-    }
-
-    private void RefreshMoveHighlight()
-    {
-        ClearMoveTiles();
-        if (selectedUnit == null || !selectedUnit.CanMove())
-            return;
-
-        var reachable = grid.GetReachableTiles(selectedUnit);
-        foreach (var coord in reachable)
-        {
-            currentMoveTiles.Add(coord);
-            grid.GetTileView(coord)?.SetMoveHighlight(true);
-        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -2696,7 +2677,6 @@ public partial class CombatManager : Node3D
         {
             Title = "Opening Hand",
             Prompt = $"Bottom up to {max} card(s) and redraw that many, or cancel to keep your hand.",
-            Owner = sculptUnit,
             Candidates = new List<Card>(hand),
             PickCount = max,
             AllowFewer = true,
@@ -3304,7 +3284,6 @@ public partial class CombatManager : Node3D
         _twoStepCard = cardUi;
         _twoStepIsTop = isTop;
         _twoStepTile = tile;
-        _twoStepVictim = victim;
         _twoStepTargeter = ts;
         _twoStepChoice = null;
 
@@ -3405,7 +3384,6 @@ public partial class CombatManager : Node3D
         _twoStepCard = cardUi;
         _twoStepIsTop = isTop;
         _twoStepTile = tile;
-        _twoStepVictim = null;
         _twoStepTargeter = ts;
         _twoStepChoice = null;
 
@@ -3491,7 +3469,6 @@ public partial class CombatManager : Node3D
         ClearTwoStepHighlight();
         _twoStepCard = null;
         _twoStepTile = null;
-        _twoStepVictim = null;
         _twoStepTargeter = null;
         _twoStepChoice = null;
         _pausedChannel = null;
@@ -3545,7 +3522,6 @@ public partial class CombatManager : Node3D
         {
             Title = half.Name,
             Prompt = "Choose one:",
-            Owner = selectedUnit,
             Candidates = options,
             PickCount = 1,
             SyntheticOptions = true,
@@ -5696,7 +5672,7 @@ public partial class CombatManager : Node3D
 
         // Trim or pad to TestEnemyCount so the inspector export still controls battle size
         // TestEnemyCount caps the fallback only.
-        // Real encounters from EncounterContext use their own enemy list length.
+        // Real encounters from EncounterContextCarrier use their own enemy list length.
         int count = Mathf.Min(TestEnemyCount, composition.Length);
 
         for (int i = 0; i < count; i++)
@@ -5722,7 +5698,7 @@ public partial class CombatManager : Node3D
 
     /// <summary>
     /// Populates pendingEnemySpawns from an EncounterDefinition provided
-    /// by EncounterRouter via EncounterContext. Replaces QueueDefaultEncounter
+    /// by EncounterRouter via EncounterContextCarrier. Replaces QueueDefaultEncounter
     /// when a real overworld encounter is in progress.
     /// </summary>
     /// <summary>Global enemy-difficulty multiplier from the guild's founding
@@ -7677,7 +7653,6 @@ public partial class CombatManager : Node3D
                 {
                     if (ElementalAttunement.TryParseTag(tag, out var elem))
                     {
-                        selectedUnit.LastCastElement = elem;
                         break;
                     }
                 }
@@ -8099,19 +8074,6 @@ public partial class CombatManager : Node3D
         GD.Print($"Resolving top… (stack size before: {State.StackCount()})");
         State.Resolver.ResolveTop(State);
         GD.Print($"Resolved. (stack size after: {State.StackCount()})");
-    }
-
-    void DumpHand()
-    {
-        var unit = playerUnits.Count > 0 ? playerUnits[0] : null;
-        if (unit?.DeckData == null)
-        { GD.Print("No active deck."); return; }
-        GD.Print("Hand:");
-        for (int i = 0; i < unit.DeckData.Hand.Count; i++)
-        {
-            var c = unit.DeckData.Hand[i];
-            GD.Print($"[{i}] {c.CardName} (Top:{c.TopHalf?.Name ?? "-"} | Bottom:{c.BottomHalf?.Name ?? "-"})");
-        }
     }
 
     // Target highlighting moved to CombatManager.CastPreview.cs (cast_preview_v1).

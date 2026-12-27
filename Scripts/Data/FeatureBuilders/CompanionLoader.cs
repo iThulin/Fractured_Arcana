@@ -80,15 +80,5 @@ public static class CompanionLoader
         }
     }
 
-    /// <summary>
-    /// Find a companion template by id.
-    /// </summary>
-    public static Companion GetById(string id)
-    {
-        foreach (var c in LoadAll())
-            if (c.Id == id) return c;
-        return null;
-    }
-
     public static void ClearCache() => _cache = null;
 }

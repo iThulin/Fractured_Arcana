@@ -1,9 +1,0 @@
-[gd_resource type="QuadMesh" format=3 uid="uid://deaap4obhhv1c"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hfxn0"]
-shading_mode = 0
-albedo_color = Color(0.3718171, 5.6252816e-07, 9.62615e-08, 1)
-
-[resource]
-material = SubResource("StandardMaterial3D_hfxn0")
-size = Vector2(1.6, 0.18)

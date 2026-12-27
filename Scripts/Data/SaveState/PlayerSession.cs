@@ -65,7 +65,6 @@ public static class PlayerSession
     /// <summary>Currently selected wizard school. Drives starting deck composition and school-specific systems.</summary>
     public static CardSchool SelectedSchool = CardSchool.Elementalist;
     public static bool DebugMode = false;
-    public static int DeckSize = 10;
 
     /// <summary>Gold cost to slot one card into the active deck.
     /// Base 30, reduced by buildings. Never below 0.</summary>
@@ -220,15 +219,8 @@ public static class PlayerSession
         ScryingPortentAvailable = false;
     }
 
-    /// <summary>Mobile Fortress §4 (Chronomancer / Hourglass Redoubt): moves left
-    /// this sortie that burn a flat cost. Set ONLY on a fresh deploy (from the castle
-    /// def), NOT reset on a combat return, so the quirk survives round-trips. Hence
-    /// it is deliberately NOT cleared in ClearRunState (which runs on every deploy).
-    /// Decremented at the charge site.</summary>
-    public static int ChronoFlatMovesLeft = 0;
-
     /// <summary>The Third Eye's portent was spent this sortie. Reset on a fresh
-    /// deploy only (like ChronoFlatMovesLeft), so returning from a fight does not
+    /// deploy only (never on a combat return), so returning from a fight does not
     /// re-arm it: the portent is once per expedition, as its text says.</summary>
     public static bool ScryingPortentSpentThisSortie = false;
 
@@ -309,19 +301,6 @@ public static class PlayerSession
     ///
     /// <para>Consumed and cleared by ExpeditionManager._Ready.</para></summary>
     public static bool ExpeditionTableSwitch = false;
-
-    /// <summary>Player-facing view preference: when true, an expedition run opens
-    /// directly into the 3D expedition-window view and the in-run 2D/3D toggle
-    /// starts in 3D. NOT debug-gated: it is a real setting that persists for the
-    /// session. Because this is a static scratchpad it survives the scene change
-    /// into the overworld and across combat returns, so the choice made by the
-    /// HUD toggle carries to the next deploy. Read at run start in
-    /// ExpeditionManager._Ready; flipped by the HUD toggle. Default 3D
-    /// (2026-08-13 ruling: every deploy lands in the 3D window; the HUD
-    /// "Switch to 2D" remains as the escape hatch until the 2D expedition
-    /// scene is formally retired).
-    /// Deliberately NOT reset in ClearRunState: it is a view preference, not run state.</summary>
-    public static bool ExpeditionView3D = true;
 
     /// <summary>Set true when the Grand Conjunction ends a cycle. The campus reads
     /// this on entry and begins the next cycle (with school reselection) instead of

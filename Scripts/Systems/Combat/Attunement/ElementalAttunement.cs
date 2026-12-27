@@ -296,16 +296,6 @@ public class ElementalAttunement : ISchoolAttunement
 	public bool ShouldAutoImbue(ElementTag element) => Charges[element] >= 2;
 	public bool ShouldEnhance(ElementTag element) => Charges[element] >= 3;
 
-	public AttunementTier GetTier(ElementTag element)
-	{
-		int charges = Charges[element];
-		if (charges >= 4) return AttunementTier.Burst;
-		if (charges >= 3) return AttunementTier.Enhanced;
-		if (charges >= 2) return AttunementTier.Imbue;
-		if (charges >= 1) return AttunementTier.Minor;
-		return AttunementTier.None;
-	}
-
 	// ── Helpers ─────────────────────────────────────────────────────
 
 	public static bool TryParseTag(string tag, out ElementTag element)

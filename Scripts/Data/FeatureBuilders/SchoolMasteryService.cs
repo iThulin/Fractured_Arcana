@@ -150,17 +150,6 @@ public static class SchoolMasteryService
         return save.Ledger.SchoolMastery.TryGetValue(Norm(school), out var t) ? t.Points : 0;
     }
 
-    public static int Points(GuildSaveData save, CardSchool school) =>
-        Points(save, school.ToString());
-
-    public static bool HasMilestone(GuildSaveData save, string school, string milestoneId)
-    {
-        if (save?.Ledger?.SchoolMastery == null) return false;
-        return save.Ledger.SchoolMastery.TryGetValue(Norm(school), out var t)
-               && t.MilestoneIds != null
-               && t.MilestoneIds.Contains(milestoneId);
-    }
-
     /// <summary>
     /// Fluency (shard_acquisition_spec_v1 §4): Communion is available when the
     /// player's current school matches the fragment's school, OR when permanent
@@ -169,13 +158,6 @@ public static class SchoolMasteryService
     /// </summary>
     public static bool IsFluent(GuildSaveData save, string school) =>
         Points(save, school) >= FluencyThreshold;
-
-    /// <summary>
-    /// The SchoolMastery leg of the faculty gate (design doc §7c). The faculty-source
-    /// leg is evaluated separately; this is necessary, not sufficient.
-    /// </summary>
-    public static bool MeetsDeclarationThreshold(GuildSaveData save, string school) =>
-        Points(save, school) >= DeclarableThreshold;
 
     /// <summary>Every school with a non-zero track, highest first. For display.</summary>
     public static List<(string School, int Points)> Ranked(GuildSaveData save)

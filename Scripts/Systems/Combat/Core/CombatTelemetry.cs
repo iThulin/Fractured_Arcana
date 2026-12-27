@@ -17,7 +17,7 @@ using System.Text;
 // Layer:          System
 // Collaborators:  CombatManager.cs (BeginFight / RecordCardCast /
 //                 EndFight call sites), PlayerSession (school)
-// See:            docs/build_order_v3.md (balance triage plan)
+// See:            docs/archive/build_order_v3.md (balance triage plan)
 // ============================================================
 //
 // Triage queries this data answers:

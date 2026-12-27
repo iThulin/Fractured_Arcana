@@ -17,7 +17,7 @@ using System.Collections.Generic;
 // Collaborators:  ExpeditionManager.cs (owns one; SetOverlay is the
 //                 write seam that keeps the node mirror in sync),
 //                 FogOfWarManager.cs (reads it for landmark lures)
-// See:            docs/atlas_expedition_convergence_v1.md §Step 2
+// See:            docs/archive/atlas_expedition_convergence_v1.md §Step 2
 //
 // Scope contract: same as ExpeditionFogModel. Entries mirror the
 // LOADED window; absent coord reads TileOverlay.None, the answer

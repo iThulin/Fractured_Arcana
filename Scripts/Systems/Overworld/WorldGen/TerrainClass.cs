@@ -12,8 +12,8 @@
 //                 predicates instead.
 // Layer:          Data (pure, no nodes)
 // Collaborators:  WorldTile (delegates its instance helpers here),
-//                 WorldGenerator, StrategicView, OverworldHexGrid,
-//                 WorldDebug (every former == Water site).
+//                 WorldGenerator, StrategicView, OverworldHexGrid
+//                 (every former == Water site).
 // ============================================================
 
 using TT = OverworldHex.TerrainType;

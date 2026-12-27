@@ -361,7 +361,6 @@ public partial class NegotiationDebugLauncher : CanvasLayer
 
         NegotiationContext.Clear();
         NegotiationContext.EncounterId = id;
-        NegotiationContext.HexCoordKey = "";
         NegotiationContext.NpcArchetype = data.Archetype.ToString();
         NegotiationContext.OriginKingdomId = "";   // wilds: no court, no echo
         NegotiationContext.TensionShift = _beguileChk.ButtonPressed ? 2 : 0;

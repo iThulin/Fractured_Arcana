@@ -2,7 +2,7 @@
 
 A tactical roguelite card game built in Godot 4 / C#. You play as a wizard leading a guild, exploring fog-of-war hex maps, resolving encounters through tactical card combat or negotiation, and building out a persistent campus between runs. Each wizard school has a distinct combat identity, exploration passive, and negotiation style.
 
-**Current development phase: systems close-out (see docs/systems_audit_2026-11-09.md)**
+**Current development phase: combat overhaul (see docs/current_state.md)**
 All eight schools (Adept, Elementalist, Arcanist, Enchanter, Chronomancer, Druid, Necromancer, Tinker) have card sets and starter decks. Combat, the card engine, negotiation, the courts and the campus are built. The strategic layer (provinces, the castle, troops) is built and not yet playtested, and the time loop is still being settled.
 
 ---
@@ -90,6 +90,7 @@ FracturedArcana/
 ├── FracturedArcana.csproj / .sln
 ├── Schemas/                        # JSON Schema files (card, map) for content validation
 ├── docs/                           # Design documents (was "Dev Files")
+├── art_source/                     # Blender files and concept sheets. Godot does not import it
 │
 ├── Data/                           # JSON content files, no code lives here
 │   ├── Archmagi/  Buildings/  Cards/  Companions/  Encounters/  Items/
@@ -100,10 +101,8 @@ FracturedArcana/
 ├── Assets/
 │   ├── Enemies/  Player/  Props/  Environments/  Shaders/
 │   ├── Materials/PainterlyMaterials/{PainterlyFlowers}/
-│   ├── Terrain/{PainterlyFlowers, PainterlyGrass, Painterly_Rocks,
-│   │            Snow_Hextile_texture, Stone_Hextile_texture}
-│   └── UI/                         # Bar styles, Hex_mesh.tres, HexTile_collider.tres,
-│                                   # HealthBarTheme.tres
+│   ├── Terrain/{PainterlyFlowers, PainterlyGrass, Painterly_Rocks}
+│   └── UI/                         # Bar styles, Hex_mesh.tres, HexTile_collider.tres
 │
 ├── Scenes/
 │   ├── Campus/CampusScene.tscn     # Campus screen (cycle-end ritual)
@@ -253,33 +252,15 @@ Create `Data/Regions/{regionid}.json`. The `id` field must match the filename (w
   "description": "Ancient walls saturated with necromantic residue.",
   "schoolAffinity": "Necromancer",
   "atmosphere": "Hostile",
-  "gridWidth": 15,
-  "gridHeight": 15,
-  "stepBudget": 20,
-  "combatPOICount": 10,
-  "restPOICount": 3,
-  "narrativePOICount": 5,
-  "negotiationPOICount": 0,
-  "hasRiver": false,
-  "hasMountainRange": true,
-  "hasRoads": false,
-  "riverCrossingCount": 0,
+  "baseDifficultyTier": 2,
+  "displayTier": "The Interior",
   "enemyDifficultyMult": 1.2,
-  "goldRewardMult": 1.1,
-  "biomes": [
-	{
-	  "name": "Central Ruins",
-	  "centerQ": 7,
-	  "centerR": 7,
-	  "radius": 4,
-	  "primaryTerrain": "Ruins",
-	  "secondaryTerrain": "Grassland"
-	}
-  ]
+  "settlementDensity": 0.8,
+  "affinity": { "moisture": "wet", "dominantTerrain": "Swamp" }
 }
 ```
 
-`biomes` is optional. Omit it for default layout. `schoolAffinity` is currently flavor; it will gate school bonuses in Phase 3.
+`affinity` says where on the world map the region should land (`RegionMatcher` scores territories against it); leave an axis out for no preference. `encounterPools` and `battlefields` name the fights and maps the region uses: copy the shape from a shipped region. `schoolAffinity`, `atmosphere` and `description` are flavor and nothing reads them yet.
 
 ---
 
@@ -333,17 +314,15 @@ Create `Data/Buildings/{buildingid}.json`.
 	  "tier": 1,
 	  "displayName": "Basic Training Grounds",
 	  "goldCost": 80,
-	  "requirements": [],
-	  "passiveEffects": [{ "type": "run_start_buff", "stat": "mana", "amount": 1 }],
-	  "activeEffects": []
+	  "requiredBuildings": [],
+	  "unlocksFeatures": []
 	},
 	{
 	  "tier": 2,
 	  "displayName": "Advanced Training Grounds",
 	  "goldCost": 150,
-	  "requirements": ["training_grounds:1"],
-	  "passiveEffects": [{ "type": "run_start_buff", "stat": "mana", "amount": 2 }],
-	  "activeEffects": []
+	  "requiredBuildings": ["grand_hall"],
+	  "unlocksFeatures": []
 	}
   ]
 }
@@ -351,7 +330,7 @@ Create `Data/Buildings/{buildingid}.json`.
 
 `category` options: `Core`, `Magic`, `Economy`, `Reputation`, `School`. School buildings set `schoolAffinity` to the matching school name and are automatically unlocked when that school's wizard or companion joins.
 
-`requirements` entries use the format `"buildingid:tier"`, for example `"training_grounds:1"` means tier 1 of Training Grounds must be built first.
+`requiredBuildings` lists the ids of buildings that must be built first. A tier's numeric bonuses (`bonusStartingHP`, `partySizeBonus` and the rest) are the fields of `BuildingTier` in `BuildingDefinition.cs`; a key that is not a field there does nothing.
 
 ---
 
@@ -627,10 +606,6 @@ The `elemental_convergence` effect reads `"attunement_set_to"` in `RegisterBuilt
 ### Card School Enum Casing
 
 The `school` field in card JSON is parsed against `CardSchool` (case-insensitive via `Enum.TryParse`), but a mismatch silently defaults to `Tinker`. Always use the exact enum name: `Elementalist`, not `elementalist`.
-
-### `CardData.cs` vs `CardRuntime.cs`
-
-The project has two card-related type files. `CardData.cs` contains legacy `CardData : Node2D` and the core enums (`CardSchool`, `CardRarity`, etc.). `CardRuntime.cs` contains the actual runtime types used by combat (`Card`, `CardHalf`, `PlaySpeed`). Do not confuse them. When adding fields to the card runtime, edit `CardRuntime.cs`.
 
 ---
 

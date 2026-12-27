@@ -77,24 +77,12 @@ public class CampusDistrict
 /// </summary>
 public class CampusMapSaveData
 {
-    public int GridWidth = 11;
-    public int GridHeight = 11;
 
     /// <summary>"Dock" or "Skydock", resolved once at guild creation from the campus's
     /// starting-location terrain (near water → Dock, else Skydock) and never
     /// recomputed. Empty until that lookup is wired in (see campus_siege_and_defense_v1
     /// §3, §5). GenerateDefault leaves it blank rather than guessing.</summary>
     public string EntryDockType = "";
-
-    /// <summary>Seed for one-time cosmetic ground generation on a brand-new guild.
-    /// RESERVED, not yet used: GenerateDefault stores it but lays every tile as Lawn with a
-    /// Plaza at the centre, with no seeded variation. Irrelevant once Tiles is populated,
-    /// because nothing re-derives from this after first creation.
-    ///
-    /// (Previously cited CampusHexGrid.GenerateDefaultLayout, which was doubly wrong: that
-    /// class was retired on 2026-08-03, and the method never existed on the side that
-    /// replaced it.)</summary>
-    public int Seed = 0;
 
     public List<CampusTileSaveData> Tiles = new();
 
@@ -265,7 +253,7 @@ public class CampusMapSaveData
     /// (radius/seed kept for signature compatibility; radius is unused in the district model.)</summary>
     public static CampusMapSaveData GenerateDefault(int radius = 5, int seed = 0)
     {
-        var map = new CampusMapSaveData { Seed = seed, LatticeVersion = 3 };
+        var map = new CampusMapSaveData { LatticeVersion = 3 };
 
         // Founding: the home world tile plus two neighbours (a 3-tile city). Each district
         // carries a whole 7-hex flower, and the vertex the three founding tiles share earns

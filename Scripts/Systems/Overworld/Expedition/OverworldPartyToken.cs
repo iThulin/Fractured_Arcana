@@ -56,7 +56,6 @@ public partial class OverworldPartyToken : Node2D
 
     // Movement highlight
     private List<OverworldHex> _highlightedHexes = new();
-    private Color _highlightTint = new Color(1f, 1f, 0.6f, 0.3f);
 
     [Signal] public delegate void PartyMovedEventHandler(Vector2I newCoord, Vector2I oldCoord);
     [Signal] public delegate void PartyArrivedEventHandler(Vector2I coord);
@@ -259,9 +258,6 @@ public partial class OverworldPartyToken : Node2D
         }
         _highlightedHexes.Clear();
     }
-
-    private int GetTerrainCostPreview(OverworldHex.TerrainType terrain)
-        => OverworldMovementCost.TerrainStep(terrain);
 
     private Vector2[] MakeCirclePoints(float radius, int segments)
     {

@@ -94,7 +94,8 @@ Patched:
 ## 6. Rulings taken by default (owner delegated)
 
 - SG1: Ice terrain slides. Balance change on every map with Ice tiles, softened by the narrower ice bands in 3.5.
-- SG2: Snow is procedural. `Assets/Terrain/Snow_Hextile_texture` stays unused.
+- SG2: Snow is procedural. The unused
+  `Assets/Terrain/Snow_Hextile_texture` was deleted on 2026-12-27.
 - SG3: Ground marks are off unless Alt is held.
 - SG4: Readability style guide rule 2 changes from "ground with a rule gets a drawn pattern" to "ground with a rule gets its own material". Drawn marks are for things with no body: telegraphs, zones, posts. The guide itself is not yet rewritten.
 

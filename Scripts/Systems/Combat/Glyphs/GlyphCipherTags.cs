@@ -15,7 +15,7 @@ using System.Collections.Generic;
 //                 TargetSelectors.cs (SelectUnitTarget et al),
 //                 Effect.cs / IEffect (Tags, Children),
 //                 GlyphCipher.cs (the consumer)
-// See:            docs/glyph_cipher_spec_v1.md §6 (tag extraction)
+// See:            docs/glyph_cipher_spec_v2.md (tag extraction)
 // ============================================================
 //
 // WHY RUNTIME EXTRACTION AND NOT A JSON RE-PARSE

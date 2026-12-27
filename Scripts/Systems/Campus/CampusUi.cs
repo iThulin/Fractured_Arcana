@@ -11,7 +11,7 @@ using Godot;
 // Layer:          UI
 // Collaborators:  CampusScreen.cs (via `using static CampusUi;`),
 //                 UITheme.cs (every constant here comes from it)
-// See:            docs/campus_tab_extraction_v1.md, Phase 1
+// See:            docs/archive/campus_tab_extraction_v1.md, Phase 1
 // ============================================================
 
 /// <summary>Stateless widget factory for the campus screens. Every method here was a

@@ -314,8 +314,8 @@ public static partial class CardScriptRegistry
         });
 
         // ═══════════════════════════════════════════════════════════
-        // Upgrade-tier backlog (2026-07-06). Contracts live in
-        // docs/card_effect_backlog.md
+        // Upgrade-tier backlog (2026-07-06). The JSON contract is
+        // the comment above each registration.
         // ═══════════════════════════════════════════════════════════
 
         RegisterEffect("pull_to_memorial", n =>

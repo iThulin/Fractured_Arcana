@@ -468,7 +468,6 @@ public partial class CombatManager : Node3D
                 GD.PushWarning($"[MapEvent] unknown kind '{ev.Kind}'.");
                 return;
         }
-        ev.FiredCount++;
         if (!string.IsNullOrEmpty(ev.Id))
             _firedEventIds.Add(ev.Id);
         string msg = ev.GetStr("announce", "");

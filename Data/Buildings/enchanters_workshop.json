@@ -11,18 +11,14 @@
       "displayName": "Enchanter's Bench",
       "goldCost": 100,
       "description": "Stat-line enchants: keener edges, harder plate, deeper wells.",
-      "requiredBuildings": [],
-      "passiveEffects": [],
-      "activeEffects": []
+      "requiredBuildings": []
     },
     {
       "tier": 2,
       "displayName": "Scripting Chamber",
       "goldCost": 220,
       "description": "Scripted enchants: wards, waymarks, mending verses. Living effects written onto worn things.",
-      "requiredBuildings": [],
-      "passiveEffects": [],
-      "activeEffects": []
+      "requiredBuildings": []
     },
     {
       "tier": 3,
@@ -30,8 +26,6 @@
       "goldCost": 400,
       "description": "A doctrine, chartered at the Grand Hall. The Unbinding Floor: Cleanse blighted items, and a cleansed item keeps twice what the corruption gave it. Or the Attunement Forge: rebind a staff's opening card to any card in your deck.",
       "requiredBuildings": [],
-      "passiveEffects": [],
-      "activeEffects": [],
       "doctrines": [
         {
           "id": "unbinding_floor",

@@ -100,14 +100,6 @@ public static class LoreCodex
         GD.Print($"LoreCodex: loaded {_byId.Count} lore {noun}.");
     }
 
-    /// <summary>The entry for <paramref name="id"/>, or null when the data has none.</summary>
-    public static LoreEntry Get(string id)
-    {
-        EnsureLoaded();
-        if (string.IsNullOrEmpty(id)) return null;
-        return _byId.TryGetValue(id, out var entry) ? entry : null;
-    }
-
     /// <summary>The unlocked ids grouped for the Hall of Lore. Categories come in the order the
     /// data lists them, then any category the data does not list, in first-unlock order; each
     /// category's entries come in unlock order. Ids with no entry go to

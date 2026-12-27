@@ -195,84 +195,6 @@ public static class CardUpgradeApplier
     public static string GetSharedUpgradeDescription(string blueprintId)
         => GetHalfUpgradeDescription(blueprintId, 1, "both");
 
-    // ── Build upgraded card ─────────────────────────────────────────
-
-    private static Card BuildUpgradedCard(CardBlueprint bp, int tier,
-    string chosenBranch = null)
-    {
-        string json = FindAndReadCardJson(bp);
-        if (json == null)
-        {
-            GD.PrintErr($"[CardUpgradeApplier] JSON not found for '{bp.Id}'. Using base.");
-            return CardDatabase.Instantiate(bp);
-        }
-
-        JsonNode root;
-        try { root = JsonNode.Parse(json); }
-        catch (Exception e)
-        {
-            GD.PrintErr($"[CardUpgradeApplier] Parse error for '{bp.Id}': {e.Message}");
-            return CardDatabase.Instantiate(bp);
-        }
-
-        var upgradeNode = FindUpgradeNode(root, tier, chosenBranch);
-        if (upgradeNode == null)
-        {
-            GD.PrintErr($"[CardUpgradeApplier] No tier {tier} upgrade for '{bp.Id}'. Using base.");
-            return CardDatabase.Instantiate(bp);
-        }
-
-        if (upgradeNode["changes"] is JsonArray changes)
-        {
-            foreach (var change in changes)
-            {
-                string half = change["half"]?.GetValue<string>();
-                string field = change["field"]?.GetValue<string>();
-                var value = change["value"];
-                if (string.IsNullOrEmpty(half) || string.IsNullOrEmpty(field) || value == null)
-                {
-                    GD.PrintErr($"[CardUpgradeApplier] Malformed change in tier {tier} " +
-                                $"for '{bp.Id}'");
-                    continue;
-                }
-                var halfNode = root[half];
-                if (halfNode == null)
-                {
-                    GD.PrintErr($"[CardUpgradeApplier] Half '{half}' not found in '{bp.Id}'");
-                    continue;
-                }
-                ApplyPatch(halfNode, field, value);
-            }
-        }
-
-        var rootElement = JsonDocument.Parse(root.ToJsonString()).RootElement;
-        var upgraded = JsonCardLoader.BuildCardPublic(rootElement);
-
-        if (upgraded == null)
-        {
-            GD.PrintErr($"[CardUpgradeApplier] BuildCard failed for '{bp.Id}' tier {tier}.");
-            return CardDatabase.Instantiate(bp);
-        }
-
-        string topName = upgradeNode["top_name"]?.GetValue<string>();
-        string botName = upgradeNode["bottom_name"]?.GetValue<string>();
-
-        if (upgraded.TopHalf != null)
-            upgraded.TopHalf.Name = !string.IsNullOrEmpty(topName)
-                ? topName
-                : upgraded.TopHalf.Name + (tier == 1 ? "+" : "");
-
-        if (upgraded.BottomHalf != null)
-            upgraded.BottomHalf.Name = !string.IsNullOrEmpty(botName)
-                ? botName
-                : upgraded.BottomHalf.Name + (tier == 1 ? "+" : "");
-        upgraded.Rarity = bp.Rarity;
-
-        GD.Print($"[CardUpgradeApplier] Applied tier {tier} " +
-                 $"(branch: {chosenBranch ?? "none"}) to '{bp.Id}'.");
-        return upgraded;
-    }
-
     // ── JSON file finder ────────────────────────────────────────────
 
     private static string FindAndReadCardJson(CardBlueprint bp)
@@ -316,46 +238,6 @@ public static class CardUpgradeApplier
         dir.ListDirEnd();
         GD.PrintErr($"[CardUpgradeApplier] No JSON found for blueprint '{bp.Id}'");
         _jsonCache[bp.Id] = null; // cache the miss too so we don't retry on every click
-        return null;
-    }
-
-    // ── Upgrade node finder ─────────────────────────────────────────
-
-    private static JsonNode FindUpgradeNode(JsonNode root, int tier, string chosenBranch = null)
-    {
-        if (root["upgrades"] is not JsonArray upgrades) return null;
-
-        // For tier 1, branch is always null; return the first null-branch entry
-        if (tier == 1)
-        {
-            foreach (var entry in upgrades)
-                if (entry["tier"]?.GetValue<int>() == tier &&
-                    entry["branch"]?.GetValue<string>() == null)
-                    return entry;
-            // Fallback: any tier 1 entry
-            foreach (var entry in upgrades)
-                if (entry["tier"]?.GetValue<int>() == tier)
-                    return entry;
-            return null;
-        }
-
-        // For tier 2+, match on both tier and branch
-        if (!string.IsNullOrEmpty(chosenBranch))
-        {
-            foreach (var entry in upgrades)
-            {
-                if (entry["tier"]?.GetValue<int>() != tier) continue;
-                var branch = entry["branch"]?.GetValue<string>();
-                if (string.Equals(branch, chosenBranch, StringComparison.OrdinalIgnoreCase))
-                    return entry;
-            }
-        }
-
-        // Fallback: first entry matching tier (handles cards with no branching)
-        foreach (var entry in upgrades)
-            if (entry["tier"]?.GetValue<int>() == tier)
-                return entry;
-
         return null;
     }
 
