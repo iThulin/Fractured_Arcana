@@ -3799,7 +3799,7 @@
       "when": {
         "piece": "primal"
       },
-      "text": "Every tile on the field is imbued at once, and every enemy takes elemental damage by the tile it stands on."
+      "text": "Imbues every free tile with fire, frost, lightning or earth, and deals 10 damage to every enemy. This ground affects your units too."
     },
     {
       "key": "invocation_name",
@@ -3813,7 +3813,7 @@
       "when": {
         "piece": "axiom"
       },
-      "text": "For one round, no enemy ability applies."
+      "text": "Turns off every enemy's abilities until your next turn. Kassian still changes form at half health."
     },
     {
       "key": "invocation_name",
@@ -3827,7 +3827,7 @@
       "when": {
         "piece": "moment"
       },
-      "text": "Once, when a blow would kill one of yours, it does not land. They stand back up at half strength."
+      "text": "The next time you or a companion would fall in this fight, they stay up at half health instead."
     },
     {
       "key": "invocation_name",
@@ -3841,7 +3841,7 @@
       "when": {
         "piece": "binding"
       },
-      "text": "No use of its own. Every other invocation may be used twice."
+      "text": "No use of its own. Each of your other shards can be used twice."
     },
     {
       "key": "invocation_name",
@@ -3855,7 +3855,7 @@
       "when": {
         "piece": "schema"
       },
-      "text": "The fronts' campus bonuses double, and a Grand Turret deploys in the fight at hand."
+      "text": "A Grand Turret joins you at the centre of the battlefield for the rest of the fight. It has range 5."
     },
     {
       "key": "invocation_name",
@@ -3869,7 +3869,7 @@
       "when": {
         "piece": "deathless"
       },
-      "text": "The honored dead answer: up to two of them fight beside you for the rest of the fight."
+      "text": "2 honored dead fight for you for the rest of the fight. They act by themselves after your turn, this turn included."
     },
     {
       "key": "invocation_name",
@@ -3883,7 +3883,7 @@
       "when": {
         "piece": "warden"
       },
-      "text": "At the start of every fight tonight, the land holds the strongest of them still for two rounds."
+      "text": "In every fight of the finale, the enemy with the most health that is not a boss cannot move for the first 2 rounds."
     },
     {
       "key": "activation",
@@ -4005,7 +4005,7 @@
       "when": {
         "kind": "fragment"
       },
-      "text": "{source}: {power_name}. {power}"
+      "text": "{source}: {power_name}, a power you can use {uses} in the whole finale. {power}"
     },
     {
       "key": "ledger_row",
@@ -4019,21 +4019,21 @@
       "when": {
         "kind": "allied"
       },
-      "text": "{seat_name}, allied: {power}"
+      "text": "{seat_name}, allied. At the start of each of your turns, where you post them: {power}"
     },
     {
       "key": "ledger_row",
       "when": {
         "kind": "coerced"
       },
-      "text": "{seat_name}, bought: {power} At reduced strength."
+      "text": "{seat_name}, coerced. At the start of every second turn, from round 2, where you post them: {power}"
     },
     {
       "key": "ledger_row",
       "when": {
         "kind": "overthrown"
       },
-      "text": "{seat_name}, emptied. Once: {power}"
+      "text": "{seat_name}, overthrown. A power you can use once in the whole finale: {power}"
     },
     {
       "key": "ledger_row",
@@ -4045,23 +4045,23 @@
     {
       "key": "ledger_row",
       "when": {
-        "kind": "morale"
+        "kind": "annotation"
       },
-      "text": "The council, and how they feel about it: {morale_text}"
+      "text": "Aurel's note in the margin: the Anchor starts the Fracture at full health."
     },
     {
       "key": "ledger_row",
       "when": {
-        "kind": "campus"
+        "kind": "layer"
       },
-      "text": "The campus: every building you raised stands with you tonight."
+      "text": "Cael's seventh layer: if you lose the Long Stair, the enemies who came through it do not reach the Fracture."
     },
     {
       "key": "ledger_row",
       "when": {
-        "kind": "loyalty"
+        "kind": "none"
       },
-      "text": "Loyalty: {loyalty_text}"
+      "text": "You carry no powers into this. You have your deck, your companions and your health."
     },
     {
       "key": "ledger_row",

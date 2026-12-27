@@ -31,7 +31,7 @@ public partial class CombatManager
         UninstallSpiritHooks();
         Unit.AttackShift = AttackShiftFor;
         State.RaiseFallen = RaiseFallen;
-        Unit.LethalStandIn = unit => State != null && StandInEffect.TrySave(State, unit);
+        Unit.LethalStandIn = unit => (State != null && StandInEffect.TrySave(State, unit)) || ConvergenceSaves(unit);
         Unit.OnUnitEnteredTile += EnterHallowedGround;
     }
 
@@ -86,8 +86,12 @@ public partial class CombatManager
         if (State?.Memorials == null || tile == null)
             return;
         if (!unit.IsDismissed && !unit.IsStructure)
-            State.FallenThisTurn.Add(new GameState.FallenRecord(CanRise(unit) ? unit.DefinitionId : "",
-                unit.DisplayName?.Length > 0 ? unit.DisplayName : unit.Name, unit.TeamId, unit.Stats.MaxHealth, tile));
+        {
+            var fell = new GameState.FallenRecord(CanRise(unit) ? unit.DefinitionId : "",
+                unit.DisplayName?.Length > 0 ? unit.DisplayName : unit.Name, unit.TeamId, unit.Stats.MaxHealth, tile);
+            State.FallenThisTurn.Add(fell);
+            _convergenceFallen.Add(fell);   // the finale's Conductor raises from the whole fight
+        }
         if (unit.HasStatus("exiled"))
         {
             State.Log($"[Exile] {unit.Name} leaves nothing behind. No memorial.");

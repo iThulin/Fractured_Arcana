@@ -1656,7 +1656,7 @@ public partial class Unit : Node3D
             AnchorLethalSaved?.Invoke(this);
         }
         if (Stats.Health <= 0 && !IsDeathQueued && LethalStandIn?.Invoke(this) == true)
-            Stats.Health = 1;
+            Stats.Health = Math.Max(1, Stats.Health);   // a stand-in may leave it more than 1
 
         // Presentation seam (spell_vfx_pipeline_v1): the rules are final here; the
         // DISPLAY of them (bar refresh + damage number) is deferred to the presenter
@@ -1886,7 +1886,7 @@ public partial class Unit : Node3D
     public static Func<Unit, int> AttackShift;
 
     /// <summary>Set by CombatManager.Spirits: true when something else is spent in this unit's
-    /// place, which leaves it at 1 HP (Chip In).</summary>
+    /// place, which leaves it at 1 HP (Chip In), or at the health the stand-in set.</summary>
     public static Func<Unit, bool> LethalStandIn;
 
     /// <summary>False while something holds this unit in place or keeps it from acting.</summary>

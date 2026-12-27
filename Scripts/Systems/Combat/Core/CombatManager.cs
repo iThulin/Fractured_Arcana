@@ -313,6 +313,7 @@ public partial class CombatManager : Node3D
             combatUI.ConfirmDeploymentPressed += OnConfirmDeploymentPressed;
             combatUI.EndTurnPressed += OnEndTurnPressed;
             combatUI.WithdrawPressed += OnWithdrawPressed;           // C1 (CombatManager.Outcome.cs)
+            combatUI.PowerPressed += UseConvergencePower;            // the finale (CombatManager.ConvergencePowers.cs)
             combatUI.ScrollsPressed += OnScrollsPressed;             // consumables (2026-08-13)
             combatUI.UseConsumablePressed += OnUseConsumablePressed;
             combatUI.UnitActionRequested += OnUnitActionRequested;       // 2026-09-08 action bar
@@ -382,6 +383,7 @@ public partial class CombatManager : Node3D
         UninstallAnchorHooks();
         UninstallEnchanterHooks();
         UninstallSpiritHooks();
+        ConvergencePowersEnd();
         UninstallAnnotatorHooks();
         ElementReactions.Log = null;
         StopTutorialMoments();   // a checklist stops listening with its fight
@@ -3026,6 +3028,8 @@ public partial class CombatManager : Node3D
 
         // Q2 (§7a): item AURAS (§5 states, not stack events) recompute here, so
         // regen auras heal adjacent allies at each of your turn starts.
+        if (!extraTurn)
+            ConvergencePowersTurnStart();   // the finale's posted archmages, before the auras they may switch off
         ApplyItemAuras();
         ApplyEnemyAuras();   // U3d radius auras (bodyguard, tithe_aura); idempotent
 

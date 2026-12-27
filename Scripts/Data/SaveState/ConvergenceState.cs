@@ -182,12 +182,19 @@ public class ConvergenceState
     /// Restoration, "wizard" when it is the player, "" until it is decided.</summary>
     public string AnchorId = "";
 
-    /// <summary>One-use shard invocations still unspent (archmage ids, from
-    /// Overthrown seats).</summary>
-    public List<string> InvocationsRemaining = new();
+    /// <summary>Where the allied and coerced archmages stand (siege spec, section 6): a place as
+    /// in <see cref="Postings"/>, then the archmage ids posted there. Kept apart from the
+    /// companions, because an archmage takes no party slot and is not on the board.</summary>
+    public Dictionary<string, List<string>> ArchmagePostings = new();
 
-    /// <summary>Seal Invocations (fragment keys) not yet spent this event.</summary>
-    public List<string> FragmentInvocationsRemaining = new();
+    /// <summary>One-use powers already used, by shard key or archmage id, and how many times
+    /// (siege spec, section 6). What is left is worked out in ConvergencePowers.</summary>
+    public Dictionary<string, int> PowersSpent = new();
+
+    /// <summary>The powers used in the fight in progress, one entry for each use. The director
+    /// adds them to <see cref="PowersSpent"/> when the fight counts, and drops them when it is
+    /// to be fought again. Static, so it is never saved.</summary>
+    public static readonly List<string> UsedThisFight = new();
 
     /// <summary>Set once the co-conspirator's second-betrayal / redemption beat
     /// has played, so it cannot repeat across a mid-finale reload.</summary>

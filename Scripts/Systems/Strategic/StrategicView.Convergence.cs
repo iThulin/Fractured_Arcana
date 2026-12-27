@@ -37,7 +37,6 @@ using System.Linq;
 // (fourth and fifth increments).
 // The council, dissent, the seventh light, the fates and the minutes
 // (StrategicView.ConvergenceCouncil.cs, spec stage 1).
-// Not yet: posted archmagi and one-use powers (stage 4).
 // ============================================================
 
 public partial class StrategicView
@@ -72,7 +71,7 @@ public partial class StrategicView
     private static readonly string[] ConvergenceSteps =
     {
         "gathering", "council", "commit", "dissent", "nod",
-        "walls", "posting", FightFrontPrefix + "1", FightFrontPrefix + "2", FightFrontPrefix + "3", "muster",
+        "ledger", "walls", "posting", FightFrontPrefix + "1", FightFrontPrefix + "2", FightFrontPrefix + "3", "muster",
         "fracture", "mirror", FightFracture, "fracture_won",
         "threshold", FightThreshold, "question_1", "question_2", "question_3",
         "reckoning", FightReckoning, "reckoning_mid", FightReckoningSecond, "reckoning_won",
@@ -141,6 +140,8 @@ public partial class StrategicView
             conv.Step = "";
             conv.FrontResults = new Dictionary<string, string>();
             conv.Postings = new Dictionary<string, List<string>>();
+            conv.ArchmagePostings = new Dictionary<string, List<string>>();
+            conv.PowersSpent = new Dictionary<string, int>();
             conv.ClearAttrition();
             SaveManager.MarkDirty();
         }
@@ -314,8 +315,8 @@ public partial class StrategicView
                 conv.Dissenters = null;
                 conv.AnchorId = "";
             }
-            var panel = step == "walls"
-                ? ConvergenceWallsPanel()
+            var panel = step == "walls" ? ConvergenceWallsPanel()
+                : step == "ledger" ? ConvergenceLedgerPanel(save)
                 : ChronicleScheduler.Raise(ConvergenceHook, ConvergenceArgs(save, step, "none"));
             if (panel == null)
             {
@@ -327,6 +328,10 @@ public partial class StrategicView
             {
                 ConvergenceGateRestoration(save, panel);
                 ConvergenceStateAnswerCosts(save, panel);
+            }
+            else if (step == "mirror" && ConvergencePowers.TurnedTraitor(save) is string turned)
+            {
+                panel.Body += $"\n\n{ArchmageRegistry.Get(turned)?.FullName ?? turned} no longer helps you. 2 of their units join the enemy in the next fight.";
             }
             else if (step == "question_1")
             {
@@ -698,6 +703,14 @@ public partial class StrategicView
             def.Waves.Add(wave);
             arrived++;
         }
+
+        // CF3-6: a coerced traitor turns at the mirror, and two of their units fight for Kassian.
+        if (ConvergencePowers.TurnedTraitor(save) is string turned
+            && ConvergenceColumns.TryGetValue(turned, out (string line, string elite) sent)
+            && !ConvergenceAddUnits(def.Enemies, FractureMult, out problem, sent.line, sent.line))
+        {
+            return null;
+        }
         return def;
     }
 
@@ -938,6 +951,7 @@ public partial class StrategicView
             def = ConvergenceBuildReckoning(save, step == FightReckoningSecond, out problem);
         }
 
+        ConvergenceState.UsedThisFight.Clear();
         var router = EncounterRouter.Ensure(GetTree());
         if (def == null || def.Enemies.Count == 0 || router == null)
         {
@@ -977,6 +991,84 @@ public partial class StrategicView
             ConvergenceStage(false);
             ShowConjunction();
         });
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    //  What You Carry In (docs/convergence_finale_v3_siege.md, section 6)
+    // ══════════════════════════════════════════════════════════════════════
+
+    /// <summary>Every power the player's earlier choices give in the finale, with its effect
+    /// and its source, before anyone is posted.</summary>
+    private static NarrativeEncounterData ConvergenceLedgerPanel(GuildSaveData save)
+    {
+        var campaign = save.Cycle.Campaign;
+        static string Row(string kind, string source = "", string name = "", string rule = "", string uses = "") =>
+            ConvergenceLine("ledger_row", new Dictionary<string, string>
+            {
+                ["kind"] = kind, ["source"] = source, ["seat_name"] = source,
+                ["power_name"] = name, ["power"] = rule, ["uses"] = uses,
+            });
+
+        var rows = new List<string>();
+        foreach (string seat in ConvergenceSeats)
+        {
+            string disp = ConvergenceDisposition(campaign, seat);
+            ArchmageDefinition who = ArchmageRegistry.Get(seat);
+            if (who != null && disp is "allied" or "coerced")
+            {
+                rows.Add(Row(disp, who.FullName, "", who.AllyAbilityDescription));
+            }
+        }
+        foreach (ConvergencePowers.Power power in ConvergencePowers.Invocations(save))
+        {
+            rows.Add(power.IsShard
+                ? Row("fragment", ConvergencePowers.ShardTitle(power.Id), power.Name, power.Rule,
+                    power.Uses == 1 ? "once" : "twice")
+                : Row("overthrown", ArchmageRegistry.Get(power.Id)?.FullName ?? power.Id, "", power.Rule));
+        }
+        if (Pinnacles.Has(save, Pinnacles.Oathhall))
+        {
+            rows.Add($"{ConvergencePowers.BindingThread}: {ConvergencePowers.ShardName(Pinnacles.Oathhall)}. {ConvergencePowers.ShardRule(Pinnacles.Oathhall)}");
+        }
+        if (ConvergencePowers.WardenWatches(save))
+        {
+            rows.Add(Row("warden", "", ConvergencePowers.ShardName("warden"), ConvergencePowers.ShardRule("warden")));
+        }
+        if (save.HasFlag("aurel_annotation"))
+        {
+            rows.Add(Row("annotation"));
+        }
+        if (save.HasFlag("namer_seventh_layer"))
+        {
+            rows.Add(Row("layer"));
+        }
+        if (rows.Count == 0)
+        {
+            rows.Add(Row("none"));
+        }
+        // What the path does to the shards has to be known before the first one is used.
+        if (ConvergencePowers.Invocations(save).Exists(power => power.IsShard))
+        {
+            rows.Add(ConvergencePowers.PathRule(save.Cycle.Convergence.Path));
+        }
+        foreach (string seat in ConvergenceSeats)
+        {
+            if (ConvergenceDisposition(campaign, seat) == "corrupted")
+            {
+                rows.Add(Row("corrupted", ArchmageRegistry.Get(seat)?.FullName ?? seat));
+            }
+        }
+        rows.Add(Row("wall"));
+
+        var none = new Dictionary<string, string>();
+        var panel = new NarrativeEncounterData
+        {
+            Id = "convergence_ledger",
+            Title = ConvergenceLine("ledger_title", none),
+            Body = $"{ConvergenceLine("ledger_intro", none)}\n\n{string.Join("\n\n", rows)}",
+        };
+        panel.Choices.Add(new EncounterChoice { Label = "Go on." });
+        return panel;
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -1167,6 +1259,7 @@ public partial class StrategicView
         {
             conv.FrontHolders[front] = stood[0];   // before anyone falls back or is counted down
         }
+        ConvergencePowers.CommitUses(conv);   // a front is fought once, so what was used there is gone
         string partyNews = ConvergenceApplyParty(save, conv, front);
         if (!_convergenceReturnWon)
         {
@@ -1317,12 +1410,15 @@ public partial class StrategicView
         {
             conv.PhaseResults[conv.Phase] = "won";
             ConvergenceApplyParty(save, conv, ConvergenceState.HallPosting);
+            ConvergencePowers.CommitUses(conv);
             SaveManager.MarkDirty();
             ConvergenceRunIndex(index + 1);
             return;
         }
-        // A lost hall fight is fought again, by the same people in the state they came in.
+        // A lost hall fight is fought again, by the same people in the state they came in, with
+        // the powers they came in with.
         ConvergenceState.LastFightParty = null;
+        ConvergenceState.UsedThisFight.Clear();
 
         // The last Anchor is not broken here: the finale's own defeat ends the timeline, and
         // the record then reads as a defeat at the Convergence, not as the wizard's fall.
