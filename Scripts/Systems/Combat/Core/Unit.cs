@@ -571,6 +571,12 @@ public partial class Unit : Node3D
     /// CombatManager teleports the unit home.</summary>
     public static event Action<Unit> AnchorLethalSaved;
 
+    /// <summary>Every real (non-preview) hit after mitigation: victim, source (may be
+    /// null), health lost, and shield plus armour spent. Read by the headless combat
+    /// player (Scripts/Dev/Headless/CombatManager.HeadlessDamage.cs) for damage
+    /// totals. Nothing in the rules listens.</summary>
+    public static event Action<Unit, Unit, int, int> DamageResolved;
+
     /// <summary>
     /// Tile this unit has been ordered to charge to via RedirectChargeEffect.
     /// Consumed by ActSoldier/ActBrute in CombatManager; cleared after use.
@@ -1500,6 +1506,7 @@ public partial class Unit : Node3D
             DamageTakenThisCombat += hpLoss;
         }
         DamageLandedThisCombat += shieldLoss + armorLoss + hpLoss;
+        DamageResolved?.Invoke(this, source, hpLoss, shieldLoss + armorLoss);
 
         // U3b: wounded-and-standing. Ordered before the death check so a lethal hit
         // raises onDeath ONLY; a corpse does not react to being hurt.

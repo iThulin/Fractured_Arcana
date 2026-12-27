@@ -81,6 +81,8 @@ public partial class SchoolSigilView : Control
 
         var rng = new RandomNumberGenerator { Seed = _seed };
         float s = Mathf.Min(Size.X, Size.Y);
+        if (s < 1f || !float.IsFinite(s))
+            return;   // not laid out yet: every point would coincide or be NaN
         var c = Size * 0.5f;
         float r = s * 0.46f;
         var ink = UITheme.CardInk;
