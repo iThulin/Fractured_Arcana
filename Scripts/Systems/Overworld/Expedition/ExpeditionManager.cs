@@ -6105,6 +6105,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                          campaign.GetRegionForArchmage(archmageId), archmageId))
                     _toasts?.Push(qt.Text, qt.Kind);
             }
+            string relic = ArchmageRelics.TryGrant(archmageId, "torn from the fallen seat");
+            if (relic != null)
+                _toasts?.Push(relic, QuestToastKind.Progress);
             SaveManager.MarkDirty();
             ShowInfo("The seat falls without a fight. The shard is yours.");
             UpdateUI();

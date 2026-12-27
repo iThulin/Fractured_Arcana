@@ -337,6 +337,12 @@ public partial class StrategicView : Node2D
                 // B3: a school that has turned declarable is said once (StrategicView.GuildScreen.cs).
                 CallDeferred(nameof(NoteDeclarableSchools));
 
+                // A guardian trial or an overthrow launched from the campus overlay.
+                ConsumeCampusFightReturn();
+                // Marginalia counts every fight won, and the fights launched from this scene
+                // (defences, districts, portal strikes, the finale) all come back here.
+                CommitMapFightKills();
+
                 // A returning Convergence combat resolves the finale before
                 // anything renders, so the outcome beat lands on the map the
                 // player left rather than after a frame of normal play.
@@ -350,7 +356,12 @@ public partial class StrategicView : Node2D
                 // Mid-finale reload: once the Anchorhold is open, the Convergence
                 // is the only thing left in this timeline (spec §2). Route back to
                 // the gate rather than letting the player wander the map.
-                if (cycle.Convergence != null && cycle.Convergence.InProgress)
+                // A finished finale has only its outcome left, and a year that has run out has
+                // only the year-end choice: both are asked again after a reload.
+                if (cycle.Convergence != null && cycle.Convergence.Resolved)
+                    CallDeferred(nameof(ShowConvergenceOutcome));
+                else if ((cycle.Convergence != null && cycle.Convergence.InProgress)
+                         || cycle.Calendar?.ConjunctionReached == true)
                     CallDeferred(nameof(ShowConjunction));
 
                 // Supply caches: idempotent seed so pre-feature saves (and fresh
@@ -437,11 +448,10 @@ public partial class StrategicView : Node2D
 
     /// <summary>W3 (claude/expedition_window_sliding_v1 §2.3): an emergency
     /// extraction sends the party home overland. CycleState.PendingStraggleLunations
-    /// holds the debt. Advance the calendar one full lunation per owed unit,
-    /// running the SAME per-lunation world tick a deploy-crossed boundary runs
-    /// (council → corruption → infirmary), then save. If the lost time tips the
-    /// cycle into the Grand Conjunction, the conjunction beat plays on top of
-    /// the rendered map exactly as it would from a deploy.</summary>
+    /// holds the debt. Each owed moon passes day by day, as PassTime's days do, so
+    /// marches, field work, the resupply and the camp's threats all run, with the
+    /// per-lunation world tick at the new moon. Then save. If the lost time tips the
+    /// cycle into the Grand Conjunction, _Ready shows the year-end choice.</summary>
     private void ProcessPendingStraggle(CycleState cycle)
     {
         int owed = cycle.PendingStraggleLunations;
@@ -456,23 +466,62 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        for (int i = 0; i < owed; i++)
+        var events = new System.Collections.Generic.List<string>();
+        int days = owed * CalendarState.DaysPerLunation;
+        for (int i = 0; i < days && !cycle.Calendar.ConjunctionReached; i++)
         {
-            if (!cycle.Calendar.AdvanceLunation())
-                break; // conjunction already reached, no further time to spend
-            GD.Print($"[Calendar] The party straggles home. A moon passes " +
-                     $"(Moon {cycle.Calendar.CurrentLunation} · {cycle.Calendar.CurrentMoonName}).");
-            RunLunationTick(cycle);
+            bool newMoon = cycle.Calendar.AdvanceDay();
+            WorldClock.StepDay(cycle, events);
+            if (newMoon)
+            {
+                GD.Print($"[Calendar] The party straggles home. The moon turns " +
+                         $"(Moon {cycle.Calendar.CurrentLunation} · {cycle.Calendar.CurrentMoonName}).");
+                RunLunationTick(cycle);
+            }
+        }
+        if (events.Count > 0)
+        {
+            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
+            cycle.PendingSiegeReports.Add("While your party made its way home: " + string.Join(" ", events));
         }
 
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
-
         if (cycle.Calendar.ConjunctionReached)
-        {
             GD.Print("[Calendar] The Grand Conjunction has come. The cycle ends.");
-            CallDeferred(nameof(ShowConjunction));
-        }
+    }
+
+    /// <summary>Lines from fights settled in _Ready, shown once the scene is up.</summary>
+    private readonly System.Collections.Generic.List<CampusFightReturn.Line> _returnToasts = new();
+
+    private void ConsumeCampusFightReturn()
+    {
+        var lines = CampusFightReturn.Consume(StrategicScenePath);
+        if (lines == null || lines.Count == 0)
+            return;
+        _returnToasts.AddRange(lines);
+        CallDeferred(nameof(PushReturnToasts));
+    }
+
+    /// <summary>ARCH-08: credit the family kills of a fight launched from the map. Runs before
+    /// the fight's own consumer, which clears the router's pending return.</summary>
+    private void CommitMapFightKills()
+    {
+        var router = EncounterRouter.Instance;
+        if (router == null || !router.HasPendingReturn || router.ReturnSceneOverride != StrategicScenePath)
+            return;
+        int before = _returnToasts.Count;
+        CampusFightReturn.CommitFamilyKills(SaveManager.ActiveSave, _returnToasts);
+        if (before == 0 && _returnToasts.Count > 0)
+            CallDeferred(nameof(PushReturnToasts));
+    }
+
+    private void PushReturnToasts()
+    {
+        EnsureCityExploreToasts();
+        foreach (var line in _returnToasts)
+            _cityExploreToasts?.Push(line.Text, line.Kind);
+        _returnToasts.Clear();
     }
 
     /// <summary>If the player just returned from a warfront intervention, apply the
@@ -1053,7 +1102,7 @@ public partial class StrategicView : Node2D
         }
         RecordTiles();
 
-        for (int i = 0; i < maxDays; i++)
+        for (int i = 0; i < maxDays && !cal.ConjunctionReached; i++)
         {
             bool newMoon = cal.AdvanceDay();
             passed++;
@@ -2388,8 +2437,14 @@ public partial class StrategicView : Node2D
         var save = SaveManager.ActiveSave;
         if (save == null) { ClearDistrict(entry); return; }
 
-        var pool = NarrativeEncounterLoader.LoadForRegion(city?.KingdomId ?? "");
-        var enc = NarrativeEncounterLoader.PickRandom(pool, "", save.CompletedEvents, save);
+        string regionId = TemplateRegionOf(city?.KingdomId);
+        var pool = NarrativeEncounterLoader.LoadForRegion(regionId)
+            .FindAll(NarrativeOutcome.FitsCity);
+        var picked = NarrativeEncounterLoader.PickRandom(pool, "", save.CompletedEvents, save);
+        var terrain = city != null && _world != null && _world.InBounds(city.CenterX, city.CenterY)
+            ? _world.GetTile(city.CenterX, city.CenterY).Terrain
+            : OverworldHex.TerrainType.Grassland;
+        var enc = NarrativeOutcome.ForCity(EncounterAssembler.ForDisplay(picked, terrain, regionId));
         if (enc == null)
         {
             int gold = 15 + (int)(GD.Randf() * 20f);
@@ -2410,15 +2465,22 @@ public partial class StrategicView : Node2D
         _cityNarrativePanel.OnCompleted = choice => OnCityEventCompleted(enc, choice, entry, city);
     }
 
-    /// <summary>Apply a city event's chosen outcome to the guild save (gold, flags, meta-flags,
-    /// completed-event marker), then clear the district. HP/steps deltas don't apply outside an
-    /// expedition; item/companion rewards are deferred to a later increment.</summary>
+    /// <summary>The region file name ("jade_coast") behind a kingdom id ("kingdom_3"), which is
+    /// what encounter pools are filed under. Empty when the kingdom is unknown.</summary>
+    private string TemplateRegionOf(string kingdomId)
+        => _kingdoms != null && !string.IsNullOrEmpty(kingdomId)
+           && _kingdoms.TryGetValue(kingdomId, out var ks) && !string.IsNullOrEmpty(ks.TemplateRegionId)
+            ? ks.TemplateRegionId : "";
+
+    /// <summary>Apply a city event's chosen outcome to the guild save, then clear the district.
+    /// Health and ration changes were turned into gold before the panel showed them
+    /// (NarrativeOutcome.ForCity), so what the player read is what is applied.</summary>
     private void OnCityEventCompleted(NarrativeEncounterData enc, EncounterChoice choice,
         CityDistrictEntry entry, WorldSettlement city)
     {
         if (_cityNarrativePanel != null) _cityNarrativePanel.Visible = false;
         if (_atlas3D != null) _atlas3D.AcceptInput = true;
-        ApplyNarrativeOutcome(enc, choice);
+        ApplyNarrativeOutcome(enc, choice, city?.KingdomId);
         ChronicleScheduler.RaiseRoadDeed(enc, choice);   // C5: a road deed
         ClearDistrict(entry);
         // Phase 3 contracts: a resolved district event advances "aid" contracts.
@@ -3017,9 +3079,16 @@ public partial class StrategicView : Node2D
     /// Council panel stays on the campus overlay until session two).
     /// S3: the mutations live in NarrativeOutcome, which the hall seen again
     /// (HallStage) applies its panel through too; the arc's toast stays here.</summary>
-    private void ApplyNarrativeOutcome(NarrativeEncounterData enc, EncounterChoice choice)
+    private void ApplyNarrativeOutcome(NarrativeEncounterData enc, EncounterChoice choice, string kingdomId = "")
     {
-        var arcStatus = NarrativeOutcome.Apply(enc, choice);
+        var gained = new System.Collections.Generic.List<string>();
+        var arcStatus = NarrativeOutcome.Apply(enc, choice, kingdomId, gained);
+        if (gained.Count > 0)
+        {
+            EnsureCityExploreToasts();
+            foreach (var line in gained)
+                _cityExploreToasts?.Push(line, QuestToastKind.Progress);
+        }
         if (arcStatus == null)
             return;
         EnsureCityExploreToasts();
@@ -6890,7 +6959,7 @@ public partial class StrategicView : Node2D
     private void ShowConjunction()
     {
         // The finale is on stage (StrategicView.Convergence.cs): the gate has nothing to offer.
-        if (_convergenceActive)
+        if (_convergenceActive || GetNodeOrNull("ConjunctionUI") != null)
             return;
         var panelLayer = new CanvasLayer { Name = "ConjunctionUI" };
         AddChild(panelLayer);

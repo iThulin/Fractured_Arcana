@@ -603,7 +603,9 @@ public static class ShadowTick
         return null;
     }
 
-    private static int RevealPois(WorldData world, string kingdomId, int max)
+    /// <summary>Marks up to <paramref name="max"/> unknown sites of a kingdom as found and charts the
+    /// ground there. Returns how many. Also a city event's map reward (NarrativeOutcome).</summary>
+    public static int RevealPois(WorldData world, string kingdomId, int max)
     {
         if (world == null || max <= 0)
         {

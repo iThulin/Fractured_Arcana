@@ -42,18 +42,24 @@ using System.Collections.Generic;
 /// kingdom-adjacency map derived once from the tile array.</summary>
 public static class CorruptionSpread
 {
-    // ── Tuning (set to reach: convergence-third heavy, mid creeping, start
-    //    + far edge clean by lunation 12; tune freely after feeling it) ──
+    // ── Tuning (set to reach: the convergence's neighbours fallen in the second
+    //    half of the year, the next ring in year 2; tune freely after feeling it) ──
 
     /// <summary>Territory pressure (0–3) a kingdom gains per lunation when its
     /// hottest neighbour (attenuated by falloff) exceeds its own level.</summary>
     private const float TerritorySpreadPerLunation = 0.5f;
 
     /// <summary>Per-hop attenuation: corruption WEAKENS as it travels from the
-    /// convergence, so a kingdom rises only toward (hottest neighbour − this).
-    /// This is what keeps the start + far edge clean within 12 lunations rather
-    /// than the whole graph saturating.</summary>
+    /// convergence, so a kingdom rises at full speed only toward (hottest
+    /// neighbour − this).</summary>
     private const float TerritoryHopFalloff = 1.0f;
+
+    /// <summary>Pressure gained per lunation past that point, while a neighbour has
+    /// already fallen (level 3). It is slow, and it has no ceiling short of 3, so any
+    /// realm can fall and corruption can take its archmage (ruled 2026-12-27, Magos).
+    /// Realms fall in rings outward from the convergence, about eight moons a ring at
+    /// spread rate 1.0. A starting value: tune in play.</summary>
+    private const float FallenNeighbourCreep = 0.15f;
 
     /// <summary>Convergence-adjacent kingdoms get a head start each lunation
     /// regardless of neighbours, because the seat actively pushes outward.</summary>
@@ -220,8 +226,13 @@ public static class CorruptionSpread
                 float ceil = target + (touchesConvergence ? ConvergencePushPerLunation : 0f) + 0.01f;
                 float next = Mathf.Min(3f, Mathf.Min(ceil, cur + gain));
                 if (next > cur)
+                {
                     _pressure[kid] = next;
+                    continue;
+                }
             }
+            if (cur < 3f && maxNeighbour >= 3f)
+                _pressure[kid] = Mathf.Min(3f, cur + FallenNeighbourCreep * rateMult);
         }
 
         // Write integer levels back through AdvanceCorruption so the archmage-

@@ -711,8 +711,19 @@ public static class SaveManager
         var cycle = ActiveSave.Cycle;
 
         // The timeline persists. Advance the year and reset only the clock.
+        int endedOnMoon = cycle.Calendar?.CurrentLunation ?? 1;
         cycle.CampaignYear += 1;
         cycle.Calendar = new CalendarState();   // lunation 1, phase 0, no eclipses
+        YearTurn.Rebase(cycle, endedOnMoon);    // every saved moon number moves with it
+
+        // The new year ends in its own finale. A kept victory would win it unfought, and
+        // would archive the timeline as a Victory even if the player then gave it up.
+        cycle.Convergence = new ConvergenceState();
+        if (cycle.Campaign != null)
+        {
+            cycle.Campaign.CampaignComplete = false;
+            cycle.Campaign.CampaignOutcome = "";
+        }
         Pinnacles.ApplyToFreshCalendar(ActiveSave, cycle.Calendar);   // shardfall H6c: the Stilled Hour
         cycle.PendingStraggleLunations = 0;     // a new year owes no straggle debt
 

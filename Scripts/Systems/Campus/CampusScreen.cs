@@ -1494,6 +1494,7 @@ public partial class CampusScreen : Control
                 if (combat == null)
                 {
                     campaign.SetDisposition(archmageId, ArchmageDisposition.Overthrown);
+                    GrantOverthrowRelic(archmageId);
                     foreach (var qt in QuestEvents.Raise(QuestEvents.ArchmageOverthrown, region, archmageId))
                         _campusToasts?.Push(qt.Text, qt.Kind);
                     SaveManager.MarkDirty();
@@ -1505,6 +1506,15 @@ public partial class CampusScreen : Control
                 return true;
         }
         return false;
+    }
+
+    /// <summary>The overthrown archmage's relic, for a seat that fell without a fight. A fought
+    /// overthrow is settled in CampusFightReturn.</summary>
+    private void GrantOverthrowRelic(string archmageId)
+    {
+        string relic = ArchmageRelics.TryGrant(archmageId, "torn from the fallen seat");
+        if (relic != null)
+            _campusToasts?.Push(relic, QuestToastKind.Unlock);
     }
 
     /// <summary>Step 9: a themed Boss composition for a campus-launched trial
@@ -1563,6 +1573,7 @@ public partial class CampusScreen : Control
             }
             if (!string.IsNullOrEmpty(resolutionArchmageId))
             {
+                GrantOverthrowRelic(resolutionArchmageId);
                 var fbCampaign = save?.Cycle?.Campaign;
                 fbCampaign?.SetDisposition(resolutionArchmageId,
                     ArchmageDisposition.Overthrown);
@@ -1583,7 +1594,12 @@ public partial class CampusScreen : Control
         router.SavedCombatGuardianKey = guardianKey;
         router.SavedCombatArchmageId = "";
         router.SavedResolutionArchmageId = resolutionArchmageId;
-        router.ReturnSceneOverride = CampusScenePath;
+        // The overlay lives inside the strategic scene, so its fights go back to the home city
+        // there. Only the standalone campus scene comes back to itself.
+        bool overlay = OverlayLeaveHandler != null;
+        router.ReturnSceneOverride = overlay ? PrologueDirector.StrategicScenePath : CampusScenePath;
+        if (overlay)
+            PlayerSession.StartInCityOnOpen = true;
         router.SetCurrentTier(def.Tier);
 
         SaveManager.SaveIfDirty();
@@ -1616,86 +1632,11 @@ public partial class CampusScreen : Control
             return;
         }
 
-        var save = SaveManager.ActiveSave;
-        bool won = router.CombatWon;
-        string guardianKey = router.SavedCombatGuardianKey;
-        string resolutionId = router.SavedResolutionArchmageId;
-
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedResolutionArchmageId = "";
-
-        if (save == null) return;
-        var before = QuestNotifier.Snapshot(save);
-
-        if (won)
-        {
-            save.Gold += router.GoldReward;
-            save.ArcaneSplinters += router.SplinterReward;
-            save.BuildMaterials += router.MaterialReward;
-
-            if (!string.IsNullOrEmpty(guardianKey) && save.Ledger != null &&
-                !save.Ledger.MetaNarrativeFlags.Contains($"{guardianKey}_trial_passed"))
-            {
-                save.Ledger.MetaNarrativeFlags.Add($"{guardianKey}_trial_passed");
-                _campusToasts?.Push("The warden falls. The trial is passed.", QuestToastKind.Progress);
-            }
-
-            if (!string.IsNullOrEmpty(resolutionId))
-            {
-                var campaign = save.Cycle?.Campaign;
-                var rDef = ArchmageRegistry.Get(resolutionId);
-                if (campaign != null)
-                {
-                    campaign.SetDisposition(resolutionId, ArchmageDisposition.Overthrown);
-                    string region = campaign.GetRegionForArchmage(resolutionId);
-                    foreach (var qt in QuestEvents.Raise(QuestEvents.ArchmageOverthrown, region, resolutionId))
-                        _campusToasts?.Push(qt.Text, qt.Kind);
-                }
-                _campusToasts?.Push(
-                    $"{rDef?.DisplayName ?? "The archmage"} is overthrown. Their shard answers you now.",
-                    QuestToastKind.Progress);
-            }
-
-            // Marginalia (marginalia_spec_v1 R2): campus-launched fights,
-            // meaning guardian trials and resolution bosses, are drawn from faction
-            // rosters and count like any expedition victory. This is the campus
-            // twin of ExpeditionManager.EmitCombatDeed's commit. The MarkDirty
-            // below persists it, and the SaveIfDirty runs ProgressionSweep, so
-            // a completion settles before the toast has faded.
-            if (router.SavedCombatFamilyKills != null && router.SavedCombatFamilyKills.Count > 0)
-            {
-                var advanced = MarginaliaService.CommitKills(save, router.SavedCombatFamilyKills);
-                foreach (var adv in advanced)
-                {
-                    if (adv.CompletedNow)
-                        _campusToasts?.Push(
-                            $"Marginalia complete: {adv.FactionName}, " +
-                            $"{(string.IsNullOrEmpty(adv.CardName) ? "entry settled" : adv.CardName + " unlocked")}.",
-                            QuestToastKind.Unlock);
-                    else if (adv.Threshold > 0)
-                        _campusToasts?.Push(
-                            $"Marginalia: {adv.FactionName}, {adv.Kills}/{adv.Threshold} defeated.",
-                            QuestToastKind.Progress);
-                }
-            }
-        }
-        else
-        {
-            _campusToasts?.Push("Driven back. The campus holds you while you recover.", QuestToastKind.Progress);
-        }
-
-        // Marginalia: consumed or not, never leave a tally armed on the
-        // scene-persistent router. A stale one would be committed out of
-        // context by a later return path.
-        router.SavedCombatFamilyKills = new Dictionary<string, int>();
-
-        SaveManager.MarkDirty();
-        SaveManager.SaveIfDirty();
-
-        foreach (var qt in QuestNotifier.NotifyNew(before, save))
-            _campusToasts?.Push(qt.Text, qt.Kind);
+        var lines = CampusFightReturn.Consume(CampusScenePath);
+        if (lines == null)
+            return;
+        foreach (var line in lines)
+            _campusToasts?.Push(line.Text, line.Kind);
         // Landmark restamping happens in the RefreshAll that follows (BuildUI).
     }
 
