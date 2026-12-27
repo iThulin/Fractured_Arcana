@@ -13,7 +13,8 @@ using System.Text.Json;
 //                 CardScriptRegistry (catching the "card silently
 //                 no-ops" bug, see README §7), element tags are valid
 //                 (the earth-vs-stone pip trap), required fields
-//                 are present, and ids are unique. Writes a full
+//                 are present, and ids are unique. The tier checks
+//                 are in CardVerifier.Tiers.cs. Writes a full
 //                 report to user://card_verification.txt.
 // Layer:          Dev tooling
 // Collaborators:  CardScriptRegistry (the partial with the registry
@@ -50,7 +51,7 @@ public static partial class CardScriptRegistry
 /// or silent-no-op problems; warnings are suspicious-but-loadable. A card with zero
 /// errors is safe to flip to "ready".
 /// </summary>
-public static class CardVerifier
+public static partial class CardVerifier
 {
     private const string CardsDir = "res://Data/Cards";
     private const string ReportPath = "user://card_verification.txt";
@@ -70,24 +71,24 @@ public static class CardVerifier
     /// Audited 2026-07-06; keep in sync with Unit.ApplyStatus/ApplyDamage,
     /// the CombatManager status tick, CombatManager.TryDanceSwap, and
     /// ApplyStatusToAllSpiritsEffect.
-    /// Markers: delayed (Postpone's visible companion), mana_taxed (awaits
-    /// enemy casting, R3 follow-on), named (Weave mark; silence passive).
+    /// Markers: delayed (Postpone's visible companion), named (Weave mark; silence passive).
     /// </summary>
     private static readonly HashSet<string> KnownStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
         // behavioral
-        "frozen", "rooted", "slowed", "stunned", "bound", "poisoned", "burn",
+        "frozen", "rooted", "slowed", "stunned", "bound", "anchored", "poisoned", "burn",
         "haunted", "arcane_mark", "chaining", "empowered", "weakened", "hasted",
         "blinded", "shrouded", "immortal", "untargetable", "temporal_drag",
         "ball_lightning", "wildlife", "dominated", "illusion", "marked", "decoy",
         "wizard_charging", "colossus_absorb", "silenced", "cursed", "geas", "hexed",
+        "mana_taxed",   // the bearer's spells land later
         // The Dance (last_rite tier 4): gates the free-swap gesture in
         // CombatManager.TryDanceSwap while the caster carries it.
         "dancing",
         // spirit-flag statuses (apply_status_to_all_spirits special-cases)
         "undying_turn", "undying_full_restore", "invulnerable", "vigil",
         // sanctioned markers
-        "delayed", "mana_taxed", "named"
+        "delayed", "named"
     };
 
     /// <summary>
@@ -138,6 +139,7 @@ public static class CardVerifier
         public readonly Dictionary<string, int> SummonInventory = new();     // summon unit kinds
         public readonly Dictionary<string, int[]> PerSchool = new();         // school → [ok, fail]
         public readonly Dictionary<string, int> ByStatus = new();            // ready/wip/stub counts
+        public readonly Dictionary<int, int> LastTier = new();               // last tier written → halves
         public int Scanned;
     }
 
@@ -160,15 +162,22 @@ public static class CardVerifier
             return false;
         }
 
-        dir.ListDirBegin();
-        string file;
-        while ((file = dir.GetNext()) != "")
+        var files = new List<string>();
+        foreach (string file in dir.GetFiles())
+            if (file.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                files.Add(file);
+
+        foreach (string file in files)
         {
-            if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-                continue;
-            VerifyFile(file, run);
+            try
+            {
+                using var doc = JsonDocument.Parse(FileAccess.GetFileAsString($"{CardsDir}/{file}"));
+                CollectWords(doc.RootElement);
+            }
+            catch (JsonException) { /* VerifyFile reports the file */ }
         }
-        dir.ListDirEnd();
+        foreach (string file in files)
+            VerifyFile(file, run);
 
         string report = BuildReport(run);
         WriteReport(report);
@@ -234,17 +243,13 @@ public static class CardVerifier
             run.Warnings.Add($"{file}: unknown rarity '{rarity}'");
 
         // ── Halves ──────────────────────────────────────────────────
-        bool hasTop = root.TryGetProperty("top", out var top);
-        bool hasBottom = root.TryGetProperty("bottom", out var bottom);
+        bool hasTop = root.TryGetProperty("top", out _);
+        bool hasBottom = root.TryGetProperty("bottom", out _);
         if (!hasTop && !hasBottom)
             run.Errors.Add($"{file}: card has neither 'top' nor 'bottom' half");
-        if (hasTop) VerifyHalf(top, $"{file}:top", run);
-        if (hasBottom) VerifyHalf(bottom, $"{file}:bottom", run);
 
-        // Upgrade tiers patch effect subtrees in via field paths, so walk any
-        // patch value that is itself a node, or a leaf the checks care about.
-        if (root.TryGetProperty("upgrades", out var upgrades) && upgrades.ValueKind == JsonValueKind.Array)
-            VerifyUpgrades(upgrades, file, run);
+        // Every tier is checked as the finished half the player would hold.
+        VerifyTiers(root.GetRawText(), file, status == "ready", run);
 
         // ── Per-school tally ────────────────────────────────────────
         if (!run.PerSchool.TryGetValue(school, out var tally))
@@ -284,61 +289,6 @@ public static class CardVerifier
             {
                 run.Errors.Add($"{where}: effect throws on build ({ex.Message})");
             }
-        }
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // Upgrade patches (CardUpgradeApplier field-path format)
-    // ═══════════════════════════════════════════════════════════════
-
-    private static void VerifyUpgrades(JsonElement upgrades, string file, RunState run)
-    {
-        int ui = 0;
-        foreach (var upgrade in upgrades.EnumerateArray())
-        {
-            if (upgrade.TryGetProperty("changes", out var changes)
-                && changes.ValueKind == JsonValueKind.Array)
-            {
-                int ci = 0;
-                foreach (var change in changes.EnumerateArray())
-                {
-                    string field = GetString(change, "field") ?? "";
-                    string where = $"{file}:upgrades[{ui}].changes[{ci}] ({field})";
-
-                    if (change.TryGetProperty("value", out var value))
-                    {
-                        string leaf = field.Contains('.') ? field[(field.LastIndexOf('.') + 1)..] : field;
-
-                        if (value.ValueKind == JsonValueKind.Object && value.TryGetProperty("type", out _))
-                        {
-                            // A whole node patched in, so route to the right walker.
-                            if (leaf == "targeting")
-                                WalkTargeter(value, where, run);
-                            else if (leaf == "if" || leaf == "predicate")
-                                WalkPredicate(value, where, run);
-                            else
-                                WalkEffect(value, where, run);
-                        }
-                        else if (leaf == "element" && value.ValueKind == JsonValueKind.String)
-                            CheckElement(value.GetString(), where, run);
-                        else if (leaf == "tags" && value.ValueKind == JsonValueKind.Array)
-                            foreach (var t in value.EnumerateArray())
-                                CheckElement(t.GetString(), where, run);
-                        else if (leaf == "status" && value.ValueKind == JsonValueKind.String)
-                        {
-                            string sv = value.GetString();
-                            if (!string.IsNullOrEmpty(sv))
-                            {
-                                run.StatusInventory[sv] = run.StatusInventory.GetValueOrDefault(sv) + 1;
-                                if (!KnownStatuses.Contains(sv))
-                                    run.Errors.Add($"{where}: status '{sv}' has no handler in code (would apply and do nothing)");
-                            }
-                        }
-                    }
-                    ci++;
-                }
-            }
-            ui++;
         }
     }
 
@@ -416,6 +366,20 @@ public static class CardVerifier
                     WalkEffect(rtDo, $"{path}.do", run);
                 else
                     run.Errors.Add($"{path}: retarget without 'do'");
+                break;
+
+            default:
+                // Every other effect that holds effects: choose_one, defer_effect and so on.
+                VisitTypedChildren(n, (child, kind) =>
+                {
+                    string at = $"{path}.{GetString(child, "type")}";
+                    if (kind == NodeKind.Targeter)
+                        WalkTargeter(child, at, run);
+                    else if (kind == NodeKind.Predicate)
+                        WalkPredicate(child, at, run);
+                    else
+                        WalkEffect(child, at, run);
+                });
                 break;
         }
     }
@@ -566,6 +530,11 @@ public static class CardVerifier
         sb.AppendLine("── Per school (ok / fail) ──");
         foreach (var kv in run.PerSchool)
             sb.AppendLine($"  {kv.Key,-14} {kv.Value[0],3} ok / {kv.Value[1],2} fail");
+        sb.AppendLine();
+
+        sb.AppendLine("── Last tier written (halves) ──");
+        for (int tier = 0; tier <= MaxTier; tier++)
+            sb.AppendLine($"  tier {tier}: {run.LastTier.GetValueOrDefault(tier),3}");
         sb.AppendLine();
 
         if (run.Errors.Count > 0)

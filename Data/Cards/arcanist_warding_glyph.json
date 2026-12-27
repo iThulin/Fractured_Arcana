@@ -40,7 +40,6 @@
     "targeting": {
       "type": "unit",
       "range": 6,
-      "los": true,
       "enemies_only": true,
       "delivery": "bolt"
     },

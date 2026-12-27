@@ -80,6 +80,11 @@
 				},
 				{
 					"half": "bottom",
+					"field": "mana",
+					"value": 2
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
 					"value": "All enemies skip their next turn. Spells they are casting wait with them."
 				}

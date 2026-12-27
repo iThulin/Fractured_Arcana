@@ -143,7 +143,7 @@
 				},
 				"requires": {
 					"type": "array",
-					"description": "Pre-cast validation checks. Card cannot be played unless ALL conditions are met. Checked in CheckCastRequirements() in CombatManager.\n\nTile-target checks (block selection of invalid tiles via the targeter):\n  'memorial_tile'         \u2014 Targeted tile must have an active memorial.\n  'memorial_or_spirit_tile' \u2014 Targeted tile must have a memorial OR be occupied by a friendly spirit.\n  'fire_tile'             \u2014 Targeted tile must be Fire terrain or imbued with Fire.\n  'ice_tile'              \u2014 Targeted tile must be Ice terrain or imbued with Frost.\n  'storm_tile'            \u2014 Targeted tile must be Storm terrain or imbued with Lightning.\n  'stone_tile'            \u2014 Targeted tile must be Stone terrain or imbued with Earth.\n  'empty_tile'            \u2014 Targeted tile must have no occupant.\n\nBoard-state checks (evaluated against global game state at cast time):\n  'any_memorial'          \u2014 At least one memorial must exist anywhere on the board.\n  'any_spirit'            \u2014 At least one friendly spirit must be alive on the board.\n  'spirit_or_memorial'    \u2014 At least one friendly spirit OR one memorial must exist.\n\nOther:\n  'ally_adjacent'         \u2014 A friendly unit must be adjacent to the caster.\n  'enemy_adjacent'        \u2014 An enemy unit must be adjacent to the caster.",
+					"description": "Pre-cast validation checks. Card cannot be played unless ALL conditions are met. Checked in CheckCastRequirements() in CombatManager.\n\nTile-target checks (block selection of invalid tiles via the targeter):\n  'memorial_tile'         \u2014 Targeted tile must have an active memorial.\n  'memorial_or_spirit_tile' \u2014 Targeted tile must have a memorial OR be occupied by a friendly spirit.\n  'fire_tile'             \u2014 Targeted tile must be Fire terrain or imbued with Fire.\n  'ice_tile'              \u2014 Targeted tile must be Ice terrain or imbued with Frost.\n  'storm_tile'            \u2014 Targeted tile must be Storm terrain or imbued with Lightning.\n  'stone_tile'            \u2014 Targeted tile must be Stone terrain or imbued with Earth.\n  'empty_tile'            \u2014 Targeted tile must have no occupant.\n\nBoard-state checks (evaluated against global game state at cast time):\n  'any_memorial'          \u2014 At least one memorial must exist anywhere on the board.\n  'any_spirit'            \u2014 At least one friendly spirit must be alive on the board.\n  'spirit_or_memorial'    \u2014 At least one friendly spirit OR one memorial must exist.\n\n  'two_memorials_nearby'  : At least 2 memorials within 3 of the caster.\n\nOther:\n  'ally_adjacent'         \u2014 A friendly unit must be adjacent to the caster.\n  'enemy_adjacent'        \u2014 An enemy unit must be adjacent to the caster.",
 					"items": {
 						"type": "string",
 						"enum": [
@@ -165,7 +165,8 @@
 							"memorial_or_spirit_nearby",
 							"friendly_glyph_tile",
 							"non_elite_target",
-							"enemy_casting"
+							"enemy_casting",
+							"two_memorials_nearby"
 						]
 					}
 				},
@@ -177,13 +178,19 @@
 				},
 				"vfx": {
 					"type": "object",
-					"description": "Optional visual override (spell_vfx_pipeline_v1 §4). Absent = derived from targeting delivery, element tags and school.",
+					"description": "Optional visual override (spell_vfx_pipeline_v1 \u00a74). Absent = derived from targeting delivery, element tags and school.",
 					"additionalProperties": false,
 					"properties": {
 						"archetype": {
 							"type": "string",
 							"description": "Force the travel visual regardless of delivery. 'none' suppresses travel (numbers still show).",
-							"enum": ["bolt", "arc", "burst", "impact", "none"]
+							"enum": [
+								"bolt",
+								"arc",
+								"burst",
+								"impact",
+								"none"
+							]
 						},
 						"style": {
 							"type": "string",
@@ -223,7 +230,9 @@
 						"unit_then_direction",
 						"unit_then_unit",
 						"tile_then_tile",
-						"unit_then_tile"
+						"unit_then_tile",
+						"nearest_memorial",
+						"global"
 					]
 				},
 				"range": {
@@ -299,6 +308,19 @@
 				"constructs_only": {
 					"type": "boolean",
 					"description": "unit_then_*: step one may only pick constructs."
+				},
+				"aim_range": {
+					"type": "integer",
+					"description": "Pick the centre of the area within this many tiles. Left out, the area is centred on the caster. Used by: aoe.",
+					"minimum": 0
+				},
+				"exclude_caster": {
+					"type": "boolean",
+					"description": "Leave the caster out of the area. Used by: aoe."
+				},
+				"spirits_only": {
+					"type": "boolean",
+					"description": "Only friendly spirits. Used by: unit."
 				}
 			}
 		},
@@ -351,8 +373,6 @@
 						"summon_spirit",
 						"create_memorial",
 						"consume_memorial",
-						"consume_all_memorials_global",
-						"consume_all_memorials_in_range",
 						"consume_memorials_for_champion",
 						"consume_memorial_or_dismiss_spirit",
 						"damage_per_memorial",
@@ -379,7 +399,6 @@
 						"open_gate",
 						"hollow_mantle",
 						"hallow_tile",
-						"hallow_area",
 						"hallowed_double_rise",
 						"pull_to_memorial",
 						"pull_all_to_memorial",
@@ -387,11 +406,9 @@
 						"push_all_to_memorial",
 						"mass_departure",
 						"memorial_strike_all",
-						"create_memorial_ground",
 						"dirge_pulse",
 						"damage_per_memorial",
 						"summon_spirit_from_all_memorials",
-						"summon_spirit_from_all_memorials_and_death_sites",
 						"overclock",
 						"salvage_construct",
 						"scuttle_constructs",
@@ -476,7 +493,125 @@
 						"alchemy_of_ruin",
 						"clear_reactions",
 						"long_argument",
-						"imbue_opposed_near_enemies"
+						"imbue_opposed_near_enemies",
+						"gain_charge",
+						"spend_charge_damage",
+						"damage_per_spell_cast",
+						"steal_mana",
+						"scry",
+						"return_from_discard",
+						"gain_charge_per_buff",
+						"move_per_spell_cast",
+						"disintegrate",
+						"queue_next_spell_modifier",
+						"charge_cost_modifier",
+						"grant_reflex",
+						"perfect_card",
+						"omniscience",
+						"arcane_apotheosis",
+						"bind_card",
+						"replicate_last_spell",
+						"cast_deck_top",
+						"convergence",
+						"mana_vortex",
+						"summon_living_spell",
+						"gain_foresight",
+						"delayed_damage",
+						"peek_intent",
+						"temp_buff",
+						"cost_modify",
+						"postpone",
+						"skip_enemy_turn",
+						"schedule",
+						"advance",
+						"fast_forward",
+						"set_anchor",
+						"teleport_to_anchor",
+						"create_phase_tiles",
+						"teleport_to_phase_tile",
+						"echo_last",
+						"rewind_last",
+						"reverse_stack",
+						"redirect",
+						"redirect_charge",
+						"redirect_all",
+						"extra_turn",
+						"summon_decoy",
+						"redirect_aura",
+						"temporal_decay_field",
+						"event_control",
+						"schedule_next",
+						"spend_foresight",
+						"damage_per_foresight",
+						"rewind_ward",
+						"seed_growth",
+						"advance_growth",
+						"spread_growth",
+						"entangle",
+						"harvest_growth",
+						"thornlash",
+						"gain_wilding",
+						"summon_wildlife",
+						"tectonic_shatter",
+						"worldshaper",
+						"attunement_per_nearby_element",
+						"gain_weave",
+						"damage_per_glyph",
+						"prepare_glyph",
+						"prepare_glyph_area",
+						"cascade_glyph",
+						"link_glyphs",
+						"rearm_glyphs",
+						"trigger_all_glyphs",
+						"swap_glyphs",
+						"teleport_to_glyph",
+						"enchant_pillar",
+						"reflect_ward",
+						"spell_anchor",
+						"push_to_glyph",
+						"pull_to_glyph",
+						"dispel",
+						"swap_units",
+						"geas",
+						"mana_tithe",
+						"dominate",
+						"summon_illusion",
+						"grand_design_passive",
+						"absolute_territory",
+						"consume_all_memorials",
+						"mark_spirits_draw_on_kill",
+						"trigger_flood",
+						"walk_between",
+						"push_all_from_memorial",
+						"commune_all_memorials",
+						"grief_per_damage",
+						"heal_most_damaged_spirit",
+						"damage_equal_to_missing_hp",
+						"teleport_all_spirits_to_nearest_memorial",
+						"spirit_swap_with_nearest_enemy",
+						"last_rite_aoe",
+						"draw_per_memorial_global",
+						"strengthen_all_memorials",
+						"summon_spirit_scaled",
+						"consume_all_memorials_for_champions",
+						"imbue_path_memorial",
+						"draw_per_memorial_passed",
+						"armor_per_memorial_passed",
+						"for_each_target",
+						"damage_by_distance",
+						"aoe_all",
+						"teleport",
+						"grant_armor",
+						"armor_per_target",
+						"raise_terrain",
+						"mana_gain",
+						"mana_per_nearby_element",
+						"imbue_all_tiles_random",
+						"place_glyph",
+						"cleanse_debuffs",
+						"pull_damage",
+						"remove_status",
+						"damage_by_hand_size"
 					]
 				},
 				"amount": {
@@ -486,7 +621,7 @@
 				},
 				"radius": {
 					"type": "integer",
-					"description": "Radius (in tiles) of an area effect. Used by: aoe_all, imbue_area, consume_element_tile, terraform, elemental_convergence, primordial_surge, tectonic_shatter, create_maelstrom, cataclysm, hallow_area, ossuary_aura, elder_aura. 0 = the target tile only.",
+					"description": "Radius (in tiles) of an area effect. Used by: aoe_all, imbue_area, consume_element_tile, terraform, elemental_convergence, primordial_surge, tectonic_shatter, create_maelstrom, cataclysm, hallow_tile, ossuary_aura, elder_aura. 0 = the target tile only.",
 					"minimum": 0
 				},
 				"damage": {
@@ -526,7 +661,7 @@
 				},
 				"turns": {
 					"type": "integer",
-					"description": "Duration in turns. Used by: avatar_transform, create_maelstrom, hollow_mantle, open_gate, hallow_tile, create_memorial_ground. 0 = this turn only.",
+					"description": "Duration in turns. Used by: avatar_transform, create_maelstrom, hollow_mantle, open_gate, hallow_tile. 0 = this turn only.",
 					"minimum": 0
 				},
 				"bonus_speed": {
@@ -671,7 +806,7 @@
 				"hp": {
 					"type": "integer",
 					"description": "Base hit points of the summoned unit. Used by: summon_spirit.",
-					"minimum": 1
+					"minimum": 0
 				},
 				"speed": {
 					"type": "integer",
@@ -768,7 +903,7 @@
 				},
 				"spirit_regen": {
 					"type": "integer",
-					"description": "HP regenerated by spirits per turn while within aura range. Used by: ossuary_aura, create_memorial_ground.",
+					"description": "HP regenerated by spirits per turn while within aura range. Used by: ossuary_aura.",
 					"minimum": 1
 				},
 				"spirit_regen_range": {
@@ -788,7 +923,7 @@
 				},
 				"summon_discount": {
 					"type": "integer",
-					"description": "Mana discount on summon spells cast targeting this tile. Used by: create_memorial_ground.",
+					"description": "Mana discount on summon spells cast targeting this tile. Used by: hallow_tile.",
 					"minimum": 1
 				},
 				"push": {
@@ -798,17 +933,17 @@
 				},
 				"mana_per": {
 					"type": "integer",
-					"description": "Mana gained per memorial consumed. Used by: consume_all_memorials_in_range.",
+					"description": "Mana gained per memorial consumed. Used by: consume_all_memorials.",
 					"minimum": 1
 				},
 				"draw_per": {
 					"type": "integer",
-					"description": "Cards drawn per memorial consumed. Used by: consume_all_memorials_in_range, consume_all_memorials_global.",
+					"description": "Cards drawn per memorial consumed. Used by: consume_all_memorials.",
 					"minimum": 0
 				},
 				"grief_per": {
 					"type": "integer",
-					"description": "Grief gained per memorial consumed. Used by: consume_all_memorials_in_range.",
+					"description": "Grief gained per memorial consumed. Used by: consume_all_memorials.",
 					"minimum": 1
 				},
 				"range": {
@@ -904,7 +1039,7 @@
 				},
 				"enemy_on_enter_status": {
 					"type": "string",
-					"description": "Status applied to enemies that enter hallowed ground. Used by: hallow_area upgrade patches.",
+					"description": "Status applied to enemies that enter hallowed ground. Used by: hallow_tile upgrade patches.",
 					"enum": [
 						"rooted",
 						"slowed",
@@ -914,7 +1049,7 @@
 				},
 				"enemy_on_enter_duration": {
 					"type": "integer",
-					"description": "Duration in turns of the on-enter status effect. Used by: hallow_area upgrade patches.",
+					"description": "Duration in turns of the on-enter status effect. Used by: hallow_tile upgrade patches.",
 					"minimum": 1
 				},
 				"draw_count": {
@@ -1044,7 +1179,11 @@
 				"from": {
 					"type": "string",
 					"description": "pen: where the card comes from.",
-					"enum": ["hand", "deck_top", "reveal"]
+					"enum": [
+						"hand",
+						"deck_top",
+						"reveal"
+					]
 				},
 				"up_to": {
 					"type": "boolean",
@@ -1347,7 +1486,7 @@
 				},
 				"spare_strong": {
 					"type": "boolean",
-					"description": "consume_all_memorials_global: Strong memorials survive the consumption."
+					"description": "consume_all_memorials: Strong memorials survive the consumption."
 				},
 				"charge_per": {
 					"type": "integer",
@@ -1482,6 +1621,644 @@
 					"type": "integer",
 					"description": "Tiles the dominated unit is walked. Used by: dominate.",
 					"minimum": 0
+				},
+				"adjacent": {
+					"type": "boolean",
+					"description": "Used by: imbue_path."
+				},
+				"adjacent_spirit_damage": {
+					"type": "integer",
+					"description": "Used by: open_gate.",
+					"minimum": 0
+				},
+				"adjacent_spirit_multiplier": {
+					"type": "integer",
+					"description": "Used by: dirge_pulse.",
+					"minimum": 0
+				},
+				"aimed_within": {
+					"type": "integer",
+					"description": "Only intents aimed at a tile this close to the target. Used by: defer_intent.",
+					"minimum": 0
+				},
+				"all": {
+					"type": "boolean",
+					"description": "Used by: redirect."
+				},
+				"all_deaths": {
+					"type": "boolean",
+					"description": "Used by: open_gate."
+				},
+				"all_units": {
+					"type": "boolean",
+					"description": "Every unit in play. Used by: return_to_round_start."
+				},
+				"allies_only": {
+					"type": "boolean",
+					"description": "Only units on the caster side. Used by: return_to_round_start."
+				},
+				"ally_heal_per_turn": {
+					"type": "integer",
+					"description": "Used by: prepare_glyph_area.",
+					"minimum": 0
+				},
+				"anywhere": {
+					"type": "boolean",
+					"description": "Any memorial on the board, at any range. Used by: summon_spirit."
+				},
+				"applies_to": {
+					"type": "integer",
+					"description": "Used by: queue_next_spell_modifier.",
+					"minimum": 0
+				},
+				"aura_damage": {
+					"type": "integer",
+					"description": "Used by: enchant_pillar.",
+					"minimum": 0
+				},
+				"base": {
+					"type": "integer",
+					"description": "Used by: damage_per_foresight.",
+					"minimum": 0
+				},
+				"base_damage": {
+					"type": "integer",
+					"description": "Used by: consume_all_memorials_for_champions, summon_spirit_scaled.",
+					"minimum": 0
+				},
+				"cancel_attack": {
+					"type": "boolean",
+					"description": "Used by: skip_enemy_turn."
+				},
+				"caster_damage": {
+					"type": "integer",
+					"description": "Used by: prepare_glyph.",
+					"minimum": 0
+				},
+				"caster_weave_per_turn": {
+					"type": "integer",
+					"description": "Used by: prepare_glyph.",
+					"minimum": 0
+				},
+				"chain_depth": {
+					"type": "integer",
+					"description": "Used by: convergence.",
+					"minimum": 0
+				},
+				"chains": {
+					"type": "integer",
+					"description": "Used by: retarget.",
+					"minimum": 0
+				},
+				"charge_per_spell": {
+					"type": "integer",
+					"description": "Used by: mana_vortex.",
+					"minimum": 0
+				},
+				"charge_per_trigger": {
+					"type": "integer",
+					"description": "Used by: convergence.",
+					"minimum": 0
+				},
+				"consume_damage": {
+					"type": "integer",
+					"description": "Used by: hallow_tile.",
+					"minimum": 0
+				},
+				"consume_fraction": {
+					"type": "number",
+					"description": "Used by: casting_circle.",
+					"minimum": 0
+				},
+				"copies_attack": {
+					"type": "integer",
+					"description": "Used by: summon_illusion.",
+					"minimum": 0
+				},
+				"count_per": {
+					"type": "integer",
+					"description": "Used by: draw_per_memorial_global, draw_per_memorial_passed.",
+					"minimum": 0
+				},
+				"damage_enemies": {
+					"type": "integer",
+					"description": "Used by: swap_units.",
+					"minimum": 0
+				},
+				"damage_per_strength": {
+					"type": "integer",
+					"description": "Used by: summon_spirit_scaled.",
+					"minimum": 0
+				},
+				"death_sites": {
+					"type": "boolean",
+					"description": "Used by: summon_spirit_from_all_memorials."
+				},
+				"deferred_only": {
+					"type": "boolean",
+					"description": "Only intents already put off. Used by: advance_intent."
+				},
+				"destroy_damage": {
+					"type": "integer",
+					"description": "Damage to nearby enemies when the seat is destroyed. Used by: memorial_seat_aura.",
+					"minimum": 0
+				},
+				"double_own": {
+					"type": "boolean",
+					"description": "Used by: reverse_stack."
+				},
+				"draw_on_spirit_death": {
+					"type": "integer",
+					"description": "Used by: hollow_mantle.",
+					"minimum": 0
+				},
+				"echo": {
+					"type": "number",
+					"description": "Used by: cost_modify.",
+					"minimum": 0
+				},
+				"echo_all": {
+					"type": "boolean",
+					"description": "Used by: queue_next_spell_modifier."
+				},
+				"elements": {
+					"type": "integer",
+					"description": "Used by: worldshaper.",
+					"minimum": 0
+				},
+				"empower": {
+					"type": "integer",
+					"description": "Used by: rearm_glyphs.",
+					"minimum": 0
+				},
+				"empower_on_kill": {
+					"type": "boolean",
+					"description": "Used by: hallowed_double_rise."
+				},
+				"enemies_only": {
+					"type": "boolean",
+					"description": "Used by: temporal_decay_field."
+				},
+				"enemy_damage_per_turn": {
+					"type": "integer",
+					"description": "Used by: mana_vortex, raise_structure.",
+					"minimum": 0
+				},
+				"enemy_delay": {
+					"type": "integer",
+					"description": "Turns added to spells enemies start inside the area. Used by: mana_vortex.",
+					"minimum": 0
+				},
+				"enemy_turn": {
+					"type": "boolean",
+					"description": "Used by: event_control."
+				},
+				"enemy_weaken": {
+					"type": "integer",
+					"description": "Used by: hallow_tile.",
+					"minimum": 0
+				},
+				"enter_status": {
+					"type": "string",
+					"description": "Used by: hallow_tile."
+				},
+				"enter_turns": {
+					"type": "integer",
+					"description": "Used by: hallow_tile.",
+					"minimum": 0
+				},
+				"entry_damage": {
+					"type": "integer",
+					"description": "Extra damage dealt to an enemy that steps on the tile. Used by: imbue_tile.",
+					"minimum": 0
+				},
+				"events": {
+					"type": "integer",
+					"description": "Used by: event_control.",
+					"minimum": 0
+				},
+				"flood_heals_spirits": {
+					"type": "boolean",
+					"description": "Used by: gain_grief."
+				},
+				"foresight": {
+					"type": "integer",
+					"description": "Used by: cost_modify, event_control, extra_turn, rewind_ward, set_anchor.",
+					"minimum": 0
+				},
+				"foresight_cost": {
+					"type": "integer",
+					"description": "Foresight the effect spends. 0 = free. Used by: cancel_deferred, fast_forward, return_to_round_start.",
+					"minimum": 0
+				},
+				"foresight_per": {
+					"type": "integer",
+					"description": "Foresight gained per intent moved. Used by: defer_intent.",
+					"minimum": 0
+				},
+				"free_first_spell_each_turn": {
+					"type": "boolean",
+					"description": "Used by: arcane_apotheosis."
+				},
+				"from_cost": {
+					"type": "integer",
+					"description": "Used by: grant_reflex.",
+					"minimum": 0
+				},
+				"global": {
+					"type": "boolean",
+					"description": "Used by: dirge_pulse, memorial_strike_all."
+				},
+				"glyph_cost_reduction": {
+					"type": "integer",
+					"description": "Used by: grand_design_passive.",
+					"minimum": 0
+				},
+				"grief": {
+					"type": "integer",
+					"description": "Grief gained per card exiled. Used by: exile_discard_for_memorial.",
+					"minimum": 0
+				},
+				"haunt": {
+					"type": "integer",
+					"description": "Turns of Haunted applied to each enemy hit. Used by: dirge_pulse.",
+					"minimum": 0
+				},
+				"heal": {
+					"type": "integer",
+					"description": "Used by: set_anchor.",
+					"minimum": 0
+				},
+				"hold_hp": {
+					"type": "boolean",
+					"description": "Used by: rewind_ward."
+				},
+				"hp_per_strength": {
+					"type": "integer",
+					"description": "Used by: summon_spirit_scaled.",
+					"minimum": 0
+				},
+				"hurry_cost": {
+					"type": "integer",
+					"description": "Foresight that brings the spell forward 1 turn. Used by: schedule, schedule_next.",
+					"minimum": 0
+				},
+				"if_not_adjacent_to_enemy": {
+					"type": "boolean",
+					"description": "Used by: advance_all_spirits."
+				},
+				"ignore_shield": {
+					"type": "boolean",
+					"description": "Used by: temporal_decay_field."
+				},
+				"instant_copies": {
+					"type": "boolean",
+					"description": "Used by: cascade_glyph."
+				},
+				"invisible": {
+					"type": "boolean",
+					"description": "Used by: prepare_glyph."
+				},
+				"invulnerable": {
+					"type": "boolean",
+					"description": "Used by: summon_spirit."
+				},
+				"landing_only": {
+					"type": "boolean",
+					"description": "After an aimed push, act only on the tile the target landed on. Used by: imbue_tile."
+				},
+				"last_stand": {
+					"type": "boolean",
+					"description": "Used by: summon_spirit_scaled."
+				},
+				"leave_memorial": {
+					"type": "boolean",
+					"description": "Used by: memorial_strike_all."
+				},
+				"lethal_save": {
+					"type": "boolean",
+					"description": "Used by: set_anchor."
+				},
+				"lookahead": {
+					"type": "boolean",
+					"description": "Show the enemy's intent after the next one too. Used by: peek_intent."
+				},
+				"memorial": {
+					"type": "boolean",
+					"description": "Leave a memorial for each card exiled. Used by: exile_discard_for_memorial."
+				},
+				"memorial_on_spirit_death_range": {
+					"type": "integer",
+					"description": "Used by: ossuary_aura.",
+					"minimum": 0
+				},
+				"memorial_spell_discount": {
+					"type": "integer",
+					"description": "Used by: open_gate.",
+					"minimum": 0
+				},
+				"merge": {
+					"type": "object",
+					"description": "The spirit the memorials merge into. Used by: pull_memorials_and_merge."
+				},
+				"name_controlled": {
+					"type": "boolean",
+					"description": "Used by: puppeteer."
+				},
+				"name_enemies": {
+					"type": "boolean",
+					"description": "Used by: absolute_territory."
+				},
+				"name_enemy": {
+					"type": "boolean",
+					"description": "Used by: swap_units."
+				},
+				"near_decoy": {
+					"type": "boolean",
+					"description": "Only intents aimed near a decoy. Used by: defer_intent."
+				},
+				"nearest_only": {
+					"type": "boolean",
+					"description": "Used by: memorial_strike_all."
+				},
+				"new_only": {
+					"type": "boolean",
+					"description": "Used by: summon_spirit_from_all_memorials."
+				},
+				"on_death_memorials": {
+					"type": "integer",
+					"description": "Memorials left when the spirit falls. Used by: summon_spirit.",
+					"minimum": 0
+				},
+				"on_death_rise_again": {
+					"type": "boolean",
+					"description": "Used by: summon_spirit."
+				},
+				"on_death_strength": {
+					"type": "string",
+					"description": "Used by: summon_spirit."
+				},
+				"on_hit_push": {
+					"type": "integer",
+					"description": "Used by: summon_spirit.",
+					"minimum": 0
+				},
+				"on_hit_retaliate": {
+					"type": "integer",
+					"description": "Used by: summon_spirit.",
+					"minimum": 0
+				},
+				"on_trigger_mana": {
+					"type": "integer",
+					"description": "Used by: prepare_glyph.",
+					"minimum": 0
+				},
+				"on_trigger_spawn_glyph": {
+					"type": "boolean",
+					"description": "Used by: prepare_glyph."
+				},
+				"on_trigger_weave": {
+					"type": "integer",
+					"description": "Used by: link_glyphs, prepare_glyph, swap_glyphs, trigger_all_glyphs.",
+					"minimum": 0
+				},
+				"on_use_weave": {
+					"type": "integer",
+					"description": "Used by: spell_anchor.",
+					"minimum": 0
+				},
+				"once": {
+					"type": "boolean",
+					"description": "Used by: extra_turn."
+				},
+				"one_hp_per_hit": {
+					"type": "boolean",
+					"description": "Used by: summon_spirit."
+				},
+				"other_half_cost_reduction": {
+					"type": "integer",
+					"description": "Used by: queue_next_spell_modifier.",
+					"minimum": 0
+				},
+				"perfected_draws": {
+					"type": "boolean",
+					"description": "Used by: perfect_card."
+				},
+				"perfected_reaction": {
+					"type": "boolean",
+					"description": "Used by: perfect_card."
+				},
+				"permanent": {
+					"type": "boolean",
+					"description": "Lasts the rest of the fight. Used by: mana_vortex, peek_intent."
+				},
+				"persist": {
+					"type": "boolean",
+					"description": "Used by: link_glyphs."
+				},
+				"persist_as_armor": {
+					"type": "boolean",
+					"description": "Used by: shield."
+				},
+				"phase": {
+					"type": "boolean",
+					"description": "Used by: imbue_path_memorial."
+				},
+				"pulse_damage": {
+					"type": "integer",
+					"description": "Used by: raise_structure.",
+					"minimum": 0
+				},
+				"punish_cast": {
+					"type": "boolean",
+					"description": "Used by: geas."
+				},
+				"ramp": {
+					"type": "integer",
+					"description": "Used by: temporal_decay_field.",
+					"minimum": 0
+				},
+				"reach": {
+					"type": "integer",
+					"description": "Turns the scheduled spell can move. Used by: move_scheduled.",
+					"minimum": 0
+				},
+				"reflect_bonus": {
+					"type": "number",
+					"description": "Used by: reflect_ward.",
+					"minimum": 0
+				},
+				"reflect_on_hit": {
+					"type": "boolean",
+					"description": "Used by: summon_illusion."
+				},
+				"refresh": {
+					"type": "boolean",
+					"description": "Used by: teleport_to_glyph."
+				},
+				"refund_fraction": {
+					"type": "number",
+					"description": "Used by: casting_circle.",
+					"minimum": 0
+				},
+				"refund_on_lethal": {
+					"type": "boolean",
+					"description": "Used by: disintegrate."
+				},
+				"regen": {
+					"type": "integer",
+					"description": "Used by: summon_spirit.",
+					"minimum": 0
+				},
+				"remainder": {
+					"type": "object",
+					"description": "The spirit left over after the merge. Used by: pull_memorials_and_merge."
+				},
+				"repeat": {
+					"type": "integer",
+					"description": "Used by: trigger_all_glyphs.",
+					"minimum": 0
+				},
+				"reshield": {
+					"type": "integer",
+					"description": "Used by: rewind_ward.",
+					"minimum": 0
+				},
+				"restore_hp": {
+					"type": "boolean",
+					"description": "Also restore HP to its value at the start of the round. Used by: return_to_round_start."
+				},
+				"restore_mana": {
+					"type": "boolean",
+					"description": "Used by: rewind_ward."
+				},
+				"return_to_hand": {
+					"type": "boolean",
+					"description": "Used by: cast_deck_top, queue_next_spell_modifier."
+				},
+				"reverse_speed": {
+					"type": "boolean",
+					"description": "Slower intents move first. Used by: advance_intent."
+				},
+				"rise_self": {
+					"type": "boolean",
+					"description": "Used by: hallow_tile."
+				},
+				"shield": {
+					"type": "integer",
+					"description": "Used by: set_anchor.",
+					"minimum": 0
+				},
+				"shield_per_turn": {
+					"type": "integer",
+					"description": "Used by: create_maelstrom.",
+					"minimum": 0
+				},
+				"slow_enemies": {
+					"type": "boolean",
+					"description": "Used by: worldshaper."
+				},
+				"slow_on_entry": {
+					"type": "boolean",
+					"description": "An enemy that steps on the tile is Slowed for 1 turn. Used by: imbue_path, imbue_tile."
+				},
+				"spells": {
+					"type": "integer",
+					"description": "How many later spells it covers. Used by: schedule_next.",
+					"minimum": 0
+				},
+				"spirit_buff_armor": {
+					"type": "integer",
+					"description": "Used by: elder_aura.",
+					"minimum": 0
+				},
+				"spirit_heal_on_cast": {
+					"type": "integer",
+					"description": "Used by: walk_between.",
+					"minimum": 0
+				},
+				"spirit_strike": {
+					"type": "integer",
+					"description": "Used by: last_rite_aoe.",
+					"minimum": 0
+				},
+				"split_all": {
+					"type": "boolean",
+					"description": "Used by: raise_structure."
+				},
+				"split_targets": {
+					"type": "integer",
+					"description": "Used by: raise_structure.",
+					"minimum": 0
+				},
+				"step_foresight": {
+					"type": "integer",
+					"description": "Used by: create_phase_tiles.",
+					"minimum": 0
+				},
+				"strike_root": {
+					"type": "integer",
+					"description": "Used by: last_rite_aoe.",
+					"minimum": 0
+				},
+				"strikes": {
+					"type": "integer",
+					"description": "Used by: memorial_strike_all.",
+					"minimum": 0
+				},
+				"summon_on_kill": {
+					"type": "object",
+					"description": "Used by: last_rite_aoe."
+				},
+				"summon_per": {
+					"type": "object",
+					"description": "Used by: commune_all_memorials, consume_all_memorials."
+				},
+				"summon_refund": {
+					"type": "integer",
+					"description": "Mana gained when a spirit is summoned on the tile. Used by: hallow_tile.",
+					"minimum": 0
+				},
+				"target_only": {
+					"type": "boolean",
+					"description": "Act on the targeted enemy only. Off, on every enemy. Used by: peek_intent, skip_enemy_turn."
+				},
+				"to_overdraft": {
+					"type": "integer",
+					"description": "Take the rest as overdraft when Foresight runs out. Used by: lose_foresight.",
+					"minimum": 0
+				},
+				"to_target": {
+					"type": "boolean",
+					"description": "Give it to the targeted unit. Off, it goes to the caster. Used by: armor, heal, shield."
+				},
+				"trigger_all_after": {
+					"type": "boolean",
+					"description": "Used by: swap_glyphs."
+				},
+				"weaken_adjacent": {
+					"type": "integer",
+					"description": "Used by: summon_spirit.",
+					"minimum": 0
+				},
+				"weave_on_cast": {
+					"type": "integer",
+					"description": "Used by: mana_tithe.",
+					"minimum": 0
+				},
+				"weave_per_prepare": {
+					"type": "integer",
+					"description": "Used by: grand_design_passive.",
+					"minimum": 0
+				},
+				"weave_per_turn": {
+					"type": "integer",
+					"description": "Used by: enchant_pillar.",
+					"minimum": 0
+				},
+				"with_status": {
+					"type": "string",
+					"description": "Used by: skip_enemy_turn."
 				}
 			}
 		},
