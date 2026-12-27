@@ -72,6 +72,18 @@ internal static class ElementPick
 
     /// <summary>Imbues an element through the reaction-aware write path
     /// (<see cref="ElementReactions.Imbue"/>).</summary>
+    /// <summary>How many of <paramref name="tiles"/> are this unit's own tile or next to it: what
+    /// "damage per tile" counts, so nobody pays for ground on the far side of the field.</summary>
+    public static int Touching(GameState s, Unit unit, HashSet<Vector2I> tiles)
+    {
+        var at = unit.CurrentTile.Axial;
+        int n = tiles.Contains(at) ? 1 : 0;
+        foreach (var near in s.Grid.GetNeighbors(at))
+            if (tiles.Contains(near))
+                n++;
+        return n;
+    }
+
     public static void Imbue(TileData tile, TileElementType element, Unit source = null)
         => ElementReactions.Imbue(tile, element, 1.0f, source);
 }
@@ -81,6 +93,8 @@ public sealed class PrimordialSurgeEffect : EffectBase
 {
     public int Radius;
     public int Damage;
+    /// <summary>Enemies next to this many different elements are Stunned for 1 turn. 0 = never.</summary>
+    public int StunThreshold;
 
     public PrimordialSurgeEffect(int radius = 4, int damage = 4) { Radius = radius; Damage = damage; }
 
@@ -111,7 +125,7 @@ public sealed class PrimordialSurgeEffect : EffectBase
         s.Log($"[PrimordialSurge] Imbued {imbued} tiles within {Radius} range in rings from {start}.");
 
         // Damage enemies based on unique adjacent elements
-        foreach (var unit in s.UnitsInPlay)
+        foreach (var unit in s.UnitsInPlay.ToList())
         {
             if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null)
                 continue;
@@ -136,6 +150,8 @@ public sealed class PrimordialSurgeEffect : EffectBase
                 int totalDmg = SpellDamage(s, caster, snap, uniqueCount * Damage);
                 unit.ApplyDamage(totalDmg, casterUnit, Delivery.Burst);
                 s.Log($"[PrimordialSurge] {unit.Name}: {uniqueCount} element(s), takes {totalDmg} damage.");
+                if (StunThreshold > 0 && uniqueCount >= StunThreshold && unit.Stats.IsAlive)
+                    unit.ApplyStatus("stunned", 1);
             }
         }
     }
@@ -167,6 +183,7 @@ public sealed class CataclysmEffect : EffectBase
 
         // Clear imbued tiles within radius
         int destroyed = 0;
+        var cleared = new HashSet<Vector2I>();
         foreach (var kvp in s.Grid.Tiles)
         {
             var tile = kvp.Value;
@@ -177,6 +194,7 @@ public sealed class CataclysmEffect : EffectBase
             if (tile.ElementType == TileElementType.None)
                 continue;
 
+            cleared.Add(kvp.Key);
             tile.ElementType = TileElementType.None;
             tile.ElementStrength = 0f;
             tile.IsHazardous = false;
@@ -190,18 +208,19 @@ public sealed class CataclysmEffect : EffectBase
             return;
 
         // Damage enemies in radius
-        int totalDmg = destroyed * DamagePerTile;
-        foreach (var unit in s.UnitsInPlay)
+        foreach (var unit in s.UnitsInPlay.ToList())
         {
             if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null)
                 continue;
             if (casterUnit != null && unit.TeamId == casterUnit.TeamId)
                 continue;
-            if (s.Grid.Distance(center, unit.CurrentTile.Axial) > Radius)
+            int touching = ElementPick.Touching(s, unit, cleared);
+            if (touching == 0)
                 continue;
 
-            unit.ApplyDamage(totalDmg);
-            s.Log($"[Cataclysm] {unit.Name} takes {totalDmg} damage ({destroyed} x {DamagePerTile}).");
+            int totalDmg = SpellDamage(s, caster, snap, touching * DamagePerTile);
+            unit.ApplyDamage(totalDmg, casterUnit, Delivery.Burst);
+            s.Log($"[Cataclysm] {unit.Name} takes {totalDmg} damage ({touching} x {DamagePerTile}).");
         }
 
         int cardsToDraw = destroyed / TilesPerDraw;
@@ -214,7 +233,6 @@ public sealed class CataclysmEffect : EffectBase
                 s.OnDrawCards?.Invoke(drawUnit);
                 s.Log($"[Cataclysm] Draw {cardsToDraw} card(s).");
             }
-            s.Log($"[Cataclysm] Draw {cardsToDraw} card(s).");
         }
     }
 }
@@ -253,7 +271,7 @@ public sealed class RagnarokEffect : EffectBase
             return;
         }
 
-        int totalDmg = elementCount * DamagePerElement;
+        int totalDmg = SpellDamage(s, caster, snap, elementCount * DamagePerElement);
         s.Log($"[Ragnarok] {elementCount} unique element(s) found. Dealing {totalDmg} damage to all units!");
 
         // Purge all imbued tiles
@@ -272,7 +290,7 @@ public sealed class RagnarokEffect : EffectBase
         s.Log($"[Ragnarok] Purged {purged} imbued tiles.");
 
         // Deal damage to ALL units
-        foreach (var unit in s.UnitsInPlay)
+        foreach (var unit in s.UnitsInPlay.ToList())
         {
             if (unit == null || !unit.Stats.IsAlive)
                 continue;
@@ -281,7 +299,7 @@ public sealed class RagnarokEffect : EffectBase
             if (HalfToAllies && casterUnit != null && unit.TeamId == casterUnit.TeamId)
                 dmg = totalDmg / 2;
 
-            unit.ApplyDamage(dmg);
+            unit.ApplyDamage(dmg, casterUnit, Delivery.Burst);
             s.Log($"[Ragnarok] {unit.Name} takes {dmg} damage.");
         }
     }
@@ -496,6 +514,8 @@ public sealed class TerraformEffect : EffectBase
 {
     public int Radius;
     public int Damage;
+    /// <summary>How many of the caster's strongest elements the ground is shared between.</summary>
+    public int Elements = 1;
 
     public TerraformEffect(int radius = 3, int damage = 6)
     {
@@ -526,26 +546,9 @@ public sealed class TerraformEffect : EffectBase
             }
         }
 
-        // Determine reshape element from highest attunement
-        var element = casterUnit.HighestAttunementElement;
-
-        TileTerrainType newTerrain = element switch
-        {
-            ElementTag.Fire => TileTerrainType.Lava,
-            ElementTag.Ice => TileTerrainType.Ice,
-            ElementTag.Storm => TileTerrainType.Stone,
-            ElementTag.Earth => TileTerrainType.Stone,
-            _ => TileTerrainType.Stone
-        };
-
-        TileElementType newElement = element switch
-        {
-            ElementTag.Fire => TileElementType.Fire,
-            ElementTag.Ice => TileElementType.Frost,
-            ElementTag.Storm => TileElementType.Lightning,
-            ElementTag.Earth => TileElementType.Earth,
-            _ => TileElementType.Earth
-        };
+        // Highest attunement first; with more than one element the tiles take turns.
+        var elements = WorldshaperEffect.GetTopElements(casterUnit.Attunement as ElementalAttunement, Math.Max(1, Elements));
+        int next = 0;
 
         // Reshape every tile the surge reaches. Burst fill (cover_and_zoc_v1 §4):
         // terraforming pours around a pillar and stops at a wall rather than
@@ -557,8 +560,15 @@ public sealed class TerraformEffect : EffectBase
             if (tile == null || tile.IsBlocked)
                 continue;   // the obstacle itself is not ground to reshape
 
+            var element = elements[next++ % elements.Count];
+            var newTerrain = element switch
+            {
+                ElementTag.Fire => TileTerrainType.Lava,
+                ElementTag.Ice => TileTerrainType.Ice,
+                _ => TileTerrainType.Stone,
+            };
             tile.TerrainType = newTerrain;
-            ElementReactions.Imbue(tile, newElement, 1.0f, casterUnit);
+            ElementReactions.Imbue(tile, ElementPick.ToTile(element), 1.0f, casterUnit);
 
             if (newTerrain == TileTerrainType.Lava)
             {
@@ -578,7 +588,7 @@ public sealed class TerraformEffect : EffectBase
             s.Grid.ApplyVisualToTile(tile);
         }
 
-        s.Log($"[Terraform] Reshaped {Radius}-tile radius at {center} to {newTerrain} ({element}).");
+        s.Log($"[Terraform] Reshaped {Radius}-tile radius at {center} to {string.Join(", ", elements)}.");
 
         // Push enemies outward then damage them
         foreach (var unit in s.UnitsInPlay)
@@ -640,6 +650,8 @@ public sealed class AvatarTransformEffect : EffectBase
     public int BonusDamage;
     public int Armor;
     public int BonusSpeed;
+    /// <summary>Each cast's imbue also gives 1 attunement in that element.</summary>
+    public bool AttunementOnImbue;
 
     public AvatarTransformEffect(int turns = 3, int bonusDamage = 3,
         int armor = 7, int bonusSpeed = 0)
@@ -680,7 +692,7 @@ public sealed class AvatarTransformEffect : EffectBase
 
         // Add the aura to persistent effects
         s.ActiveEffects ??= new List<PersistentEffect>();
-        var aura = new AvatarAuraEffect(Turns, BonusDamage, caster);
+        var aura = new AvatarAuraEffect(Turns, BonusDamage, caster) { AttunementOnImbue = AttunementOnImbue };
         s.ActiveEffects.Add(aura);
 
         // The trail and the speed go when the aura does.
@@ -704,6 +716,7 @@ public sealed class CreateMaelstromEffect : EffectBase
     public int Damage;
     public int Turns;
     public bool Freezes;
+    public int ShieldPerTurn;
 
     public CreateMaelstromEffect(int radius = 3, int damage = 2,
         int turns = 3, bool freezes = false)
@@ -744,7 +757,11 @@ public sealed class CreateMaelstromEffect : EffectBase
         { s.Log("[Maelstrom] No center found."); return; }
 
         s.ActiveEffects ??= new List<PersistentEffect>();
-        s.ActiveEffects.Add(new MaelstromEffect(center, Radius, Damage, Turns, caster, Freezes));
+        s.ActiveEffects.Add(new MaelstromEffect(center, Radius, Damage, Turns, caster, Freezes)
+        {
+            OwnerUnit = FindCasterUnit(s, caster),
+            ShieldPerTurn = ShieldPerTurn,
+        });
 
         s.Log($"[Maelstrom] Created at {center}, radius {Radius}, {Turns} turns, damage {Damage}.");
     }
@@ -763,7 +780,9 @@ public sealed class WorldshaperEffect : EffectBase
 {
     public int Radius;
     public int DamagePerTile;
-    public int ElementCount; // 1 = highest only, 2 = top two
+    public int ElementCount; // 1 = highest only, 2 = top two, 4 = all
+    /// <summary>Enemies standing on the imbued ground are Slowed for 1 turn.</summary>
+    public bool SlowEnemies;
 
     public WorldshaperEffect(int radius = 3, int damagePerTile = 3, int elementCount = 1)
     {
@@ -784,7 +803,7 @@ public sealed class WorldshaperEffect : EffectBase
         var elements = GetTopElements(attunement, ElementCount);
 
         var center = casterUnit.CurrentTile.Axial;
-        int imbued = 0;
+        var imbued = new HashSet<Vector2I>();
         int tileIndex = 0;
 
         foreach (var kvp in s.Grid.Tiles)
@@ -801,31 +820,30 @@ public sealed class WorldshaperEffect : EffectBase
 
             TileElementType tileElement = MapToTileElement(element);
             ElementReactions.Imbue(tile, tileElement, 1.0f, casterUnit);
-            imbued++;
+            imbued.Add(kvp.Key);
         }
 
-        s.Log($"[Worldshaper] Imbued {imbued} tiles within {Radius} " +
+        s.Log($"[Worldshaper] Imbued {imbued.Count} tiles within {Radius} " +
               $"with {string.Join(", ", elements)}.");
 
-        if (DamagePerTile <= 0 || imbued == 0)
-            return;
-
-        int totalDmg = imbued * DamagePerTile;
-        foreach (var unit in s.UnitsInPlay)
+        foreach (var unit in s.UnitsInPlay.ToList())
         {
-            if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null)
+            if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null || unit.TeamId == casterUnit.TeamId)
                 continue;
-            if (unit.TeamId == casterUnit.TeamId)
-                continue;
-            if (s.Grid.Distance(center, unit.CurrentTile.Axial) > Radius)
-                continue;
-
-            unit.ApplyDamage(totalDmg);
-            s.Log($"[Worldshaper] {unit.Name} takes {totalDmg} damage ({imbued} tiles × {DamagePerTile}).");
+            int touching = ElementPick.Touching(s, unit, imbued);
+            bool standsOnIt = imbued.Contains(unit.CurrentTile.Axial);
+            if (touching > 0 && DamagePerTile > 0)
+            {
+                int totalDmg = SpellDamage(s, caster, snap, touching * DamagePerTile);
+                unit.ApplyDamage(totalDmg, casterUnit, Delivery.Burst);
+                s.Log($"[Worldshaper] {unit.Name} takes {totalDmg} damage ({touching} tiles x {DamagePerTile}).");
+            }
+            if (SlowEnemies && standsOnIt && unit.Stats.IsAlive)
+                unit.ApplyStatus("slowed", 1);
         }
     }
 
-    private static List<ElementTag> GetTopElements(ElementalAttunement attunement, int count)
+    internal static List<ElementTag> GetTopElements(ElementalAttunement attunement, int count)
     {
         // Default to Fire if no attunement available
         if (attunement == null)
@@ -844,8 +862,8 @@ public sealed class WorldshaperEffect : EffectBase
         var result = new List<ElementTag>();
         for (int i = 0; i < Math.Min(count, sorted.Count); i++)
         {
-            // Skip elements with 0 charges when picking second element
-            if (i > 0 && sorted[i].charges == 0)
+            // An element with no charge is skipped, unless the spell asks for all four
+            if (i > 0 && sorted[i].charges == 0 && count < sorted.Count)
                 break;
             result.Add(sorted[i].element);
         }
@@ -879,6 +897,9 @@ public class MaelstromEffect : PersistentEffect
     public int Radius;
     public int Damage;
     public bool Freezes;
+    public Unit OwnerUnit;
+    /// <summary>Shield its caster gains each time it turns.</summary>
+    public int ShieldPerTurn;
 
     // Track rotation direction (0-5, one of the 6 hex directions)
     private int _rotationStep = 0;
@@ -905,11 +926,13 @@ public class MaelstromEffect : PersistentEffect
         if (s?.Grid == null)
             return;
 
-        Unit ownerUnit = null;
-        if (Owner == s.PlayerA)
-            ownerUnit = s.PlayerUnit;
-        else if (Owner == s.PlayerB)
-            ownerUnit = s.EnemyUnit;
+        var ownerUnit = OwnerUnit != null && GodotObject.IsInstanceValid(OwnerUnit) ? OwnerUnit
+            : Owner == s.PlayerA ? s.PlayerUnit : s.EnemyUnit;
+        if (ShieldPerTurn > 0 && ownerUnit != null && ownerUnit.Stats.IsAlive)
+        {
+            ownerUnit.Stats.Shield += ShieldPerTurn;
+            ownerUnit.RefreshHealthBar();
+        }
 
         // Get current rotation direction
         var rotDir = HexDirs[_rotationStep % 6];
@@ -927,7 +950,7 @@ public class MaelstromEffect : PersistentEffect
         }
 
         // Deal damage and push enemies clockwise
-        foreach (var unit in s.UnitsInPlay)
+        foreach (var unit in s.UnitsInPlay.ToList())
         {
             if (unit == null || !Godot.GodotObject.IsInstanceValid(unit))
                 continue;
@@ -986,6 +1009,7 @@ public class AvatarAuraEffect : PersistentEffect
     /// <summary>Bonus damage added to every spell cast while this aura is active.</summary>
     public int BonusDamage;
     public Action WhenExpired;
+    public bool AttunementOnImbue;
 
     public override void OnExpired(GameState s) => WhenExpired?.Invoke();
 
@@ -1010,6 +1034,7 @@ public class AvatarAuraEffect : PersistentEffect
 
         // Imbue the element last cast (deterministic; class_identity_elementalist_v1 §4)
         var element = ElementPick.LastCast(casterUnit);
+        bool imbuedAny = false;
 
         foreach (var obj in targets.Items)
         {
@@ -1024,9 +1049,13 @@ public class AvatarAuraEffect : PersistentEffect
             if (tile != null)
             {
                 ElementPick.Imbue(tile, element, casterUnit);
+                imbuedAny = true;
                 s.Log($"[Avatar] Imbued {tile.Axial} with {element}.");
             }
         }
+
+        if (imbuedAny && AttunementOnImbue && casterUnit.Attunement is ElementalAttunement att)
+            att.GainCharge(att.LastCastElement ?? att.HighestElement(), 1);
 
         s.Log($"[Avatar] Spell deals +{BonusDamage} bonus damage.");
     }

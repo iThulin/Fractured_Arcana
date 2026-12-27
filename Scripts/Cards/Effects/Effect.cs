@@ -1380,6 +1380,10 @@ public sealed class ImbueTileEffect : EffectBase
 {
 	public string Element;
 	public int BonusDamage;
+	/// <summary>Damage an enemy takes each time it steps on the tile, while it keeps this element.</summary>
+	public int EntryDamage;
+	/// <summary>An enemy that steps on the tile is Slowed for 1 turn.</summary>
+	public bool SlowOnEntry;
 	public ImbueTileEffect(string element, int bonusDamage = 0)
 	{
 		Element = element;
@@ -1429,6 +1433,7 @@ public sealed class ImbueTileEffect : EffectBase
 			// lands in the sim ledger). A different reactive element already on the
 			// tile reacts instead of being overwritten (class_identity_elementalist_v1 §2).
 			ElementReactions.Imbue(tile, elementType, 1.0f, FindCasterUnit(s, caster));
+			tile.ArmEntry(FindCasterUnit(s, caster), EntryDamage, SlowOnEntry);
 
 			s.Log($"[ImbueTile] {tile.Axial} imbued with {Element} ({elementType}).");
 

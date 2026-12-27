@@ -103,8 +103,27 @@
         },
         {
           "half": "bottom",
-          "field": "effect.steps[1].do.amount",
-          "value": 6
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "summon",
+                "unit": "stone_pillar",
+                "count": 1
+              },
+              {
+                "type": "retarget",
+                "targeting": {
+                  "type": "self"
+                },
+                "do": {
+                  "type": "armor",
+                  "amount": 5
+                }
+              }
+            ]
+          }
         },
         {
           "half": "bottom",

@@ -92,13 +92,29 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.do.steps[0].amount",
-					"value": 3
-				},
-				{
-					"half": "bottom",
-					"field": "effect.do.steps[1].duration",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "retarget",
+						"targeting": {
+							"type": "aoe",
+							"radius": 3,
+							"enemies_only": true
+						},
+						"do": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "damage",
+									"amount": 5
+								},
+								{
+									"type": "apply_status",
+									"status": "frozen",
+									"duration": 2
+								}
+							]
+						}
+					}
 				},
 				{
 					"half": "bottom",

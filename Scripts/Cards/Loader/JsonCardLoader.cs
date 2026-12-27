@@ -390,7 +390,11 @@ public static partial class CardScriptRegistry
         {
             var element = n.GetProperty("element").GetString();
             var bonus = n.TryGetProperty("bonus_damage", out var bd) ? bd.GetInt32() : 0;
-            return new ImbueTileEffect(element, bonus).WithTag("Terrain");
+            return new ImbueTileEffect(element, bonus)
+            {
+                EntryDamage = n.TryGetProperty("entry_damage", out var ed) ? ed.GetInt32() : 0,
+                SlowOnEntry = Flag(n, "slow_on_entry"),
+            }.WithTag("Terrain");
         });
 
         // Imbue area: { "type": "imbue_area", "element": "fire", "radius": n }
@@ -486,7 +490,11 @@ public static partial class CardScriptRegistry
             var element = n.GetProperty("element").GetString();
             int moveTiles = n.TryGetProperty("move", out var m) ? m.GetInt32() : 0;
             int armorPerTile = n.TryGetProperty("armor_per_tile", out var a) ? a.GetInt32() : 0;
-            return new ImbuePathEffect(element, moveTiles, armorPerTile);
+            return new ImbuePathEffect(element, moveTiles, armorPerTile)
+            {
+                SlowOnEntry = Flag(n, "slow_on_entry"),
+                Adjacent = Flag(n, "adjacent"),
+            };
         });
 
         // Remove armor: { "type": "remove_armor", "amount": n }

@@ -8,7 +8,7 @@
 		"name": "Storm Lord",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Deal 5 damage to all enemies in a cone. Imbue all tiles in cone with Storm. Push hit enemies 2 tiles.",
+		"rules_text": "Imbue all tiles in a cone of 4 with Storm. Deal 5 damage to enemies in it and push them 2 tiles. Collisions deal 3 damage.",
 		"tags": [
 			"storm"
 		],
@@ -18,31 +18,44 @@
 			"enemies_only": false
 		},
 		"effect": {
-			"type": "retarget",
-			"targeting": {
-				"type": "cone",
-				"range": 4,
-				"enemies_only": false
-			},
-			"do": {
-				"type": "sequence",
-				"steps": [
-					{
-						"type": "damage",
-						"amount": 5
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "retarget",
+					"targeting": {
+						"type": "cone",
+						"range": 4,
+						"enemies_only": false,
+						"include_tiles": true
 					},
-					{
-						"type": "push",
-						"tiles": 2,
-						"collision_damage": 3
-					},
-					{
+					"do": {
 						"type": "imbue_tile",
-						"element": "storm",
-						"bonus_damage": 2
+						"element": "storm"
 					}
-				]
-			}
+				},
+				{
+					"type": "retarget",
+					"targeting": {
+						"type": "cone",
+						"range": 4,
+						"enemies_only": true
+					},
+					"do": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 5
+							},
+							{
+								"type": "push",
+								"tiles": 2,
+								"collision_damage": 3
+							}
+						]
+					}
+				}
+			]
 		}
 	},
 	"bottom": {
@@ -89,13 +102,52 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.do.steps[0].amount",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 4,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "storm"
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 4,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 6
+										},
+										{
+											"type": "push",
+											"tiles": 2,
+											"collision_damage": 3
+										}
+									]
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 6 damage in cone. Imbue tiles with Storm. Push 2 tiles."
+					"value": "Imbue all tiles in a cone of 4 with Storm. Deal 6 damage to enemies in it and push them 2 tiles. Collisions deal 3 damage."
 				},
 				{
 					"half": "bottom",
@@ -124,42 +176,55 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "retarget",
-						"targeting": {
-							"type": "cone",
-							"range": 4,
-							"enemies_only": false
-						},
-						"do": {
-							"type": "sequence",
-							"steps": [
-								{
-									"type": "damage",
-									"amount": 6
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 4,
+									"enemies_only": false,
+									"include_tiles": true
 								},
-								{
-									"type": "push",
-									"tiles": 2,
-									"collision_damage": 5
-								},
-								{
-									"type": "apply_status",
-									"status": "slowed",
-									"duration": 1
-								},
-								{
+								"do": {
 									"type": "imbue_tile",
-									"element": "storm",
-									"bonus_damage": 3
+									"element": "storm"
 								}
-							]
-						}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 4,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 6
+										},
+										{
+											"type": "push",
+											"tiles": 2,
+											"collision_damage": 5
+										},
+										{
+											"type": "apply_status",
+											"status": "slowed",
+											"duration": 1
+										}
+									]
+								}
+							}
+						]
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 6 damage in cone. Push 2 (collisions deal 5 damage). They are Slowed for 1 turn. Imbue tiles with Storm."
+					"value": "Imbue all tiles in a cone of 4 with Storm. Deal 6 damage to enemies in it and push them 2 tiles. Collisions deal 5 damage. They are Slowed for 1 turn."
 				}
 			]
 		},
@@ -224,42 +289,64 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "retarget",
-						"targeting": {
-							"type": "cone",
-							"range": 5,
-							"enemies_only": false
-						},
-						"do": {
-							"type": "sequence",
-							"steps": [
-								{
-									"type": "damage",
-									"amount": 7
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 5,
+									"enemies_only": false,
+									"include_tiles": true
 								},
-								{
-									"type": "push",
-									"tiles": 3,
-									"collision_damage": 5
-								},
-								{
-									"type": "apply_status",
-									"status": "slowed",
-									"duration": 1
-								},
-								{
+								"do": {
 									"type": "imbue_tile",
-									"element": "storm",
-									"bonus_damage": 3
+									"element": "storm"
 								}
-							]
-						}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 5,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 7
+										},
+										{
+											"type": "push",
+											"tiles": 3,
+											"collision_damage": 5
+										},
+										{
+											"type": "apply_status",
+											"status": "slowed",
+											"duration": 1
+										}
+									]
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "cone",
+						"range": 5,
+						"enemies_only": false
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage in wide cone. Push 3 (collisions deal 5 damage). They are Slowed for 1 turn. Imbue tiles with Storm."
+					"value": "Imbue all tiles in a cone of 5 with Storm. Deal 7 damage to enemies in it and push them 3 tiles. Collisions deal 5 damage. They are Slowed for 1 turn."
 				}
 			]
 		},
@@ -315,7 +402,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 12 shield. Pull within 3 by 2. Push adjacent enemies 4 tiles. Imbue tiles within 2 with Storm."
+					"value": "Gain 12 shield. Pull enemies within 3 toward you by 2, then push enemies within 2 away by 4. Collisions deal 5 damage. Imbue tiles within 2 with Storm."
 				}
 			]
 		},
@@ -329,42 +416,64 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "retarget",
-						"targeting": {
-							"type": "cone",
-							"range": 6,
-							"enemies_only": false
-						},
-						"do": {
-							"type": "sequence",
-							"steps": [
-								{
-									"type": "damage",
-									"amount": 9
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 6,
+									"enemies_only": false,
+									"include_tiles": true
 								},
-								{
-									"type": "push",
-									"tiles": 3,
-									"collision_damage": 6
-								},
-								{
-									"type": "apply_status",
-									"status": "stunned",
-									"duration": 1
-								},
-								{
+								"do": {
 									"type": "imbue_tile",
-									"element": "storm",
-									"bonus_damage": 4
+									"element": "storm"
 								}
-							]
-						}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 6,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 9
+										},
+										{
+											"type": "push",
+											"tiles": 3,
+											"collision_damage": 6
+										},
+										{
+											"type": "apply_status",
+											"status": "stunned",
+											"duration": 1
+										}
+									]
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "cone",
+						"range": 6,
+						"enemies_only": false
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 9 damage in wide cone. Push 3 (collisions deal 6 damage). They are Stunned for 1 turn. Imbue tiles with Storm."
+					"value": "Imbue all tiles in a cone of 6 with Storm. Deal 9 damage to enemies in it and push them 3 tiles. Collisions deal 6 damage. They are Stunned for 1 turn."
 				}
 			]
 		},
@@ -430,7 +539,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 16 shield. Pull within 4 by 3. Push and stun adjacent enemies 5 tiles. Imbue tiles within 3 with Storm."
+					"value": "Gain 16 shield. Pull enemies within 4 toward you by 3, then push enemies within 2 away by 5. Collisions deal 6 damage. They are Stunned for 1 turn. Imbue tiles within 3 with Storm."
 				}
 			]
 		}

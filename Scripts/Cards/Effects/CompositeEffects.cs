@@ -475,6 +475,10 @@ public sealed class ImbuePathEffect : EffectBase
     public string Element;
     public int MoveTiles;
     public int ArmorPerTile;
+    /// <summary>Enemies that step on the path are Slowed for 1 turn.</summary>
+    public bool SlowOnEntry;
+    /// <summary>The tiles beside the path are imbued too.</summary>
+    public bool Adjacent;
 
     public ImbuePathEffect(string element, int moveTiles, int armorPerTile = 0)
     {
@@ -493,13 +497,29 @@ public sealed class ImbuePathEffect : EffectBase
 
         int armoredSteps = 0;
 
+        void Lay(TileData tile)
+        {
+            ElementReactions.Imbue(tile, elementType, 1.0f, casterUnit);
+            tile.ArmEntry(casterUnit, 0, SlowOnEntry);
+            if (!Adjacent)
+                return;
+            foreach (var near in s.Grid.GetNeighbors(tile.Axial))
+            {
+                // Not under anyone: the caster would slide on the tile it is walking to.
+                if (s.Grid.GetTile(near) is not { Occupant: null } beside || beside.IsBlocked)
+                    continue;
+                ElementReactions.Imbue(beside, elementType, 1.0f, casterUnit);
+                beside.ArmEntry(casterUnit, 0, SlowOnEntry);
+            }
+        }
+
         // Subscribe: imbue every tile the unit leaves
         Action<TileData> onLeave = null;
         onLeave = (leftTile) =>
         {
             if (leftTile == null)
                 return;
-            ElementReactions.Imbue(leftTile, elementType, 1.0f, casterUnit);
+            Lay(leftTile);
             if (armoredSteps < MoveTiles)
                 armoredSteps++;
             s.Log($"[ImbuePath] {leftTile.Axial} imbued with {Element}.");
@@ -514,7 +534,7 @@ public sealed class ImbuePathEffect : EffectBase
         // Also imbue the starting tile
         if (casterUnit.CurrentTile != null)
         {
-            ElementReactions.Imbue(casterUnit.CurrentTile, elementType, 1.0f, casterUnit);
+            Lay(casterUnit.CurrentTile);
         }
 
         // The callback stays active until turn ends.

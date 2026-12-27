@@ -92,8 +92,37 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].amount",
-					"value": 10
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "imbue_tile",
+								"element": "earth"
+							},
+							{
+								"type": "damage",
+								"amount": 9
+							},
+							{
+								"type": "create_rubble"
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "ring",
+									"radius": 1,
+									"include_tiles": false,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "push",
+									"tiles": 2,
+									"collision_damage": 3
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
@@ -127,6 +156,40 @@
 					"half": "top",
 					"field": "requires",
 					"value": []
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "imbue_tile",
+								"element": "earth"
+							},
+							{
+								"type": "damage",
+								"amount": 10
+							},
+							{
+								"type": "create_rubble"
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "ring",
+									"radius": 1,
+									"include_tiles": false,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "push",
+									"tiles": 2,
+									"collision_damage": 3
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",

@@ -81,7 +81,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue target tile with Fire, then Storm."
+					"value": "Imbue target tile within 5 with Fire, then Storm."
 				},
 				{
 					"half": "bottom",

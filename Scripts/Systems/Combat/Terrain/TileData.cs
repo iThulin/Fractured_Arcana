@@ -150,6 +150,25 @@ public class TileData
     /// <summary>Magnitude of the current imbuement (0..1 typical). Used by element-aware effects to scale.</summary>
     public float ElementStrength = 0f;
 
+    /// <summary>Left by a spell that arms the ground it imbues: the caster's enemies take
+    /// <see cref="EntryDamage"/> and can be Slowed as they step on. Holds while the tile keeps
+    /// <see cref="EntryElement"/>, so any change of element clears it.</summary>
+    public int EntryDamage;
+    public bool EntrySlows;
+    public int EntryTeam = -1;
+    public TileElementType EntryElement = TileElementType.None;
+
+    /// <summary>Arms this tile against <paramref name="caster"/>'s enemies.</summary>
+    public void ArmEntry(Unit caster, int damage, bool slows)
+    {
+        if (CombatSim.Active || caster == null || (damage <= 0 && !slows))
+            return;
+        EntryDamage = damage;
+        EntrySlows = slows;
+        EntryTeam = caster.TeamId;
+        EntryElement = ElementType;
+    }
+
     /// <summary>Element reaction standing on this tile (Steam, Magma, ...). Written only by
     /// <see cref="ElementReactions"/>; see docs/class_identity_elementalist_v1.md §2.</summary>
     public ElementReaction Reaction = ElementReaction.None;
