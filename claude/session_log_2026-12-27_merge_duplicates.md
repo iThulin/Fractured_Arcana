@@ -133,5 +133,6 @@ Nothing here is meant to change how the game plays or looks. No save field chang
 - `CombatManager.CardChoice` builds its own preview and
   `CombatManager.EnemyActions` its own CSV line. Both are combat code and go
   with part 3.
-- Found, not changed: on the upgrade screen the names on the chosen row are dark
-  text on a dark row and can hardly be read.
+- Fixed afterwards in its own pull request: on the upgrade screen the chosen
+  row was dark text on a dark row. Its violet is now mixed into the parchment of
+  the other rows. Built, and checked in one picture.
