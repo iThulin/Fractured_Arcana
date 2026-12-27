@@ -20,14 +20,19 @@ Works through the Cut list, the docs sheet and the broken tools from the
   debug units, path drawing for spells, castle movement modifiers on
   expeditions, and the hidden weather cloud planes.
 
-## Held for a ruling
+## Rulings by Magos, 2026-12-27
 
-- Standing Orders tutorial, espionage and council, and purging old textures
-  from git history. None of these were touched.
-- `CharacterStagingPreview` and the standalone preview of
-  `ExpeditionWindow3D.tscn`: both only run when opened alone in the editor.
-- Wip cards. Recommended cuts: repulsor_ring, undertow, backdraft. Finish or
-  cut: nettle_bed, cinder_cone, conductors_baton.
+- The Standing Orders tutorial stays and gets finished later.
+- Espionage and the council stay in development. No freeze.
+- The six wip cards stay as they are: repulsor_ring, undertow, backdraft,
+  nettle_bed, cinder_cone, conductors_baton.
+- Git history is not rewritten. The old textures stay in it.
+
+## Rulings needed
+
+- Are `CharacterStagingPreview` and the standalone preview of
+  `ExpeditionWindow3D.tscn` still used? Both only run when opened alone in the
+  editor. They are kept until answered.
 
 ## Left for later
 
