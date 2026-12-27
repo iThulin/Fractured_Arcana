@@ -518,21 +518,15 @@ public partial class CombatManager
         }
         var a = crew.CurrentTile.Axial;
         var b = target.CurrentTile.Axial;
-        int reach = st.Range + (crew.CurrentTile.Height > target.CurrentTile.Height ? 1 : 0);
-        int dist = grid.Distance(a, b);
-        if (dist > reach)
+        string blocked = StationBlockReason(crew, target);
+        if (blocked != null)
         {
-            combatUI?.AppendActionLog($"{st.Label}: {target.DisplayName} is out of range ({dist} > {reach}).");
-            return;
-        }
-        if (!grid.HasLineOfSight(a, b))
-        {
-            combatUI?.AppendActionLog($"{st.Label}: no line of sight to {target.DisplayName}.");
-            return;
-        }
-        if (dist > 1 && grid.CoverBetween(b, a) == CoverKind.High)
-        {
-            combatUI?.AppendActionLog($"{st.Label}: {target.DisplayName} is behind full cover from here.");
+            combatUI?.AppendActionLog(blocked switch
+            {
+                OutOfRange => $"{st.Label}: {target.DisplayName} is out of range ({grid.Distance(a, b)} > {StationReach(crew, target)}).",
+                NoSight => $"{st.Label}: no line of sight to {target.DisplayName}.",
+                _ => $"{st.Label}: {target.DisplayName} is behind full cover from here.",
+            });
             return;
         }
         if (!crew.TrySpendAP(st.Ap))
@@ -570,13 +564,16 @@ public partial class CombatManager
         if (st == null || crew.CurrentTile == null || target?.CurrentTile == null)
             return "no station";
         var a = crew.CurrentTile.Axial; var b = target.CurrentTile.Axial;
-        int reach = st.Range + (crew.CurrentTile.Height > target.CurrentTile.Height ? 1 : 0);
-        if (grid.Distance(a, b) > reach) return "out of range";
-        if (!grid.HasLineOfSight(a, b)) return "no sight";
-        if (grid.Distance(a, b) > 1 && grid.CoverBetween(b, a) == CoverKind.High) return "full cover";
+        int dist = grid.Distance(a, b);
+        if (dist > StationReach(crew, target)) return OutOfRange;
+        if (dist > 1 && ShotBlockReason(a, b) is string stopped) return stopped;
         if (crew.StationShotsLeft <= 0) return "spent";
         return null;
     }
+
+    /// <summary>The manned weapon's reach to this target: 1 further from above.</summary>
+    private static int StationReach(Unit crew, Unit target)
+        => crew.StationWeapon.Range + (crew.CurrentTile.Height > target.CurrentTile.Height ? 1 : 0);
 
     /// <summary>Round boundary (after the enemy phase): stations that act on the
     /// castle rather than the keeper. Repair Winch mends the most damaged door or

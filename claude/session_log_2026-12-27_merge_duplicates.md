@@ -176,18 +176,67 @@ Built after exact saves inside fights (PR 20) were merged. No rule changed.
 - Not checked: dragging units and clicking in deployment by hand, the Forces
   screen in a picture, and the Fabricate card in a played negotiation.
 
+## Part 4: cards, hex maths, expeditions, panels, strikes
+
+No rule changed.
+
+- **Card effects** (CARDS-45): one mana gain effect, one `scry`, and Dispel uses
+  the same `Strip` as the other cards.
+- **Hex maths** (ARCH-21): `HexDirection.All`, `HexCoord.Distance`, and two
+  roundings that stay apart on purpose. `Round` is for a point, `RoundOnLine` for
+  a line of sight. They settle ties differently on about 1 tile in 150, so one
+  rounding for both would change who can be hit. The conduit lines keep their own
+  for the same reason.
+- **Board** (TERRAIN-30): exit and objective borders share
+  `MovementZoneRenderer.TileBorder.cs`, and both reach searches share
+  `AddReachableTiles`.
+- **Mana** (COMBAT-A-41): `GameState.SyncMana` replaces the hand-written copies.
+- **End of an expedition** (EXPED-46, EXPED-47): `CloseExpedition`, `TakeStash`,
+  `SecureStaging` and `WorldData.AddStagingPoint`.
+- **Panels** (STRAT-UI-34): `ModalPanel` is the frame of the map's dialogs and
+  story panels. `DialogFit.PopupOnce` shows a dialog and frees it when it closes.
+- **Strikes** (COMBAT-A-37): the preview and the attack ask the same
+  `MartialBlockReason`, and a castle weapon the same `StationBlockReason`. Seven
+  places ask `HasClearShot` or `ShotBlockReason` about sight and full cover.
+  `SpendMark` and `StrikeDelivery` serve the attack, the maneuver and the reaction.
+
+### Checks
+
+- Build clean. All seven `--verify-*` runs, `--verify-moments` and
+  `--verify-finale` among them, `verify_content.py` and `verify_negotiations.py`
+  pass.
+- Headless, old and new code side by side (3e02f90 against this work): 52 fights
+  (moments, circuit, necromancer and regional suites) and 7 runs (campaign and
+  expedition suites) are identical. The relief and recovery suites were identical
+  before the panel and strike changes and were not run again after them.
+- `moments --moments reload` ends exactly as `--moments record` does. Compare it
+  with `record`, not with a plain run, which plays differently.
+- Necromancer case 1 often stops with an engine error at shutdown: 5 of 8 runs on
+  the old code and 5 of 8 on the new. Every run that finishes gives the same
+  result on both.
+- Exit and objective borders, the reach of six units and the line of sight
+  between every pair of tiles are the same on both.
+- The map's panels have the same layout as before, apart from one level of
+  nesting in the spoils panel that does not show.
+- Not checked: any of this played by hand, a castle weapon that is refused a
+  shot, and the first posting page of the finale in a picture.
+
 ### Duplicates on the audit's list that are still there
 
-- Cards: effects written twice (CARDS-45), three lists of what a debuff is
-  (CARDS-46), element names read in several places (CARDS-47).
-- Combat: four strike resolvers and six copies of reach and sight (COMBAT-A-37),
-  the scrolls popup beside the belt cards (COMBAT-A-30), the mana mirror
-  (COMBAT-A-41), small repeats (COMBAT-A-42).
-- Expedition: three end-of-run cleanups (EXPED-46) and small repeats (EXPED-47).
-- Strategic: repeated helpers (STRAT-SIM-42), hand-built dialogs and the lists of
-  open panels (STRAT-UI-34, STRAT-UI-35).
-- Terrain: four scatter routines (TERRAIN-29) and small repeats (TERRAIN-30).
-- Whole game: hex maths (ARCH-21), toasts and dialogs (ARCH-25), reward paths
-  (ARCH-27), element colours (UI-41).
-- CARDS-46, COMBAT-A-30 and UI-41 change something a player can notice wherever
-  the copies disagree, so they need a ruling.
+- Need a ruling, because the copies disagree and a player would notice:
+  - CARDS-46: which effects count as harmful, for cleansing and for stealing.
+  - COMBAT-A-30: the item list button beside the belt cards.
+  - Rocks made by `MakeRockObstacle` have no hit points and cannot be broken.
+    The catalog's rocks can.
+  - Clicking an enemy in the roster shows less than clicking it on the board.
+  - UI-41: element colours. STRAT-UI-35: which open panels Escape closes.
+- TERRAIN-29, the four scatter routines: waits until the work on grass, rocks and
+  trees is finished.
+- COMBAT-A-37, the rest: whether a card may target a tile is still decided in the
+  cast preview, the item tiles, the drop on a tile and `TargetSelectors`.
+- ARCH-25 (toasts), ARCH-27 (reward paths): not started.
+- Not duplicates after all: `damage_per_spell_cast` counts one Arcanist's own
+  spells, `damage_per_spells_cast` the whole party's. `MapRecipe.ParseElement`
+  differs from the card parser on purpose.
+- Already gone when this part began: CARDS-47, most of STRAT-SIM-42 and several
+  COMBAT-A-42 items.

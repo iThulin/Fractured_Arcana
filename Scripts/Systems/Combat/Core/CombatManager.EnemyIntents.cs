@@ -1081,8 +1081,7 @@ public partial class CombatManager
         bool Viable(Unit u) =>
             u?.CurrentTile != null && u.Stats.IsAlive && !u.HasStatus("untargetable")
             && grid.Distance(enemy.CurrentTile.Axial, u.CurrentTile.Axial) <= enemy.AttackRange + 1
-            && grid.HasLineOfSight(enemy.CurrentTile.Axial, u.CurrentTile.Axial)
-            && grid.CoverBetween(u.CurrentTile.Axial, enemy.CurrentTile.Axial) != CoverKind.High;
+            && HasClearShot(enemy.CurrentTile.Axial, u.CurrentTile.Axial);
 
         if (target.IsStructure || !Viable(target))
         {
@@ -2761,11 +2760,6 @@ public partial class CombatManager
         }
         return best;
     }
-
-    /// <summary>A bolt from <paramref name="from"/> lands on <paramref name="target"/>:
-    /// sight is clear and the target's facing side holds no High cover.</summary>
-    private bool HasClearShot(Vector2I from, Vector2I target)
-        => grid.HasLineOfSight(from, target) && grid.CoverBetween(target, from) != CoverKind.High;
 
     /// <summary>One or more hops toward a tile within <paramref name="preferred"/> of
     /// the mark from which the shot is clear. Scoring: a clear shot is worth ten

@@ -308,22 +308,13 @@ public partial class CombatManager
         EdgeRules.OnAttackHits(reactor, new List<Unit> { enemy });
         RefreshOpeningsMarkers(reactor, new List<Unit> { enemy });   // Opportunist (M5)
 
-        int markedBonus = 0;
-        if (enemy.HasStatus("marked"))
-        {
-            markedBonus = enemy.MarkBonus;
-            enemy.RemoveStatus("marked");
-            combatUI?.AppendActionLog($"[Mark] {enemy.Name} was marked, for +{markedBonus} damage!");
-        }
-        damage = Math.Max(1, damage + markedBonus);
+        damage = Math.Max(1, damage + SpendMark(enemy));
 
         string msg = $"[{m.DisplayName}] {reactor.Name} strikes {enemy.Name} for {damage} damage.";
         GD.Print(msg);
         combatUI?.AppendActionLog(msg);
 
-        var delivery = reactor.CurrentTile != null && enemy.CurrentTile != null
-            && grid.Distance(reactor.CurrentTile, enemy.CurrentTile) > 1
-            ? Delivery.Bolt : Delivery.Melee;
+        var delivery = StrikeDelivery(reactor, enemy);
         CombatPresenter.EmitStrike(reactor, enemy, delivery);
         enemy.ApplyDamage(damage, reactor, delivery);
 

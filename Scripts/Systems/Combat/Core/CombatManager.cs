@@ -1438,8 +1438,7 @@ public partial class CombatManager : Node3D
                     next.Add(n);   // the ring keeps growing past a wall; only the HIT is gated
 
                     bool shot = radius > 1 && r > 0;      // ring 2+ of a ranged footprint
-                    if (shot && (!grid.HasLineOfSight(center, n)
-                                 || grid.CoverBetween(n, center) == CoverKind.High))
+                    if (shot && !HasClearShot(center, n))
                         continue;
 
                     if (!level.TryGetValue(n, out var prev) || attacks > prev)
@@ -2055,54 +2054,22 @@ public partial class CombatManager : Node3D
             return;
         }
 
-        int effectiveRange = attacker.AttackRange + attacker.StationRangeBonus;
-        if (attacker.ActiveStance != null)
-            effectiveRange += attacker.ActiveStance.AttackRangeBonus;
-        // Whether this is a shot or a swing is the WEAPON's call, read before any stance
-        // or Honed reach: a Duelist's sword and a Honed polearm thrust 2 tiles at melee price.
-        bool isRangedWeapon = IsRangedWeapon(attacker);
-        effectiveRange += HonedRangeBonus(attacker, effectiveRange);   // Edge M2 (spec §4b)
-
-        // Height rules (2026-08-11 ruling), symmetric with the enemy AI:
-        // melee reaches where feet reach, so no swording across a cliff edge;
-        // ranged shots from above reach +1 (the rampart's payoff).
-        int heightDiff = attacker.CurrentTile.Height - target.CurrentTile.Height;
-        if (!isRangedWeapon && Math.Abs(heightDiff) > grid.CliffHeightThreshold)
+        string blocked = MartialBlockReason(attacker, target);
+        if (blocked != null)
         {
-            combatUI?.AppendActionLog(
-                $"{attacker.Name} cannot strike across so great a height.");
-            return;
-        }
-        if (isRangedWeapon && heightDiff > 0)   // a Honed polearm is still a swing, not a shot
-            effectiveRange += 1;
-
-        int dist = grid.Distance(attacker.CurrentTile, target.CurrentTile);
-        if (dist > effectiveRange)
-        {
-            combatUI?.AppendActionLog(
-                $"{attacker.Name}: target out of range (dist={dist} range={effectiveRange}).");
-            return;
-        }
-
-        // After the range check, before AP cost:
-        if (effectiveRange > 1)  // only ranged attacks need LOS
-        {
-            if (!grid.HasLineOfSight(attacker.CurrentTile.Axial, target.CurrentTile.Axial))
+            combatUI?.AppendActionLog(blocked switch
             {
-                combatUI?.AppendActionLog($"{attacker.Name} has no line of sight!");
-                return;
-            }
-            // A martial shot is a Bolt: full cover on the defender's facing side
-            // stops it even when the hex line squeaks past the blocker's corner.
-            if (dist > 1 && grid.CoverBetween(target.CurrentTile.Axial, attacker.CurrentTile.Axial) == CoverKind.High)
-            {
-                combatUI?.AppendActionLog($"{attacker.Name}: {target.Name} is behind full cover from here. Flank it.");
-                return;
-            }
+                TooHigh => $"{attacker.Name} cannot strike across so great a height.",
+                OutOfRange => $"{attacker.Name}: target out of range "
+                    + $"(dist={grid.Distance(attacker.CurrentTile, target.CurrentTile)} range={MartialReach(attacker, target)}).",
+                NoSight => $"{attacker.Name} has no line of sight!",
+                _ => $"{attacker.Name}: {target.Name} is behind full cover from here. Flank it.",
+            });
+            return;
         }
 
         // ── AP cost ───────────────────────────────────────────────────────
-        bool isRanged = isRangedWeapon;
+        bool isRanged = IsRangedWeapon(attacker);
         int apCost = isRanged ? MartialAPCosts.AttackRanged : MartialAPCosts.AttackMelee;
 
         if (!attacker.TrySpendAP(apCost))
@@ -2251,9 +2218,7 @@ public partial class CombatManager : Node3D
 
         // Cover keys off how the blow travels: adjacent is a Melee swing (past the
         // wall), anything further is a Bolt that Low cover can soak.
-        var delivery = attacker.CurrentTile != null && target.CurrentTile != null
-            && grid.Distance(attacker.CurrentTile, target.CurrentTile) > 1
-            ? Delivery.Bolt : Delivery.Melee;
+        var delivery = StrikeDelivery(attacker, target);
 
         // ── Compute base damage ───────────────────────────────────────────
         int damage = attacker.AttackDamage;
@@ -2354,14 +2319,7 @@ public partial class CombatManager : Node3D
         RefreshOpeningsMarkers(attacker, edgeTargets);   // Opportunist (M5)
 
         // Marked target bonus
-        int markedBonus = 0;
-        if (target.HasStatus("marked"))
-        {
-            markedBonus = target.MarkBonus;
-            target.RemoveStatus("marked");
-            combatUI?.AppendActionLog($"[Mark] {target.Name} was marked, for +{markedBonus} damage!");
-        }
-
+        int markedBonus = SpendMark(target);
         damage = Math.Max(1, damage + markedBonus);
 
         // ── Log and apply damage ──────────────────────────────────────────
