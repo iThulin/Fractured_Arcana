@@ -4430,34 +4430,6 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         // Before anything the fight uses up is spent: a game closed during it comes back to this.
         LeaveForEncounter(router, hexCoord, pendingKind, pendingId);
-        // W3: carry the weather over the combat tile into the fight; the
-        // battlefield injects a matching weather_turns hazard (§combat).
-        router.SavedWeather = WeatherSystem.WeatherAt(hexCoord);
-        // SP3: Ember Ward clears the sky over this fight. Bone Scout is spent by the fight it weakened.
-        if (OverworldSpellEffects.ClearSkiesArmed)
-        {
-            OverworldSpellEffects.ClearSkiesArmed = false;
-            router.SavedWeather = WeatherType.Clear;
-        }
-        OverworldSpellEffects.NextFightMult = 1f;
-        // §3.4: record whether the castle was mid-stride at combat launch. Only an
-        // ambush interrupts a march (a normal fight cancels the stride first), so
-        // this is true exactly for a stride-interrupting ambush. F6 adds +1 round
-        // to the wizard's teleport delay from it.
-        router.HasPendingReturn = false;
-        // Reset ambush attribution: OnPatrolCapturedPlayer re-marks it AFTER
-        // this call for genuine patrol fights. Without this reset, the flag
-        // from a previous ambush survives on the scene-persistent router and
-        // every later ordinary win re-emits patrol_slain.
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = guardianKey;
-        router.GuardApproach = "";   // C2b: the scout report sets it after this call, for a realm guard only
-        router.SavedGoldMult = InSeep(hexCoord) ? Shardfall.SeepPayMult : 1f;   // H1: a seeped fight pays more
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = ""; // Step 9: set AFTER this call by resolution launchers
-        router.ReturnSceneOverride = "";       // expedition launches always return to the overworld
-
         // Vista world-adjacency (combat_environments §5): capture what surrounds
         // this fight on the overworld, per hex direction. HexCoord.AxialDirections
         // matches the combat grid's HexDirs order 1:1, so index k here becomes
@@ -4477,13 +4449,25 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             }
         }
 
-        EncounterContextCarrier.Set(encounterDef);
-        EncounterContextCarrier.SetContext(terrainType, encounterDef.Tier, neighborTerrains);
-        router.SetCurrentTier(encounterDef.Tier);
+        // Nothing from an earlier fight stays on the router. An ambush, a guard approach and an
+        // overthrow are marked by their own launchers AFTER this call.
+        router.BeginFight(encounterDef, returnScene: "", terrainType, neighborTerrains);
+        router.SavedCombatGuardianKey = guardianKey;
+        router.SavedGoldMult = InSeep(hexCoord) ? Shardfall.SeepPayMult : 1f;   // H1: a seeped fight pays more
+        // W3: carry the weather over the combat tile into the fight; the
+        // battlefield injects a matching weather_turns hazard (§combat).
+        router.SavedWeather = WeatherSystem.WeatherAt(hexCoord);
+        // SP3: Ember Ward clears the sky over this fight. Bone Scout is spent by the fight it weakened.
+        if (OverworldSpellEffects.ClearSkiesArmed)
+        {
+            OverworldSpellEffects.ClearSkiesArmed = false;
+            router.SavedWeather = WeatherType.Clear;
+        }
+        OverworldSpellEffects.NextFightMult = 1f;
 
         ShowInfo("Entering combat...");
         string foeLine = string.IsNullOrEmpty(encounterDef.DisplayName) ? "The enemy" : ReadableName(encounterDef.DisplayName);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.EnterFight(GetTree(), "To Arms",
             $"{foeLine} · {encounterDef.Tier} · {terrainType}");
     }
 
@@ -10294,11 +10278,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
     private void EnsureEncounterRouter()
     {
-        if (EncounterRouter.Instance == null)
-        {
-            var router = new EncounterRouter { Name = "EncounterRouter" };
-            GetTree().Root.AddChild(router);
-        }
+        EncounterRouter.Ensure(GetTree());
 
         // ALWAYS claim the return path: the router is a persistent singleton that
         // survives scene changes, so if the retired OverworldRunManager (or a prior

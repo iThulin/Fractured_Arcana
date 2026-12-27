@@ -1530,19 +1530,12 @@ public partial class CampusScreen : Control
 
     /// <summary>Step 9: launch a combat FROM the campus. Sets the router's
     /// return-scene override so the fight (and any card draft after it) routes
-    /// back to the campus, then swaps to the battlefield. Attribution fields
-    /// follow the expedition's reset-then-mark pattern.</summary>
+    /// back to the campus, then swaps to the battlefield.</summary>
     private void LaunchCampusCombat(EncounterDefinition def,
                                     string guardianKey = "",
                                     string resolutionArchmageId = "")
     {
-        // The router is created lazily by ExpeditionManager; a fresh session
-        // that goes campus → audience → overthrow has never deployed, so
-        // ensure it here too (same pattern as EnsureEncounterRouter).
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         var save = SaveManager.ActiveSave;
         if (router == null || def == null || def.Enemies.Count == 0)
         {
@@ -1570,24 +1563,15 @@ public partial class CampusScreen : Control
             return;
         }
 
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = guardianKey;
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = resolutionArchmageId;
         // The overlay lives inside the strategic scene, so its fights go back to the home city
         // there. Only the standalone campus scene comes back to itself.
         bool overlay = OverlayLeaveHandler != null;
-        router.ReturnSceneOverride = overlay ? PrologueDirector.StrategicScenePath : CampusScenePath;
+        router.BeginFight(def, overlay ? PrologueDirector.StrategicScenePath : CampusScenePath);
+        router.SavedCombatGuardianKey = guardianKey;
+        router.SavedResolutionArchmageId = resolutionArchmageId;
         if (overlay)
             PlayerSession.StartInCityOnOpen = true;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.EnterFight(GetTree(), "To Arms",
             string.IsNullOrEmpty(def.DisplayName) ? "The campus answers the call." : def.DisplayName);
     }
 
@@ -1597,9 +1581,7 @@ public partial class CampusScreen : Control
     /// a later expedition doesn't misread the pending state, and toasts.</summary>
     private void ConsumeCampusCombatReturn()
     {
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn ||
-            router.ReturnSceneOverride != CampusScenePath)
+        if (!EncounterRouter.IsReturningTo(CampusScenePath))
             return;
 
         // The declaration exam (DisciplineExam, R7e) consumes its own return: a pass declares

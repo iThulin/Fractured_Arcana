@@ -510,8 +510,7 @@ public partial class StrategicView : Node2D
     /// the fight's own consumer, which clears the router's pending return.</summary>
     private void CommitMapFightKills()
     {
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn || router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.IsReturningTo(StrategicScenePath))
             return;
         int before = _returnToasts.Count;
         CampusFightReturn.CommitFamilyKills(SaveManager.ActiveSave, _returnToasts);
@@ -573,10 +572,7 @@ public partial class StrategicView : Node2D
     /// <summary>Back into the outing the save was closed on.</summary>
     private void RouteToOpenExpedition()
     {
-        if (EncounterRouter.Instance == null)
-        {
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        }
+        EncounterRouter.Ensure(GetTree());
         GetTree().ChangeSceneToFile(SortieResume.Route(SaveManager.ActiveSave.Cycle));
     }
 
@@ -2636,9 +2632,7 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         if (router == null)
             return;
 
@@ -2647,19 +2641,8 @@ public partial class StrategicView : Node2D
         cycle.PendingCityFightDr = entry.Dr;
         SaveManager.MarkDirty();
 
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.BeginFight(def, StrategicScenePath);
+        router.EnterFight(GetTree(), "To Arms",
             string.IsNullOrEmpty(def.DisplayName) ? "The district is contested." : def.DisplayName);
     }
 
@@ -2754,9 +2737,7 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         if (router == null)
         {
             return;
@@ -2794,19 +2775,9 @@ public partial class StrategicView : Node2D
         cycle.CastleDefenseLaunched = true;
         SaveManager.MarkDirty();
 
-        router.HasPendingReturn = false;
+        router.BeginFight(def, StrategicScenePath);
         router.SavedCombatWasPatrolAmbush = true;   // the defence presentation
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.EnterFight(GetTree(), "To Arms",
             $"{FactionDisplay(kingdomId)} is in the camp.");
     }
 
@@ -2821,16 +2792,12 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn ||
-            router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.TakeReturn(StrategicScenePath, out var router))
         {
             return;   // the fight never resolved; it stays owed
         }
 
         bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
 
         string who = FactionDisplay(cycle.PendingCastleAssaultKingdomId);
         cycle.PendingCastleAssaultKingdomId = "";
@@ -2977,9 +2944,7 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         if (router == null)
             return;
 
@@ -2989,19 +2954,8 @@ public partial class StrategicView : Node2D
         PlayerSession.ExpeditionRunKind = ExpeditionRunKind.Field;
         PlayerSession.ExpeditionFieldPartyId = force.Id;
 
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "To Arms",
+        router.BeginFight(def, StrategicScenePath);
+        router.EnterFight(GetTree(), "To Arms",
             $"{FactionDisplay(kid)} comes for {force.Name}.");
     }
 
@@ -3014,14 +2968,11 @@ public partial class StrategicView : Node2D
         {
             return;
         }
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn || router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.TakeReturn(StrategicScenePath, out var router))
         {
             return;
         }
         bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
 
         var force = OwedPostingForce(cycle);
         string who = FactionDisplay(cycle.PendingPostingAssaultKingdomId);
@@ -3034,9 +2985,7 @@ public partial class StrategicView : Node2D
         {
             if (save != null)
             {
-                save.Gold += router.GoldReward;
-                save.ArcaneSplinters += router.SplinterReward;
-                save.BuildMaterials += router.MaterialReward;
+                router.PayInto(save);
             }
             line = force != null
                 ? $"{force.Name} throw back {who} and hold their post."
@@ -3068,14 +3017,10 @@ public partial class StrategicView : Node2D
         cycle.PendingCityFightDr = 0;
         SaveManager.MarkDirty();
 
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn ||
-            router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.TakeReturn(StrategicScenePath, out var router))
             return;   // stale record: the fight never resolved, district stays live
 
         bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
 
         var save = SaveManager.ActiveSave;
         if (save == null)
@@ -3089,9 +3034,7 @@ public partial class StrategicView : Node2D
 
         if (won)
         {
-            save.Gold += router.GoldReward;
-            save.ArcaneSplinters += router.SplinterReward;
-            save.BuildMaterials += router.MaterialReward;
+            router.PayInto(save);
 
             // Q4.4 loot faucet, tiered by the owning kingdom (expedition parity).
             // City ground is not corrupted, so no blight roll.

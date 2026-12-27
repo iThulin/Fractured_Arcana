@@ -25,11 +25,11 @@ public static class CampusFightReturn
     /// on the router for <paramref name="scenePath"/>.</summary>
     public static List<Line> Consume(string scenePath)
     {
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn || router.ReturnSceneOverride != scenePath)
+        if (!EncounterRouter.IsReturningTo(scenePath))
         {
             return null;
         }
+        var router = EncounterRouter.Instance;
         string guardianKey = router.SavedCombatGuardianKey;
         string resolutionId = router.SavedResolutionArchmageId;
         if (string.IsNullOrEmpty(guardianKey) && string.IsNullOrEmpty(resolutionId))
@@ -38,8 +38,7 @@ public static class CampusFightReturn
         }
 
         bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
+        EncounterRouter.TakeReturn(scenePath, out _);
         router.SavedCombatGuardianKey = "";
         router.SavedResolutionArchmageId = "";
 
@@ -53,9 +52,7 @@ public static class CampusFightReturn
 
         if (won)
         {
-            save.Gold += router.GoldReward;
-            save.ArcaneSplinters += router.SplinterReward;
-            save.BuildMaterials += router.MaterialReward;
+            router.PayInto(save);
 
             if (!string.IsNullOrEmpty(guardianKey) && save.Ledger != null
                 && !save.Ledger.MetaNarrativeFlags.Contains($"{guardianKey}_trial_passed"))

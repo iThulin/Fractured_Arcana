@@ -806,26 +806,14 @@ public static class PrologueDirector
         PlayerSession.ExpeditionRunKind = ExpeditionRunKind.Castle;
         PlayerDeckSave.UseDebugDeck = false;
 
-        // The router, created lazily as the campus does (CampusScreen.LaunchCampusCombat).
-        if (EncounterRouter.Instance == null)
-            tree.Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(tree);
         if (router == null)
             return false;
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.SavedWeather = WeatherType.Clear;
-        router.ReturnSceneOverride = returnScene;
-        router.SetCurrentTier(def.Tier);
+        router.BeginFight(def, returnScene);
         router.SuppressRewards = script.SuppressRewards || script.NoDefeat;
         router.EndOnUnitFall = script.EndOnPassUnit ? (script.PassUnit ?? "") : "";
         router.ScriptedFightId = fightId;
         router.ScriptedReturnTitle = def.DisplayName ?? "";
-        router.ScriptedFightYielded = false;
         router.FallenEnemyUnitIds.Clear();
         router.LastWizardHealth = -1;
         router.LastWizardMaxHealth = -1;
@@ -835,12 +823,9 @@ public static class PrologueDirector
         // the Register's own voice: the candidate has carried it since the Long Second.
         RegisterManager.PrologueMode = registerMode ?? script.RegisterMode ?? "";
 
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
         GD.Print($"[Prologue] Launching {fightId} (deck {script.Deck}, mode {RegisterManager.PrologueMode}, "
                  + $"map {def.MapRecipe}, back to {returnScene}).");
-        SceneTransition.Go(tree, router.CombatScenePath, def.DisplayName ?? "", def.Objective?.Description ?? "");
+        router.EnterFight(tree, def.DisplayName ?? "", def.Objective?.Description ?? "");
         return true;
     }
 
@@ -849,10 +834,9 @@ public static class PrologueDirector
     /// when nothing of the prologue's is waiting on the router.</summary>
     public static string ConsumeReturn(GuildSaveData save)
     {
-        var router = EncounterRouter.Instance;
-        if (save?.Ledger == null || router == null || !router.HasPendingReturn
-            || router.ReturnSceneOverride != ScenePath)
+        if (save?.Ledger == null || !EncounterRouter.IsReturningTo(ScenePath))
             return null;
+        var router = EncounterRouter.Instance;
 
         string fightId = router.ScriptedFightId ?? "";
         bool won = router.CombatWon;
@@ -860,9 +844,7 @@ public static class PrologueDirector
         bool unhurt = router.LastWizardMaxHealth > 0 && router.LastWizardHealth >= router.LastWizardMaxHealth;
         bool yielded = router.ScriptedFightYielded;
 
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
-        router.SavedCombatFamilyKills = new Dictionary<string, int>();   // P-1: no Marginalia
+        router.DropReturn();   // P-1: no Marginalia
         ClearScriptedSession();
 
         var entry = Fight(fightId);
@@ -908,16 +890,7 @@ public static class PrologueDirector
         PlayerSession.ScriptedInnate = null;
         PlayerSession.ScriptedSchool = null;
         PlayerSession.ScriptedWizardOnly = false;
-        var router = EncounterRouter.Instance;
-        if (router != null)
-        {
-            router.SuppressRewards = false;
-            router.EndOnUnitFall = "";
-            router.ScriptedFightId = "";
-            router.ScriptedReturnTitle = "";
-            router.ExamFitting = null;
-            router.ScriptedFightYielded = false;
-        }
+        EncounterRouter.Instance?.ClearScript();
         RegisterManager.PrologueMode = "";
     }
 
@@ -994,13 +967,7 @@ public static class PrologueDirector
         if (!_sunderingRehearsal)
             return;
         _sunderingRehearsal = false;
-        var router = EncounterRouter.Instance;
-        if (router != null)
-        {
-            router.HasPendingReturn = false;
-            router.ReturnSceneOverride = "";
-            router.SavedCombatFamilyKills = new Dictionary<string, int>();
-        }
+        EncounterRouter.Instance?.DropReturn();
         EncounterContextCarrier.Clear();
         ClearScriptedSession();
         int slot = SaveManager.ActiveSlot;

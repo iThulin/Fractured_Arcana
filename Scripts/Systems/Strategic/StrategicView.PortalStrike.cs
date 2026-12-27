@@ -143,9 +143,7 @@ public partial class StrategicView
             Description = "Seal the rift. Survive.",
         };
 
-        if (EncounterRouter.Instance == null)
-            GetTree().Root.AddChild(new EncounterRouter { Name = "EncounterRouter" });
-        var router = EncounterRouter.Instance;
+        var router = EncounterRouter.Ensure(GetTree());
         if (router == null)
         {
             return;
@@ -161,19 +159,8 @@ public partial class StrategicView
         PlayerSession.ExpeditionRunKind = ExpeditionRunKind.Castle;
         PlayerSession.ExpeditionFieldPartyId = "";
 
-        router.HasPendingReturn = false;
-        router.SavedCombatWasPatrolAmbush = false;
-        router.SavedCombatPatrolArchmageId = "";
-        router.SavedCombatGuardianKey = "";
-        router.SavedCombatArchmageId = "";
-        router.SavedResolutionArchmageId = "";
-        router.ReturnSceneOverride = StrategicScenePath;
-        router.SetCurrentTier(def.Tier);
-
-        SaveManager.SaveIfDirty();
-        EncounterContextCarrier.Set(def);
-        EncounterContextCarrier.SetContext(def.TerrainType, def.Tier);
-        SceneTransition.Go(GetTree(), router.CombatScenePath, "The Rift",
+        router.BeginFight(def, StrategicScenePath);
+        router.EnterFight(GetTree(), "The Rift",
             $"{who} is coming through the Sigil.");
     }
 
@@ -231,22 +218,17 @@ public partial class StrategicView
         {
             return;
         }
-        var router = EncounterRouter.Instance;
-        if (router == null || !router.HasPendingReturn || router.ReturnSceneOverride != StrategicScenePath)
+        if (!EncounterRouter.TakeReturn(StrategicScenePath, out var router))
         {
             return;
         }
         bool won = router.CombatWon;
-        router.HasPendingReturn = false;
-        router.ReturnSceneOverride = "";
 
         var save = SaveManager.ActiveSave;
         string who = FactionDisplay(cycle.PendingPortalStrikeKingdomId);
         if (won && save != null)
         {
-            save.Gold += router.GoldReward;
-            save.ArcaneSplinters += router.SplinterReward;
-            save.BuildMaterials += router.MaterialReward;
+            router.PayInto(save);
         }
         string line = TeleportSigil.Resolve(cycle, save, won ? "won" : "lost", who);
         // What the attackers did to the ground stands either way (campus corruption).
