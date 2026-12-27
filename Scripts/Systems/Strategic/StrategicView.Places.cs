@@ -53,19 +53,8 @@ public partial class StrategicView
             return $"({x},{y})";
         var province = world.Provinces[index];
         string name = string.IsNullOrEmpty(province.Name) ? province.Id : province.Name;
-        string realm = withRealm ? RealmName(province.KingdomId) : "";
+        string realm = withRealm ? ProvinceControl.RealmName(cycle, province.KingdomId) : "";
         return realm.Length > 0 ? $"{name}, {realm}" : name;
-    }
-
-    /// <summary>A realm by the name its seat carries on the map, or "" for none.</summary>
-    private string RealmName(string kingdomId)
-    {
-        if (string.IsNullOrEmpty(kingdomId))
-            return "";
-        if (_kingdoms != null && _kingdoms.TryGetValue(kingdomId, out var k) && k != null
-            && !string.IsNullOrEmpty(k.DisplayName))
-            return k.DisplayName;
-        return kingdomId;
     }
 
     /// <summary>Where the castle stands, by name.</summary>

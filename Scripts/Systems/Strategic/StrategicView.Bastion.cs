@@ -329,8 +329,7 @@ public partial class StrategicView
             if (moved)
             {
                 // The castle or the map changed: the news carries the line, and the map opens afresh.
-                cycle.PendingSiegeReports ??= new List<string>();
-                cycle.PendingSiegeReports.Add(line);
+                cycle.AddNews(line);
                 GetTree().ReloadCurrentScene();
                 return;
             }

@@ -596,8 +596,7 @@ public static class SaveManager
         string pactLine = Ascension.PactLine(ActiveSave.Cycle);
         if (pactLine.Length > 0)
         {
-            ActiveSave.Cycle.PendingSiegeReports ??= new List<string>();
-            ActiveSave.Cycle.PendingSiegeReports.Add(pactLine);
+            ActiveSave.Cycle.AddNews(pactLine);
             GD.Print($"[Ascension] {pactLine}");
         }
 

@@ -201,6 +201,14 @@ public class CycleState
     /// survives the deploy → expedition → return scene round-trip and a quit.</summary>
     public List<string> PendingSiegeReports = new();
 
+    /// <summary>One line of map news, in <see cref="PendingSiegeReports"/>. The field keeps its first
+    /// name for old saves' sake: it holds every kind of news now, not only sieges.</summary>
+    public void AddNews(string line)
+    {
+        PendingSiegeReports ??= new List<string>();
+        PendingSiegeReports.Add(line);
+    }
+
     /// <summary>Active warfronts, the visible, intervenable form of a siege.
     /// Opened / advanced / resolved by KingdomTickSimulation on the lunation tick;
     /// rendered and deployed-into by StrategicView.</summary>

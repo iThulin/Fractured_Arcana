@@ -599,8 +599,7 @@ public partial class StrategicView
         {
             return;
         }
-        cycle.PendingSiegeReports ??= new List<string>();
-        cycle.PendingSiegeReports.Add(jump);
+        cycle.AddNews(jump);
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
         if (_marchModeBtn != null)

@@ -269,8 +269,7 @@ public static class CampSight
         string listed = lines.Count == 1
             ? lines[0]
             : $"{lines.Count} new places: " + JoinPlaces(lines.GetRange(0, shown), lines.Count - shown);
-        cycle.PendingSiegeReports ??= new List<string>();
-        cycle.PendingSiegeReports.Add($"From the camp, the lookouts mark {listed}."
+        cycle.AddNews($"From the camp, the lookouts mark {listed}."
                                       + (anyWild ? " " + RingLine : ""));
     }
 

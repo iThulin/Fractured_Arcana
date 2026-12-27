@@ -71,8 +71,7 @@ public partial class StrategicView
         }
         string who = FactionDisplay(cycle.PendingPortalStrikeKingdomId);
         string line = TeleportSigil.Resolve(cycle, save, "sealed", who);
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-        cycle.PendingSiegeReports.Add(line);
+        cycle.AddNews(line);
         SaveManager.SaveIfDirty();
     }
 
@@ -128,8 +127,7 @@ public partial class StrategicView
             cycle.PortalStrikeLaunched = false;
             if (cycle.PortalKnowledge != null && !string.IsNullOrEmpty(kid))
                 cycle.PortalKnowledge[kid] = 0;
-            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-            cycle.PendingSiegeReports.Add($"The rift gutters and closes before {who} can come through.");
+            cycle.AddNews($"The rift gutters and closes before {who} can come through.");
             SaveManager.MarkDirty();
             SaveManager.SaveIfDirty();
             return;
@@ -237,8 +235,7 @@ public partial class StrategicView
         {
             line = $"{line} {blight}";
         }
-        cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
-        cycle.PendingSiegeReports.Add(line);
+        cycle.AddNews(line);
         ScryInbox.Post(cycle, won ? ScryChannel.Note : ScryChannel.Messenger,
             won ? "The rift is sealed" : "The campus was looted", line, "", "portal");
         SaveManager.MarkDirty();

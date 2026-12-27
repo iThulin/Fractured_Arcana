@@ -768,8 +768,7 @@ public static class CastleManeuvers
         string survey = CastleReach.Survey(cycle);
         if (survey.Length > 0)
         {
-            cycle.PendingSiegeReports ??= new List<string>();
-            cycle.PendingSiegeReports.Add(survey);
+            cycle.AddNews(survey);
         }
     }
 
@@ -789,8 +788,7 @@ public static class CastleManeuvers
             frozen[wf.Id] = left - 1;
         var contested = ProvinceControl.ProvinceById(cycle.World, wf.ProvinceId);
         string where = contested != null ? ProvinceControl.Name(contested) : wf.DefenderName;
-        cycle.PendingSiegeReports ??= new List<string>();
-        cycle.PendingSiegeReports.Add($"The front at {where} stands still this moon: the guild's spell holds it.");
+        cycle.AddNews($"The front at {where} stands still this moon: the guild's spell holds it.");
         return true;
     }
 

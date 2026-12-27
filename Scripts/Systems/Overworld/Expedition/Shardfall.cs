@@ -126,8 +126,7 @@ public static class Shardfall
                             + "and realms may garrison the vault, until the next timeline.";
             if (cycle != null)
             {
-                cycle.PendingSiegeReports ??= new List<string>();
-                cycle.PendingSiegeReports.Add(asleep);
+                cycle.AddNews(asleep);
             }
             GD.Print($"[Shardfall] {asleep}");
         }

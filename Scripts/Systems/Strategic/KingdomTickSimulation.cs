@@ -123,7 +123,6 @@ public static partial class KingdomTickSimulation
         var world = cycle.World;
         var campaign = cycle.Campaign;
         var kingdoms = cycle.Kingdoms;
-        cycle.PendingSiegeReports ??= new List<string>();
         cycle.Warfronts ??= new List<Warfront>();
 
         // Provinces PV3a: realms border where the provinces they rule touch, and a front
@@ -279,7 +278,7 @@ public static partial class KingdomTickSimulation
         string rep = contested >= 0
             ? $"War breaks out: {aggName} presses into {ProvinceControl.Name(cycle.World.Provinces[contested])}, {defName}."
             : $"War breaks out: {aggName} presses into {defName}.";
-        cycle.PendingSiegeReports.Add(rep);
+        cycle.AddNews(rep);
         GD.Print($"[Warfront] {rep} (front {fc},{fr} · stronghold {sc},{sr})");
     }
 
@@ -369,7 +368,7 @@ public static partial class KingdomTickSimulation
                 def.Stability = Mathf.Min(100, def.Stability + 10);
                 string name = string.IsNullOrEmpty(def.DisplayName) ? wf.DefenderKingdomId : def.DisplayName;
                 string rep = $"The invasion of {name} is thrown back.";
-                cycle.PendingSiegeReports.Add(rep);
+                cycle.AddNews(rep);
                 GD.Print($"[Warfront] {rep}");
                 wf.Resolution = "repelled";
             }
@@ -409,7 +408,7 @@ public static partial class KingdomTickSimulation
         string report = wasPlayers
             ? $"⚠ {fallenName} has fallen to {victor}. Your hold there is lost."
             : $"{fallenName} has fallen to {victor}.";
-        cycle.PendingSiegeReports.Add(report);
+        cycle.AddNews(report);
         GD.Print($"[Warfront] {report}");
     }
 
@@ -433,7 +432,7 @@ public static partial class KingdomTickSimulation
         def.BorderPressure.Clear();
 
         string report = $"★ {name} answers to the guild now, seized from the war.";
-        cycle.PendingSiegeReports.Add(report);
+        cycle.AddNews(report);
         GD.Print($"[Warfront] {report}");
     }
 
@@ -449,7 +448,6 @@ public static partial class KingdomTickSimulation
     {
         if (cycle?.Kingdoms == null)
             return;
-        cycle.PendingSiegeReports ??= new List<string>();
         cycle.Warfronts ??= new List<Warfront>();
 
         Warfront wf = null;
@@ -459,7 +457,7 @@ public static partial class KingdomTickSimulation
         if (wf == null)
         {
             string late = "You reach the front, but the war there had already run its course.";
-            cycle.PendingSiegeReports.Add(late);
+            cycle.AddNews(late);
             GD.Print($"[Warfront] {late}");
             return;
         }
@@ -493,7 +491,7 @@ public static partial class KingdomTickSimulation
                     // The front's own province gains (provinces PV2a).
                     ProvinceInfluence.AddNear(cycle, wf.DefenderKingdomId, wf.FocusCol, wf.FocusRow, 15);
                 }
-                cycle.PendingSiegeReports.Add(success
+                cycle.AddNews(success
                     ? $"You held the line at {defName}. The assault falters."
                     : $"Your defence of {defName} was broken.");
                 break;
@@ -508,7 +506,7 @@ public static partial class KingdomTickSimulation
                     // The front's own province gains (provinces PV2a).
                     ProvinceInfluence.AddNear(cycle, wf.DefenderKingdomId, wf.FocusCol, wf.FocusRow, 20);
                 }
-                cycle.PendingSiegeReports.Add(success
+                cycle.AddNews(success
                     ? $"You bleed both armies at {defName} and raise the guild's banner."
                     : $"Your bid for {defName} was thrown back.");
                 break;
@@ -518,7 +516,7 @@ public static partial class KingdomTickSimulation
                 // the invader, won or lost, costs Regard at a court that welcomed the guild.
                 ProvinceCourts.Betrayal(cycle, wf.DefenderKingdomId);
                 wf.Advance += success ? WarfrontWinSwing : -WarfrontLossSwing;
-                cycle.PendingSiegeReports.Add(success
+                cycle.AddNews(success
                     ? $"You spearhead the assault on {defName}."
                     : $"Your assault on {defName} stalled.");
                 break;
@@ -685,6 +683,14 @@ public static partial class KingdomTickSimulation
             : System.Array.Empty<string>();
     }
 
+    /// <summary>Every kingdom and the kingdoms whose land touches it, worked out once per world.
+    /// Corruption spreads along it too (CorruptionSpread).</summary>
+    public static IReadOnlyDictionary<string, HashSet<string>> BordersOf(WorldData world)
+    {
+        EnsureAdjacency(world);
+        return _adjacency;
+    }
+
     private static void EnsureAdjacency(WorldData world)
     {
         if (_adjacency != null && _adjacencyWorld == world)
@@ -713,7 +719,8 @@ public static partial class KingdomTickSimulation
         }
     }
 
-    private static string ConvergenceKingdomId(WorldData world)
+    /// <summary>The kingdom the Convergence stands in, or "" for none.</summary>
+    public static string ConvergenceKingdomId(WorldData world)
     {
         if (world.ConvergenceX < 0 || world.ConvergenceY < 0)
             return "";
