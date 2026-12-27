@@ -116,6 +116,20 @@ public partial class CombatManager
                                   $"It starts at {ward.Stats.Health} of {ward.Stats.MaxHealth} health.");
     }
 
+    /// <summary>Kassian changes form: the chronicle's line, then what the new form does.</summary>
+    private void AnnounceConvergenceForm(UnitDefinition form)
+    {
+        ConvergenceState conv = ConvergenceFightState();
+        if (conv == null || !form.IsBoss
+            || conv.Step is not (ConvergenceState.ReckoningFight or ConvergenceState.ReckoningSecondFight))
+            return;
+        string line = ChronicleScheduler.Line("chronicle_finale", "reckoning_shift",
+            new Dictionary<string, string> { ["path"] = (conv.Path ?? "").ToLowerInvariant() });
+        if (!string.IsNullOrEmpty(line))
+            combatUI?.AppendActionLog($"── {line} ──");
+        combatUI?.AppendActionLog(form.IntelDescription);
+    }
+
     // ── Pressure by order ────────────────────────────────────────────────
 
     /// <summary>The third front's gate is already down: SpawnGateDoors bars nothing.</summary>
@@ -126,6 +140,10 @@ public partial class CombatManager
     /// the way it does.</summary>
     private void ApplyConvergencePressure()
     {
+        // The second fight opens on the form that goes on unread: nothing changes mid-fight.
+        if (ConvergenceFightState()?.Step == ConvergenceState.ReckoningSecondFight
+            && enemyUnits.Find(u => UnitRegistry.Get(u.DefinitionId)?.IsBoss == true) is Unit kassian)
+            AnnounceConvergenceForm(UnitRegistry.Get(kassian.DefinitionId));
         int order = ConvergenceWallOrder();
         if (order <= 0 || grid == null)
             return;

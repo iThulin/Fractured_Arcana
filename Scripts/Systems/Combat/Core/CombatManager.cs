@@ -5835,6 +5835,7 @@ public partial class CombatManager : Node3D
         {
             int leader = SlayActive && sorted.Count >= SlayMinEnemies
                 ? SlayLeaderIndex(sorted.Count, i => sorted[i].Def.IsElite || sorted[i].Def.IsBoss,
+                    i => sorted[i].Def.IsBoss,
                     i => sorted[i].MaxHealth, out _)
                 : -1;
             List<TileData> plan = PlanEnemyPositions(sorted.ConvertAll(p => p.Def), leader);

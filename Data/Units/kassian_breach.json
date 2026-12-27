@@ -1,0 +1,39 @@
+{
+  "id": "kassian_breach",
+  "threatLabel": "Kassian and the Breach",
+  "role": "boss",
+  "factionId": "astrologer",
+  "intelDescription": "Fights in melee. Attack from range and stay more than 2 tiles away: he deals 3 damage back to adjacent attackers, and units within 2 tiles start their turn with 1 less action point.",
+  "maxHealth": 70,
+  "baseSpeed": 2,
+  "readiness": 5,
+  "armor": 0,
+  "attackRange": 1,
+  "attackDamage": 5,
+  "preferredDistance": 1,
+  "behaviorKey": "melee_advance",
+  "abilities": [
+    {
+      "key": "retaliate",
+      "trigger": "onStruck",
+      "name": "The Breach Answers",
+      "intelDescription": "Deals 3 damage back to anything that strikes him from an adjacent tile.",
+      "params": {
+        "amount": "3"
+      }
+    },
+    {
+      "key": "action_tax",
+      "trigger": "aura",
+      "name": "The Open Breach",
+      "intelDescription": "Your units within 2 tiles begin their turn with 1 less action point. Never fewer than 1.",
+      "params": {
+        "radius": "2",
+        "amount": "1"
+      }
+    }
+  ],
+  "colorR": 0.6,
+  "colorG": 0.2,
+  "colorB": 0.36
+}

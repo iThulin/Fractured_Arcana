@@ -1,0 +1,39 @@
+{
+  "id": "kassian_restoration",
+  "threatLabel": "Kassian Vor-Aleth",
+  "role": "boss",
+  "factionId": "astrologer",
+  "intelDescription": "Your units hold 1 fewer card while he is in this form. At half health he changes form on his next turn, and keeps the health he has left as a share.",
+  "maxHealth": 70,
+  "baseSpeed": 1,
+  "readiness": 5,
+  "armor": 0,
+  "attackRange": 5,
+  "attackDamage": 5,
+  "preferredDistance": 4,
+  "behaviorKey": "ranged_kite",
+  "abilities": [
+    {
+      "key": "hand_cap",
+      "trigger": "aura",
+      "name": "Finish the Passage",
+      "intelDescription": "Your units hold 1 fewer card. The excess is discarded at the end of your turn, oldest first.",
+      "params": {
+        "amount": "1"
+      }
+    },
+    {
+      "key": "mode_shift",
+      "trigger": "onStruck",
+      "name": "Change Form",
+      "intelDescription": "At half health he puts the titan on: a melee form that takes 2 less damage from every hit.",
+      "params": {
+        "healthPercent": "50",
+        "profile": "kassian_titan"
+      }
+    }
+  ],
+  "colorR": 0.3,
+  "colorG": 0.26,
+  "colorB": 0.42
+}

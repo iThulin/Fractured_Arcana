@@ -87,15 +87,15 @@ breach rule. Attackers: 2 Veil Warpers and 2 Mirage Hunters, then 2 Read-Ahead a
 3. The three questions follow. Each answer without `synthesis_kept_<n>` adds 0.1 to the
 Reckoning, up to 2.7 (F-17).
 
-## 5. The Reckoning
+## 5. The Reckoning (built, stage 2)
 
 The objective is to kill Kassian. The others flee when he falls. He brings 2
 Sealkeepers and 1 Read-Ahead.
 
 | Form | Authored health | Health at 2.4 | Damage | Rule |
 |---|---|---|---|---|
-| First form, all paths | 70 | 108 | 5, range 5 | One card fewer in the hand limit while he lives |
-| Restoration: wears the titan | 90 | 139 | 6, melee | Bursts when he dies |
+| First form, all paths | 70 | 108 | 5, range 5 | One card fewer in the hand limit while he is in this form |
+| Restoration: wears the titan | 90 | 139 | 6, melee | Every hit on him deals 2 less damage |
 | Dominion: the breach answers | 70 | 108 | 5, melee | Strikes back at adjacent attackers, and units near him have fewer action points |
 | Synthesis: goes on unread | 60 | 93 | 5, range 5 | Changes what he does each turn, always shown first |
 
@@ -104,9 +104,12 @@ Sealkeepers and 1 Read-Ahead.
 - **Changing form.** On Restoration and Dominion he changes at half health and keeps
   the same share of it. `ApplyPendingProfile` resets maximum health to the unscaled
   number, so that is fixed first.
+- **The titan's rule.** The draft gave it a burst on death. The fight ends when he falls,
+  so that rule could never act. The shell replaces it.
 - **Synthesis.** He falls, `reckoning_mid` plays, and a second fight starts against the
   last form with 1 Sealkeeper and 1 Read-Ahead. Party health carries over.
-- **Corrupted seats.** The `corrupted` ledger line is reworded to match CF3-5.
+- **Corrupted seats.** The elite of a Corrupted seat joins the first fight if the front its
+  column attacked was lost, at most 2 (CF3-5). The panel for the lost front says so. The `corrupted` ledger line is reworded to match CF3-5.
 
 ## 6. What earlier choices give you
 
@@ -169,7 +172,7 @@ health before gear, and a Foregone hits for 19 at 2.4.
 ## 10. Build order and checks
 
 1. **Council to fates.** Section 8 and the wounded Anchor. Built.
-2. **Kassian.** The boss, his forms, the form change fix and the second Synthesis fight.
+2. **Kassian.** The boss, his forms, the form change fix and the second Synthesis fight. Built.
 3. **Thresholds.** The three fights and the shard arrivals. `capture` has not been tried
    in the Ceremony Hall, so that is tested first.
 4. **Powers.** Archmage posting, the Invoke list, the Warden's Watch and What You Carry In.

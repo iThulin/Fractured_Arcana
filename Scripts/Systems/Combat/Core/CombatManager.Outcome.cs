@@ -75,6 +75,7 @@ public partial class CombatManager
         }
 
         int index = SlayLeaderIndex(candidates.Count, i => IsRankedEnemy(candidates[i]),
+            i => UnitRegistry.Get(candidates[i].DefinitionId)?.IsBoss == true,
             i => candidates[i].Stats.MaxHealth, out bool promoted);
         Unit leader = candidates[index];
         if (promoted)
@@ -102,15 +103,23 @@ public partial class CombatManager
     }
 
     // Deployment and binding must agree on the leader without changing spawn order.
-    // The one ranked enemy takes precedence. Otherwise use the toughest, first on ties.
-    private static int SlayLeaderIndex(int count, System.Func<int, bool> ranked,
+    // The one boss takes precedence, whatever elites came along, then the one ranked enemy.
+    // Otherwise use the toughest, first on ties.
+    private static int SlayLeaderIndex(int count, System.Func<int, bool> ranked, System.Func<int, bool> boss,
         System.Func<int, int> health, out bool promoted)
     {
         int lastRanked = -1;
         int rankedCount = 0;
+        int lastBoss = -1;
+        int bossCount = 0;
         int toughest = 0;
         for (int i = 0; i < count; i++)
         {
+            if (boss(i))
+            {
+                lastBoss = i;
+                bossCount++;
+            }
             if (ranked(i))
             {
                 lastRanked = i;
@@ -118,6 +127,11 @@ public partial class CombatManager
             }
             if (health(i) > health(toughest))
                 toughest = i;
+        }
+        if (bossCount == 1)
+        {
+            promoted = false;
+            return lastBoss;
         }
         promoted = rankedCount != 1;
         return promoted ? toughest : lastRanked;

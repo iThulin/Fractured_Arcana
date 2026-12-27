@@ -37,8 +37,8 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   `claude/session_log_2026-12-27_necromancer_redesign.md`.
 
 - The Convergence finale: spec ruled 2026-12-27
-  (`docs/convergence_finale_v3_siege.md`). Stage 1 of 4 is built. Record:
-  `claude/session_log_2026-12-27_finale_stage_1.md`.
+  (`docs/convergence_finale_v3_siege.md`). Stages 1 and 2 of 4 are built. Records:
+  `claude/session_log_2026-12-27_finale_stage_1.md` and `..._finale_stage_2.md`.
 
 ## Standing rulings that have no spec of their own
 

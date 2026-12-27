@@ -17,7 +17,8 @@ using System.Text.RegularExpressions;
 //                 fight is built from its real roster and then
 //                 decided, not fought: difficulty is judged by hand.
 //                 It then opens the Fracture's battlefield twice and
-//                 reads the Anchor's health.
+//                 reads the Anchor's health, and opens Kassian's on
+//                 each path and brings him to half health.
 // Layer:          Dev
 // Collaborators:  GameBootstrap.cs (--verify-finale),
 //                 StrategicView.Convergence.cs (the director),
@@ -33,6 +34,8 @@ internal static class FinaleWalk
         public string Path = "";
         public bool Shards;
         public string LostFront = "";
+        /// <summary>Every seat is Corrupted, so columns march on all three fronts.</summary>
+        public bool Corrupted;
         public string Anchor = "";
         public string[] Dissenters = Array.Empty<string>();
         public string Split = "";
@@ -53,11 +56,21 @@ internal static class FinaleWalk
         new() { Name = "Restoration, the wizard stays", Path = "restoration", Shards = true, Split = "unanimous",
                 Anchor = "wizard", LostFront = "stair", ReloadAt = "conferral",
                 Company = new[] { ("brannoc_helm", 40, true) } },
-        new() { Name = "Dominion", Path = "harness", Split = "split", LostFront = "door",
+        new() { Name = "Dominion", Path = "harness", Split = "split", LostFront = "door", Corrupted = true,
                 Dissenters = new[] { "brannoc_helm" },
                 Company = new[] { ("brannoc_helm", 49, false), ("wren_holloway", 60, true) } },
         new() { Name = "Synthesis, without the shards", Path = "synthesis", Split = "unanimous",
                 Company = new[] { ("brannoc_helm", 70, false) } },
+    };
+
+    /// <summary>Kassian's health and damage at 2.4 (spec section 5), then those of the form he
+    /// changes into, or 0 where he does not change.</summary>
+    private static readonly (string, bool, int, int, int, int)[] Reckonings =
+    {
+        ("Restoration", false, 108, 12, 139, 14),
+        ("Harness", false, 108, 12, 108, 12),
+        ("Synthesis", false, 108, 12, 0, 0),
+        ("Synthesis", true, 93, 12, 0, 0),
     };
 
     private static readonly Regex Token = new(@"\{[a-z_]+\}");
@@ -65,6 +78,7 @@ internal static class FinaleWalk
     private static readonly List<string> Failures = new();
     private static readonly List<string> Steps = new();
     private static Case _case;
+    private static List<string> _reckoning = new();
 
     internal static bool Active { get; private set; }
 
@@ -95,16 +109,24 @@ internal static class FinaleWalk
         {
             string home = Home();
             Active = true;
-            foreach (Case next in Cases)
+            // The runner plays the panels and the battlefields side by side, in two processes.
+            bool panels = OS.GetEnvironment("FA_FINALE_PART") != "battlefields";
+            foreach (Case next in panels ? Cases : Array.Empty<Case>())
             {
                 _case = next;
                 await Play(host, tree);
             }
             Active = false;
-            foreach (bool annotated in new[] { false, true })
+            Engine.TimeScale = 7;   // the battlefields below play their animations faster
+            foreach (bool annotated in panels ? Array.Empty<bool>() : new[] { false, true })
             {
                 _case = new Case { Name = annotated ? "Fracture, annotated" : "Fracture, not annotated" };
                 await OpenFracture(tree, annotated);
+            }
+            foreach ((string path, bool second, int health, int damage, int formHealth, int formDamage) in panels ? Array.Empty<(string, bool, int, int, int, int)>() : Reckonings)
+            {
+                _case = new Case { Name = $"Reckoning, {path}{(second ? ", second fight" : "")}" };
+                await OpenReckoning(tree, path, second, health, damage, formHealth, formDamage);
             }
             File.WriteAllText(Path.Combine(home, "finale.txt"), Script.ToString());
             GD.Print(Failures.Count == 0 ? "[FinaleWalk] PASS" : $"[FinaleWalk] FAIL ({Failures.Count})");
@@ -136,6 +158,9 @@ internal static class FinaleWalk
         }
         if (_case.Shards)
             FinaleDebug.HoldAllShards();
+        if (_case.Corrupted)
+            foreach (string seat in new[] { "wenna", "aurel", "hess", "joren", "namer", "conductor", "engineer" })
+                save.Cycle.Campaign.SetDisposition(seat, ArchmageDisposition.Corrupted);
         string[] endings = { "Abandoned", "CorruptionLoss", "ConvergenceDefeat", "WizardFallen", "Victory" };
         save.Ledger.LoopHistory.Clear();
         for (int i = 0; i < endings.Length; i++)
@@ -206,8 +231,14 @@ internal static class FinaleWalk
               conv.Dissenters != null && conv.Dissenters.SequenceEqual(_case.Dissenters));
         Check("the dissent panel shows only when somebody dissents", Steps.Contains("dissent") == (_case.Dissenters.Length > 0));
         Check("the seventh light panel shows only on Restoration", Steps.Contains("anchor") == (_case.Path == "restoration"));
-        Check("three walls, the Fracture and the Reckoning were launched",
-              Steps.Count(s => s.StartsWith("fight:", StringComparison.Ordinal)) == 5);
+        bool twice = _case.Path == "synthesis";
+        Check($"three walls, the Fracture and {(twice ? "both fights" : "the fight")} with Kassian were launched",
+              Steps.Count(s => s.StartsWith("fight:", StringComparison.Ordinal)) == (twice ? 6 : 5));
+        Check("the scene between his two fights plays only on Synthesis", twice
+              ? Steps.IndexOf("reckoning_mid") == Steps.IndexOf("fight:reckoning") + 1
+                && Steps.IndexOf("fight:reckoning_2") == Steps.IndexOf("reckoning_mid") + 1
+              : !Steps.Contains("reckoning_mid"));
+        Check($"Kassian brought {_reckoning.Count} others", _reckoning.Count == (_case.Corrupted ? 5 : 3));
         Check("the council, fates, conferral and minutes were shown",
               new[] { "council", "fates", "conferral", "minutes" }.All(Steps.Contains));
 
@@ -253,6 +284,8 @@ internal static class FinaleWalk
     internal static void NoteFight(string step, EncounterDefinition def)
     {
         Steps.Add(step);
+        if (step == ConvergenceState.ReckoningFight)
+            _reckoning = def.Enemies.Skip(1).Select(e => e.UnitId.ToString()).ToList();
         Script.AppendLine($"\n--- {step}: {def.DisplayName} ---\n{def.Enemies.Count} enemies, {def.Waves.Count} waves, "
                           + $"{def.Objective?.Kind}. {def.Objective?.Description}");
     }
@@ -268,7 +301,7 @@ internal static class FinaleWalk
         conv.Phase = 2;
         conv.Step = ConvergenceState.FractureFight;
         conv.Postings[ConvergenceState.HallPosting] = new List<string>();
-        StrategicView.ConvergenceWalkOpenFracture(tree);
+        StrategicView.ConvergenceWalkOpen(tree, conv.Step);
         Unit ward = null;
         for (int frame = 0; frame < 1800 && ward == null; frame++)
         {
@@ -278,6 +311,47 @@ internal static class FinaleWalk
         }
         Check($"the Anchor starts at {ward?.Stats.Health} of {ward?.Stats.MaxHealth}",
               ward != null && ward.Stats.MaxHealth == 30 && ward.Stats.Health == (annotated ? 30 : 20));
+    }
+
+    private static async System.Threading.Tasks.Task OpenReckoning(SceneTree tree, string path, bool second,
+        int health, int damage, int formHealth, int formDamage)
+    {
+        GuildSaveData save = Found();
+        ConvergenceState conv = save.Cycle.Convergence;
+        conv.Phase = 4;
+        conv.Path = path;
+        conv.Step = second ? ConvergenceState.ReckoningSecondFight : ConvergenceState.ReckoningFight;
+        conv.Postings[ConvergenceState.HallPosting] = new List<string>();
+        Node before = tree.CurrentScene;
+        StrategicView.ConvergenceWalkOpen(tree, conv.Step);
+        CombatManager combat = null;
+        Unit kassian = null;
+        for (int frame = 0; frame < 1800 && kassian == null; frame++)
+        {
+            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (SceneTransition.IsTransitioning || tree.CurrentScene == null || tree.CurrentScene == before)
+                continue;
+            combat = tree.CurrentScene as CombatManager
+                ?? tree.CurrentScene.FindChildren("*", "", true, false).OfType<CombatManager>().FirstOrDefault();
+            kassian = combat?.FinaleWalkLeader();
+        }
+        Check($"Kassian leads with {kassian?.Stats.Health} of {kassian?.Stats.MaxHealth} health and {kassian?.AttackDamage} damage",
+              kassian?.DefinitionId.StartsWith("kassian_", StringComparison.Ordinal) == true
+              && kassian.Stats.Health == health && kassian.Stats.MaxHealth == health && kassian.AttackDamage == damage);
+        if (kassian == null)
+            return;
+        Check("his plan is shown only in his last form", combat.FinaleWalkPlanShown(kassian) == second);
+        int lost = combat.FinaleWalkHandLimitLost();
+        string first = kassian.DefinitionId;
+        await combat.FinaleWalkHalve(kassian);
+        int share = formHealth > 0 ? Mathf.RoundToInt(formHealth * 0.5f) : health / 2;
+        Check($"at half health he is '{kassian.DefinitionId}' with {kassian.Stats.Health} of {kassian.Stats.MaxHealth} and {kassian.AttackDamage} damage",
+              (kassian.DefinitionId != first) == (formHealth > 0) && kassian.Stats.Health == share
+              && kassian.Stats.MaxHealth == (formHealth > 0 ? formHealth : health)
+              && kassian.AttackDamage == (formHealth > 0 ? formDamage : damage));
+        int lostNow = combat.FinaleWalkHandLimitLost();
+        Check($"the hand limit is {lost} lower in his first form, then {lostNow} lower",
+              lost == (second ? 0 : 1) && lostNow == (formHealth > 0 || second ? 0 : 1));
     }
 
     private static IEnumerable<Unit> Units(Node root) => root == null
@@ -330,9 +404,13 @@ public partial class StrategicView
         CallDeferred(nameof(ConvergenceAfterFight));
     }
 
-    internal static void ConvergenceWalkOpenFracture(SceneTree tree)
+    internal static void ConvergenceWalkOpen(SceneTree tree, string step)
     {
-        EncounterDefinition def = ConvergenceBuildFracture(SaveManager.ActiveSave, out string problem)
+        GuildSaveData save = SaveManager.ActiveSave;
+        string problem;
+        EncounterDefinition def = (step == FightFracture
+                ? ConvergenceBuildFracture(save, out problem)
+                : ConvergenceBuildReckoning(save, step == FightReckoningSecond, out problem))
             ?? throw new InvalidOperationException(problem);
         EncounterRouter router = EncounterRouter.Ensure(tree);
         router.BeginFight(def, StrategicScenePath);
@@ -345,6 +423,55 @@ public partial class StrategicView
         return (string.Join("\n", ui.FindChildren("*", "Label", true, false).Cast<Label>().Select(l => l.Text)),
                 ui.FindChildren("*", "Button", true, false).Cast<Button>().Select(b => b.Text).ToList());
     }
+}
+
+public partial class CombatManager
+{
+    /// <summary>Confirm the deployment once it is offered, which brings the enemies in.</summary>
+    internal Unit FinaleWalkLeader()
+    {
+        if (isInDeploymentPhase)
+            EndDeploymentPhase();
+        return currentPhase == CombatPhase.PlayerTurn ? _slayTarget : null;
+    }
+
+    internal bool FinaleWalkPlanShown(Unit enemy)
+    {
+        PlanAllEnemyIntents();
+        return enemy.CurrentIntent?.Revealed == true;
+    }
+
+    /// <summary>Bring an enemy to half health through the real damage path, then play the
+    /// enemies' turn, where an armed change of form lands. The party is made too tough to lose.</summary>
+    internal async System.Threading.Tasks.Task FinaleWalkHalve(Unit enemy)
+    {
+        foreach (Unit unit in playerUnits)
+            unit.Stats.Health = unit.Stats.MaxHealth = 500;
+        enemy.ApplyDamage(enemy.Stats.Health - enemy.Stats.MaxHealth / 2);
+        _ = DrainTriggerStackAsync();
+        await Pass(() => !_triggerDrainRunning && !PriorityWindowOpen);
+        int round = roundNumber;
+        OnEndTurnPressed();
+        if (_endTurnConfirmPending)
+            OnEndTurnPressed();
+        await Pass(() => roundNumber > round && currentPhase == CombatPhase.PlayerTurn && !enemyPhaseRunning);
+    }
+
+    /// <summary>Wait, declining every chance to respond.</summary>
+    private async System.Threading.Tasks.Task Pass(Func<bool> done)
+    {
+        for (int frame = 0; !done(); frame++)
+        {
+            if (frame > 3000)
+                throw new TimeoutException($"The fight stalled in {currentPhase}.");
+            if (PriorityWindowOpen && !_priorityPassed)
+                OnPriorityPassPressed();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    internal int FinaleWalkHandLimitLost() => playerUnits.Where(u => u.DeckData != null)
+        .Max(u => u.DeckData.BaseMaxHandSize - u.DeckData.MaxHandSize);
 }
 
 public partial class NarrativeEncounterPanel

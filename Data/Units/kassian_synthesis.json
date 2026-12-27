@@ -1,0 +1,29 @@
+{
+  "id": "kassian_synthesis",
+  "threatLabel": "Kassian Vor-Aleth",
+  "role": "boss",
+  "factionId": "astrologer",
+  "intelDescription": "Your units hold 1 fewer card while he is in this form. When he falls, you fight him once more.",
+  "maxHealth": 70,
+  "baseSpeed": 1,
+  "readiness": 5,
+  "armor": 0,
+  "attackRange": 5,
+  "attackDamage": 5,
+  "preferredDistance": 4,
+  "behaviorKey": "ranged_kite",
+  "abilities": [
+    {
+      "key": "hand_cap",
+      "trigger": "aura",
+      "name": "Finish the Passage",
+      "intelDescription": "Your units hold 1 fewer card. The excess is discarded at the end of your turn, oldest first.",
+      "params": {
+        "amount": "1"
+      }
+    }
+  ],
+  "colorR": 0.3,
+  "colorG": 0.26,
+  "colorB": 0.42
+}
