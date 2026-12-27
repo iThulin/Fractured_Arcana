@@ -559,6 +559,7 @@ public static class Interval
 
     /// <summary>On each map load while the interval walks: the moon still holds where it was
     /// held. Logs only.</summary>
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void AssertHeld(CycleState cycle, string where)
     {
         if (!Walking(cycle) || cycle.Calendar == null)

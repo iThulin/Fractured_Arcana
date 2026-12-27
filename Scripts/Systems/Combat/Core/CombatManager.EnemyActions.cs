@@ -52,8 +52,8 @@ using System.Text;
 
 public partial class CombatManager
 {
-    /// <summary>True in debug builds, off in a release: append one line per enemy activation to
-    /// user://telemetry/enemy_actions.csv.</summary>
+    /// <summary>Append one line per enemy activation to user://telemetry/enemy_actions.csv.
+    /// On in debug builds, off in release, as CombatTelemetry is.</summary>
 #if DEBUG
     [Export] public bool RecordEnemyActions = true;
 #else

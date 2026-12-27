@@ -261,7 +261,7 @@ public static class EncounterPoolLoader
 
     // ── Helpers ───────────────────────────────────────────────────────────
 
-    private static List<CompositionData> GetTierList(TierPoolData pool, EncounterTier tier)
+    internal static List<CompositionData> GetTierList(TierPoolData pool, EncounterTier tier)
     {
         if (pool == null)
             return null;
@@ -275,7 +275,7 @@ public static class EncounterPoolLoader
         };
     }
 
-    private static EncounterDefinition BuildDefinition(
+    internal static EncounterDefinition BuildDefinition(
         CompositionData comp,
         EncounterTier tier,
         string regionId,

@@ -192,6 +192,13 @@ public partial class SettingsManager : Node
         SaveSettings();
     }
 
+    /// <summary>A combat "stop" toggle: PlayerSession holds the value, this keeps it for the next start.</summary>
+    public static void SetStackStop(System.Action apply)
+    {
+        apply();
+        Instance?.SaveSettings();
+    }
+
     // ── Apply helpers ────────────────────────────────────────────────────────
 
     private void ApplyResolution()
@@ -318,6 +325,9 @@ public partial class SettingsManager : Node
         RegisterExplanations = (bool)cfg.GetValue("register", "explanations", true);
         GraphicsQuality = (GraphicsQualityLevel)Mathf.Clamp((int)cfg.GetValue("display", "graphics_quality", (int)GraphicsQualityLevel.Quality), 0, 2);
         ShowFps = (bool)cfg.GetValue("display", "show_fps", false);
+        PlayerSession.StopOnStrikes = (bool)cfg.GetValue("combat", "stop_on_strikes", false);
+        PlayerSession.StopOnEnemyAbilities = (bool)cfg.GetValue("combat", "stop_on_enemy_abilities", false);
+        PlayerSession.StopOnItemProcs = (bool)cfg.GetValue("combat", "stop_on_item_procs", false);
 
         GD.Print($"[Settings] Loaded: {Resolution.X}x{Resolution.Y}, mode={WindowMode}, " +
                  $"vsync={VSync}, ui_scale={UIScale}, vol={MasterVolume}");
@@ -336,6 +346,9 @@ public partial class SettingsManager : Node
         cfg.SetValue("register", "explanations", RegisterExplanations);
         cfg.SetValue("display", "graphics_quality", (int)GraphicsQuality);
         cfg.SetValue("display", "show_fps", ShowFps);
+        cfg.SetValue("combat", "stop_on_strikes", PlayerSession.StopOnStrikes);
+        cfg.SetValue("combat", "stop_on_enemy_abilities", PlayerSession.StopOnEnemyAbilities);
+        cfg.SetValue("combat", "stop_on_item_procs", PlayerSession.StopOnItemProcs);
 
         var err = cfg.Save(ConfigPath);
         if (err != Error.Ok)

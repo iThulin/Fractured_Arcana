@@ -50,12 +50,16 @@ public partial class CombatManager
             }
             int ap = actor.CurrentActionPoints;
             int edge = actor.Edge;
+            string key = "technique|" + move.Id;
+            string previous = OpenPlay(actor, key);
             OnTechniquePressed(move.Id);
             if (_armedManeuver == move && target != null)
                 TryHandleManeuverClick(target, null);
             if (_armedManeuver != null)
                 DisarmManeuver();
-            if (actor.CurrentActionPoints != ap || actor.Edge != edge || actor.ArmedReaction == move)
+            bool used = actor.CurrentActionPoints != ap || actor.Edge != edge || actor.ArmedReaction == move;
+            ClosePlay(actor, key, previous, used);
+            if (used)
             {
                 PlayEvent(move.IsReaction ? "arm" : "maneuver", actor, target, edge - actor.Edge, move.Id);
                 return true;

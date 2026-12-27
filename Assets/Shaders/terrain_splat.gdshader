@@ -47,6 +47,12 @@ uniform bool flip_normal_y = false;
 group_uniforms performance;
 /** Skip texture lookups that cannot affect the pixel: layers with no weight, side projections on flat ground, and the rock, cliff, grass and water treatments where those are absent. Same picture, far fewer lookups per pixel. Off = the old always-sample-everything path, for comparison. */
 uniform bool lean_sampling = true;
+/** One bit per layer that has no texture of its own. Its colour comes from layer_colors, without a lookup. Set by TerrainTextureLibrary. */
+uniform int  flat_albedo_layers = 0;
+/** One bit per layer that has no normal map. Set by TerrainTextureLibrary. */
+uniform int  flat_normal_layers = 0;
+/** The colours of the layers without a texture. Set by TerrainTextureLibrary. */
+uniform vec4 layer_colors[16] : source_color;
 group_uniforms;
 
 // ── Cliff retexturing ──────────────────────────────────────────
@@ -636,6 +642,16 @@ void lean_layer(float layer, float wt, vec3 tp, vec3 bw,
 	if (wt <= 0.001) {
 		return;
 	}
+	int l = int(layer + 0.5);
+	if (((flat_normal_layers >> l) & 1) == 1) {
+		nrm.z += wt;
+	} else {
+		nrm += decode_n(textureGrad(terrain_normals, vec3(tp.xz, layer), dx_xz, dy_xz).rgb) * wt;
+	}
+	if (((flat_albedo_layers >> l) & 1) == 1) {
+		alb += layer_colors[l].rgb * wt;
+		return;
+	}
 	vec3 c = vec3(0.0);
 	float used = 0.0;
 	if (bw.x > 0.01) {
@@ -651,7 +667,6 @@ void lean_layer(float layer, float wt, vec3 tp, vec3 bw,
 		used += bw.z;
 	}
 	alb += c / max(used, 0.0001) * wt;
-	nrm += decode_n(textureGrad(terrain_normals, vec3(tp.xz, layer), dx_xz, dy_xz).rgb) * wt;
 }
 
 void fragment() {
@@ -754,7 +769,7 @@ void fragment() {
 	vec3 cliff_n = vec3(0.0, 0.0, 1.0);
 	if (!lean_sampling) {
 		cliff_n = sample_normal_wall(cl, v_world_pos, bw);
-	} else if (cliff_mix > 0.001) {
+	} else if (cliff_mix > 0.001 && ((flat_normal_layers >> cliff_layer) & 1) == 0) {
 		vec3 wnx = decode_n(textureGrad(terrain_normals, vec3(tp.zy, cl), dx_zy, dy_zy).rgb);
 		vec3 wnz = decode_n(textureGrad(terrain_normals, vec3(tp.xy, cl), dx_xy, dy_xy).rgb);
 		cliff_n = (wnx * bw.x + wnz * bw.z) / max(bw.x + bw.z, 0.0001);

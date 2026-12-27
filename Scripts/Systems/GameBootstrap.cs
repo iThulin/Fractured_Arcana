@@ -25,6 +25,13 @@ public partial class GameBootstrap : Node
         // take the ink and gold scheme before any scene builds its UI.
         ProjectThemeInstaller.Install();
 
+        // The window's close button saves first, like Quit in the Menu (_Notification below). A headless
+        // run has no window and must still stop when it is told to.
+        if (DisplayServer.GetName() != "headless")
+        {
+            GetTree().AutoAcceptQuit = false;
+        }
+
         // Ensure card database is loaded before any gameplay scenes that rely on it.
         CardLoaderV2.LoadCardsFromJson("res://Data/Cards");
 
@@ -50,6 +57,13 @@ public partial class GameBootstrap : Node
                 return;
             }
 
+            // `godot --headless -- --verify-saves`: every save round trip and the save files themselves.
+            if (arg == "--verify-saves")
+            {
+                Callable.From(() => GetTree().Quit(SaveFileAssert.RunEverySaveAssert() ? 0 : 1)).CallDeferred();
+                return;
+            }
+
             if (arg == "--verify-cards")
             {
                 bool ok = CardVerifier.RunAndReport();
@@ -67,6 +81,14 @@ public partial class GameBootstrap : Node
                 GetTree().Quit(ok ? 0 : 1);
                 return;
             }
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest && !GetTree().AutoAcceptQuit)
+        {
+            GameExit.Quit(GetTree());
         }
     }
 

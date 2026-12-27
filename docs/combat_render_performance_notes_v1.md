@@ -44,3 +44,9 @@ Status: investigation of 2026-11-24, in progress. Measured by the owner on a Mac
 - Remaining suspects for the desert's 45 ms: MSAA 4x over the ground's dense small triangles, the sand block (8 lookups, 4 of them for fake relief), shadow filtering.
 - The canopy shader also discards and has a 16-entry occluder loop per pixel. Not examined.
 - `project.godot` gained `[shader_globals]` (`snow_cover`). The editor must reload the project or its shader previews fail to compile.
+
+## 5. Changes made on 2026-12-25
+
+- **Blank textures skipped.** No scene assigns any `TerrainTextures`, so every layer of the ground's texture arrays is one flat colour, and the shader looked it up 2 to 8 times a pixel on flat ground, more on slopes. `TerrainTextureLibrary` now tells the shader which layers are flat (`flat_albedo_layers`, `flat_normal_layers`) and passes their colours directly. Assigning a texture turns the lookups back on for that layer. Same picture on five maps. On the software renderer, with the grass hidden, a frame takes about 14% less time. Checked again on 26 December on the painted terrain (`painted_terrain_v1.md`): same picture on nine maps (at most 7 of 255 off, on a few pixels), and about 15% less time with the grass, flowers and trees hidden. Not yet timed on a GPU.
+- The solid near grass of section 3 is gone. The meadow (`meadow_grass_v1.md`) draws with one opaque shader at every distance.
+- **Left out: mipmaps on the ground's noise.** The noise textures are read at full size at any distance, which wastes texture cache. Mipmaps would help, but nearly all of those lookups sit inside branches, where a GPU cannot choose the mip level by itself. They need explicit gradients first, like the terrain layers have.

@@ -5,9 +5,8 @@ using Godot;
 //
 // Purpose:        Autoload singleton that listens for ESC, opens
 //                 the pause overlay on a high-layer CanvasLayer,
-//                 and infers the right context (MainMenu /
-//                 Overworld / InCombat) from the current scene
-//                 path so the menu shows the right buttons.
+//                 and works out the right context from the current
+//                 scene (ContextOf) so the menu shows the right buttons.
 // Layer:          System
 // Collaborators:  PauseMenu.cs (the overlay scene),
 //                 PauseButton.cs (alternate entry point)
@@ -21,12 +20,19 @@ public partial class PauseManager : Node
 
     [Export] public string PauseMenuScenePath = "res://Scenes/UI/PauseMenu.tscn";
 
-    /// <summary>Scene-class tag used by <see cref="PauseMenu"/> to decide which optional buttons to show (Return to Campus vs Forfeit Combat).</summary>
+    /// <summary>What kind of scene is up. <see cref="PauseMenu"/> picks its buttons by it and <see cref="GameExit"/> decides by it whether quitting saves.</summary>
     public enum PauseContext
     {
+        /// <summary>The title, founding, the deck screens, the ending: anything not named below.</summary>
         MainMenu,
-        Overworld,
+        /// <summary>The strategic map and the campus.</summary>
+        Hub,
+        /// <summary>The field map.</summary>
+        Expedition,
         InCombat,
+        Negotiation,
+        CardReward,
+        Prologue,
     }
 
     public PauseContext CurrentContext { get; private set; } = PauseContext.MainMenu;
@@ -135,15 +141,30 @@ public partial class PauseManager : Node
     {
         var current = GetTree().CurrentScene;
         if (current == null) return;
+        CurrentContext = ContextOf(current);
+    }
 
-        string path = current.SceneFilePath ?? "";
-        string lower = path.ToLower();
-
-        if (lower.Contains("/combat/") || lower.Contains("gamerunner") || lower.Contains("combatscene"))
-            CurrentContext = PauseContext.InCombat;
-        else if (lower.Contains("/overworld") || lower.Contains("overworldscene"))
-            CurrentContext = PauseContext.Overworld;
-        else
-            CurrentContext = PauseContext.MainMenu;
+    /// <summary>By the scene's own class where it has one. The strategic map and the field map share a
+    /// folder, so telling them apart by path offered "forfeit run" on the map.</summary>
+    public static PauseContext ContextOf(Node scene)
+    {
+        switch (scene)
+        {
+            case null:
+                return PauseContext.MainMenu;
+            case StrategicView:
+            case CampusScreen:
+                return PauseContext.Hub;
+            case ExpeditionManager:
+                return PauseContext.Expedition;
+            case CardRewardScreen:
+                return PauseContext.CardReward;
+            case PrologueScreen:
+                return PauseContext.Prologue;
+        }
+        string path = (scene.SceneFilePath ?? "").ToLowerInvariant();
+        if (path.Contains("/combat/"))
+            return PauseContext.InCombat;
+        return path.Contains("/negotiation/") ? PauseContext.Negotiation : PauseContext.MainMenu;
     }
 }

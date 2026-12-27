@@ -190,4 +190,18 @@ public static class SchoolSeats
 
     /// <summary>The expedition's weather ends: a fresh start, or the sortie over.</summary>
     public static void ClearWeatherCarry() => _weatherCarry.Clear();
+
+    /// <summary>The carried attunement as text for SortieDetail.WeatherAttunement, "" when none is carried.</summary>
+    public static string FreezeWeatherCarry() =>
+        _weatherCarry.Count == 0 ? "" : System.Text.Json.JsonSerializer.Serialize(_weatherCarry, SaveManager.JsonOptions);
+
+    public static void ThawWeatherCarry(string text)
+    {
+        _weatherCarry.Clear();
+        if (string.IsNullOrEmpty(text))
+            return;
+        foreach (var kv in System.Text.Json.JsonSerializer
+                     .Deserialize<Dictionary<string, Dictionary<ElementTag, int>>>(text, SaveManager.JsonOptions))
+            _weatherCarry[kv.Key] = kv.Value;
+    }
 }

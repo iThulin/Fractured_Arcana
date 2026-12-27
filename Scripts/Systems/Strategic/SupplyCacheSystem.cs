@@ -925,6 +925,7 @@ public static class SupplyCacheSystem
     /// serializer for every field this feature added (WorldPoi controller/
     /// overseer, Warfront.TargetPoiIndex, KingdomState.SupplyStock,
     /// CycleState.Supplies). Mirrors CompanionInjurySystem.AssertRoundTripOnce.</summary>
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void AssertRoundTripOnce()
     {
         if (_assertedOnce) return;

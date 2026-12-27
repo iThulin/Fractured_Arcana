@@ -39,17 +39,22 @@ public partial class CombatManager
     {
         int health = PlayHealth(target);
         int casts = State.SpellsCastThisTurn;
+        string key = CardPlayKey(card, top);
+        string previous = OpenPlay(actor, key);
+        bool played = false;
         var ui = new CardUi();
         try
         {
             ui.SetCard(card);
             OnCardDroppedOnTile(ui, top, grid.GetTileView(tile));
+            played = !actor.DeckData.Hand.Contains(card) || (action != "reflex" && State.SpellsCastThisTurn > casts);
         }
         finally
         {
             ui.Free();
+            ClosePlay(actor, key, previous, played);
         }
-        if (actor.DeckData.Hand.Contains(card) && (action == "reflex" || State.SpellsCastThisTurn <= casts))
+        if (!played)
             return false;
 
         CardHalf half = top ? card.TopHalf : card.BottomHalf;
