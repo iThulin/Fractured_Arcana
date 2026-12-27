@@ -183,6 +183,54 @@ public partial class TechniqueTray : Control
         return btn;
     }
 
+    /// <summary>The slim form of a card, for the column beside a hand (CombatUI.SetItemCards):
+    /// name, cost, then the text, or the reason it cannot be used.</summary>
+    public static Control MakeRow(TechniqueCardView v, float width, System.Action<string> onPressed)
+    {
+        var btn = new Button
+        {
+            Name = $"Row_{v.Id}",
+            Disabled = !v.Enabled,
+            TooltipText = v.Tooltip,
+            FocusMode = FocusModeEnum.None,
+        };
+        UITheme.ApplyButtonStyle(btn, isPrimary: v.Armed || v.ArmedNow);
+        string id = v.Id;   // capture by value for the closure
+        btn.Pressed += () => onPressed?.Invoke(id);
+
+        // The container sizes the button to its text: a Button ignores its children.
+        var stack = new MarginContainer { CustomMinimumSize = new Vector2(width, 0) };
+        stack.AddChild(btn);
+        var margin = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
+        margin.AddThemeConstantOverride("margin_left", 10);
+        margin.AddThemeConstantOverride("margin_right", 10);
+        margin.AddThemeConstantOverride("margin_top", 6);
+        margin.AddThemeConstantOverride("margin_bottom", 6);
+        stack.AddChild(margin);
+        var box = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        box.AddThemeConstantOverride("separation", 2);
+        margin.AddChild(box);
+
+        void Line(string text, int size, Color color)
+        {
+            var label = new Label
+            {
+                Text = text,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                CustomMinimumSize = new Vector2(width - 20, 0),
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            label.AddThemeFontSizeOverride("font_size", size);
+            label.AddThemeColorOverride("font_color", color);
+            box.AddChild(label);
+        }
+        Line(v.Title, UITheme.FontSizeSmall + 1, v.Enabled ? UITheme.TextPrimary : UITheme.GoldDim);
+        Line(v.Cost, UITheme.FontSizeSmall - 1, v.Enabled ? UITheme.Gold : UITheme.GoldDim);
+        Line(v.Armed ? "ARMED: click a target" : v.Enabled ? v.Text : v.Tooltip, UITheme.FontSizeSmall - 1,
+             v.Armed ? UITheme.Warning : v.Enabled ? UITheme.TextPrimary : UITheme.GoldDim);
+        return stack;
+    }
+
     private Control MakeCard(TechniqueCardView v)
     {
         var btn = new Button

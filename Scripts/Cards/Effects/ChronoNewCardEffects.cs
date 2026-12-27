@@ -28,18 +28,6 @@ using System.Linq;
 // See:            docs/class_identity_chronomancer_v1.md §3
 // ============================================================
 
-/// <summary>Statuses that help the unit carrying them (Hasten Decay's bottom half,
-/// Wither the Hour). Kept explicit: InterfaceHelpers.Debuffs treats every unknown key as
-/// a buff, which would count internal markers (wizard_charging, delayed).</summary>
-internal static class ChronoStatuses
-{
-    public static readonly HashSet<string> Buffs = new()
-    {
-        "empowered", "hasted", "untargetable", "dancing", "immortal", "shrouded",
-        "chaining", "fortified", "regenerating", "warded", "undying_turn",
-    };
-}
-
 /// <summary>
 /// Gain 1 Foresight for each Deferred attack on the board, capped.
 /// JSON: { "type": "gain_foresight_per_deferred", "max": n }
@@ -385,7 +373,7 @@ public sealed class ExtendBuffsEffect : EffectBase
             var u = ResolveTargetUnit(s, obj);
             if (u == null || u.TeamId != team)
                 continue;
-            var keys = u.Stats.StatusEffects.Keys.Where(k => ChronoStatuses.Buffs.Contains(k)).ToList();
+            var keys = u.HelpfulStatuses();
             foreach (var k in keys)
                 u.Stats.StatusEffects[k] += Turns;
             u.RefreshHealthBar();
@@ -412,7 +400,7 @@ public sealed class WitherEffect : EffectBase
                 continue;
             int shield = u.Stats.Shield;
             u.Stats.Shield = 0;
-            var keys = u.Stats.StatusEffects.Keys.Where(k => ChronoStatuses.Buffs.Contains(k)).ToList();
+            var keys = u.HelpfulStatuses();
             foreach (var k in keys)
                 u.RemoveStatus(k);
             u.RefreshHealthBar();

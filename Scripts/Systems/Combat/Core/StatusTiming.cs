@@ -11,6 +11,8 @@ using System.Collections.Generic;
 //                 next. Every other status counts down when its bearer's
 //                 turn starts, so a one-turn protection cast on your own
 //                 turn covers the enemy turn that follows.
+//                 Only about timing: what cleansing removes and
+//                 stealing takes is StatusCatalog.IsHarmful / IsHelpful.
 // Layer:          Systems / Combat / Core
 // Collaborators:  Unit.cs (ApplyStatus, TickStatuses, TickHarmfulStatuses),
 //                 CombatManager.cs (sets Unit.TurnUnderway, ends each side's turn)

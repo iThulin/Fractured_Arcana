@@ -114,12 +114,7 @@ public sealed class StripBuffsEffect : EffectBase
             var u = ResolveTargetUnit(s, o);
             if (u == null || !GodotObject.IsInstanceValid(u) || u.TeamId == (owner?.TeamId ?? 0))
                 continue;
-            foreach (var b in ChronoStatuses.Buffs)
-                if (u.HasStatus(b))
-                {
-                    u.RemoveStatus(b);
-                    total++;
-                }
+            total += DispelEffect.Strip(u, null, int.MaxValue, steal: false);
             u.RefreshHealthBar();
         }
         if (total > 0 && ChargePer > 0 && owner?.Attunement is ArcaneAttunement arc)

@@ -41,20 +41,27 @@ public partial class CombatManager
 
     // ── What a unit carries ──────────────────────────────────────────────────
 
-    /// <summary>Belt items in slot order, then the wand if the trinket is one.</summary>
+    /// <summary>Belt items in slot order, then the wand if the trinket is one. Kinds left at
+    /// home in the launch drawer stay there. The unit a mission protects carries nothing:
+    /// it is offered the tablets on the wizard's belt, which can be read over it.</summary>
     private List<(ItemInstance inst, ItemDefinition def)> PinnedItemsFor(Unit u)
     {
         var list = new List<(ItemInstance, ItemDefinition)>();
         var armory = SaveManager.ActiveSave?.Armory;
-        if (u == null || armory == null || !u.IsPlayerControlled || u.IsObjectiveWard || u.IsStructure)
+        if (u == null || armory == null || !u.IsPlayerControlled || (u.IsStructure && !u.IsObjectiveWard))
             return list;
+        var leftHome = SaveManager.ActiveSave.Cycle?.ExcludedConsumableIds;
         string key = LoadoutKeyFor(u);
         foreach (var inst in armory.GetBelt(key))
         {
             var def = ItemDatabase.Get(inst.DefinitionId);
-            if (def != null)
+            if (def == null || (def.IsConsumable && leftHome != null && leftHome.Contains(def.Id)))
+                continue;
+            if (!u.IsObjectiveWard || (def.IsConsumable && def.ConsumeKind == "scroll"))
                 list.Add((inst, def));
         }
+        if (u.IsObjectiveWard)
+            return list;
         var trinketId = armory.GetLoadout(key).TrinketInstanceId;
         if (!string.IsNullOrEmpty(trinketId))
         {
@@ -73,7 +80,7 @@ public partial class CombatManager
         bool martialWand = def.IsWand && EdgeRules.UsesEdge(u);
         string cost = def.IsWand
             ? $"{MartialAPCosts.UseItem} AP · charge {Math.Max(0, inst.Charges)}/{def.MaxCharges}" + (martialWand ? " · 1 Edge" : "")
-            : $"{MartialAPCosts.UseItem} AP · spent on use";
+            : u.IsObjectiveWard ? "Free · spent on use" : $"{MartialAPCosts.UseItem} AP · spent on use";
         string text = def.Description;
         string bound = inst.EffectiveBoundCardId(def);
         if (!string.IsNullOrEmpty(bound))
@@ -128,9 +135,10 @@ public partial class CombatManager
     {
         if (!PlayerMayAct || isInDeploymentPhase)
             return "Not your turn.";
-        if (!u.CanAct())
+        // A tablet is read over a protected unit: it needs no action of its own.
+        if (!u.IsObjectiveWard && !u.CanAct())
             return $"{u.Name} cannot act.";
-        if (u.CurrentActionPoints < MartialAPCosts.UseItem)
+        if (!u.IsObjectiveWard && u.CurrentActionPoints < MartialAPCosts.UseItem)
             return $"Needs {MartialAPCosts.UseItem} AP (has {u.CurrentActionPoints}).";
 
         if (def.IsWand)
@@ -266,9 +274,8 @@ public partial class CombatManager
         _armedItemHalf = null;
     }
 
-    /// <summary>Legal tiles for a bound spell's selector, mirroring the drop
-    /// path's checks for SelectUnitTarget (range, LOS, cover, side) and
-    /// SelectTileTarget (range).</summary>
+    /// <summary>Legal tiles for a bound spell's selector: a unit it wants and can reach
+    /// (SelectUnitTarget), or any tile in range (SelectTileTarget).</summary>
     private void BuildItemLegalTiles(Unit u, CardHalf half)
     {
         _maneuverLegalTiles.Clear();
@@ -284,16 +291,7 @@ public partial class CombatManager
                     var occ = kv.Value?.Occupant;
                     if (occ == null || !occ.Stats.IsAlive || occ.IsMapObject)
                         continue;
-                    int dist = grid.Distance(origin, kv.Key);
-                    if (dist > ut.range)
-                        continue;
-                    if (ut.enemyOnly && occ.TeamId == u.TeamId)
-                        continue;
-                    if (ut.friendlyOnly && occ.TeamId != u.TeamId)
-                        continue;
-                    if (ut.los && dist > 0 && !grid.HasLineOfSight(origin, kv.Key))
-                        continue;
-                    if (dist > 0 && ut.BlockedByCover(grid, origin, kv.Key))
+                    if (!ut.Wants(occ, u) || ut.BlockedAt(grid, origin, kv.Key) != TargetBlock.None)
                         continue;
                     _maneuverLegalTiles.Add(kv.Key);
                 }
@@ -354,20 +352,21 @@ public partial class CombatManager
     // ── Resolution ───────────────────────────────────────────────────────────
 
     /// <summary>A potion, scroll or whetstone from the belt: 1 AP, then the
-    /// consumable's effect exactly as the satchel applies it.</summary>
+    /// consumable's effect. Free when read over a protected unit.</summary>
     private void UsePinnedConsumable(Unit u, ItemInstance inst, ItemDefinition def)
     {
         var save = SaveManager.ActiveSave;
         if (save == null)
             return;
-        if (!u.TrySpendAP(MartialAPCosts.UseItem))
+        int cost = u.IsObjectiveWard ? 0 : MartialAPCosts.UseItem;
+        if (!u.TrySpendAP(cost))
         {
-            combatUI?.AppendActionLog($"{u.Name} needs {MartialAPCosts.UseItem} AP to use {inst.Name}.");
+            combatUI?.AppendActionLog($"{u.Name} needs {cost} AP to use {inst.Name}.");
             return;
         }
         if (!ApplyConsumableEffect(u, def, out string line))
         {
-            u.CurrentActionPoints += MartialAPCosts.UseItem;
+            u.CurrentActionPoints += cost;
             return;
         }
         FinishConsumable(u, inst, def, line);
@@ -480,8 +479,7 @@ public partial class CombatManager
         _pruneNeeded = true;
     }
 
-    /// <summary>The consumable effect table, shared by the belt cards and the
-    /// satchel popup. Returns false (nothing applied) for an unknown effect.</summary>
+    /// <summary>The consumable effect table. Returns false (nothing applied) for an unknown effect.</summary>
     private bool ApplyConsumableEffect(Unit unit, ItemDefinition def, out string line)
     {
         line = "";
@@ -512,7 +510,7 @@ public partial class CombatManager
                 return true;
             case "cure_bleed":
             case "cure_bind":
-                // Cures (item batch v1, tranche 3). Both gates refuse a cure with
+                // Cures (item batch v1, tranche 3). The card refuses a cure with
                 // nothing to mend, so this always lifts at least one status.
                 string lifted = CureStatuses(unit, def.ConsumeEffect);
                 line = def.ConsumeKind == "scroll"
@@ -541,7 +539,7 @@ public partial class CombatManager
     private static bool IsCureEffect(string effect) => StatusesCuredBy(effect) != null;
 
     /// <summary>True when the unit carries at least one status the cure lifts.
-    /// Read by both consumable gates, so a cure is never spent on nothing.</summary>
+    /// Read by the card's gate, so a cure is never spent on nothing.</summary>
     private static bool HasCurableStatus(Unit unit, string effect)
     {
         string[] statuses = StatusesCuredBy(effect);
@@ -584,8 +582,7 @@ public partial class CombatManager
         return string.Join(" and ", lifted);
     }
 
-    /// <summary>Post-use bookkeeping shared by belt and satchel: gates, Edge
-    /// action, telemetry, removal, refresh.</summary>
+    /// <summary>Post-use bookkeeping: gates, Edge action, telemetry, removal, refresh.</summary>
     private void FinishConsumable(Unit unit, ItemInstance inst, ItemDefinition def, string line)
     {
         var save = SaveManager.ActiveSave;
@@ -601,7 +598,6 @@ public partial class CombatManager
         unit.RefreshHealthBar();
         combatUI?.AppendActionLog(line);
         GD.Print($"[Consumable] {line}");
-        combatUI?.CloseConsumableList();
         RefreshSelectedUnitUI();
         RefreshPlayerUnitBar();
         MaybeAdvanceToReadyUnit();

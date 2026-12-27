@@ -162,7 +162,7 @@ public sealed class TargetHasBuffPredicate : IPredicate
         {
             var u = TargetingHelpers.ResolveUnit(ctx.Game, o);
             if (u != null && GodotObject.IsInstanceValid(u))
-                return ChronoStatuses.Buffs.Any(u.HasStatus);
+                return u.HelpfulStatuses().Count > 0;
         }
         return false;
     }

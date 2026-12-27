@@ -316,8 +316,6 @@ public partial class CombatManager : Node3D
             combatUI.EndTurnPressed += OnEndTurnPressed;
             combatUI.WithdrawPressed += OnWithdrawPressed;           // C1 (CombatManager.Outcome.cs)
             combatUI.PowerPressed += UseConvergencePower;            // the finale (CombatManager.ConvergencePowers.cs)
-            combatUI.ScrollsPressed += OnScrollsPressed;             // consumables (2026-08-13)
-            combatUI.UseConsumablePressed += OnUseConsumablePressed;
             combatUI.UnitActionRequested += OnUnitActionRequested;       // 2026-09-08 action bar
             combatUI.ActionProvider = ActionsFor;
             combatUI.PriorityPassPressed += OnPriorityPassPressed;   // U3 trigger window
@@ -1488,139 +1486,8 @@ public partial class CombatManager : Node3D
 
     // ── Consumables (2026-08-13, v1's "actives are scrolls") ─────────────
 
-    /// <summary>The Scrolls button: list the Armory's consumables, grouped by
-    /// definition with counts, plus the gate note explaining why a pick might
-    /// refuse (wrong phase / no unit / already used this turn).</summary>
-    private void OnScrollsPressed()
-    {
-        var save = SaveManager.ActiveSave;
-        var entries = new List<CombatUI.ConsumableEntry>();
-
-        if (save != null)
-        {
-            // Edge M6 (R9): the satchel is the selected unit's BELT. A consumable
-            // reaches the field on a belt or not at all; the tray shows the same
-            // two items as cards. Grouped by definition, consuming one instance.
-            var beltIds = new HashSet<string>();
-            if (selectedUnit != null)
-                foreach (var b in save.Armory.GetBelt(LoadoutKeyFor(selectedUnit)))
-                    beltIds.Add(b.InstanceId);
-            var byDef = new Dictionary<string, (ItemInstance first, int count)>();
-            foreach (var inst in save.Armory.OwnedItems)
-            {
-                var d = ItemDatabase.Get(inst.DefinitionId);
-                if (d == null || !d.IsConsumable)
-                    continue;
-                if (!beltIds.Contains(inst.InstanceId))
-                    continue;
-                // Deploy loadout (2026-08-21): kinds unchecked on the launch
-                // drawer stay in the campus stores. They never reach the field.
-                if (save.Cycle?.ExcludedConsumableIds != null &&
-                    save.Cycle.ExcludedConsumableIds.Contains(inst.DefinitionId))
-                    continue;
-                if (byDef.TryGetValue(inst.DefinitionId, out var cur))
-                    byDef[inst.DefinitionId] = (cur.first, cur.count + 1);
-                else
-                    byDef[inst.DefinitionId] = (inst, 1);
-            }
-            // Potions first, then scrolls: two sections in one list, each
-            // row carrying its kind tag so the two rules read at a glance.
-            var ordered = new List<(string defId, ItemInstance first, int count, bool scroll)>();
-            foreach (var kv in byDef)
-            {
-                var d = ItemDatabase.Get(kv.Key);
-                ordered.Add((kv.Key, kv.Value.first, kv.Value.count, d.ConsumeKind == "scroll"));
-            }
-            ordered.Sort((a, b) => a.scroll == b.scroll ? string.CompareOrdinal(a.defId, b.defId)
-                                                        : a.scroll ? 1 : -1);
-            foreach (var (defId, first, count, scroll) in ordered)
-            {
-                var d = ItemDatabase.Get(defId);
-                string tag = scroll ? "[Tablet]" : "[Potion]";
-                string label = $"{tag} {d.Name}{(count > 1 ? $" ×{count}" : "")}: {d.Description}";
-                entries.Add(new CombatUI.ConsumableEntry(first.InstanceId, label));
-            }
-        }
-
-        string note =
-            !PlayerMayAct ? "Consumables can only be used on your turn." :
-            selectedUnit == null ? "Select a unit first." :
-            entries.Count == 0 ? $"{selectedUnit.DisplayName}'s belt is empty. Belts are packed on the Forces screen. Every item costs 1 AP." :
-            selectedUnit.IsObjectiveWard
-                ? $"Target: {selectedUnit.DisplayName}. It cannot drink; tablets only." +
-                  (_scrollReadThisTurn ? " The party's tablet is spent this turn." : "")
-                : $"Target: {selectedUnit.DisplayName}. Potions: " +
-                  (selectedUnit.HasUsedConsumableThisTurn ? "already drunk this turn." : "available.") +
-                  $" Tablet: {(_scrollReadThisTurn ? "spent this turn." : "one per turn, party-wide.")}";
-        combatUI.ShowConsumableList(entries, note);
-    }
-
     /// <summary>One scroll per PLAYER TURN, party-wide. Reset in StartPlayerTurn.</summary>
     private bool _scrollReadThisTurn;
-
-    /// <summary>Apply a consumable to the selected unit. All gates re-checked
-    /// at use (the popup can outlive the state it was opened in). Two kinds,
-    /// two rules: potions are the unit's turn resource (drinker-only, ward
-    /// can't drink); scrolls are the party's (one per player turn, stack
-    /// with a potion, CAN target the ward).</summary>
-    private void OnUseConsumablePressed(string instanceId)
-    {
-        var save = SaveManager.ActiveSave;
-        if (save == null || !PlayerMayAct)
-            return;
-        var unit = selectedUnit;
-        if (unit == null || !unit.IsPlayerControlled || !unit.Stats.IsAlive)
-            return;
-
-        ItemInstance inst = null;
-        foreach (var i in save.Armory.OwnedItems)
-            if (i.InstanceId == instanceId) { inst = i; break; }
-        if (inst == null)
-            return;   // consumed by another pick since the popup opened
-        var def = ItemDatabase.Get(inst.DefinitionId);
-        if (def == null || !def.IsConsumable)
-            return;
-
-        bool isScroll = def.ConsumeKind == "scroll";
-        if (isScroll)
-        {
-            if (_scrollReadThisTurn)
-                return;   // the party's one reading is spent
-        }
-        else
-        {
-            // Potion gates: the drinker's own turn slot; objects don't drink.
-            if (unit.IsObjectiveWard || unit.HasUsedConsumableThisTurn)
-                return;
-        }
-
-        // Whetstones are a martial's tool (spec §11c); the tray says so, the satchel must too.
-        if (def.ConsumeEffect == "edge" && !EdgeRules.UsesEdge(unit))
-        {
-            combatUI?.AppendActionLog($"Only a classed martial can use the {def.Name}.");
-            return;
-        }
-        // Cures (item batch v1, tranche 3): never spent on a unit with nothing to mend.
-        if (IsCureEffect(def.ConsumeEffect) && !HasCurableStatus(unit, def.ConsumeEffect))
-        {
-            combatUI?.AppendActionLog($"{unit.Name} has nothing for the {def.Name} to mend.");
-            return;
-        }
-        // Edge M6 (spec §11c): every pinned item costs 1 AP, satchel or tray. The
-        // objective ward has no AP and cannot act; a scroll read over it is free,
-        // as it was before M6 (the ward reads nothing itself).
-        if (!unit.IsObjectiveWard && (!unit.CanAct() || !unit.TrySpendAP(MartialAPCosts.UseItem)))
-        {
-            combatUI?.AppendActionLog($"{unit.DisplayName} needs {MartialAPCosts.UseItem} AP to use {def.Name}.");
-            return;
-        }
-        if (!ApplyConsumableEffect(unit, def, out string line))
-        {
-            unit.CurrentActionPoints += MartialAPCosts.UseItem;
-            return;
-        }
-        FinishConsumable(unit, inst, def, line);
-    }
 
     /// <summary>The first player unit that can take orders right now: not a
     /// structure, not the ward, not a wizard still in the waystone.</summary>
@@ -1641,7 +1508,7 @@ public partial class CombatManager : Node3D
     private void SelectUnit(Unit unit)
     {
         // O3 + consumables (2026-08-13): the ward IS selectable now. A
-        // scroll's shield needs a way to land on it, and its detailed HP bar
+        // tablet's shield needs a way to land on it (its tray shows them), and its detailed HP bar
         // is protect-mission information. It remains un-commandable by
         // construction (0 AP, 0 move, no deck) and off the unit bar.
         if (unit == null || !unit.IsPlayerControlled || unit.IsAwaitingArrival)
@@ -7066,16 +6933,15 @@ public partial class CombatManager : Node3D
                     CastFail($"{resolvedHalf.Name}: no unit on tile {tile.Axial}.");
                     return;
                 }
-                if (selectedUnit?.CurrentTile != null)
+                var reach = selectedUnit?.CurrentTile == null ? TargetBlock.None
+                    : ut.BlockedAt(grid, selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial, ExtendRange, ExtendIgnoresLos);
+                if (reach == TargetBlock.Range)
                 {
                     int dist = grid.Distance(selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial);
-                    if (dist > ut.range + ExtendRange)
-                    {
-                        CastFail($"{resolvedHalf.Name}: {unit.Name} is out of range ({dist} > {ut.range}).");
-                        return;
-                    }
+                    CastFail($"{resolvedHalf.Name}: {unit.Name} is out of range ({dist} > {ut.range + ExtendRange}).");
+                    return;
                 }
-                if (ut.los && !ExtendIgnoresLos && !grid.HasLineOfSight(selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial))
+                if (reach == TargetBlock.Sight)
                 {
                     var blocker = grid.FirstLosBlocker(selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial);
                     string what = blocker == null ? "terrain"
@@ -7085,8 +6951,7 @@ public partial class CombatManager : Node3D
                     CastFail($"{resolvedHalf.Name}: no line of sight to {unit.Name}, blocked by {what}.");
                     return;
                 }
-                if (selectedUnit?.CurrentTile != null && !ExtendIgnoresLos
-                    && ut.BlockedByCover(grid, selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial))
+                if (reach == TargetBlock.Cover)
                 {
                     CastFail($"{resolvedHalf.Name}: {unit.Name} is behind full cover. A bolt cannot reach; an arc or a burst could.");
                     return;

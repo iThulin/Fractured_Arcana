@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // Unit.cs
@@ -1922,7 +1923,25 @@ public partial class Unit : Node3D
         }
 
         Stats.StatusEffects?.Remove(statusName);
+        if (statusName == "poisoned")
+            Stats.PoisonDrainPerTurn = 0;   // or the next, weaker poison would drain as much as this one
         RefreshHealthBar();
+    }
+
+    /// <summary>The statuses it carries that help it (StatusCatalog.IsHelpful).</summary>
+    public List<string> HelpfulStatuses()
+        => Stats.StatusEffects.Keys.Where(k => StatusCatalog.IsHelpful(k) && HasStatus(k)).ToList();
+
+    /// <summary>Removes every harmful status (StatusCatalog.IsHarmful) and returns what it
+    /// removed. Does nothing to a bound unit: callers check <see cref="CanBeFreed"/> to say so.</summary>
+    public List<string> Cleanse()
+    {
+        var lifted = CanBeFreed
+            ? Stats.StatusEffects.Keys.Where(StatusCatalog.IsHarmful).ToList()
+            : new List<string>();
+        foreach (var status in lifted)
+            RemoveStatus(status);
+        return lifted;
     }
 
     /// <summary>Harmful statuses gained during this unit's own current turn. They skip
