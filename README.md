@@ -90,6 +90,7 @@ FracturedArcana/
 ├── FracturedArcana.csproj / .sln
 ├── Schemas/                        # JSON Schema files (card, map) for content validation
 ├── docs/                           # Design documents (was "Dev Files")
+├── art_source/                     # Blender files and concept sheets. Godot does not import it
 │
 ├── Data/                           # JSON content files, no code lives here
 │   ├── Archmagi/  Buildings/  Cards/  Companions/  Encounters/  Items/
@@ -100,10 +101,8 @@ FracturedArcana/
 ├── Assets/
 │   ├── Enemies/  Player/  Props/  Environments/  Shaders/
 │   ├── Materials/PainterlyMaterials/{PainterlyFlowers}/
-│   ├── Terrain/{PainterlyFlowers, PainterlyGrass, Painterly_Rocks,
-│   │            Snow_Hextile_texture, Stone_Hextile_texture}
-│   └── UI/                         # Bar styles, Hex_mesh.tres, HexTile_collider.tres,
-│                                   # HealthBarTheme.tres
+│   ├── Terrain/{PainterlyFlowers, PainterlyGrass, Painterly_Rocks}
+│   └── UI/                         # Bar styles, Hex_mesh.tres, HexTile_collider.tres
 │
 ├── Scenes/
 │   ├── Campus/CampusScene.tscn     # Campus screen (cycle-end ritual)
