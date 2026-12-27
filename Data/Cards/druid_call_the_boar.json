@@ -28,7 +28,7 @@
 		"name": "Gore",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Push target 2 tiles in a direction you choose, dealing 4 damage per tile moved.",
+		"rules_text": "Push the target 2 tiles in a direction you choose. It takes 4 damage per tile moved.",
 		"tags": [
 			"growth"
 		],
@@ -68,7 +68,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 2 tiles, 5 damage per tile."
+					"value": "Push the target 2 tiles in a direction you choose. It takes 5 damage per tile moved."
 				}
 			],
 			"top_name": "Call the Boar+",
@@ -117,7 +117,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 3 tiles, 5 damage per tile."
+					"value": "Push the target 3 tiles in a direction you choose. It takes 5 damage per tile moved."
 				}
 			],
 			"bottom_name": "Trample"
@@ -170,7 +170,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 3 tiles, 7 damage per tile."
+					"value": "Push the target 3 tiles in a direction you choose. It takes 7 damage per tile moved."
 				}
 			],
 			"bottom_name": "Ram"
@@ -236,7 +236,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 4 tiles, 7 damage per tile."
+					"value": "Push the target 4 tiles in a direction you choose. It takes 7 damage per tile moved."
 				}
 			],
 			"bottom_name": "Devastate"

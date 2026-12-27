@@ -28,7 +28,7 @@
 		"name": "Hold",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Enemies on living ground within 2 are Rooted for 2 turns. You gain 6 armor.",
+		"rules_text": "Enemies on living ground within 2 of you are Rooted for 2 turns. Gain 6 armor.",
 		"tags": [
 			"growth"
 		],
@@ -74,7 +74,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Enemies on living ground within 2 are Rooted for 2 turns, gain 9 armor."
+					"value": "Enemies on living ground within 2 of you are Rooted for 2 turns. Gain 9 armor."
 				}
 			],
 			"top_name": "The Bear's Ground+",
@@ -113,7 +113,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Enemies on living ground within 3 are Rooted for 2 turns, gain 9 armor."
+					"value": "Enemies on living ground within 3 of you are Rooted for 2 turns. Gain 9 armor."
 				}
 			],
 			"bottom_name": "Bulwark"
@@ -173,7 +173,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Enemies within 3 are Rooted for 3 turns, gain 14 armor."
+					"value": "Enemies on living ground within 3 of you are Rooted for 3 turns. Gain 14 armor."
 				}
 			],
 			"bottom_name": "Living Wall"
@@ -245,7 +245,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Enemies within 3 are Rooted for 3 turns, gain 20 armor."
+					"value": "Enemies on living ground within 3 of you are Rooted for 3 turns. Gain 20 armor."
 				}
 			],
 			"bottom_name": "Unbreakable"

@@ -292,7 +292,7 @@ public static class StanceRegistry
         {
             Id = "skirmish",
             DisplayName = "Skirmish",
-            Description = "+1 speed. After attacking, move 1 tile for free. Edge: +1 when your action differs from your last (max 2 per turn).",
+            Description = "+1 tile per move. After attacking, move 1 tile for free. Edge: +1 when your action differs from your last (max 2 per turn).",
             Class = MartialClass.Ranger,
             PassiveSpeedBonus = 1,
             SpecialTag = StanceSpecialTag.SkirmishDash,
@@ -493,7 +493,7 @@ public static class StanceRegistry
         {
             Id = "sig_ranger_reckless",
             DisplayName = "Storm of Shafts ✦",
-            Description = "Signature. +1 damage, +1 speed. After attacking, move up to " +
+            Description = "Signature. +1 damage, +1 tile per move. After attacking, move up to " +
                           "3 tiles for free. Edge: +1 when your action differs from your last (max 2 per turn).",
             Class = MartialClass.Ranger,
             IsSignature = true,

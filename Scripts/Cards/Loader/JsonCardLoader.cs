@@ -398,6 +398,7 @@ public static partial class CardScriptRegistry
             {
                 EntryDamage = n.TryGetProperty("entry_damage", out var ed) ? ed.GetInt32() : 0,
                 SlowOnEntry = Flag(n, "slow_on_entry"),
+                LandingOnly = Flag(n, "landing_only"),
             }.WithTag("Terrain");
         });
 

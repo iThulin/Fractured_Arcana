@@ -36,7 +36,21 @@
 			"los": true,
 			"enemies_only": true
 		},
-		"effect": []
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "damage",
+					"amount": 5
+				},
+				{
+					"type": "apply_status",
+					"status": "mana_taxed",
+					"amount": 1,
+					"duration": 2
+				}
+			]
+		}
 	},
 	"upgrades": [
 		{
@@ -55,6 +69,25 @@
 					"half": "top",
 					"field": "rules_text",
 					"value": "Your next spell this turn also resolves on the nearest other enemy within 4 of its target, for half damage."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "apply_status",
+								"status": "mana_taxed",
+								"amount": 1,
+								"duration": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
@@ -87,6 +120,25 @@
 			"bottom_name": "Heavy Disrupt",
 			"description": "Heavy Disrupt: the tax rises to 2.",
 			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "apply_status",
+								"status": "mana_taxed",
+								"amount": 2,
+								"duration": 2
+							}
+						]
+					}
+				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
@@ -181,7 +233,29 @@
 				{
 					"half": "bottom",
 					"field": "effect",
-					"value": []
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 9
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "aoe",
+									"radius": 2,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "apply_status",
+									"status": "mana_taxed",
+									"amount": 2,
+									"duration": 2
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",

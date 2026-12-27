@@ -8,7 +8,7 @@
 		"name": "Bed Down",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Seed Sapling growth on your tile and ring, gain 4 armor. Gain 1 Wilding.",
+		"rules_text": "Seed Saplings within 1 of you. Gain 4 armor. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -35,7 +35,7 @@
 		"name": "Still Watch",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Gain 1 Wilding and draw 1 card.",
+		"rules_text": "Draw 1 card. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -70,7 +70,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed growth on your tile and ring, gain 6 armor. Gain 1 Wilding."
+					"value": "Seed Saplings within 1 of you. Gain 6 armor. Gain 1 Wilding."
 				},
 				{
 					"half": "bottom",
@@ -80,7 +80,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Wilding and draw 1 card."
+					"value": "Draw 1 card. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Bed Down+",
@@ -99,7 +99,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed growth within 2, gain 6 armor. Gain 1 Wilding."
+					"value": "Seed Saplings within 2 of you. Gain 6 armor. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Burrow"
@@ -117,7 +117,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Wilding and draw 2 cards."
+					"value": "Draw 2 cards. Gain 2 Wilding."
 				}
 			],
 			"bottom_name": "Vigil"
@@ -140,7 +140,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 2, gain 9 armor. Gain 1 Wilding."
+					"value": "Seed Thicket within 2 of you. Gain 9 armor. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Den"
@@ -152,18 +152,25 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 2
-				},
-				{
-					"half": "bottom",
-					"field": "effect.steps[1].count",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_wilding",
+								"amount": 3
+							},
+							{
+								"type": "draw",
+								"count": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Wilding and draw 2 cards."
+					"value": "Draw 2 cards. Gain 3 Wilding."
 				}
 			],
 			"bottom_name": "Long Watch"
@@ -195,7 +202,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 2, gain 12 armor. Gain 1 Wilding."
+					"value": "Seed Thicket within 2 of you. Gain 12 armor. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Sanctuary"
@@ -213,7 +220,7 @@
 						"steps": [
 							{
 								"type": "gain_wilding",
-								"amount": 2
+								"amount": 3
 							},
 							{
 								"type": "draw",
@@ -225,7 +232,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Wilding and draw 3 cards."
+					"value": "Draw 3 cards. Gain 3 Wilding."
 				}
 			],
 			"bottom_name": "Communion"

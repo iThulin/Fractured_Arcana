@@ -117,7 +117,7 @@ public static class WorkshopEnchants
     {
         ("blight_maxhp",  3, "the wearer's flesh pays for it (-3 max HP)"),
         ("blight_armor",  1, "it eats at what protects (-1 armor)"),
-        ("blight_speed",  1, "it drags like wet rope (-1 speed)"),
+        ("blight_speed",  1, "it drags like wet rope (-1 tile per move)"),
         ("blight_damage", 1, "it dulls the striking hand (-1 attack damage)"),
     };
 

@@ -205,7 +205,14 @@
 				{
 					"half": "top",
 					"field": "effect",
-					"value": 0
+					"value": {
+						"type": "spend_charge_damage",
+						"damage_per_charge": 7,
+						"min_spend": 1,
+						"max_spend": 0,
+						"split": true,
+						"keep": 0
+					}
 				},
 				{
 					"half": "top",

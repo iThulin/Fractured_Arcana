@@ -368,7 +368,8 @@
               {
                 "type": "imbue_tile",
                 "element": "storm",
-                "bonus_damage": 3
+                "bonus_damage": 3,
+                "landing_only": true
               }
             ]
           }

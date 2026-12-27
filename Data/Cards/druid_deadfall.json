@@ -29,7 +29,7 @@
 		"name": "Leaf Fall",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Gain 1 Wilding. Draw 1 card.",
+		"rules_text": "Draw 1 card. Gain 1 Wilding.",
 		"tags": [],
 		"targeting": {
 			"type": "self"
@@ -65,6 +65,33 @@
 					"half": "top",
 					"field": "effect.radius",
 					"value": 2
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Draw 1 card. Gain 2 Wilding."
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Harvest living tiles within 2: gain 1 mana per tile consumed (max 4)."
 				}
 			]
 		}

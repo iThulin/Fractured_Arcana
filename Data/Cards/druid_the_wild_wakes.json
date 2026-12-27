@@ -27,7 +27,7 @@
 		"name": "The Whole Wood Turns",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "Advance living tiles within 3 of the target. Enemies there are Rooted for 2 turns.",
+		"rules_text": "Advance living tiles within 3 of the target by one stage. Enemies on living ground within 3 of the target are Rooted for 2 turns.",
 		"tags": [
 			"growth"
 		],
@@ -67,7 +67,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 4 Wilding, forcing a Riot. The wild surges."
+					"value": "Gain 4 Wilding, forcing a Riot: all living tiles advance and Old Growth calls wildlife."
 				},
 				{
 					"half": "bottom",
@@ -82,7 +82,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Advance living tiles within 4, root enemies there for 2 turns."
+					"value": "Advance living tiles within 4 of the target by one stage. Enemies on living ground within 4 of the target are Rooted for 2 turns."
 				}
 			],
 			"top_name": "The Wild Wakes+",
@@ -113,7 +113,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 4 Wilding, force a Riot, and draw 1 card."
+					"value": "Gain 4 Wilding, forcing a Riot: all living tiles advance and Old Growth calls wildlife. Draw 1 card."
 				}
 			],
 			"top_name": "Rouse the Wild"
@@ -131,7 +131,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Advance living tiles within 4, root enemies there for 3 turns."
+					"value": "Advance living tiles within 4 of the target by one stage. Enemies on living ground within 4 of the target are Rooted for 3 turns."
 				}
 			],
 			"bottom_name": "Tangleturn"
@@ -165,7 +165,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 4 Wilding, force a Riot, draw 2 cards, spread Thickets within 4."
+					"value": "Gain 4 Wilding, forcing a Riot: all living tiles advance and Old Growth calls wildlife. Draw 2 cards. Thickets within 4 of you spread now."
 				}
 			],
 			"top_name": "Frenzy"
@@ -196,7 +196,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Advance living tiles within 5, root enemies there for 3 turns."
+					"value": "Advance living tiles within 5 of the target by one stage. Enemies on living ground within 5 of the target are Rooted for 3 turns."
 				}
 			],
 			"bottom_name": "Cataclysm of Green"
@@ -234,7 +234,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Advance growth within 4, force a Riot, draw 2 cards, spread within 5."
+					"value": "Advance living tiles within 4 of you by one stage. Gain 4 Wilding, forcing a Riot: all living tiles advance and Old Growth calls wildlife. Draw 2 cards. Thickets within 5 of you spread now."
 				}
 			],
 			"top_name": "The Long Spring"
@@ -269,7 +269,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Advance all living tiles within 8, root foes within 8 for 3. Gain 2 Wilding."
+					"value": "Advance living tiles within 8 of the target by one stage. Enemies on living ground within 8 of the target are Rooted for 3 turns. Gain 2 Wilding."
 				}
 			],
 			"bottom_name": "The World Turns"

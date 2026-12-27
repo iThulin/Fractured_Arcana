@@ -8,7 +8,7 @@
 		"name": "Take Root",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Seed Sapling growth on target tile and its ring. Gain 1 Wilding.",
+		"rules_text": "Seed Saplings within 1 of the target. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -27,7 +27,7 @@
 		"name": "Quicken the Wood",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Force Thickets within 2 of the target to spread now.",
+		"rules_text": "Thickets within 2 of the target spread now.",
 		"tags": [
 			"growth"
 		],
@@ -57,7 +57,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Sapling growth within 2. Gain 1 Wilding."
+					"value": "Seed Saplings within 2 of the target. Gain 1 Wilding."
 				},
 				{
 					"half": "bottom",
@@ -67,7 +67,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Force Thickets within 3 to spread now."
+					"value": "Thickets within 3 of the target spread now."
 				}
 			],
 			"top_name": "Take Root+",
@@ -86,7 +86,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Sapling growth within 2. Gain 1 Wilding."
+					"value": "Seed Saplings within 2 of the target. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Deep Roots"
@@ -116,7 +116,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Force Thickets within 3 to spread. Gain 1 Wilding."
+					"value": "Thickets within 3 of the target spread now. Gain 1 Wilding."
 				}
 			],
 			"bottom_name": "Surge"
@@ -134,7 +134,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket growth within 2. Gain 1 Wilding."
+					"value": "Seed Thicket within 2 of the target. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Rootwork"
@@ -152,7 +152,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Force Thickets within 5 to spread. Gain 1 Wilding."
+					"value": "Thickets within 5 of the target spread now. Gain 1 Wilding."
 				}
 			],
 			"bottom_name": "Wildfire Bloom"
@@ -180,7 +180,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket growth within 3. Gain 2 Wilding."
+					"value": "Seed Thicket within 3 of the target. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Worldroot"
@@ -214,7 +214,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Spread Thickets within 6, advance growth within 3. Gain 1 Wilding."
+					"value": "Thickets within 6 of the target spread now. Advance living tiles within 3 of the target by one stage. Gain 1 Wilding."
 				}
 			],
 			"bottom_name": "Greentide"

@@ -65,6 +65,11 @@
 					"half": "bottom",
 					"field": "rules_text",
 					"value": "Gain 2 Wilding."
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Harvest living tiles within 2: heal 3 HP per tile consumed. Then look at the top 3 cards. Keep 1, bottom the rest."
 				}
 			]
 		}

@@ -1385,6 +1385,9 @@ public sealed class ImbueTileEffect : EffectBase
 	public int EntryDamage;
 	/// <summary>An enemy that steps on the tile is Slowed for 1 turn.</summary>
 	public bool SlowOnEntry;
+	/// <summary>After an aimed push, imbue only the tile the victim landed on, not the tile
+	/// the player pointed at.</summary>
+	public bool LandingOnly;
 	public ImbueTileEffect(string element, int bonusDamage = 0)
 	{
 		Element = element;
@@ -1400,10 +1403,13 @@ public sealed class ImbueTileEffect : EffectBase
 		if (targets == null)
 			return;
 
+		bool skipAim = LandingOnly && IsAimShape(targets);
 		foreach (var obj in targets.Items)
 		{
 			TileData tile = null;
 
+			if (skipAim && obj is TileData)
+				continue;
 			if (obj is TileData td)
 				tile = td;
 			else if (obj is HexTile tv)
