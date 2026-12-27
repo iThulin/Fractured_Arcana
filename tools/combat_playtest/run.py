@@ -429,6 +429,8 @@ def main():
     parser.add_argument("--jobs", type=int, default=2, help="number of concurrent Godot processes")
     parser.add_argument("--timeout", type=int, help="seconds per worker, including a whole campaign")
     parser.add_argument("--logs", action="store_true", help="also retain engine logs for completed fights")
+    parser.add_argument("--moments", choices=("record", "reload"),
+                        help="save the fight after every action, and with reload also close and reopen it there")
     parser.add_argument("--godot", default=os.environ.get("GODOT"), help="Godot .NET executable")
     parser.add_argument("--output", type=Path, help="new output directory")
     source = parser.add_mutually_exclusive_group()
@@ -439,6 +441,8 @@ def main():
         parser.error("Use 1 to 32 workers and positive repeats and timeouts.")
     if (args.resume or args.replay) and (args.list or args.suite is not None or args.plan is not None):
         parser.error("Use a saved manifest on its own without a suite name, --list or --plan.")
+    if args.moments:
+        os.environ["FA_MOMENTS"] = args.moments
     args.plan = args.plan or HERE / "suites.json"
     args.suite = args.suite or "smoke"
     if args.resume and args.output or (args.resume or args.replay) and args.repeat != 1:

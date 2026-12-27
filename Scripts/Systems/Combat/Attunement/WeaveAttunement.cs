@@ -64,13 +64,13 @@ public class WeaveAttunement : ISchoolAttunement
 
     // ── Events for UI and combat wiring ──────────────────────────────
     /// <summary>Fired whenever Weave changes. Carries the new value.</summary>
-    public event Action<int> OnWeaveChanged;
+    [field: NotSaved] public event Action<int> OnWeaveChanged;
 
     /// <summary>Fired when Weave crosses a <see cref="WeaveTier"/> boundary upward. Carries the tier just entered.</summary>
-    public event Action<WeaveTier> OnTierReached;
+    [field: NotSaved] public event Action<WeaveTier> OnTierReached;
 
     /// <summary>Fired when the Weave reaches the cap. CombatManager listens and Names an enemy (applies the "named" status), since the attunement must not reach into the unit list itself.</summary>
-    public event Action OnSeventhLayer;
+    [field: NotSaved] public event Action OnSeventhLayer;
 
     // ── ISchoolAttunement ────────────────────────────────────────────
     public void OnCombatStart() => SetWeave(0);

@@ -14,13 +14,14 @@ all do the same thing.
 | On the strategic map or the campus | The same moment |
 | On the field map | The same tile, with what the party carried, the patrols and the weather where they stood |
 | With a site's page open and no choice made | The same page |
-| During a fight or a negotiation | The start of that fight or negotiation |
+| During a fight or a negotiation | The same point in it, after the last finished action |
 | On the card reward screen | The card reward screen |
 | After a loss, before the map comes up | The loss, already counted |
 
-A fight is not saved half way. The board, decks, statuses and intents are about
-50 classes with no save form, and a half-saved fight is worse than a restarted
-one.
+A fight or a negotiation has its own file beside the pair: see
+`scene_moment_v1.md`. Only when that file cannot be used (it was written by another
+version of the game) does the fight start again from the beginning, and the player
+is told.
 
 ## 2. Files
 
@@ -99,5 +100,5 @@ failure. `SaveFileAssert` covers this document.
 
 ## 8. Rulings needed
 
-- INFRA-10: a fight closed part way starts again, with nothing lost. The other
-  choice is to count it as a loss, which would also punish a crash.
+- INFRA-10: ruled by Magos on 2026-12-27. A fight closed part way goes on from the
+  last finished action, with the same dice (`scene_moment_v1.md`).

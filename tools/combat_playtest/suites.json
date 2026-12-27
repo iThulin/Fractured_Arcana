@@ -213,5 +213,18 @@
       "seed": [2, 5],
       "school": "Necromancer"
     }
+  ],
+  "moments": [
+    { "map": "village_square", "seed": 9, "school": "Elementalist", "companion": "kael_ashblade", "roster": "wenna" },
+    { "map": "oldgrowth_capture", "seed": 2, "school": "Necromancer", "companion": "maren_gravesong" },
+    { "map": "mountain_pass", "seed": 2, "school": "Druid", "companion": "yara_ellswood", "roster": "pack" },
+    { "map": "siege_battery", "school": "Tinker", "companion": "fenna_boltwright", "roster": "engineer" },
+    { "map": "marsh_ferry", "school": "Enchanter", "companion": "sable_voss" },
+    { "map": "abbey_relic", "school": "Arcanist", "companion": "torrin_ironward", "roster": "namer" },
+    { "map": "harbour_raid", "school": "Chronomancer", "companion": "miro_fletch" },
+    { "map": "observatory_ritual", "school": "Adept", "companion": "wren_holloway", "roster": "conductor" },
+    { "map": "observatory_crossing", "school": "Elementalist", "companion": "dagny_thornhelm", "roster": "hess" },
+    { "map": "abbey_ritual", "school": "Necromancer", "companion": "brannoc_helm", "roster": "rescue" },
+    { "map": "village_push", "seed": 12, "school": "Druid", "companion": "elara_stormcaller" }
   ]
 }

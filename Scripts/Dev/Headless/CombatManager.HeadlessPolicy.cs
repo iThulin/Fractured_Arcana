@@ -264,14 +264,23 @@ public partial class CombatManager
     }
     private async Task PlayRound()
     {
-        List<Unit> beasts = playerUnits.Where(u => IsValidActor(u) && u.IsMartial && u.HasStatus("wildlife") && !IsPartyUnit(u)).ToList();
-        foreach (Unit u in beasts.Concat(PlayParty().OrderBy(u => u.IsMartial)))
+        if (_playOrder == null)
         {
+            _playOrder = playerUnits.Where(u => IsValidActor(u) && u.IsMartial && u.HasStatus("wildlife") && !IsPartyUnit(u))
+                .Concat(PlayParty().OrderBy(u => u.IsMartial)).ToList();
+            _playTurn = _playStep = 0;
+        }
+        for (; _playTurn < _playOrder.Count; _playTurn++, _playStep = 0)
+        {
+            Unit u = _playOrder[_playTurn];
             if (PlayFinished || !IsValidActor(u) || !u.CanAct())
                 continue;
-            var used = new HashSet<Vector2I> { PlayPosition(u) };
-            for (int i = 0; i < 14 && !PlayFinished && IsValidActor(u) && u.CanAct(); i++)
+            if (_playStep == 0)
+                _playUsed = new HashSet<Vector2I> { PlayPosition(u) };
+            HashSet<Vector2I> used = _playUsed;
+            while (_playStep < 14 && !PlayFinished && IsValidActor(u) && u.CanAct())
             {
+                int i = _playStep++;
                 SelectUnit(u);
                 if (selectedUnit != u)
                     break;
@@ -331,8 +340,12 @@ public partial class CombatManager
                 await PlayFrame();
                 await PlayFrame();
                 await WaitForPlayStack();
+                await PlayMoment();
+                if (_playLeft)
+                    return;
             }
         }
+        _playOrder = null;
     }
 }
 #endif

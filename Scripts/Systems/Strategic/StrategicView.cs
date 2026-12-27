@@ -213,6 +213,13 @@ public partial class StrategicView : Node2D
         if (System.Enum.TryParse<CardSchool>(SaveManager.ActiveSave.SelectedSchool, true, out var savedSchool))
             PlayerSession.SelectedSchool = savedSchool;
 
+        // Closed inside a fight or a negotiation: straight back into it (docs/scene_moment_v1.md).
+        if (SceneMoments.Waiting)
+        {
+            CallDeferred(nameof(RouteToSceneMoment));
+            return;
+        }
+
         // C4: a save still inside the examination hall (P1 to P4) goes back to it,
         // and resumes where its flags say it stands.
         if (PrologueDirector.NeedsHall(SaveManager.ActiveSave))
@@ -504,6 +511,11 @@ public partial class StrategicView : Node2D
         EncounterRouter.Ensure(GetTree());
         GetTree().ChangeSceneToFile(SortieResume.Route(SaveManager.ActiveSave.Cycle));
     }
+
+    /// <summary>Back into the scene the game was closed in, or here again from the last full save when that
+    /// scene cannot be opened.</summary>
+    private void RouteToSceneMoment() =>
+        GetTree().ChangeSceneToFile(SceneMoments.Route(GetTree()) ?? SaveSlotsPanel.StrategicScenePath);
 
     /// <summary>C4: back to the examination hall (PrologueDirector.NeedsHall).</summary>
     private void RouteToPrologue() => GetTree().ChangeSceneToFile(PrologueDirector.ScenePath);

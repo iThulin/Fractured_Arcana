@@ -598,8 +598,16 @@ public partial class CombatManager
     {
         if (unit.FieldProfile is not ("korro_practice_dummy" or "korro_dummy_rack"))
             return;
-        unit.OnTileLeft += _ => RefreshBodyguards(roster);
+        unit.OnTileLeft += new PracticeGuard(roster).OnTileLeft;
         RefreshBodyguards(roster);
+    }
+
+    /// <summary>A named listener, because a saved fight has to find it again in a newer build.</summary>
+    private sealed class PracticeGuard
+    {
+        private readonly List<Unit> _roster;
+        public PracticeGuard(List<Unit> roster) => _roster = roster;
+        public void OnTileLeft(TileData left) => RefreshBodyguards(_roster);
     }
 
     private static void RefreshBodyguards(List<Unit> roster)
@@ -1615,7 +1623,6 @@ public sealed class RedactEffect : IEffect
     private readonly Unit _carrier, _victim;
     private readonly int _count;
     private readonly CombatManager _cm;
-    private static readonly Random Rng = new();
 
     public RedactEffect(Unit carrier, Unit victim, int count, CombatManager cm)
     { _carrier = carrier; _victim = victim; _count = count; _cm = cm; }
@@ -1652,7 +1659,7 @@ public sealed class RedactEffect : IEffect
         var names = new List<string>();
         for (int i = 0; i < _count && hand.Count > 0; i++)
         {
-            var card = hand[Rng.Next(hand.Count)];
+            var card = hand[(int)(GD.Randi() % (uint)hand.Count)];
             names.Add(card.CardName ?? card.TopHalf?.Name ?? "a card");
             if (!_victim.DeckData.ExileFromHand(card))
             {

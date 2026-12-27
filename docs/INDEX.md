@@ -11,6 +11,7 @@ root, named by date. They record what was built and what was left unverified.
 - `current_state.md`: Current state and standing rulings (written 2026-12-10)
 - `performance_targets_v1.md`: Performance targets v1
 - `save_and_session_v1.md`: Saving, loading and quitting (spec v1, 2026-12-27)
+- `scene_moment_v1.md`: Saving a fight or a negotiation where it stops (spec v1, 2026-12-27)
 
 ## Combat overhaul and procedural combat
 

@@ -55,6 +55,29 @@ internal static partial class HeadlessCombat
     internal static string PoolEncounterId { get; private set; }
     private static string _directory;
 
+    /// <summary>FA_MOMENTS: "record" saves the fight after every action, "reload" also closes and reopens it.</summary>
+    internal static readonly string Moments = OS.GetEnvironment("FA_MOMENTS");
+
+    internal static void Reopen(SceneTree tree)
+    {
+        SaveManager.Load(SaveManager.ActiveSlot);
+        string scene = SceneMoments.Waiting ? SceneMoments.Route(tree) : null;
+        if (scene == null)
+            throw new InvalidOperationException("The saved scene was not found again.");
+        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, scene);
+    }
+
+    internal static string FirstDifference(string a, string b)
+    {
+        int at = 0;
+        while (at < Math.Min(a.Length, b.Length) && a[at] == b[at])
+            at++;
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "fa-moment-a.json"), a);
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "fa-moment-b.json"), b);
+        string Around(string s) => s.Substring(Math.Max(0, at - 80), Math.Min(200, s.Length - Math.Max(0, at - 80)));
+        return $"at {at}: ...{Around(a)}... became ...{Around(b)}...";
+    }
+
     internal static void Initialize()
     {
         // Refuse a normal user profile even if the flag was passed by mistake.

@@ -19,6 +19,10 @@ public static class MapRecipeRegistry
     private static readonly Dictionary<string, MapRecipe> _recipes = new();
     private static bool _loaded;
 
+    /// <summary>The last recipe a launcher built in memory. A saved fight carries it (SceneMoments), because
+    /// no file has it after a restart.</summary>
+    private static MapRecipe _made;
+
     public static void EnsureLoaded(string dir = "res://Data/Maps")
     {
         if (_loaded)
@@ -28,8 +32,18 @@ public static class MapRecipeRegistry
         _loaded = true;
     }
 
+#if DEBUG
+    /// <summary>Forget what a restart forgets: the recipes built in memory (SceneMomentDrill).</summary>
+    internal static void Restart()
+    {
+        _loaded = false;
+        _made = null;
+        EnsureLoaded();
+    }
+#endif
+
     public static MapRecipe Get(string id) =>
-        _recipes.TryGetValue(id, out var r) ? r : null;
+        _recipes.TryGetValue(id, out var r) ? r : _made?.Id == id ? _made : null;
 
     /// <summary>Registers a runtime-compiled recipe (CityBattlemapCompiler
     /// siege windows). Forces the lazy file load FIRST so a later
@@ -45,6 +59,7 @@ public static class MapRecipeRegistry
         }
         EnsureLoaded();
         _recipes[recipe.Id] = recipe;
+        _made = recipe;
     }
 
     private static void LoadAll(string dir)

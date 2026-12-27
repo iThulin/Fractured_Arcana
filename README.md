@@ -544,7 +544,7 @@ Attunement is read from the card half's `tags` field at cast time. A half tagged
 
 ### Save System
 
-Three save slots. The game saves as you play and on every quit, and an open expedition is part of the save. A new field with a safe default needs nothing else. When old data has to be rewritten, raise `SaveManager.CURRENT_VERSION` and add a step to `SaveMigrations.cs`. Run `godot --headless -- --verify-saves` after any save change. See `docs/save_and_session_v1.md`.
+Three save slots. The game saves as you play and on every quit, and an open expedition is part of the save. A new field with a safe default needs nothing else. When old data has to be rewritten, raise `SaveManager.CURRENT_VERSION` and add a step to `SaveMigrations.cs`. Run `godot --headless -- --verify-saves` after any save change. See `docs/save_and_session_v1.md`. A fight and a negotiation are saved where they stop: a new mutable static they change goes in the lists of `docs/scene_moment_v1.md` section 3, and a new field that only describes what is drawn is marked `[NotSaved]`.
 
 ### Per-Unit Deck Management
 

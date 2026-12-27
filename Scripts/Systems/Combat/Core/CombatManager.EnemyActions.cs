@@ -74,7 +74,7 @@ public partial class CombatManager
     private bool _eaMarkMoved;
     private readonly List<(Unit unit, int pool, Vector2I tile)> _eaParty = new();
     private readonly Dictionary<Unit, string> _planNotes = new();
-    private readonly StringBuilder _eaExecNotes = new();
+    [NotSaved] private readonly StringBuilder _eaExecNotes = new();
     private string _eaPlanNote = "";
     private static bool _enemyActionsHeaderChecked;
 

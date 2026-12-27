@@ -29,8 +29,8 @@ using System.Text;
 
 public partial class CombatManager
 {
-    private string _almanacSignature = null;
-    private readonly HashSet<TileData> _almanacMarkedTiles = new();
+    [NotSaved] private string _almanacSignature = null;
+    [NotSaved] private readonly HashSet<TileData> _almanacMarkedTiles = new();
 
     /// <summary>Repaints the Almanac list and tile markers when the Almanac changed.</summary>
     private void RefreshAlmanacView()

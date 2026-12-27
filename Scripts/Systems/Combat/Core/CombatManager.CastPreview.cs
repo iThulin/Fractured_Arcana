@@ -27,7 +27,7 @@ public partial class CombatManager
     private MovementZoneRenderer _castZone;     // envelope outline
     private MovementZoneRenderer _aimZone;      // cursor-follow shape
     private TrajectoryTrace _trace;             // caster to hovered target
-    private readonly List<Unit> _markedUnits = new();
+    [NotSaved] private readonly List<Unit> _markedUnits = new();
 
     // Contrast rule: the envelope must win against the move zone. Saturated amber at
     // near-full alpha with a taller lip and a whisper of fill; the move zone is
@@ -210,7 +210,7 @@ public partial class CombatManager
 
     // ── Martial attack preview ───────────────────────────────────────────────
 
-    private bool _martialPreviewUp;
+    [NotSaved] private bool _martialPreviewUp;
 
     /// <summary>Effective martial reach, mirroring TryMartialAttack: stance bonus,
     /// and +1 for a ranged shot from above the target.</summary>
@@ -379,7 +379,7 @@ public partial class CombatManager
         }
     }
 
-    private bool _martialHintSet;
+    [NotSaved] private bool _martialHintSet;
 
     private void ClearMartialPreview()
     {

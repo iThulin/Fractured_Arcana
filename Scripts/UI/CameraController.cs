@@ -1113,8 +1113,9 @@ public partial class CameraController : Node3D
             return;
         }
         float k = _shakeStrength * (1f - _shakeTime / _shakeDuration);
-        p.X = _shakeRest.X + (float)GD.RandRange(-1.0, 1.0) * k;
-        p.Y = _shakeRest.Y + (float)GD.RandRange(-1.0, 1.0) * k;
+        // Not GD's stream: that one decides fights, and it is saved (docs/scene_moment_v1.md section 5).
+        p.X = _shakeRest.X + (System.Random.Shared.NextSingle() * 2f - 1f) * k;
+        p.Y = _shakeRest.Y + (System.Random.Shared.NextSingle() * 2f - 1f) * k;
         _camera.Position = p;
     }
 

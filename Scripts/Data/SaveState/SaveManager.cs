@@ -147,7 +147,10 @@ public static class SaveManager
         ActiveSave.Ledger.LastPlayedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         bool written = SaveToSlot(ActiveSlot, ActiveSave);
         if (written)
+        {
             _isDirty = false;   // a failed write is still owed, and the next save tries again
+            SceneMoments.Restamp();
+        }
         return written;
     }
 
@@ -284,6 +287,8 @@ public static class SaveManager
         // tick is the normal settle path; this only pays a completed-but-unsettled
         // one. Idempotent, a no-op on the common case.
         CardCommissionService.Reconcile(data);
+
+        SceneMoments.Find();   // the fight or the table the game was closed in, if it was
 
         GD.Print($"SaveManager: Loaded slot {slot} " +
                  $"(v{data.Ledger.SaveVersion}, guild: {data.Ledger.GuildName}, " +
@@ -817,6 +822,9 @@ public static class SaveManager
     // ═══════════════════════════════════════════════════════════════════════
 
     private static SaveSlotFiles Files(int slot) => new(SAVE_DIR, slot);
+
+    /// <summary>The files of the guild in play.</summary>
+    public static SaveSlotFiles ActiveFiles => Files(ActiveSlot);
 
     private static void DeleteFiles(int slot)
     {

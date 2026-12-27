@@ -50,9 +50,9 @@ public class GriefAttunement : ISchoolAttunement
     public int SpendingHeal => Charges >= (int)GriefTier.Flooding ? FloodingHeal : 0;
 
     // ── Events for UI and card effects ──────────────────────────────
-    public event Action<int> OnChargeChanged;       // new charge value
-    public event Action<GriefTier> OnTierReached;   // tier crossed upward
-    public event Action OnFloodTriggered;           // burst fired
+    [field: NotSaved] public event Action<int> OnChargeChanged;       // new charge value
+    [field: NotSaved] public event Action<GriefTier> OnTierReached;   // tier crossed upward
+    [field: NotSaved] public event Action OnFloodTriggered;           // burst fired
 
     // ── ISchoolAttunement ────────────────────────────────────────────
     public void OnCombatStart() => SetCharges(0);

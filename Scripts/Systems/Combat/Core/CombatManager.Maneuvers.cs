@@ -28,8 +28,8 @@ public partial class CombatManager
     /// <summary>The technique card the player clicked; the next legal board click
     /// resolves it. Mutually exclusive with _armedAction.</summary>
     private ManeuverDefinition _armedManeuver;
-    private readonly HashSet<Vector2I> _maneuverLegalTiles = new();
-    private readonly List<Unit> _maneuverRingedUnits = new();
+    [NotSaved] private readonly HashSet<Vector2I> _maneuverLegalTiles = new();
+    [NotSaved] private readonly List<Unit> _maneuverRingedUnits = new();
     private TechniqueTray _techniqueTray;
 
     private static readonly Color ManeuverEnvelopeColor = new(0.55f, 0.85f, 1.0f, 0.95f);   // steel

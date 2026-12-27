@@ -57,7 +57,7 @@ public partial class CombatManager
 
     private MeshInstance3D _facingArrows;
     private ImmediateMesh _facingMesh;
-    private string _facingSignature;
+    [NotSaved] private string _facingSignature;
 
     private const float FacingLift = 0.14f;
     private const float FacingStart = 0.42f;      // along the way to the next tile's centre

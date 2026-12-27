@@ -52,7 +52,7 @@ public class TinkerAttunement : ISchoolAttunement
     private int _pendingAmount = 0;
 
     /// <summary>Fires when the tier changes so the attunement UI can refresh. Argument is the new tier.</summary>
-    public event Action<int> OnTierChanged;
+    [field: NotSaved] public event Action<int> OnTierChanged;
 
     /// <summary>The Tinker notes a failure down. The next construct is stronger.</summary>
     public void RegisterConstructDestroyed()

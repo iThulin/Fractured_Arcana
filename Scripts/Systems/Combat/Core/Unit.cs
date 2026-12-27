@@ -2197,25 +2197,42 @@ public partial class Unit : Node3D
             return;
         var mat = new StandardMaterial3D { AlbedoColor = color };
         mesh.SetSurfaceOverrideMaterial(0, mat);
+        _bodyColor = color;
+    }
+
+    // The look a unit was given, so a fight put back from a save can dress its new body.
+    private Color? _bodyColor;
+    private bool _looksLikeSpirit, _spiritWasAlly;
+    private string _spiritMeshPath = "";
+
+    /// <summary>Everything drawn on this unit, from its state (CombatManager.Moment.cs).</summary>
+    internal void Redraw()
+    {
+        if (_bodyColor is Color color)
+            SetBodyColor(color);
+        if (_looksLikeSpirit)
+            ShowSpiritLook();
+        if (IsRisen)
+            ApplyRisenAppearance();
+        if (CurrentTile?.TileView != null)
+            GlobalPosition = CurrentTile.TileView.GlobalPosition;
+        _healthBar?.Initialize(IsPlayerControlled);
+        RefreshNameLabel();
+        RefreshHealthBar();
     }
 
     public void ApplySpiritAppearance()
     {
-        var meshNode = GetNodeOrNull<MeshInstance3D>("MeshInstance3D");
-        if (meshNode == null)
-            return;
-
         // ── Inherit mesh from guild death records ────────────────────────
         var record = HonoredDeadService.Claim();
 
-        if (record != null && !string.IsNullOrEmpty(record.MeshResourcePath))
+        _looksLikeSpirit = true;
+        _spiritWasAlly = record?.WasAlly == true;
+        _spiritMeshPath = record?.MeshResourcePath ?? "";
+
+        if (_spiritMeshPath.Length > 0)
         {
-            var inheritedMesh = GD.Load<Mesh>(record.MeshResourcePath);
-            if (inheritedMesh != null)
-            {
-                meshNode.Mesh = inheritedMesh;
-                GD.Print($"[Spirit] Inherited mesh from {record.Name}.");
-            }
+            GD.Print($"[Spirit] Inherits the mesh of {record.Name}.");
 
             // Show the source name for 2 seconds then revert to spirit name
             if (_nameLabel != null)
@@ -2230,16 +2247,27 @@ public partial class Unit : Node3D
             }
         }
 
+        ShowSpiritLook();
+    }
+
+    private void ShowSpiritLook()
+    {
+        var meshNode = GetNodeOrNull<MeshInstance3D>("MeshInstance3D");
+        if (meshNode == null)
+            return;
+        if (_spiritMeshPath.Length > 0 && GD.Load<Mesh>(_spiritMeshPath) is Mesh inherited)
+            meshNode.Mesh = inherited;
+
         // ── Tint: warm gold for allies, cool blue for enemies ────────────
-        Color baseAlbedo = record?.WasAlly == true
+        Color baseAlbedo = _spiritWasAlly
             ? new Color(1.0f, 0.92f, 0.72f, 0.45f)   // ally: warm gold-white
             : new Color(0.72f, 0.88f, 1.0f, 0.45f);  // enemy: cool blue-white
 
-        Color emission = record?.WasAlly == true
+        Color emission = _spiritWasAlly
             ? new Color(1.0f, 0.85f, 0.55f)
             : new Color(0.55f, 0.78f, 1.0f);
 
-        ApplyGhostMaterial(meshNode, baseAlbedo, emission, record?.WasAlly == true
+        ApplyGhostMaterial(meshNode, baseAlbedo, emission, _spiritWasAlly
             ? new Color(1.0f, 0.92f, 0.72f, 0.9f)    // warm gold
             : new Color(0.75f, 0.90f, 1.0f, 0.85f)); // cool blue
 

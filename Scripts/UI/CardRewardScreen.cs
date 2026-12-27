@@ -34,6 +34,8 @@ public partial class CardRewardScreen : Control
     // enacted in the live path. See GenerateOffers.
     private const int SlotCount = 3;
 
+    public const string ScenePath = "res://Scenes/UI/CardRewardScreen.tscn";
+
     private HBoxContainer _cardRow;
     private Label _titleLabel;
     private Label _subLabel;
@@ -160,7 +162,10 @@ public partial class CardRewardScreen : Control
         var school = Enum.TryParse<CardSchool>(save?.SelectedSchool, ignoreCase: true, out var s)
                      ? s : CardSchool.Elementalist;
 
-        var rng = new Random();
+        // From the fight's own numbers, so a game closed on this screen offers the same cards again.
+        var router = EncounterRouter.Instance;
+        var rng = new Random((int)GlyphCipher.Fnv1a32($"{save?.Cycle?.WorldSeed}|{router?.SavedCombatHexCoord}|"
+            + $"{router?.GoldReward}|{router?.SplinterReward}|{router?.MaterialReward}"));
 #if DEBUG
         if (HeadlessCombat.OnCampaign)
             rng = new Random(HeadlessCombat.FieldShuffle);
@@ -365,6 +370,7 @@ public partial class CardRewardScreen : Control
             var owned = PlayerDeckService.AddCardToCollection(save, bp.Id);
             SortieResume.CardSettled(save);
             SaveManager.Save();
+            KeepSettled();
             GD.Print($"[CardReward] Added '{bp.Id}' to collection " +
                      $"(instance: {owned?.InstanceId[..8]}…)");
         }
@@ -384,9 +390,20 @@ public partial class CardRewardScreen : Control
 
         SortieResume.CardSettled(SaveManager.ActiveSave);
         SaveManager.SaveIfDirty();
+        KeepSettled();
         GD.Print("[CardReward] Player skipped card reward.");
         DisableAllButtons();
         ReturnToOverworld();
+    }
+
+    /// <summary>The card is chosen: a load from here goes on to the scene that pays the rest. An expedition
+    /// keeps that in its own save (SortieResume.CardSettled).</summary>
+    private static void KeepSettled()
+    {
+        if (SceneMoments.Current?.Kind == SceneMoment.Return)
+        {
+            SceneMoments.RecordReturn(EncounterRouter.Instance.ReturnScenePath);
+        }
     }
 
     private void DisableAllButtons()
