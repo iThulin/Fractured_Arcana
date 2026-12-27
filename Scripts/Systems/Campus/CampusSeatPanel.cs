@@ -34,9 +34,9 @@ public sealed class CampusSeatPanel : CampusPanel
         AddSectionHeader(layout, "School Seats");
         var note = new Label
         {
-            Text = "One seat per school. A seat is raised once its discipline is declared; its higher " +
-                   "tiers wait on facets, the faces of that school's fragment, recovered in the field. " +
-                   "The seat of the school you play this timeline is chartered free.",
+            Text = "One seat per school. You can build a seat once you have unlocked its discipline. Its higher " +
+                   "tiers need facets, pieces of that school's fragment that you find on expeditions. " +
+                   "The doctrine of the school you play this timeline is free.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         note.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
@@ -142,7 +142,7 @@ public sealed class CampusSeatPanel : CampusPanel
             var entry = Charters.EntryFor(save, template.Id);
             var active = entry != null ? Charters.Doctrine(template.Id, entry.DoctrineId) : null;
             AddLine(col, active == null
-                    ? "No doctrine chartered. Choose one in the Grand Hall's charters."
+                    ? "No doctrine is active. Choose one on this seat's card in the city."
                     : CampusBlight.IsBlighted(save, template.Id)
                         ? $"{active.Name} is dark: the ground under the seat is blighted."
                     : Charters.IsRefitting(save, template.Id)

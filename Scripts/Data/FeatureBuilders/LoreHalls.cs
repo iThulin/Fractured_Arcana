@@ -57,7 +57,7 @@ public static class LoreHalls
     {
         if (!RefinementActive(save))
         {
-            return "Needs Refinement chartered at the Grand Hall.";
+            return "Needs the Refinement doctrine active.";
         }
         if (card == null || card.IsStarter || card.IsRegalia)
         {

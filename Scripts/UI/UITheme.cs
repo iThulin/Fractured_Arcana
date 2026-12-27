@@ -924,7 +924,7 @@ public static class UITheme
 
         StyleBoxFlat normal = MakeGlassButtonBox(isPrimary ? GlassPrimary : GlassInk, border, lit);
         btn.AddThemeStyleboxOverride("normal", normal);
-        btn.AddThemeStyleboxOverride("focus", normal);
+        btn.AddThemeStyleboxOverride("focus", MakeFocusRing(isPrimary ? TextPrimary : GlassTitle));
         btn.AddThemeStyleboxOverride("hover",
             MakeGlassButtonBox(isPrimary ? GlassPrimaryHover : GlassInkRaised, border, lit));
         btn.AddThemeStyleboxOverride("pressed",
@@ -941,6 +941,16 @@ public static class UITheme
         {
             btn.AddThemeFontOverride("font", GlassDisplayFont);
         }
+    }
+
+    /// <summary>The keyboard focus mark: an outline drawn over the button's own box, two pixels
+    /// so it reads against the one pixel border under it.</summary>
+    public static StyleBoxFlat MakeFocusRing(Color color)
+    {
+        var ring = new StyleBoxFlat { DrawCenter = false, BorderColor = color };
+        ring.SetBorderWidthAll(2);
+        ring.SetCornerRadiusAll(GlassCornerRadius);
+        return ring;
     }
 
     private static StyleBoxFlat MakeGlassButtonBox(Color bg, Color border, bool glow)

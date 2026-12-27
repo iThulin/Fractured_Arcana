@@ -12,7 +12,7 @@
       "tier": 1,
       "displayName": "The Weathervane",
       "goldCost": 150,
-      "description": "Fronts: choose the element the weather favours this timeline. Every Elementalist opens each fight with 1 attunement in it. Raised once the Elementalist discipline is declared.",
+      "description": "Fronts: choose the element the weather favours this timeline. Every Elementalist opens each fight with 1 attunement in it. You can build it once you have unlocked the Elementalist discipline.",
       "requiredBuildings": []
     },
     {

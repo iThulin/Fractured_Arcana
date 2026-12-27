@@ -907,6 +907,17 @@ public partial class CouncilScreen : CanvasLayer
             UITheme.ApplyButtonStyle(btn, isPrimary: lockReason == null);
             btn.Pressed += () => OpenFlow(missionId);
             _actionBox.AddChild(btn);
+            if (lockReason != null && encLock == null)
+            {
+                var why = new Label
+                {
+                    Text = $"Not now: {lockReason}.",
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                };
+                why.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
+                why.AddThemeColorOverride("font_color", UITheme.TextDim);
+                _actionBox.AddChild(why);
+            }
         }
     }
 
@@ -1062,14 +1073,16 @@ public partial class CouncilScreen : CanvasLayer
                 continue;
             }
             bool inParty = save.ActivePartyCompanionIds.Contains(c.Id);
-            bool blocked = onExpedition && inParty;
+            bool inField = c.Posting == CompanionPosting.Field;
+            bool blocked = (onExpedition && inParty) || inField;
             anyCompanion = anyCompanion || !blocked;
 
-            string label = c.Name + (inParty ? " (in party)" : "");
+            string label = c.Name + (inField ? " (in a field party: bring them back to the campus first)"
+                                     : blocked ? " (in the field with you)"
+                                     : inParty ? " (castle crew)" : "");
             AddSelectButton(label, _selCompanionId == c.Id,
                 () => { _selCompanionId = c.Id; RefreshFlow(); },
-                disabled: blocked,
-                tooltip: blocked ? "In the field with you. Cannot be dispatched mid-expedition." : null);
+                disabled: blocked);
         }
         if (!anyCompanion)
         {
@@ -1173,76 +1186,13 @@ public partial class CouncilScreen : CanvasLayer
             return;
         }
         // Re-validate EVERYTHING at commit. The modal is global and may have sat
-        // open across a lunation boundary since it was rendered.
-        if (ActionsLockReason() != null)
+        // open across a moon since it was drawn.
+        string refusal = DispatchRefusal(save, cycle, court, def);
+        if (refusal != null)
         {
+            RefreshFlow();
+            AddFlowLabel($"Not sent: {refusal}.", UITheme.Danger);
             return;
-        }
-        if (court.MissionFreezeLunations > 0)
-        {
-            return;
-        }
-        if (save.Gold < CouncilMissions.GoldFor(save, def))
-        {
-            return;
-        }
-        if (cycle.Council.ActiveMissions.Count >= CouncilQueries.EnvoyCap(save))
-        {
-            return;
-        }
-        if (CouncilQueries.MissionAt(court.KingdomId) != null)
-        {
-            return; // one mission per court
-        }
-        if (def.RequiresContact && !court.HasContact)
-        {
-            return;
-        }
-        if (court.Band() < def.MinBand)
-        {
-            return;
-        }
-        if (CouncilQueries.EmbassyTier(save) < def.RequiredEmbassyTier)
-        {
-            return;
-        }
-        if (CouncilMissions.ExtraRefusal(cycle, court, def.Id) != null)
-        {
-            return;
-        }
-        if (CouncilQueries.IsOnMission(_selCompanionId) ||
-            CouncilQueries.IsImprisoned(_selCompanionId) ||
-            SupplyCacheSystem.IsOverseer(_selCompanionId))
-        {
-            return;
-        }
-        if (PlayerSession.IsOnExpedition &&
-            save.ActivePartyCompanionIds.Contains(_selCompanionId))
-        {
-            return; // in-party guard, re-checked at commit
-        }
-        // Target re-validation: a courtship target can fall below +2 or become the
-        // patron, and a petition office can lapse, while the modal sat open. Re-
-        // filter from the same source as render and require the selection present.
-        if (def.NeedsTargetCourtier)
-        {
-            if (_selTargetCourtierId == null)
-            {
-                return;
-            }
-            bool targetStillValid = false;
-            foreach (var t in ValidDispatchTargets(court, def.Id))
-            {
-                if (t.Id == _selTargetCourtierId)
-                {
-                    targetStillValid = true;
-                    break;
-                }
-            }
-            if (!targetStillValid)
-            {
-                return;
-            }
         }
 
         save.Gold -= CouncilMissions.GoldFor(save, def);
@@ -1266,6 +1216,66 @@ public partial class CouncilScreen : CanvasLayer
         CloseFlow();
         SaveManager.Save();
         RefreshAll();
+    }
+
+    /// <summary>Why the envoy chosen in the dialog cannot be sent now, or null when they can.</summary>
+    private string DispatchRefusal(GuildSaveData save, CycleState cycle, CourtState court, CouncilMissionDef def)
+    {
+        string locked = ActionsLockReason();
+        if (locked != null)
+        {
+            return locked;
+        }
+        if (court.MissionFreezeLunations > 0)
+        {
+            return $"the court is closed to the guild for {court.MissionFreezeLunations} moon(s)";
+        }
+        if (save.Gold < CouncilMissions.GoldFor(save, def))
+        {
+            return $"it costs {CouncilMissions.GoldFor(save, def)} gold and you have {save.Gold}";
+        }
+        if (cycle.Council.ActiveMissions.Count >= CouncilQueries.EnvoyCap(save))
+        {
+            return $"all {CouncilQueries.EnvoyCap(save)} of your envoy places are in use";
+        }
+        if (CouncilQueries.MissionAt(court.KingdomId) != null)
+        {
+            return "an envoy is already at this court";
+        }
+        if (def.RequiresContact && !court.HasContact)
+        {
+            return "you have no contact at this court";
+        }
+        if (court.Band() < def.MinBand)
+        {
+            return $"it needs {def.MinBand} standing";
+        }
+        if (CouncilQueries.EmbassyTier(save) < def.RequiredEmbassyTier)
+        {
+            return $"it needs Embassy tier {def.RequiredEmbassyTier}";
+        }
+        string extra = CouncilMissions.ExtraRefusal(cycle, court, def.Id);
+        if (extra != null)
+        {
+            return extra;
+        }
+        var envoy = cycle.Companions.Find(c => c.Id == _selCompanionId);
+        if (envoy == null || envoy.IsInjured || envoy.Posting == CompanionPosting.Field
+            || CouncilQueries.IsOnMission(_selCompanionId)
+            || CouncilQueries.IsImprisoned(_selCompanionId)
+            || SupplyCacheSystem.IsOverseer(_selCompanionId)
+            || (PlayerSession.IsOnExpedition && save.ActivePartyCompanionIds.Contains(_selCompanionId)))
+        {
+            return "that companion is no longer free to go";
+        }
+        // A courtship target can fall below +2 or become the patron, and a petition office can
+        // lapse, while the dialog sat open. Filtered from the same source the list was drawn from.
+        if (def.NeedsTargetCourtier
+            && !ValidDispatchTargets(court, def.Id).Exists(t => t.Id == _selTargetCourtierId))
+        {
+            return "that courtier can no longer be approached";
+        }
+        return null;
     }
 
     // ── Modal-flow UI helpers ────────────────────────────────────────────

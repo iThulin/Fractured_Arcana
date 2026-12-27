@@ -21,7 +21,7 @@
         },
         {
             "tier": 3,
-            "description": "A seat of true statecraft. Four envoys may be kept afield and a third Patron sworn. The guild may Broker the Compact with a Trusted court: a treaty for the rest of the timeline that Unites an archmage's Seat if the land is not too corrupted. And a doctrine, chartered at the Grand Hall. Patronage: two Patrons at one court. Or the Concordat: courts bound by the Compact send soldiers to your held lines.",
+            "description": "A seat of true statecraft. Four envoys may be kept afield and a third Patron sworn. The guild may Broker the Compact with a Trusted court: a treaty for the rest of the timeline that Unites an archmage's Seat if the land is not too corrupted. And you choose one of two doctrines. Patronage: two Patrons at one court. Or the Concordat: courts bound by the Compact send soldiers to your held lines.",
             "goldCost": 500,
             "requiredBuildings": [],
             "doctrines": [

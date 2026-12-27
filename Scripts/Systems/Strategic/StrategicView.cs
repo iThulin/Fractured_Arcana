@@ -151,6 +151,7 @@ public partial class StrategicView : Node2D
     private Button _collectBtn;        // 2026-09-24: fold a detachment back in, standing with it
     private Button _recallBtn;         // 2026-09-24: fold a detachment back in through a waystone
     private Button _interveneBtn;      // 2026-09-24: storm a depot or intervene at a front, from the tile
+    private const string AudienceLabel = "\u2696  Seek audience";
     private Button _audienceBtn;       // 2026-09-24: open a table with the court whose city the party stands in
 
     /// <summary>True when the castle is the piece taking orders.</summary>
@@ -339,6 +340,12 @@ public partial class StrategicView : Node2D
                 // B3: a school that has turned declarable is said once (StrategicView.GuildScreen.cs).
                 CallDeferred(nameof(NoteDeclarableSchools));
 
+                // A guardian trial or an overthrow launched from the campus overlay.
+                ConsumeCampusFightReturn();
+                // Marginalia counts every fight won, and the fights launched from this scene
+                // (defences, districts, portal strikes, the finale) all come back here.
+                CommitMapFightKills();
+
                 // A returning Convergence combat resolves the finale before
                 // anything renders, so the outcome beat lands on the map the
                 // player left rather than after a frame of normal play.
@@ -352,7 +359,12 @@ public partial class StrategicView : Node2D
                 // Mid-finale reload: once the Anchorhold is open, the Convergence
                 // is the only thing left in this timeline (spec §2). Route back to
                 // the gate rather than letting the player wander the map.
-                if (cycle.Convergence != null && cycle.Convergence.InProgress)
+                // A finished finale has only its outcome left, and a year that has run out has
+                // only the year-end choice: both are asked again after a reload.
+                if (cycle.Convergence != null && cycle.Convergence.Resolved)
+                    CallDeferred(nameof(ShowConvergenceOutcome));
+                else if ((cycle.Convergence != null && cycle.Convergence.InProgress)
+                         || cycle.Calendar?.ConjunctionReached == true)
                     CallDeferred(nameof(ShowConjunction));
 
                 // Supply caches: idempotent seed so pre-feature saves (and fresh
@@ -439,11 +451,10 @@ public partial class StrategicView : Node2D
 
     /// <summary>W3 (claude/expedition_window_sliding_v1 §2.3): an emergency
     /// extraction sends the party home overland. CycleState.PendingStraggleLunations
-    /// holds the debt. Advance the calendar one full lunation per owed unit,
-    /// running the SAME per-lunation world tick a deploy-crossed boundary runs
-    /// (council → corruption → infirmary), then save. If the lost time tips the
-    /// cycle into the Grand Conjunction, the conjunction beat plays on top of
-    /// the rendered map exactly as it would from a deploy.</summary>
+    /// holds the debt. Each owed moon passes day by day, as PassTime's days do, so
+    /// marches, field work, the resupply and the camp's threats all run, with the
+    /// per-lunation world tick at the new moon. Then save. If the lost time tips the
+    /// cycle into the Grand Conjunction, _Ready shows the year-end choice.</summary>
     private void ProcessPendingStraggle(CycleState cycle)
     {
         int owed = cycle.PendingStraggleLunations;
@@ -458,23 +469,62 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        for (int i = 0; i < owed; i++)
+        var events = new System.Collections.Generic.List<string>();
+        int days = owed * CalendarState.DaysPerLunation;
+        for (int i = 0; i < days && !cycle.Calendar.ConjunctionReached; i++)
         {
-            if (!cycle.Calendar.AdvanceLunation())
-                break; // conjunction already reached, no further time to spend
-            GD.Print($"[Calendar] The party straggles home. A moon passes " +
-                     $"(Moon {cycle.Calendar.CurrentLunation} · {cycle.Calendar.CurrentMoonName}).");
-            RunLunationTick(cycle);
+            bool newMoon = cycle.Calendar.AdvanceDay();
+            WorldClock.StepDay(cycle, events);
+            if (newMoon)
+            {
+                GD.Print($"[Calendar] The party straggles home. The moon turns " +
+                         $"(Moon {cycle.Calendar.CurrentLunation} · {cycle.Calendar.CurrentMoonName}).");
+                RunLunationTick(cycle);
+            }
+        }
+        if (events.Count > 0)
+        {
+            cycle.PendingSiegeReports ??= new System.Collections.Generic.List<string>();
+            cycle.PendingSiegeReports.Add("While your party made its way home: " + string.Join(" ", events));
         }
 
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
-
         if (cycle.Calendar.ConjunctionReached)
-        {
             GD.Print("[Calendar] The Grand Conjunction has come. The cycle ends.");
-            CallDeferred(nameof(ShowConjunction));
-        }
+    }
+
+    /// <summary>Lines from fights settled in _Ready, shown once the scene is up.</summary>
+    private readonly System.Collections.Generic.List<CampusFightReturn.Line> _returnToasts = new();
+
+    private void ConsumeCampusFightReturn()
+    {
+        var lines = CampusFightReturn.Consume(StrategicScenePath);
+        if (lines == null || lines.Count == 0)
+            return;
+        _returnToasts.AddRange(lines);
+        CallDeferred(nameof(PushReturnToasts));
+    }
+
+    /// <summary>ARCH-08: credit the family kills of a fight launched from the map. Runs before
+    /// the fight's own consumer, which clears the router's pending return.</summary>
+    private void CommitMapFightKills()
+    {
+        var router = EncounterRouter.Instance;
+        if (router == null || !router.HasPendingReturn || router.ReturnSceneOverride != StrategicScenePath)
+            return;
+        int before = _returnToasts.Count;
+        CampusFightReturn.CommitFamilyKills(SaveManager.ActiveSave, _returnToasts);
+        if (before == 0 && _returnToasts.Count > 0)
+            CallDeferred(nameof(PushReturnToasts));
+    }
+
+    private void PushReturnToasts()
+    {
+        EnsureCityExploreToasts();
+        foreach (var line in _returnToasts)
+            _cityExploreToasts?.Push(line.Text, line.Kind);
+        _returnToasts.Clear();
     }
 
     /// <summary>If the player just returned from a warfront intervention, apply the
@@ -1059,7 +1109,7 @@ public partial class StrategicView : Node2D
         }
         RecordTiles();
 
-        for (int i = 0; i < maxDays; i++)
+        for (int i = 0; i < maxDays && !cal.ConjunctionReached; i++)
         {
             bool newMoon = cal.AdvanceDay();
             passed++;
@@ -1261,6 +1311,7 @@ public partial class StrategicView : Node2D
     private void SelectPiece(string pieceId)
     {
         _selectedPieceId = pieceId ?? "";
+        CloseManeuvers();   // the panel aims from the castle, and its map picks are for it alone
         if (_marchModeBtn != null)
         {
             _marchModeBtn.ButtonPressed = false;
@@ -1383,6 +1434,7 @@ public partial class StrategicView : Node2D
                 bool here = freeNow && !court && !string.IsNullOrEmpty(courtWhy) && !courtWhy.StartsWith("No court");
                 _audienceBtn.Visible = court || here;
                 _audienceBtn.Disabled = !court;
+                _audienceBtn.Text = here ? $"{AudienceLabel}\n{courtWhy}" : AudienceLabel;
                 _audienceBtn.TooltipText = court
                     ? "Open a table with this court. A field dive: the party takes the field here and the "
                       + "table opens before their first step."
@@ -1402,8 +1454,8 @@ public partial class StrategicView : Node2D
                     ? $"\u25B6  Take the field (free in {freeIn} day(s))"
                     : "\u25B6  Take the field";
                 _partyDeployBtn.TooltipText = busy
-                    ? $"{party.Name} are still out on their last dive. Pass time; they are free on day {party.BusyUntilDay - WorldClock.Now(cycle)} from now."
-                    : $"Send {party.Name} into the field at ({party.X},{party.Y}). The days they spend out "
+                    ? $"{party.Name} are still out on their last dive. Pass time; they are free in {freeIn} day(s)."
+                    : $"Send {party.Name} on an expedition from where they stand. The days they spend out "
                       + "are charged when they come back.";
             }
         }
@@ -1902,6 +1954,9 @@ public partial class StrategicView : Node2D
 
     private CanvasLayer _constructCard;
 
+    /// <summary>How far the construct card has turned the footprint, in 60 degree steps.</summary>
+    private int _constructRotation;
+
     /// <summary>The Build toggle (2026-08-19, playtest): construction is ARMED, like annex
     /// mode, instead of ambushing from any bare-ground click. The card "jumped out of
     /// nowhere" with no instruction. Arming disarms annex (and vice versa), announces
@@ -2011,6 +2066,19 @@ public partial class StrategicView : Node2D
         sub.AddThemeColorOverride("font_color", UITheme.TextDim);
         vbox.AddChild(sub);
 
+        var turnBtn = new Button { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
+        void TurnText() => turnBtn.Text = $"Turn footprint ({_constructRotation * 60}°)";
+        TurnText();
+        turnBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        UITheme.ApplyButtonStyle(turnBtn, isPrimary: false);
+        turnBtn.Pressed += () =>
+        {
+            _constructRotation = (_constructRotation + 1) % 6;
+            TurnText();
+        };
+        vbox.AddChild(turnBtn);
+        AddLandRepairRows(vbox, save, coord);
+
         if (unbuilt.Count == 0)
         {
             var none = new Label { Text = "Every building in the ledger already stands." };
@@ -2038,7 +2106,7 @@ public partial class StrategicView : Node2D
             // anchor: gold fits, red doesn't. Siting will matter more once
             // adjacency bonuses land; this is the read-before-you-build.
             string hoverId = bs.Id;
-            row.MouseEntered += () => _atlas3D?.PreviewHomeFootprint(hoverId, coord);
+            row.MouseEntered += () => _atlas3D?.PreviewHomeFootprint(hoverId, coord, _constructRotation);
             row.MouseExited += () => _atlas3D?.ClearHomeFootprintPreview();
 
             var col = new VBoxContainer();
@@ -2072,17 +2140,47 @@ public partial class StrategicView : Node2D
         }
     }
 
-    /// <summary>Place FIRST, purchase second: placement writes only siting
-    /// fields and is revertible; a paid-but-unplaceable building would strand
-    /// gold. If the anchor doesn't fit (multi-tile footprint on a cramped
-    /// hex), the campus overlay's placement tool (with rotation) remains
-    /// the fallback.</summary>
+    private const string DoesNotFitText = "It does not fit there. Turn the footprint, or pick more open ground.";
+
+    /// <summary>Site a building the guild already owns but that stands nowhere: one whose
+    /// ground was lost, or whose district was laid out again. No cost.</summary>
+    private void OnPlaceOwnedPicked(string buildingId, Vector2I coord)
+    {
+        EnsureCityExploreToasts();
+        if (_atlas3D == null || !_atlas3D.TryPlaceHomeBuilding(buildingId, coord, _constructRotation))
+        {
+            _cityExploreToasts?.Push(DoesNotFitText, QuestToastKind.Progress);
+            return;
+        }
+        BuildingEffectApplier.ApplyCampusEffects(SaveManager.ActiveSave);
+        _cityExploreToasts?.Push($"{BuildingDatabase.GetTemplate(buildingId)?.Name ?? buildingId} is placed.",
+                                 QuestToastKind.Complete);
+        CloseConstructCard();
+    }
+
+    private void OnClearRubblePicked(string buildingId)
+    {
+        EnsureCityExploreToasts();
+        if (!CampusBlight.TryClearRubble(SaveManager.ActiveSave, buildingId))
+            return;
+        _cityExploreToasts?.Push("Rubble cleared. You can build on that ground again.", QuestToastKind.Complete);
+        CloseConstructCard();
+        _atlas3D?.RefreshCityGrowth();
+    }
+
+    /// <summary>Check the fit, buy, then place. A building that does not fit costs nothing.
+    /// </summary>
     private void OnConstructPicked(string buildingId, Vector2I coord)
     {
         var save = SaveManager.ActiveSave;
         if (save == null) return;
 
         EnsureCityExploreToasts();
+        if (_atlas3D == null || !_atlas3D.CanPlaceHomeBuilding(buildingId, coord, _constructRotation))
+        {
+            _cityExploreToasts?.Push(DoesNotFitText, QuestToastKind.Progress);
+            return;
+        }
 
         // PURCHASE FIRST: PlaceBuilding refuses Tier 0 buildings (the campus
         // flow's contract: buy, then site). A failed siting refunds the tier,
@@ -2095,12 +2193,10 @@ public partial class StrategicView : Node2D
             return;
         }
 
-        if (_atlas3D == null || !_atlas3D.TryPlaceHomeBuilding(buildingId, coord))
+        if (!_atlas3D.TryPlaceHomeBuilding(buildingId, coord, _constructRotation))
         {
             CampusConstruction.RefundTier(save, buildingId);
-            _cityExploreToasts?.Push("It doesn't fit there. Pick more open ground, or site it " +
-                                     "from the campus placement tool (it can rotate).",
-                                     QuestToastKind.Progress);
+            _cityExploreToasts?.Push(DoesNotFitText, QuestToastKind.Progress);
             return;
         }
 
@@ -2108,6 +2204,62 @@ public partial class StrategicView : Node2D
         _cityExploreToasts?.Push($"{template?.Name ?? buildingId} rises on the campus.",
                                  QuestToastKind.Complete);
         CloseConstructCard();
+    }
+
+    /// <summary>The construct card's first rows: buildings the guild owns that stand
+    /// nowhere, and rubble that can be cleared. Both are about the ground, so both live
+    /// where the ground is picked.</summary>
+    private void AddLandRepairRows(VBoxContainer vbox, GuildSaveData save, Vector2I coord)
+    {
+        foreach (var bs in save.Buildings)
+        {
+            string id = bs.Id;
+            string name = BuildingDatabase.GetTemplate(id)?.Name ?? id;
+            if (bs.Tier > 0 && !bs.IsPlaced)
+            {
+                var row = AddLandRow(vbox, $"{name}: built, but it stands nowhere and does nothing until placed.",
+                                     "Place here (free)", null, () => OnPlaceOwnedPicked(id, coord));
+                row.MouseEntered += () => _atlas3D?.PreviewHomeFootprint(id, coord, _constructRotation);
+                row.MouseExited += () => _atlas3D?.ClearHomeFootprintPreview();
+            }
+            int cost = CampusBlight.RubbleCost(save, id);
+            if (cost > 0)
+            {
+                AddLandRow(vbox, $"Rubble of {name}: nothing can be built on it until it is cleared.",
+                           $"Clear rubble ({cost} materials)", CampusBlight.CannotClearRubbleReason(save, id),
+                           () => OnClearRubblePicked(id));
+            }
+        }
+    }
+
+    private static PanelContainer AddLandRow(VBoxContainer vbox, string text, string button, string refusal,
+                                             System.Action onPressed)
+    {
+        var row = new PanelContainer();
+        row.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = UITheme.BgCard,
+            ContentMarginLeft = 12, ContentMarginRight = 12,
+            ContentMarginTop = 8, ContentMarginBottom = 8,
+        });
+        vbox.AddChild(row);
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 4);
+        row.AddChild(col);
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        col.AddChild(label);
+        var btn = new Button
+        {
+            Text = refusal ?? button,
+            Disabled = refusal != null,
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
+        };
+        btn.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        UITheme.ApplyButtonStyle(btn, isPrimary: refusal == null);
+        btn.Pressed += onPressed;
+        col.AddChild(btn);
+        return row;
     }
 
     private void CloseConstructCard()
@@ -2128,6 +2280,8 @@ public partial class StrategicView : Node2D
     {
         if (!on)
             FirstLunation.Tick(FirstLunation.World);   // S5: out to the world map
+        if (on)
+            CloseManeuvers();   // a world map panel, not a city one
         HudManager.Instance?.RefreshVisibility();
         bool home = _atlas3D?.ActiveCityIsHome ?? true;
         // Annexing/building are home-campus affordances only; hide them in an NPC city (Phase 3).
@@ -2241,19 +2395,21 @@ public partial class StrategicView : Node2D
 
         HelpLine("•  The world map is the guild's home, and your city is one zoom of it: wheel in over the " +
                  "city, or press Home city in the top bar. Escape goes back up.");
-        HelpLine("•  In the city, every building is a room of the guild. Click one to open it: the Grand Hall " +
-                 "keeps the ledger and your save slots, the Armory your gear, the Sanctum your cards.");
+        HelpLine("•  In the city, click a building to open it: the Grand Hall keeps the ledger, " +
+                 "the Armory your gear, the Sanctum your cards.");
         HelpLine("•  ⚒ Build raises a new building on open ground. ＋ Annex a district buys more ground " +
                  "when the walls get tight.");
         HelpLine("•  The row at the lower left lists the castle and your parties. Click one, or its " +
                  "piece on the map, to give it orders. Muster opens the Forces screen.");
-        HelpLine("•  The castle sorties from where it stands. Fuel is the budget, and the days a sortie " +
-                 "costs are charged when it comes home.");
+        HelpLine("•  Your field party goes on expeditions. March it across the map, then press Take the " +
+                 "field. The days it spends out are charged when it comes home.");
+        HelpLine("•  The castle does not go on expeditions. It marches between provinces for fuel, and " +
+                 "casts maneuvers on the land within its reach.");
         HelpLine("•  Days pass only when you press \u263D Pass time. It stops at the next thing that needs " +
                  "you, or at the new moon.");
         HelpLine($"•  Every new moon ({CalendarState.DaysPerLunation} days) the world takes its turn. After " +
                  $"{SaveManager.ActiveSave?.Cycle?.Calendar?.LunationsPerCycle ?? 12}, the Grand Conjunction " +
-                 "ends the reading.");
+                 "ends the timeline.");
         HelpLine("•  Camera: WASD or left-drag pans · wheel zooms · Q/E or middle-drag rotates.");
         if (FirstLunation.Current(SaveManager.ActiveSave) != null || StandingOrders.Current(SaveManager.ActiveSave) != null)
             HelpLine("•  While you learn the way around, the Next line in the top bar names the next step. " +
@@ -2337,8 +2493,14 @@ public partial class StrategicView : Node2D
         var save = SaveManager.ActiveSave;
         if (save == null) { ClearDistrict(entry); return; }
 
-        var pool = NarrativeEncounterLoader.LoadForRegion(city?.KingdomId ?? "");
-        var enc = NarrativeEncounterLoader.PickRandom(pool, "", save.CompletedEvents, save);
+        string regionId = TemplateRegionOf(city?.KingdomId);
+        var pool = NarrativeEncounterLoader.LoadForRegion(regionId)
+            .FindAll(NarrativeOutcome.FitsCity);
+        var picked = NarrativeEncounterLoader.PickRandom(pool, "", save.CompletedEvents, save);
+        var terrain = city != null && _world != null && _world.InBounds(city.CenterX, city.CenterY)
+            ? _world.GetTile(city.CenterX, city.CenterY).Terrain
+            : OverworldHex.TerrainType.Grassland;
+        var enc = NarrativeOutcome.ForCity(EncounterAssembler.ForDisplay(picked, terrain, regionId));
         if (enc == null)
         {
             int gold = 15 + (int)(GD.Randf() * 20f);
@@ -2359,15 +2521,22 @@ public partial class StrategicView : Node2D
         _cityNarrativePanel.OnCompleted = choice => OnCityEventCompleted(enc, choice, entry, city);
     }
 
-    /// <summary>Apply a city event's chosen outcome to the guild save (gold, flags, meta-flags,
-    /// completed-event marker), then clear the district. HP/steps deltas don't apply outside an
-    /// expedition; item/companion rewards are deferred to a later increment.</summary>
+    /// <summary>The region file name ("jade_coast") behind a kingdom id ("kingdom_3"), which is
+    /// what encounter pools are filed under. Empty when the kingdom is unknown.</summary>
+    private string TemplateRegionOf(string kingdomId)
+        => _kingdoms != null && !string.IsNullOrEmpty(kingdomId)
+           && _kingdoms.TryGetValue(kingdomId, out var ks) && !string.IsNullOrEmpty(ks.TemplateRegionId)
+            ? ks.TemplateRegionId : "";
+
+    /// <summary>Apply a city event's chosen outcome to the guild save, then clear the district.
+    /// Health and ration changes were turned into gold before the panel showed them
+    /// (NarrativeOutcome.ForCity), so what the player read is what is applied.</summary>
     private void OnCityEventCompleted(NarrativeEncounterData enc, EncounterChoice choice,
         CityDistrictEntry entry, WorldSettlement city)
     {
         if (_cityNarrativePanel != null) _cityNarrativePanel.Visible = false;
         if (_atlas3D != null) _atlas3D.AcceptInput = true;
-        ApplyNarrativeOutcome(enc, choice);
+        ApplyNarrativeOutcome(enc, choice, city?.KingdomId);
         ChronicleScheduler.RaiseRoadDeed(enc, choice);   // C5: a road deed
         ClearDistrict(entry);
         // Phase 3 contracts: a resolved district event advances "aid" contracts.
@@ -2391,7 +2560,7 @@ public partial class StrategicView : Node2D
         if (enc == null)
         {
             EnsureCityExploreToasts();
-            _cityExploreToasts?.Push("The quarter's stories have all found their endings, for this cycle.",
+            _cityExploreToasts?.Push("The quarter's stories have all been told for this timeline.",
                                      QuestToastKind.Progress);
             ClearDistrict(entry);
             return;
@@ -2598,16 +2767,20 @@ public partial class StrategicView : Node2D
             : OverworldHex.TerrainType.Grassland.ToString();
 
         string regionId = "frontier_wilds";
+        float regionMult = 1.0f;
         if (_kingdoms != null && _kingdoms.TryGetValue(kingdomId, out var ks)
-            && !string.IsNullOrEmpty(ks.RegionId))
+            && !string.IsNullOrEmpty(ks.TemplateRegionId))
         {
-            regionId = ks.RegionId;
+            // TemplateRegionId, the authored region the encounter pools are filed under.
+            // RegionId is the territory id ("kingdom_3") and has no pool.
+            regionId = ks.TemplateRegionId;
+            regionMult = RegionLoader.LoadOrDefault(regionId)?.EnemyDifficultyMult ?? 1.0f;
         }
 
         // A kingdom sends soldiers, not opportunists, so this is a Siege-tier
         // pull rather than the Ambush pool a wandering patrol draws from.
         var def = EncounterPoolLoader.Pick(regionId, EncounterTier.Siege, terrainType,
-                                           CampaignEscalation.CombatDifficultyMult(cycle));
+                                           regionMult * CampaignEscalation.CombatDifficultyMult(cycle));
         if (def == null)
         {
             GD.PrintErr("[CastleDefense] No encounter could be built; the assault is written off.");
@@ -2966,9 +3139,16 @@ public partial class StrategicView : Node2D
     /// Council panel stays on the campus overlay until session two).
     /// S3: the mutations live in NarrativeOutcome, which the hall seen again
     /// (HallStage) applies its panel through too; the arc's toast stays here.</summary>
-    private void ApplyNarrativeOutcome(NarrativeEncounterData enc, EncounterChoice choice)
+    private void ApplyNarrativeOutcome(NarrativeEncounterData enc, EncounterChoice choice, string kingdomId = "")
     {
-        var arcStatus = NarrativeOutcome.Apply(enc, choice);
+        var gained = new System.Collections.Generic.List<string>();
+        var arcStatus = NarrativeOutcome.Apply(enc, choice, kingdomId, gained);
+        if (gained.Count > 0)
+        {
+            EnsureCityExploreToasts();
+            foreach (var line in gained)
+                _cityExploreToasts?.Push(line, QuestToastKind.Progress);
+        }
         if (arcStatus == null)
             return;
         EnsureCityExploreToasts();
@@ -3243,7 +3423,8 @@ public partial class StrategicView : Node2D
         _interveneBtn = MakeCityChromeButton("\u2694  Intervene", primary: true);
         _interveneBtn.Visible = false;
         _interveneBtn.Pressed += OnInterveneHerePressed;
-        _audienceBtn = MakeCityChromeButton("\u2696  Seek audience", primary: false);
+        _audienceBtn = MakeCityChromeButton(AudienceLabel, primary: false);
+        _audienceBtn.AutowrapMode = TextServer.AutowrapMode.WordSmart;   // it can carry the court's refusal
         _audienceBtn.Visible = false;
         _audienceBtn.Pressed += OnSeekAudiencePressed;
         // Provinces 7f (PR41): the muster board opens from the roster's Muster chip
@@ -4223,7 +4404,7 @@ public partial class StrategicView : Node2D
             return false;   // a panel, a card or a march owns the map
         if (_campusOverlay != null || _floatingPanel != null || _constructCard != null || _cityServices != null)
             return false;
-        if (_deployUi != null || _warfrontUi != null || _supplyUi != null)
+        if (_deployUi != null || _warfrontUi != null || _supplyUi != null || _maneuverLayer != null)
             return false;
         if (_cityNarrativePanel != null && _cityNarrativePanel.Visible)
             return false;
@@ -4596,14 +4777,16 @@ public partial class StrategicView : Node2D
         }
 
         // 2026-09-24: the Gatehouse no longer opens a drawer on a remembered
-        // staging point. The castle launches from where it stands, so the
-        // Gatehouse does the one thing that is always right: up to the world
-        // with the castle selected, its Sortie verb lit if it can go.
+        // staging point. Expeditions are the field party's (the castle's sorties were
+        // removed 2026-11-22), so it goes up to the world with the party selected and
+        // its "Take the field" verb showing.
         _atlas3D?.LeaveCityMode();
-        SelectPiece("");
-        if (_world.InBounds(cycle.CastleX, cycle.CastleY))
+        ExpeditionAnchors.EnsureFieldPartySited(cycle);
+        var party = ExpeditionAnchors.EnsurePrimaryParty(cycle);
+        SelectPiece(party.Id);
+        if (_world.InBounds(party.X, party.Y))
         {
-            _atlas3D?.FlyToTile(cycle.CastleX, cycle.CastleY, 30f, 0f);
+            _atlas3D?.FlyToTile(party.X, party.Y, 30f, 0f);
         }
     }
 
@@ -4619,6 +4802,10 @@ public partial class StrategicView : Node2D
     /// shows the standard red warfront marker on the same tile (Z above this).</summary>
     private void BuildSupplyMarkers()
     {
+        if (_atlas3D != null)
+        {
+            return;   // 2D fallback only: the 3D map draws its own depots
+        }
         _supplyLayer?.QueueFree();
         _supplyLayer = new Node2D { Name = "SupplyMarkers", ZIndex = 2 };
         AddChild(_supplyLayer);
@@ -4846,12 +5033,6 @@ public partial class StrategicView : Node2D
         }
         SelectPiece(stormer.Id);
 
-        var wf = SupplyCacheSystem.OpenPlayerSiege(cycle, poiIndex);
-        cycle.PendingWarfrontId = wf.Id;
-        cycle.PendingWarfrontSide = WarfrontSide.Seize;
-        cycle.PendingWarfrontProvinceId = "";   // provinces PV3a: a cache siege contests no province
-        cycle.WarfrontStrongholdCleared = false;
-
         OpenFieldPartyPicker(new StagingPoint
         {
             X = poi.X,
@@ -4859,6 +5040,13 @@ public partial class StrategicView : Node2D
             Name = $"the supply cache in {SupplyCacheSystem.HostName(cycle, poi)}",
             Source = "FieldParty",
             Available = true,
+        }, onGo: () =>
+        {
+            // The siege opens when the party goes. A cancelled picker leaves no siege behind.
+            var wf = SupplyCacheSystem.OpenPlayerSiege(cycle, poiIndex);
+            cycle.PendingWarfrontId = wf.Id;
+            cycle.PendingWarfrontSide = WarfrontSide.Seize;
+            cycle.PendingWarfrontProvinceId = "";   // provinces PV3a: a cache siege contests no province
         });
     }
 
@@ -5104,12 +5292,6 @@ public partial class StrategicView : Node2D
         }
         SelectPiece(fighter.Id);
 
-        // Record which front + side so the outcome applies on return.
-        cycle.PendingWarfrontId = wf.Id;
-        cycle.PendingWarfrontSide = side;
-        cycle.PendingWarfrontProvinceId = wf.ProvinceId ?? "";   // provinces PV3a: the province it went to
-        cycle.WarfrontStrongholdCleared = false; // fresh objective for this intervention
-
         OpenFieldPartyPicker(new StagingPoint
         {
             X = wf.FocusCol,
@@ -5117,6 +5299,13 @@ public partial class StrategicView : Node2D
             Name = $"the front at {wf.DefenderName}",
             Source = "FieldParty",
             Available = true,
+        }, onGo: () =>
+        {
+            // Record which front and side when the party goes, so the outcome applies on
+            // return. A cancelled picker records nothing.
+            cycle.PendingWarfrontId = wf.Id;
+            cycle.PendingWarfrontSide = side;
+            cycle.PendingWarfrontProvinceId = wf.ProvinceId ?? "";   // provinces PV3a: the province it went to
         });
     }
 
@@ -5153,7 +5342,7 @@ public partial class StrategicView : Node2D
         CloseDrawer(panel, ui);
     }
 
-    /// <summary>The launch drawer's consumable loadout: one checkbox row per owned
+    /// <summary>The party picker's consumable loadout: one checkbox row per owned
     /// consumable KIND (grouped like the combat popup), checked = carried. Unchecked
     /// kinds go into CycleState.ExcludedConsumableIds and are filtered from the
     /// combat consumable list. No slot cap in v1: the mechanic is opt-out, so the
@@ -5175,19 +5364,12 @@ public partial class StrategicView : Node2D
         if (byDef.Count == 0)
             return;
 
-        var header = new Label { Text = "Provisions" };
+        vbox.AddChild(new HSeparator());
+        var header = new Label { Text = "Provisions: untick what you leave at home." };
         header.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
         header.AddThemeColorOverride("font_color", UITheme.Gold);
         vbox.AddChild(header);
 
-        var scroll = new ScrollContainer
-        {
-            CustomMinimumSize = new Vector2(0, Mathf.Min(30 * byDef.Count, 130)),
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-        };
-        vbox.AddChild(scroll);
-        var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        scroll.AddChild(list);
 
         foreach (var kv in byDef)
         {
@@ -5205,7 +5387,7 @@ public partial class StrategicView : Node2D
                     cycle.ExcludedConsumableIds.Add(defId);
                 SaveManager.MarkDirty();
             };
-            list.AddChild(check);
+            vbox.AddChild(check);
         }
     }
 
@@ -5226,8 +5408,11 @@ public partial class StrategicView : Node2D
     /// vacates costs the fortress its crew effect (fuel burn, tank, scry, ambush
     /// warning), so sending a strong party makes the next castle move worse.
     /// Hiding crew from the list would have removed the tradeoff and left two
-    /// unrelated rosters.</para></summary>
-    private void OpenFieldPartyPicker(StagingPoint sp)
+    /// unrelated rosters.</para>
+    ///
+    /// <para><paramref name="onGo"/> records what this expedition is FOR (a front, a depot).
+    /// It runs once the party is certain to leave, never on a cancel or a refusal.</para></summary>
+    private void OpenFieldPartyPicker(StagingPoint sp, System.Action onGo = null)
     {
         var save = SaveManager.ActiveSave;
         var cycle = save?.Cycle;
@@ -5253,6 +5438,9 @@ public partial class StrategicView : Node2D
             OkButtonText = "Go",
             CancelButtonText = "Cancel",
             MinSize = new Vector2I(520, 460),
+            // A refusal (too many people, the party still out) is written on the dialog,
+            // which stays open with the choices as they were.
+            DialogHideOnOk = false,
         };
 
         var box = new VBoxContainer();
@@ -5294,21 +5482,20 @@ public partial class StrategicView : Node2D
                 // question instead of in a different panel. So are companions
                 // posted with a detachment: they are somewhere on the map, and
                 // the roster row for that detachment is where to get them back.
-                bool postedElsewhere = c.Posting == CompanionPosting.Field
-                                       && !string.IsNullOrEmpty(c.FieldPartyId)
-                                       && c.FieldPartyId != targetPartyId
-                                       && (cycle.FieldParties?.Exists(fp => fp != null && fp.Id == c.FieldPartyId && FieldPostings.IsDetachment(fp)) ?? false);
+                // The same goes for members of another party, and for anyone the council or a
+                // depot has.
+                string elsewhere = PickerAwayReason(cycle, c, targetPartyId);
                 string suffix = c.IsInjured
                     ? $"  (injured, {c.InjuredLunationsRemaining} moon(s))"
-                    : postedElsewhere ? "  (posted with a detachment)"
+                    : elsewhere != null ? $"  ({elsewhere})"
                     : c.Posting == CompanionPosting.Crew ? "  (castle crew)" : "";
 
                 string voc = Vocations.Describe(c);
                 var cb = new CheckBox
                 {
                     Text = c.Name + (string.IsNullOrEmpty(voc) ? "" : $"  ·  {voc}") + suffix,
-                    ButtonPressed = c.Posting == CompanionPosting.Field && !postedElsewhere,
-                    Disabled = c.IsInjured || postedElsewhere,
+                    ButtonPressed = c.Posting == CompanionPosting.Field && elsewhere == null,
+                    Disabled = c.IsInjured || elsewhere != null,
                 };
                 cb.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
                 rows.AddChild(cb);
@@ -5324,6 +5511,20 @@ public partial class StrategicView : Node2D
             rows.AddChild(none);
         }
 
+        // What they carry and which spells are prepared, in the same scroller, so the Go
+        // button keeps its place however long the lists are.
+        BuildConsumableLoadout(rows, save);
+        BuildGrimoirePrep(rows, save);
+
+        var refusal = new Label
+        {
+            Visible = false,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(DialogFit.TextWidth, 0f),
+        };
+        refusal.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
+        refusal.AddThemeColorOverride("font_color", UITheme.Danger);
+
         var warn = new Label
         {
             Text = "Anyone you take off the castle crew stops manning their station, and the "
@@ -5335,9 +5536,24 @@ public partial class StrategicView : Node2D
         warn.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
         warn.AddThemeColorOverride("font_color", UITheme.Warning);
         box.AddChild(warn);
+        box.AddChild(refusal);
 
         dlg.Confirmed += () =>
         {
+            void Refuse(string why)
+            {
+                refusal.Text = why;
+                refusal.Visible = true;
+            }
+
+            var going = cycle.FieldParties?.Find(p => p != null && p.Id == targetPartyId);
+            if (going != null && WorldClock.PartyBusy(cycle, going))
+            {
+                Refuse($"{going.Name} are still out. They are free in "
+                       + $"{going.BusyUntilDay - WorldClock.Now(cycle)} day(s). Cancel, then pass time.");
+                return;
+            }
+
             // The party is capped at MaxPartySize (Grand Hall). The picker had
             // no cap before this and the Field Party v1 spec gives it one; the
             // refusal names the number rather than silently dropping the last
@@ -5352,8 +5568,7 @@ public partial class StrategicView : Node2D
             }
             if (ticked > partyCap)
             {
-                ShowStrategicNotice("Too many for one party",
-                    $"A party holds {partyCap}. Untick {ticked - partyCap}, or grow the Grand Hall.");
+                Refuse($"A party holds {partyCap}. Untick {ticked - partyCap}, or upgrade the Grand Hall.");
                 return;
             }
             foreach (var (cb, who) in boxes)
@@ -5364,6 +5579,8 @@ public partial class StrategicView : Node2D
                 }
                 if (cb.ButtonPressed)
                 {
+                    // Off the castle crew first: nobody mans a station from the field.
+                    CompanionRoster.RemoveFromParty(who.Id);
                     who.Posting = CompanionPosting.Field;
                     who.FieldPartyId = targetPartyId;
                 }
@@ -5378,6 +5595,11 @@ public partial class StrategicView : Node2D
                 }
             }
             ExpeditionAnchors.ReconcilePostings(cycle);
+            // An ordinary expedition is for no front, whatever an older save left pending.
+            cycle.PendingWarfrontId = "";
+            cycle.PendingWarfrontProvinceId = "";
+            cycle.WarfrontStrongholdCleared = false;
+            onGo?.Invoke();
             SaveManager.MarkDirty();
 
             _pendingStaging = sp;
@@ -5404,6 +5626,39 @@ public partial class StrategicView : Node2D
         // labels too narrow, grow past the bottom of the screen and take the
         // Go button with it (DialogFit). The companion list scrolls instead.
         DialogFit.PopupFixed(this, dlg, new Vector2I(560, 520));
+    }
+
+    /// <summary>Why this companion cannot be picked for the target party, or null when they
+    /// can. The Forces screen moves people between parties; the picker does not take them.
+    /// </summary>
+    private static string PickerAwayReason(CycleState cycle, Companion c, string targetPartyId)
+    {
+        if (CouncilQueries.IsImprisoned(c.Id))
+        {
+            return "imprisoned";
+        }
+        if (CouncilQueries.IsOnMission(c.Id))
+        {
+            return "on a court mission";
+        }
+        if (SupplyCacheSystem.IsOverseer(c.Id))
+        {
+            return "overseeing a depot";
+        }
+        if (c.Posting == CompanionPosting.Field && !string.IsNullOrEmpty(c.FieldPartyId)
+            && c.FieldPartyId != targetPartyId)
+        {
+            var other = cycle.FieldParties?.Find(p => p != null && p.Id == c.FieldPartyId);
+            if (other != null)
+            {
+                return FieldPostings.IsDetachment(other) ? $"posted with {other.Name}" : $"in {other.Name}";
+            }
+        }
+        if (c.Posting == CompanionPosting.Crew && cycle.CastleSortie != null && cycle.CastleSortie.IsLive())
+        {
+            return "aboard the castle";
+        }
+        return null;
     }
 
     /// <summary>The party takes the field where it stands. Synthesises a
@@ -5678,10 +5933,13 @@ public partial class StrategicView : Node2D
         {
             Title = string.IsNullOrEmpty(sp.Name) ? "Staging point" : sp.Name,
             OkButtonText = "Close",
-            DialogText = $"({sp.X},{sp.Y})  ·  {tile.Terrain}  ·  {kingdomLabel}\n{kind}"
+            DialogText = $"{tile.Terrain}  ·  {kingdomLabel}\n{kind}"
                        + (sp.Available ? ", stages and supplies your forces." : ", overrun: it neither stages nor supplies you until retaken.")
                        + placeStanding,
         };
+
+        // Why a button below is greyed, in the card's own text.
+        var refusals = new List<string>();
 
         // March the castle here.
         if (cycle.CastleParked && !(cycle.CastleX == sp.X && cycle.CastleY == sp.Y))
@@ -5691,6 +5949,10 @@ public partial class StrategicView : Node2D
             var b = dlg.AddButton(canMarch ? $"March the castle here ({cost} fuel)" : "March the castle here", true, "march");
             b.Disabled = !canMarch;
             b.TooltipText = canMarch ? "" : marchWhy;
+            if (!canMarch)
+            {
+                refusals.Add($"The castle cannot march here: {marchWhy}");
+            }
         }
         // Move the selected party here.
         var party = SelectedParty();
@@ -5702,6 +5964,10 @@ public partial class StrategicView : Node2D
             var b = dlg.AddButton($"Move {party.Name} here", true, "party");
             b.Disabled = !canGo;
             b.TooltipText = canGo ? "" : goWhy;
+            if (!canGo)
+            {
+                refusals.Add($"{party.Name} cannot move here: {goWhy}");
+            }
         }
         // A waystone's ground (ruled 2026-09-28: read, then temper). Each
         // affix is a danger and a reward in one line; Temper strips one,
@@ -5749,6 +6015,18 @@ public partial class StrategicView : Node2D
             var db = dlg.AddButton($"Deepen ({WaystoneAffixes.DeepenMaterials})", false, "deepen");
             db.Disabled = !canDeepen;
             db.TooltipText = canDeepen ? "Read one more affix from the site. You do not choose which." : deepenWhy;
+            if (!canTemper && stone.Affixes != null && stone.Affixes.Count > 0)
+            {
+                refusals.Add($"You cannot temper this waystone: {temperWhy}");
+            }
+            if (!canDeepen)
+            {
+                refusals.Add($"You cannot deepen this waystone: {deepenWhy}");
+            }
+        }
+        if (refusals.Count > 0)
+        {
+            dlg.DialogText += "\n\n" + string.Join("\n", refusals);
         }
 
         dlg.CustomAction += action =>
@@ -5795,11 +6073,7 @@ public partial class StrategicView : Node2D
     {
         string initial = CastleSelected || NothingSelected ? "castle" : _selectedPieceId;
         ForcesScreen.Open(this,
-            onChanged: () =>
-            {
-                RefreshPieceChrome();
-                BuildSupplyMarkers();
-            },
+            onChanged: RefreshPieceChrome,
             onClose: RefreshPieceChrome,
             initialForceId: initial);
     }
@@ -5869,7 +6143,7 @@ public partial class StrategicView : Node2D
             return;
         }
         string region = cycle.Kingdoms != null && cycle.Kingdoms.TryGetValue(kid, out var ks) ? ks.TemplateRegionId : "";
-        var encounter = NegotiationEncounterLoader.PickForTerrain("", region);
+        var encounter = NegotiationEncounterLoader.PickForRegion(region);
         if (encounter == null)
         {
             ShowStrategicNotice("No audience", "No one at this court will sit with you.");
@@ -6126,7 +6400,7 @@ public partial class StrategicView : Node2D
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
         RefreshPieceChrome();
-        ShowStrategicNotice("Through the waystone", line.Replace("take", "recall") );
+        ShowStrategicNotice("Through the waystone", line);
     }
 
     private void TryMovePartyTo(int col, int row)
@@ -6170,8 +6444,7 @@ public partial class StrategicView : Node2D
             Title = "Move the field party",
             OkButtonText = "March",
             DialogText =
-                $"Send them from ({party.X},{party.Y}) to ({col},{row}).\n\n"
-                + $"About {tiles} tile(s) on foot, {marchDays} day(s) by the quickest way. Open ground and roads "
+                $"About {tiles} tile(s) on foot, {marchDays} day(s) by the quickest way. Open ground and roads "
                 + $"cost {FieldMarch.OpenDays} day a tile, forest, hills, swamp and snow {FieldMarch.RoughDays}, "
                 + $"mountains {FieldMarch.MountainDays}. A river with no bridge adds {FieldMarch.RiverDays}. "
                 + $"Crossing into a Hostile court's province adds {FieldMarch.HostileBorderDays}. "
@@ -6352,21 +6625,10 @@ public partial class StrategicView : Node2D
         if (innateNames.Count > 0)
             AddDeployStat(vbox, "Innate", string.Join(" · ", innateNames));
 
-        // Companion-granted: schools of fielded companions, off-caster tax
-        // noted (waived for the Adept, §7h).
-        var grantedSchools = new System.Collections.Generic.List<string>();
-        foreach (var cid in deploySave.ActivePartyCompanionIds)
-        {
-            var comp = deploySave.Companions.Find(x => x.Id == cid && x.IsRecruited &&
-                                                       !x.IsPermadead && !x.IsInjured);
-            if (comp != null && !string.IsNullOrEmpty(comp.School) &&
-                comp.School != school && !grantedSchools.Contains(comp.School))
-                grantedSchools.Add(comp.School);
-        }
-        if (grantedSchools.Count > 0)
-            AddDeployStat(vbox, "Companion-granted",
-                $"{string.Join(" · ", grantedSchools)} innates " +
-                (school == "Adept" ? "(no tax: Adept)" : "(+1✦ off-school)"));
+        // Companions' schools: the ticks above decide who comes, so this states the rule
+        // rather than a list that would go stale. The tax is waived for the Adept (§7h).
+        AddDeployStat(vbox, "Companions you take", "add their school's innate spells" +
+            (school == "Adept" ? "" : " (+1✦ each cast)"));
 
         // Prepared slots: toggle the loadout from the known list.
         _prepHeader = new Label();
@@ -6402,7 +6664,9 @@ public partial class StrategicView : Node2D
 
     private void RebuildPrepButtons(GrimoireState grim, int slots)
     {
-        _prepHeader.Text = $"Prepared ({grim.PreparedSpellIds.Count}/{slots}). Click to toggle:";
+        _prepHeader.Text = grim.PreparedSpellIds.Count >= slots
+            ? $"Prepared ({grim.PreparedSpellIds.Count}/{slots}). To change one, click a prepared spell to clear its slot."
+            : $"Prepared ({grim.PreparedSpellIds.Count}/{slots}). Click a spell to prepare it:";
         foreach (var child in _prepFlow.GetChildren())
             child.QueueFree();
 
@@ -6425,6 +6689,7 @@ public partial class StrategicView : Node2D
                 ToggleMode = true,
                 ButtonPressed = prepared,
                 TooltipText = def.Description,
+                Disabled = !prepared && grim.PreparedSpellIds.Count >= slots,
             };
             btn.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
             UITheme.ApplyButtonStyle(btn, isPrimary: prepared);
@@ -6694,7 +6959,7 @@ public partial class StrategicView : Node2D
     private void ShowConjunction()
     {
         // The finale is on stage (StrategicView.Convergence.cs): the gate has nothing to offer.
-        if (_convergenceActive)
+        if (_convergenceActive || GetNodeOrNull("ConjunctionUI") != null)
             return;
         var panelLayer = new CanvasLayer { Name = "ConjunctionUI" };
         AddChild(panelLayer);
@@ -6975,7 +7240,10 @@ public partial class StrategicView : Node2D
         if (factionId == KingdomTickSimulation.GuildFactionId)
             return "the Guild";
         var def = FactionRegistry.Get(factionId);
-        return def != null ? def.DisplayName : factionId;
+        if (def != null)
+            return def.DisplayName;
+        // Callers also pass the kingdom an attack came from ("kingdom_3").
+        return ProvinceControl.RealmName(SaveManager.ActiveSave?.Cycle, factionId);
     }
 
     /// <summary>A simple filled ring (octagon approximation) for staging markers.</summary>

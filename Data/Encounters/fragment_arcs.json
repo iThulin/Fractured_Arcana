@@ -1,6 +1,7 @@
 [
   {
     "id": "axiom_discovery",
+    "excludedFlag": "axiom_rumor",
     "title": "The Marginalia",
     "body": "A water-stained page, bound into a book that has no business holding it. Dense annotations in a hand that cites a library no map admits exists, where every rule ever written is shelved and still being written.",
     "terrainTags": [],
@@ -17,6 +18,7 @@
       },
       {
         "label": "Note it and move on",
+        "keepsOpen": true,
         "resultText": "Some threads you pick up later, or not at all.",
         "stepDelta": 1
       }
@@ -24,6 +26,8 @@
   },
   {
     "id": "axiom_seek",
+    "requiredFlag": "axiom_rumor",
+    "excludedFlag": "axiom_location_known",
     "title": "The Library That Has No Door",
     "body": "The annotations lead here: a hill that hums with dry paper, and a seam in the rock that is not a cave but a spine. The Infinite Athenaeum keeps its own entrance, and it is reading you back.",
     "terrainTags": [
@@ -42,6 +46,7 @@
       },
       {
         "label": "Not yet. Turn back",
+        "keepsOpen": true,
         "resultText": "The way will keep. It has kept this long.",
         "stepDelta": 1
       }
@@ -49,6 +54,8 @@
   },
   {
     "id": "axiom_trial",
+    "requiredFlag": "axiom_location_known",
+    "excludedFlag": "axiom_trial_passed",
     "title": "The Reading Paradox",
     "body": "The stacks go on past sight, and every book contradicts the last with equal authority. A page in the air asks the only question that matters: which of these is true?",
     "terrainTags": [
@@ -75,6 +82,7 @@
       },
       {
         "label": "Withdraw and gather strength",
+        "keepsOpen": true,
         "resultText": "It has waited. It can wait for you.",
         "stepDelta": 1
       }
@@ -82,6 +90,8 @@
   },
   {
     "id": "axiom_recover",
+    "requiredFlag": "axiom_trial_passed",
+    "excludedFlag": "fragment_axiom_collected",
     "title": "The Axiom Stone",
     "body": "At the library's still centre, the Axiom Stone rests on an empty lectern: a rule made solid, the grammar every spell obeys without knowing. One of the six.",
     "terrainTags": [
@@ -102,6 +112,7 @@
       },
       {
         "label": "Leave it. The world is not ready",
+        "keepsOpen": true,
         "resultText": "You close the way behind you, and the fragment keeps its long patience.",
         "stepDelta": 1
       }
@@ -109,6 +120,7 @@
   },
   {
     "id": "moment_discovery",
+    "excludedFlag": "moment_rumor",
     "title": "The Stopped Watch",
     "body": "A traveller's watch, found in the frost, its hands locked at a minute that is not on any dial. Held to the ear it does not tick. It repeats, the same held breath of a second, over and over.",
     "terrainTags": [],
@@ -125,6 +137,7 @@
       },
       {
         "label": "Note it and move on",
+        "keepsOpen": true,
         "resultText": "Some threads you pick up later, or not at all.",
         "stepDelta": 1
       }
@@ -132,6 +145,8 @@
   },
   {
     "id": "moment_seek",
+    "requiredFlag": "moment_rumor",
+    "excludedFlag": "moment_location_known",
     "title": "Where the Hours Pool",
     "body": "Snow falls here and does not land. A moment ago is also now; a step forward is a step you have already taken. The Shattered Clock lies ahead, where time broke and never healed.",
     "terrainTags": [
@@ -151,6 +166,7 @@
       },
       {
         "label": "Not yet. Turn back",
+        "keepsOpen": true,
         "resultText": "The way will keep. It has kept this long.",
         "stepDelta": 1
       }
@@ -158,6 +174,8 @@
   },
   {
     "id": "moment_trial",
+    "requiredFlag": "moment_location_known",
+    "excludedFlag": "moment_trial_passed",
     "title": "The Recurring Minute",
     "body": "You enter a minute that will not end. The same wind, the same falling snow, the same three heartbeats, looping, and each loop, a little more of you forgets it has happened before.",
     "terrainTags": [
@@ -185,6 +203,7 @@
       },
       {
         "label": "Withdraw and gather strength",
+        "keepsOpen": true,
         "resultText": "It has waited. It can wait for you.",
         "stepDelta": 1
       }
@@ -192,6 +211,8 @@
   },
   {
     "id": "moment_recover",
+    "requiredFlag": "moment_trial_passed",
+    "excludedFlag": "fragment_moment_collected",
     "title": "Moment Eternal",
     "body": "At the clock's dead centre hangs Moment Eternal: a single instant that never passes, lightning held mid-fork, a tear held mid-fall. One of the six.",
     "terrainTags": [
@@ -213,6 +234,7 @@
       },
       {
         "label": "Leave it. The world is not ready",
+        "keepsOpen": true,
         "resultText": "You close the way behind you, and the fragment keeps its long patience.",
         "stepDelta": 1
       }
@@ -220,6 +242,7 @@
   },
   {
     "id": "binding_discovery",
+    "excludedFlag": "binding_rumor",
     "title": "The Too-Happy Road",
     "body": "Every traveller on this road is smiling. Every one. They speak warmly of a city ahead where no one wants for anything, and none of them can tell you its name, and none of them will stop smiling while they fail to.",
     "terrainTags": [],
@@ -236,6 +259,7 @@
       },
       {
         "label": "Note it and move on",
+        "keepsOpen": true,
         "resultText": "Some threads you pick up later, or not at all.",
         "stepDelta": 1
       }
@@ -243,6 +267,8 @@
   },
   {
     "id": "binding_seek",
+    "requiredFlag": "binding_rumor",
+    "excludedFlag": "binding_location_known",
     "title": "The City That Sings",
     "body": "The Charmed City rises without walls, because it needs none. The enchantment is the wall. A song with no source keeps every citizen content and every gate open, and closing on you like warm water.",
     "terrainTags": [
@@ -262,6 +288,7 @@
       },
       {
         "label": "Not yet. Turn back",
+        "keepsOpen": true,
         "resultText": "The way will keep. It has kept this long.",
         "stepDelta": 1
       }
@@ -269,6 +296,8 @@
   },
   {
     "id": "binding_trial",
+    "requiredFlag": "binding_location_known",
+    "excludedFlag": "binding_trial_passed",
     "title": "The Glamour's Weave",
     "body": "The song offers you everything you have ever wanted, phrased as a memory you didn't know you had. To take it is to stay, smiling, forever. The Binding Thread runs through the heart of the weave.",
     "terrainTags": [
@@ -296,6 +325,7 @@
       },
       {
         "label": "Withdraw and gather strength",
+        "keepsOpen": true,
         "resultText": "It has waited. It can wait for you.",
         "stepDelta": 1
       }
@@ -303,6 +333,8 @@
   },
   {
     "id": "binding_recover",
+    "requiredFlag": "binding_trial_passed",
+    "excludedFlag": "fragment_binding_collected",
     "title": "The Binding Thread",
     "body": "At the city's silent core, the Binding Thread waits. It is the Enchanter's fragment, and the connective piece: the strand that lets the other five be held together. Recover it, and every fragment to come will settle easier. One of the six.",
     "terrainTags": [
@@ -324,6 +356,7 @@
       },
       {
         "label": "Leave it. The world is not ready",
+        "keepsOpen": true,
         "resultText": "You close the way behind you, and the fragment keeps its long patience.",
         "stepDelta": 1
       }
@@ -331,6 +364,7 @@
   },
   {
     "id": "schema_discovery",
+    "excludedFlag": "schema_rumor",
     "title": "The Ticking Under the Hill",
     "body": "The ground here keeps time. Put a hand to the rock and you feel it: a vast, patient mechanism turning somewhere below, tended by no one, stopping for nothing, older than the kingdom that forgot it.",
     "terrainTags": [],
@@ -347,6 +381,7 @@
       },
       {
         "label": "Note it and move on",
+        "keepsOpen": true,
         "resultText": "Some threads you pick up later, or not at all.",
         "stepDelta": 1
       }
@@ -354,6 +389,8 @@
   },
   {
     "id": "schema_seek",
+    "requiredFlag": "schema_rumor",
+    "excludedFlag": "schema_location_known",
     "title": "The Engine That Wakes",
     "body": "A door of gears, each the size of a house, grinds in the hillside: the mouth of the Eternal Engine, a machine that has run since before the schools had names and will run after. It does not idle for visitors.",
     "terrainTags": [
@@ -373,6 +410,7 @@
       },
       {
         "label": "Not yet. Turn back",
+        "keepsOpen": true,
         "resultText": "The way will keep. It has kept this long.",
         "stepDelta": 1
       }
@@ -380,6 +418,8 @@
   },
   {
     "id": "schema_trial",
+    "requiredFlag": "schema_location_known",
+    "excludedFlag": "schema_trial_passed",
     "title": "The Governor's Fault",
     "body": "Inside, the Engine races toward a fault it will not survive. Or it would, if it could die. A governor spins red-hot, demanding correction from anyone who would pass its housing to reach the Core.",
     "terrainTags": [
@@ -407,6 +447,7 @@
       },
       {
         "label": "Withdraw and gather strength",
+        "keepsOpen": true,
         "resultText": "It has waited. It can wait for you.",
         "stepDelta": 1
       }
@@ -414,6 +455,8 @@
   },
   {
     "id": "schema_recover",
+    "requiredFlag": "schema_trial_passed",
+    "excludedFlag": "fragment_schema_collected",
     "title": "The Schema Core",
     "body": "At the Engine's heart the Schema Core turns: the pattern the machine is forever building toward, the Tinker's fragment, order made to run itself. One of the six.",
     "terrainTags": [
@@ -435,6 +478,7 @@
       },
       {
         "label": "Leave it. The world is not ready",
+        "keepsOpen": true,
         "resultText": "You close the way behind you, and the fragment keeps its long patience.",
         "stepDelta": 1
       }
@@ -442,6 +486,7 @@
   },
   {
     "id": "deathless_discovery",
+    "excludedFlag": "deathless_rumor",
     "title": "The Grave That Answers",
     "body": "You speak the small rite for the unburied dead, as any decent traveller might, and this time the grave answers back. A single word, in a voice like cold mud settling: 'Hollow.' It knows you can hear it.",
     "terrainTags": [],
@@ -458,6 +503,7 @@
       },
       {
         "label": "Note it and move on",
+        "keepsOpen": true,
         "resultText": "Some threads you pick up later, or not at all.",
         "stepDelta": 1
       }
@@ -465,6 +511,8 @@
   },
   {
     "id": "deathless_seek",
+    "requiredFlag": "deathless_rumor",
+    "excludedFlag": "deathless_location_known",
     "title": "The Door in the Barrow",
     "body": "No path leads to the Hollow; you reach it the way the dead do. In a barrow that breathes cold, the threshold waits: the Necromancer's realm, where the fragment sleeps among things that used to have names.",
     "terrainTags": [
@@ -484,6 +532,7 @@
       },
       {
         "label": "Not yet. Turn back",
+        "keepsOpen": true,
         "resultText": "The way will keep. It has kept this long.",
         "stepDelta": 1
       }
@@ -491,6 +540,8 @@
   },
   {
     "id": "deathless_trial",
+    "requiredFlag": "deathless_location_known",
+    "excludedFlag": "deathless_trial_passed",
     "title": "The Toll of the Dead",
     "body": "The Hollow does not give. Its wardens are the ancient dead, and they demand proof that you understand what it is to command them: not merely the power, but the debt. The realm drinks the warmth from the living with every breath.",
     "terrainTags": [
@@ -518,6 +569,7 @@
       },
       {
         "label": "Withdraw and gather strength",
+        "keepsOpen": true,
         "resultText": "It has waited. It can wait for you.",
         "stepDelta": 1
       }
@@ -525,6 +577,8 @@
   },
   {
     "id": "deathless_recover",
+    "requiredFlag": "deathless_trial_passed",
+    "excludedFlag": "fragment_deathless_collected",
     "title": "The Deathless Covenant",
     "body": "At the Hollow's still heart lies the Deathless Covenant: the Necromancer's fragment, the promise that binds the dead to order rather than hunger. One of the six.",
     "terrainTags": [
@@ -546,6 +600,7 @@
       },
       {
         "label": "Leave it. The world is not ready",
+        "keepsOpen": true,
         "resultText": "You close the way behind you, and the fragment keeps its long patience.",
         "stepDelta": 1
       }

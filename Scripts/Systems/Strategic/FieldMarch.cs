@@ -198,8 +198,7 @@ public static class FieldMarch
     /// clock; this replaced the per-lunation Tick). A party steps one tile
     /// every DaysPerTile days, along the straight line toward the destination,
     /// charting a thin corridor behind them. Called from WorldClock.StepDay.
-    /// FieldThreats still rolls at the new moon against tiles left, so a party
-    /// turned back on the road is turned back at the moon, as before.
+    /// FieldThreats rolls as each tile is walked, weighted by the days it took.
     /// Returns a line for the report on arrival, or null.</summary>
     public static string StepDay(CycleState cycle)
     {
@@ -237,7 +236,8 @@ public static class FieldMarch
                 continue;
             }
             party.TravelDayAccum++;
-            if (party.TravelDayAccum < StepDays(cycle, fromX, fromY, nx, ny))
+            int stepDays = StepDays(cycle, fromX, fromY, nx, ny);
+            if (party.TravelDayAccum < stepDays)
             {
                 continue;
             }
@@ -254,7 +254,7 @@ public static class FieldMarch
             {
                 // The road is watched a tile at a time (2026-09-28). Never on
                 // the destination tile: they are caught on the way, not there.
-                string waylaid = FieldThreats.RollForStep(cycle, party);
+                string waylaid = FieldThreats.RollForStep(cycle, party, stepDays);
                 if (!string.IsNullOrEmpty(waylaid))
                 {
                     report = report == null ? waylaid : report + " " + waylaid;

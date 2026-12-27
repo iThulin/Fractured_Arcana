@@ -24,7 +24,7 @@
       "tier": 3,
       "displayName": "The Master's Floor",
       "goldCost": 400,
-      "description": "A doctrine, chartered at the Grand Hall. The Unbinding Floor: Cleanse blighted items, and a cleansed item keeps twice what the corruption gave it. Or the Attunement Forge: rebind a staff's opening card to any card in your deck.",
+      "description": "You choose one of two doctrines. The Unbinding Floor: Cleanse blighted items, and a cleansed item keeps twice what the corruption gave it. Or the Attunement Forge: rebind a staff's opening card to any card in your deck.",
       "requiredBuildings": [],
       "doctrines": [
         {

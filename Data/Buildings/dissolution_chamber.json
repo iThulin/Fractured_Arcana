@@ -28,7 +28,7 @@
 		},
 		{
 			"tier": 3,
-			"description": "Master deconstruction. +10 splinters per disenchant. Slotting cards costs 10 gold. And a doctrine, chartered at the Grand Hall. Thin Deck: a deck may run on 7 cards, and a deck of exactly 7 draws an extra card on the first turn. Or Transmutation: turn a card into another of its school and rarity.",
+			"description": "Master deconstruction. +10 splinters per disenchant. Slotting cards costs 10 gold. And you choose one of two doctrines. Thin Deck: a deck may run on 7 cards, and a deck of exactly 7 draws an extra card on the first turn. Or Transmutation: turn a card into another of its school and rarity.",
 			"goldCost": 400,
 			"requiredBuildings": [],
 			"unlocksFeatures": [

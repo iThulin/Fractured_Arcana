@@ -24,7 +24,7 @@
 			"tier": 3,
 			"displayName": "Veteran's Proving Grounds",
 			"goldCost": 280,
-			"description": "+1 action point. And a doctrine, chartered at the Grand Hall. Levy Muster: a martial whose weapon teaches no maneuvers drills Brace, and garrisons raise militia a moon sooner. Or the Proving Grounds: a martial carries a second weapon and changes to it mid-fight, and signature stances unlock their finishers at 5 Edge.",
+			"description": "+1 action point. And you choose one of two doctrines. Levy Muster: a martial whose weapon teaches no maneuvers drills Brace, and garrisons raise militia a moon sooner. Or the Proving Grounds: a martial carries a second weapon and changes to it mid-fight, and signature stances unlock their finishers at 5 Edge.",
 			"requiredBuildings": [],
 			"doctrines": [
 				{

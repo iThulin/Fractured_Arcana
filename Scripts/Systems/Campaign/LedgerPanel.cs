@@ -228,7 +228,7 @@ public partial class LedgerPanel : PanelContainer
             ? $"Promise to {CouncilLedger.PromisedTo(cycle, favor)}, {kingdomName}  ·  " +
               CouncilLedger.PromiseStatus(cycle, favor)
             : $"{favor.Type} ({weight}), {direction}: " +
-              $"{CourtierName(council, favor)}, {kingdomName}  ·  minted L{favor.LunationMinted}";
+              $"{CourtierName(council, favor)}, {kingdomName}  ·  since {YearTurn.MoonLabel(favor.LunationMinted)}";
         var line1 = new Label
         {
             Text = headline,

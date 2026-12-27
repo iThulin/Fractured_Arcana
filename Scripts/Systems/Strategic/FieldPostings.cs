@@ -96,8 +96,9 @@ public static class FieldPostings
     public const int SurveySplintersPerMoon = 6;
 
     /// <summary>Hold the line: Advance shifts 3 per able member, capped at 9.
-    /// Base warfront drift is +6 a moon (KingdomTickSimulation), so two bodies
-    /// hold a front still and a full party pushes it back.</summary>
+    /// Base warfront drift is +6 a moon (KingdomTickSimulation), so two bodies hold a
+    /// supply war still. A corruption front drifts faster by the gap between the two
+    /// realms, and one posting only slows it.</summary>
     public const int HoldAdvancePerMember = 3;
     public const int HoldAdvanceCap = 9;
     public const int HoldEchoEveryMoons = 3;
@@ -715,7 +716,7 @@ public static class FieldPostings
             Stop(cycle, det);
         }
         Merge(cycle, det, party);
-        string line = $"{party.Name} take {n} of their own back into the party at ({party.X},{party.Y}).";
+        string line = $"{party.Name} take {n} of their own back into the party.";
         GD.Print($"[FieldPostings] {line}");
         return line;
     }
@@ -752,79 +753,87 @@ public static class FieldPostings
         // removed here, but iterate a copy so a future case that does is safe.
         foreach (var force in new List<FieldParty>(cycle.FieldParties))
         {
-            if (force == null || force.State != FieldPartyState.Working)
+            if (force != null && force.State == FieldPartyState.Working)
             {
-                continue;
-            }
-            string kind = force.WorkKind;
-            int cost = SuppliesFor(cycle, force, kind);
-
-            // 1. Pay, or stall. A stalled posting keeps its place and does no
-            // work; it never ends for want of coin (spec 5.2).
-            if (cycle.Supplies >= cost)
-            {
-                cycle.Supplies -= cost;
-                force.WorkStalled = false;
-            }
-            else
-            {
-                force.WorkStalled = true;
-                string stall = $"{force.Name} go hungry: {cost} supplies owed, {cycle.Supplies} in the treasury. "
-                             + "They do no work this moon.";
-                ScryInbox.Post(cycle, ScryChannel.Note, $"{force.Name}: no supplies", stall, force.Id, "post");
-                lines.Add(stall);
-                // Threats still roll: hungry people are careless.
-                var stalledRoll = PostingThreats.RollForForce(cycle, force);
-                if (stalledRoll.Happened) lines.Add(stalledRoll.Report);
-                continue;
-            }
-
-            // 2. The world's answer.
-            var roll = PostingThreats.RollForForce(cycle, force);
-            if (roll.Happened)
-            {
-                lines.Add(roll.Report);
-                if (roll.LosesEffect)
-                {
-                    continue;
-                }
-            }
-            if (force.State != FieldPartyState.Working)
-            {
-                continue;   // driven off by the roll
-            }
-
-            // 3. The work.
-            string effect = ApplyMoon(cycle, force, kind, force.WorkZoneId);
-            if (!string.IsNullOrEmpty(effect))
-            {
-                lines.Add(effect);
-            }
-
-            // 4. A moon worked (Vocations, 2026-09-25). Only if the posting
-            // survived the work: a posting that ended this moon taught nobody.
-            if (force.State == FieldPartyState.Working)
-            {
-                // Physician rank 1: the hurt in this force heal a moon faster.
-                if (Vocations.BestRank(cycle, force, Vocations.Physician) >= 1)
-                {
-                    foreach (var id in force.MemberCompanionIds ?? new List<string>())
-                    {
-                        var c = cycle.Companions?.Find(x => x != null && x.Id == id);
-                        if (c != null && c.InjuredLunationsRemaining > 0)
-                        {
-                            c.InjuredLunationsRemaining--;
-                        }
-                    }
-                }
-                foreach (var promoted in Vocations.RecordMoon(cycle, force, kind))
-                {
-                    lines.Add(promoted + ".");
-                    ScryInbox.Post(cycle, ScryChannel.Note, "A vocation earned", promoted + ".", force.Id, "post");
-                }
+                TickForce(cycle, force, lines);
             }
         }
         return lines.Count == 0 ? null : string.Join("\n", lines);
+    }
+
+    /// <summary>One working force's moon: pay, roll, work, learn. TickLunation runs it for
+    /// everyone at the new moon. FieldWork runs it for a timed job that ends on the new moon
+    /// day itself, because the day clock steps first and the job would be gone before the
+    /// moon it was promised is paid out.</summary>
+    public static void TickForce(CycleState cycle, FieldParty force, List<string> lines)
+    {
+        string kind = force.WorkKind;
+        int cost = SuppliesFor(cycle, force, kind);
+
+        // 1. Pay, or stall. A stalled posting keeps its place and does no
+        // work; it never ends for want of coin (spec 5.2).
+        if (cycle.Supplies >= cost)
+        {
+            cycle.Supplies -= cost;
+            force.WorkStalled = false;
+        }
+        else
+        {
+            force.WorkStalled = true;
+            string stall = $"{force.Name} go hungry: {cost} supplies owed, {cycle.Supplies} in the treasury. "
+                         + "They do no work this moon.";
+            ScryInbox.Post(cycle, ScryChannel.Note, $"{force.Name}: no supplies", stall, force.Id, "post");
+            lines.Add(stall);
+            // Threats still roll: hungry people are careless.
+            var stalledRoll = PostingThreats.RollForForce(cycle, force);
+            if (stalledRoll.Happened) lines.Add(stalledRoll.Report);
+            return;
+        }
+
+        // 2. The world's answer.
+        var roll = PostingThreats.RollForForce(cycle, force);
+        if (roll.Happened)
+        {
+            lines.Add(roll.Report);
+            if (roll.LosesEffect)
+            {
+                return;
+            }
+        }
+        if (force.State != FieldPartyState.Working)
+        {
+            return;   // driven off by the roll
+        }
+
+        // 3. The work.
+        string effect = ApplyMoon(cycle, force, kind, force.WorkZoneId);
+        if (!string.IsNullOrEmpty(effect))
+        {
+            lines.Add(effect);
+        }
+
+        // 4. A moon worked (Vocations, 2026-09-25). Only if the posting
+        // survived the work: a posting that ended this moon taught nobody.
+        if (force.State == FieldPartyState.Working)
+        {
+            // Physician rank 1: the hurt in this force heal a moon faster.
+            if (Vocations.BestRank(cycle, force, Vocations.Physician) >= 1)
+            {
+                foreach (var id in force.MemberCompanionIds ?? new List<string>())
+                {
+                    var c = cycle.Companions?.Find(x => x != null && x.Id == id);
+                    if (c != null && c.InjuredLunationsRemaining > 0)
+                    {
+                        c.InjuredLunationsRemaining--;
+                    }
+                }
+            }
+            foreach (var promoted in Vocations.RecordMoon(cycle, force, kind))
+            {
+                lines.Add(promoted + ".");
+                ScryInbox.Post(cycle, ScryChannel.Note, "A vocation earned", promoted + ".", force.Id, "post");
+            }
+        }
     }
 
     private static string ApplyMoon(CycleState cycle, FieldParty force, string kind, string zoneId)
@@ -947,14 +956,16 @@ public static class FieldPostings
                 }
                 ks.Stability = Math.Min(100, ks.Stability + WardStabilityPerMoon);
                 int eased = 0;
-                foreach (var kv in cycle.Kingdoms)
+                // Kingdoms[a].BorderPressure[b] is the pressure ON a FROM b, so what the
+                // neighbours put on this ally is in the ally's own table.
+                foreach (var from in new List<string>(ks.BorderPressure?.Keys ?? new Dictionary<string, int>().Keys))
                 {
-                    if (kv.Key == kid || kv.Value?.BorderPressure == null
-                        || !kv.Value.BorderPressure.TryGetValue(kid, out int p) || p <= 0)
+                    int p = ks.BorderPressure[from];
+                    if (p <= 0)
                     {
                         continue;
                     }
-                    kv.Value.BorderPressure[kid] = Math.Max(0, p - WardPressureRelief);
+                    ks.BorderPressure[from] = Math.Max(0, p - WardPressureRelief);
                     eased++;
                 }
                 force.WorkProgress++;
@@ -964,8 +975,8 @@ public static class FieldPostings
                 {
                     echo = " Word of it reaches their court.";
                 }
-                return $"{force.Name} ward {CouncilTick.CourtDisplayName(cycle, kid)}: stability {ks.Stability}"
-                     + (eased > 0 ? $", pressure eased on {eased} border(s)." : ".") + echo;
+                return $"{force.Name} guard {CouncilTick.CourtDisplayName(cycle, kid)}: stability {ks.Stability}"
+                     + (eased > 0 ? $", pressure from {eased} neighbour(s) eased." : ".") + echo;
             }
             case Rest:
             {

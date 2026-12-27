@@ -35,9 +35,8 @@ public class CampusWorkshopPanel : CampusPanel
         var note = new Label
         {
             Text = "The guild's sole venue for item mutation: one enchant slot per item, " +
-                   "handcrafted scripts only. At its third tier the Workshop takes a doctrine, " +
-                   "chartered at the Grand Hall: the Unbinding Floor cleanses blight, the " +
-                   "Attunement Forge rebinds staves.",
+                   "handcrafted scripts only. At tier 3 you choose one of two doctrines: the " +
+                   "Unbinding Floor cleanses blighted items, the Attunement Forge rebinds staves.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         note.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
@@ -80,8 +79,8 @@ public class CampusWorkshopPanel : CampusPanel
 
         string doctrine = WorkshopEnchants.CanCleanse(save) ? "full catalog, and the Unbinding Floor (Cleanse)."
                         : WorkshopEnchants.CanAttune(save) ? "full catalog, and the Attunement Forge (staves)."
-                        : Charters.IsRefitting(save, WorkshopEnchants.BuildingId) ? "full catalog; a doctrine is being fitted and holds from the next moon."
-                        : "full catalog; no doctrine chartered (charter one at the Grand Hall).";
+                        : Charters.IsRefitting(save, WorkshopEnchants.BuildingId) ? "full catalog. The doctrine you chose is active from the next moon."
+                        : "full catalog. No doctrine is active: choose one on this building's card.";
         var tierLabel = new Label
         {
             Text = $"Workshop tier {tier}: " + tier switch
@@ -154,7 +153,7 @@ public class CampusWorkshopPanel : CampusPanel
             {
                 Text = canCleanse
                     ? $"Cleanse ({WorkshopEnchants.CleanseGold}g + {WorkshopEnchants.CleanseSplinters} splinters)"
-                    : "Cleanse (requires the Unbinding Floor, chartered at the Grand Hall)",
+                    : "Cleanse (needs the Unbinding Floor doctrine)",
                 Disabled = !canCleanse || save.Gold < WorkshopEnchants.CleanseGold
                            || save.ArcaneSplinters < WorkshopEnchants.CleanseSplinters,
                 SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
@@ -168,7 +167,11 @@ public class CampusWorkshopPanel : CampusPanel
                 if (it != null && WorkshopEnchants.TryCleanse(it) != null)
                     Refresh();
             };
-            col.AddChild(cleanse);
+            string cleanseWhy = canCleanse
+                ? ButtonReason.Shortfall(save, gold: WorkshopEnchants.CleanseGold,
+                                         splinters: WorkshopEnchants.CleanseSplinters)
+                : null;   // the button's own text says which doctrine it needs
+            col.AddChild(ButtonReason.Wrap(cleanse, cleanseWhy));
             return card; // sealed slot, so no enchant verbs while blighted
         }
 
@@ -218,7 +221,7 @@ public class CampusWorkshopPanel : CampusPanel
                             CouncilQueries.BuildingTier(Ctx?.Save, "enchanters_workshop")) != null)
                         Refresh();
                 };
-                row.AddChild(btn);
+                row.AddChild(ButtonReason.Wrap(btn, ButtonReason.Shortfall(save, gold: cost)));
             }
         }
 
@@ -286,7 +289,7 @@ public class CampusWorkshopPanel : CampusPanel
             if (it != null && WorkshopEnchants.TryAttune(Ctx?.Save, it, _attuneChoice[staffId]) != null)
                 Refresh();
         };
-        row.AddChild(btn);
+        row.AddChild(ButtonReason.Wrap(btn, why));
         return row;
     }
 

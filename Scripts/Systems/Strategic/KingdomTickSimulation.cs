@@ -313,7 +313,10 @@ public static partial class KingdomTickSimulation
             // the kingdom, as before.
             if (ReliefInfluence(cycle, wf, def) >= InfluenceStabilizeThreshold)
                 adv -= WarfrontInfluenceRelief;
-            if (gap <= 0)
+            // A war with nothing driving it fades. Corruption drives one, and so does hunger:
+            // a realm that still envies its neighbour's caches presses on (supply caches spec
+            // section 4), or such a war would open and always die.
+            if (gap <= 0 && !SupplyCacheSystem.Envies(cycle, wf.AggressorKingdomId, wf.DefenderKingdomId))
                 adv -= WarfrontStalemateDecay;
 
             // Supplies are war muscle (user ruling, 2026-08-05): the flush side

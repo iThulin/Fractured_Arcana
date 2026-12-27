@@ -44,7 +44,7 @@ public static class SplinterDropTable
 
     private static int RollRange(int min, int max)
     {
-        // Godot's GD.RandRange returns a double; cast to int for whole numbers.
-        return (int)Godot.GD.RandRange(min, max + 1);
+        // The int overload includes both ends.
+        return Godot.GD.RandRange(min, max);
     }
 }

@@ -54,6 +54,13 @@ public partial class CardLibraryUi : Control
     private ScrollContainer _detailPanel = null;
     private VBoxContainer _detailContent = null;
     private CardBlueprint _selectedBlueprint = null;
+    /// <summary>The selection ring over each card in the grid, by blueprint.</summary>
+    private readonly Dictionary<CardBlueprint, Control> _highlights = new();
+    /// <summary>Above the card, which CardUI.tscn draws at z 100.</summary>
+    private const int HighlightZ = 101;
+    /// <summary>Seconds of no typing before a search rebuilds the grid.</summary>
+    private const double SearchDelay = 0.2;
+    private Timer _searchTimer;
 
     // ═════════════════════════════════════════════════════════════════════
     //  Lifecycle
@@ -100,11 +107,7 @@ public partial class CardLibraryUi : Control
     public override void _Notification(int what)
     {
         if (what == NotificationResized && _cardGrid != null)
-        {
-            int cols = CalculateColumns();
-            if (cols != _lastColumnCount)
-                RebuildGrid();
-        }
+            RefitColumns();
     }
 
     // ═════════════════════════════════════════════════════════════════════
@@ -280,12 +283,41 @@ public partial class CardLibraryUi : Control
     private void OnSearchChanged(string newText)
     {
         _searchText = (newText ?? "").Trim().ToLower();
-        RebuildGrid();
+        // Every match builds a full card, so wait for a pause in the typing.
+        if (_searchTimer == null)
+        {
+            _searchTimer = new Timer { OneShot = true, WaitTime = SearchDelay };
+            _searchTimer.Timeout += RebuildGrid;
+            AddChild(_searchTimer);
+        }
+        _searchTimer.Start();
     }
 
     // ═════════════════════════════════════════════════════════════════════
     //  Dynamic column count
     // ═════════════════════════════════════════════════════════════════════
+
+    /// <summary>Set the grid's columns to the width it has now. The cards stay as they are, so
+    /// opening the detail panel or resizing does not rebuild them or lose the scroll place.</summary>
+    private void RefitColumns()
+    {
+        int cols = CalculateColumns();
+        if (cols == _lastColumnCount)
+            return;
+        _lastColumnCount = cols;
+        _cardGrid.Columns = cols;
+    }
+
+    /// <summary>Make one card the selected one (or none) and move the highlight to it.</summary>
+    private void SelectBlueprint(CardBlueprint bp)
+    {
+        if (_selectedBlueprint != null && _highlights.TryGetValue(_selectedBlueprint, out var old)
+            && IsInstanceValid(old))
+            old.Visible = false;
+        _selectedBlueprint = bp;
+        if (bp != null && _highlights.TryGetValue(bp, out var now) && IsInstanceValid(now))
+            now.Visible = true;
+    }
 
     private int CalculateColumns()
     {
@@ -364,7 +396,7 @@ public partial class CardLibraryUi : Control
                 SaveManager.Save();
                 ShowDetailPanel(captured);   // re-evaluate: budget and splinters moved
             };
-            row.AddChild(btn);
+            row.AddChild(ButtonReason.Wrap(btn, st.CanMint ? null : st.Blocker));
         }
 
         // Offer the mastered copy only when it is actually better than base. The
@@ -517,7 +549,7 @@ public partial class CardLibraryUi : Control
 
         ClearChildren(_detailContent);
         _detailPanel.Visible = true;
-        RebuildGrid();
+        RefitColumns();
         _detailPanel.ScrollVertical = 0;
 
         float cardScale = 0.72f;
@@ -556,15 +588,9 @@ public partial class CardLibraryUi : Control
         UITheme.ApplyButtonStyle(closeBtn, isPrimary: false);
         closeBtn.Pressed += () =>
         {
-            _selectedBlueprint = null;
+            SelectBlueprint(null);
             _detailPanel.Visible = false;
-            RebuildGrid();
-            foreach (var child in _cardGrid.GetChildren())
-                if (child is Control w)
-                {
-                    var h = w.GetNodeOrNull<ColorRect>("ColorRect");
-                    if (h != null) h.Visible = false;
-                }
+            RefitColumns();
         };
         header.AddChild(closeBtn);
 
@@ -579,7 +605,7 @@ public partial class CardLibraryUi : Control
         if (stage1Card != null)
         {
             _detailContent.AddChild(MakeArrow());
-            AddStageLabel(_detailContent, "Refined");
+            AddStageLabel(_detailContent, CardTierNames.ForStage(1));
             _detailContent.AddChild(MakeCardPreviewCard(bp.Id, 1, 1, cw, ch, cardScale));
         }
         else
@@ -643,7 +669,7 @@ public partial class CardLibraryUi : Control
                 arr.AddThemeColorOverride("font_color", UITheme.TextSecondary);
                 topCol.AddChild(arr);
             }
-            AddStageLabel(topCol, TierLabel(tier));
+            AddStageLabel(topCol, CardTierNames.ForStage(tier));
             topCol.AddChild(MakeCardPreviewCard(bp.Id, tier, 1, cw, ch, cardScale,
                 highlightTop: true, highlightBot: false));
         }
@@ -686,7 +712,7 @@ public partial class CardLibraryUi : Control
                 arr.AddThemeColorOverride("font_color", UITheme.TextSecondary);
                 botCol.AddChild(arr);
             }
-            AddStageLabel(botCol, TierLabel(tier));
+            AddStageLabel(botCol, CardTierNames.ForStage(tier));
             botCol.AddChild(MakeCardPreviewCard(bp.Id, 1, tier, cw, ch, cardScale,
                 highlightTop: false, highlightBot: true));
         }
@@ -760,15 +786,6 @@ public partial class CardLibraryUi : Control
         return label;
     }
 
-    private static string TierLabel(int tier) => tier switch
-    {
-        1 => "Refined (+)",
-        2 => "Specialized",
-        3 => "Mastered",
-        4 => "Transcendent",
-        _ => $"Tier {tier}"
-    };
-
     // ═════════════════════════════════════════════════════════════════════
     //  Grid rebuild
     // ═════════════════════════════════════════════════════════════════════
@@ -784,6 +801,7 @@ public partial class CardLibraryUi : Control
         }
 
         ClearChildren(_cardGrid);
+        _highlights.Clear();
 
         int cols = CalculateColumns();
         _lastColumnCount = cols;
@@ -820,17 +838,6 @@ public partial class CardLibraryUi : Control
             };
             _cardGrid.AddChild(wrapper);
 
-            // Selection highlight ring
-            var highlight = new ColorRect
-            {
-                Color = new Color(UITheme.Violet.R, UITheme.Violet.G,
-                                  UITheme.Violet.B, 0.25f),
-                MouseFilter = MouseFilterEnum.Ignore,
-                Visible = false,
-            };
-            highlight.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            wrapper.AddChild(highlight);
-
             var cardUi = CardUIScene.Instantiate<CardUi>();
             cardUi.SetCard(card);
             cardUi.AnchorLeft = 0; cardUi.AnchorTop = 0;
@@ -865,30 +872,34 @@ public partial class CardLibraryUi : Control
                 new StyleBoxEmpty());
             wrapper.AddChild(clickArea);
 
+            // Selection ring, over the card
+            var ring = new StyleBoxFlat { DrawCenter = false, BorderColor = UITheme.Gold };
+            ring.SetBorderWidthAll(3);
+            ring.SetCornerRadiusAll(UITheme.CornerRadius);
+            var highlight = new Panel
+            {
+                MouseFilter = MouseFilterEnum.Ignore,
+                Visible = bp == _selectedBlueprint,
+                ZIndex = HighlightZ,
+            };
+            highlight.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            highlight.AddThemeStyleboxOverride("panel", ring);
+            wrapper.AddChild(highlight);
+            _highlights[bp] = highlight;
+
             var capturedBp = bp;
-            var capturedHighlight = highlight;
             clickArea.Pressed += () =>
             {
-                // Clear previous highlight
-                foreach (var child in _cardGrid.GetChildren())
-                {
-                    if (child is Control w)
-                    {
-                        var h = w.GetNodeOrNull<ColorRect>("ColorRect");
-                        if (h != null) h.Visible = false;
-                    }
-                }
-
                 if (_selectedBlueprint == capturedBp)
                 {
                     // Deselect and close panel
-                    _selectedBlueprint = null;
+                    SelectBlueprint(null);
                     if (_detailPanel != null) _detailPanel.Visible = false;
+                    RefitColumns();
                 }
                 else
                 {
-                    _selectedBlueprint = capturedBp;
-                    capturedHighlight.Visible = true;
+                    SelectBlueprint(capturedBp);
                     ShowDetailPanel(capturedBp);
                 }
             };

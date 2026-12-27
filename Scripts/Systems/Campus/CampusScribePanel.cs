@@ -95,10 +95,10 @@ public sealed class CampusScribePanel : CampusPanel
 
     private static string TierLine(GuildSaveData save, int tier)
     {
-        string doctrine = ScribesTower.GlasswrightActive(save) ? " Glasswright chartered."
-                        : ScribesTower.WandwrightActive(save) ? " Wandwright chartered."
-                        : Charters.IsRefitting(save, ScribesTower.Id) ? " A doctrine is being fitted; it holds from the next moon."
-                        : tier >= 3 ? " No doctrine chartered: charter one at the Grand Hall."
+        string doctrine = ScribesTower.GlasswrightActive(save) ? " The Glasswright doctrine is active."
+                        : ScribesTower.WandwrightActive(save) ? " The Wandwright doctrine is active."
+                        : Charters.IsRefitting(save, ScribesTower.Id) ? " The doctrine you chose is active from the next moon."
+                        : tier >= 3 ? " No doctrine is active: choose one on this building's card."
                         : "";
         return tier switch
         {
@@ -148,7 +148,6 @@ public sealed class CampusScribePanel : CampusPanel
             row.AddChild(name);
 
             var btn = MakeButton($"Scribe ({cost} g)", 150, 34, UITheme.CampusSmallFontSize, isPrimary: false);
-            btn.Disabled = save.Gold < cost;
             var captured = def;
             btn.Pressed += () =>
             {
@@ -159,7 +158,7 @@ public sealed class CampusScribePanel : CampusPanel
                     Refresh();
                 }
             };
-            row.AddChild(btn);
+            row.AddChild(ButtonReason.Wrap(btn, ButtonReason.Shortfall(save, gold: cost)));
         }
     }
 
@@ -234,7 +233,7 @@ public sealed class CampusScribePanel : CampusPanel
                     Refresh();
                 }
             };
-            row.AddChild(btn);
+            row.AddChild(ButtonReason.Wrap(btn, why));
         }
     }
 
@@ -266,7 +265,7 @@ public sealed class CampusScribePanel : CampusPanel
         if (!ScribesTower.WandwrightActive(save))
         {
             AddLine(_container, tier >= 3
-                    ? "Rebinding a wand to another spell needs the Wandwright chartered at the Grand Hall."
+                    ? "Rebinding a wand to another spell needs the Wandwright doctrine active."
                     : "Rebinding wands is a tier 3 doctrine (the Wandwright).",
                 UITheme.TextDim);
             return;
@@ -360,7 +359,7 @@ public sealed class CampusScribePanel : CampusPanel
                     Refresh();
                 }
             };
-            row.AddChild(btn);
+            row.AddChild(ButtonReason.Wrap(btn, why));
         }
     }
 

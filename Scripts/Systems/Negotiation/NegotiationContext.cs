@@ -82,6 +82,10 @@ public static class NegotiationContext
 
     public static string FactionId = "";
 
+    /// <summary>Standing the deal pays to factions other than the one at the table, in table
+    /// steps by faction id.</summary>
+    public static Dictionary<string, int> OtherReputation = new();
+
     /// <summary>S4: spell id taught by the deal (Warm-sealed clause), or "".</summary>
     public static string SpellGranted = "";
 
@@ -102,7 +106,8 @@ public static class NegotiationContext
                                  int fuel = 0, bool escalated = false,
                                  int chartRadius = 0, List<string> revealPoiKinds = null,
                                  bool anchorHere = false, int safeConductSteps = 0,
-                                 List<string> loreUnlocks = null)
+                                 List<string> loreUnlocks = null,
+                                 Dictionary<string, int> otherReputation = null)
     {
         HasResult = true;
         Escalated = escalated;
@@ -113,6 +118,7 @@ public static class NegotiationContext
         FuelDelta = fuel;
         RevealSupplyCaches = revealSupplyCaches;
         FactionId = factionId;
+        OtherReputation = otherReputation ?? new Dictionary<string, int>();
         SpellGranted = spellGranted;
         ResolvedCordial = resolvedCordial;
         ChartRadius = chartRadius;
@@ -139,6 +145,7 @@ public static class NegotiationContext
         SafeConductSteps = 0;
         LoreUnlocks = new List<string>();
         FactionId = "";
+        OtherReputation = new Dictionary<string, int>();
         SpellGranted = "";
         ResolvedCordial = false;
         Escalated = false;

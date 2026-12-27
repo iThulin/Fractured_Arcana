@@ -90,7 +90,7 @@ public static class CompanionUnlocks
         int loops = save.Ledger?.LoopHistory?.Count ?? 0;
         int lore = save.UnlockedLoreEntries?.Count ?? 0;
         int fragments = save.Ledger?.MetaNarrativeFlags?
-            .Count(f => f.StartsWith("fragment_") && f.EndsWith("_trial_passed")) ?? 0;
+            .Count(f => f.EndsWith("_trial_passed")) ?? 0;
         bool corruptionAnywhere = save.Cycle?.Campaign?.CorruptionLevels?.Values
             .Any(v => v > 0) ?? false;
         bool courtFavored = save.Cycle?.Council?.Courts?.Values

@@ -71,7 +71,7 @@ public static class TrainingGrounds
     {
         if (!ProvingGroundsActive(save))
         {
-            return "Needs the Proving Grounds chartered at the Grand Hall.";
+            return "Needs the Proving Grounds doctrine active.";
         }
         if (c == null || (c.UnitClass != "Fighter" && c.UnitClass != "Ranger"))
         {

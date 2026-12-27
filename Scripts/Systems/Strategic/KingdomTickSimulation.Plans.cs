@@ -118,7 +118,9 @@ public static partial class KingdomTickSimulation
         {
             foreach (var wf in cycle.Warfronts)
             {
-                if (wf != null && wf.AggressorKingdomId == kid)
+                // A siege of a supply cache is no expansion: its defender is the realm whose
+                // land the cache stands in, which can be the besieger's own.
+                if (wf != null && !wf.IsCacheSiege && wf.AggressorKingdomId == kid)
                 {
                     plan.Kind = RivalPlanKind.Expand;
                     plan.TargetProvinceId = wf.ProvinceId ?? "";

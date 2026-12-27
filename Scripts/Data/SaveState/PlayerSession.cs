@@ -212,11 +212,21 @@ public static class PlayerSession
     /// </summary>
     public static void ClearRunState()
     {
+        ClearBuildingBonuses();
+        ForceNextEncounterType = -1;
+        ScryingPortentAvailable = false;
+    }
+
+    /// <summary>
+    /// Clear only what BuildingEffectApplier sets on campus, before it sets it again. A screen
+    /// that recounts the buildings calls this one: it can be opened mid-run, where
+    /// ClearRunState would also drop the forced next encounter and the scrying portent.
+    /// </summary>
+    public static void ClearBuildingBonuses()
+    {
         _activeFeatures.Clear();
         DisenchantSplinterBonus = 0;
         CardSlotCost = 30;
-        ForceNextEncounterType = -1;
-        ScryingPortentAvailable = false;
     }
 
     /// <summary>The Third Eye's portent was spent this sortie. Reset on a fresh

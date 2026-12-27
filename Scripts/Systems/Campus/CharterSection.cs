@@ -40,9 +40,9 @@ public static class CharterSection
         int slots = Charters.Slots(save);
         int used = Charters.Used(save);
         string cost = Charters.NextFillIsFree(save)
-            ? "The next charter this timeline is free and holds at once."
-            : $"Every free charter this timeline is spent: a new or changed charter is a refit ({Charters.RefitMaterials} materials, holds from the next moon).";
-        AddLine(container, $"Charters held: {used} / {slots}. {cost}", UITheme.TextPrimary);
+            ? "Your next doctrine this timeline is free and active at once."
+            : $"You have used your free choices this timeline. A new or changed doctrine costs {Charters.RefitMaterials} materials and is active from the next moon.";
+        AddLine(container, $"Active doctrines: {used} of {slots}. {cost}", UITheme.TextPrimary);
 
         var held = new List<string>();
         foreach (var entry in save.Cycle.Charters ?? new List<CharterEntry>())
@@ -61,8 +61,8 @@ public static class CharterSection
         held.Sort(string.CompareOrdinal);
         AddLine(container,
             held.Count == 0
-                ? "No building holds a charter. A building's third tier offers two doctrines: charter one from that building's card."
-                : "Chartered: " + string.Join("; ", held) + ".",
+                ? "No doctrine is active. A building at tier 3 offers two: choose one on that building's card."
+                : "Active: " + string.Join("; ", held) + ".",
             held.Count == 0 ? UITheme.TextDim : UITheme.Gold);
     }
 
@@ -100,7 +100,7 @@ public static class CharterSection
             names.Add(d.IsBlocked ? $"{d.Name} (not yet)" : d.Name);
         }
         AddLine(container,
-            $"At tier {tier.Tier}, a doctrine: {string.Join(" or ", names)}. Only a chartered one is in force, and the Grand Hall's tiers set how many the guild holds.",
+            $"At tier {tier.Tier}, a doctrine: {string.Join(" or ", names)}. You choose one. Each Grand Hall tier allows one more active doctrine.",
             UITheme.TextDim);
     }
 
@@ -143,13 +143,13 @@ public static class CharterSection
         pad.AddChild(col);
 
         var entry = Charters.EntryFor(save, template.Id);
-        string state = entry == null ? "no charter"
-                     : CampusBlight.IsBlighted(save, template.Id) ? "chartered, but dark on blighted ground"
-                     : Charters.IsOverSlots(save, template.Id) ? "chartered, but dark: the Grand Hall is short a seat"
-                     : Charters.IsRefitting(save, template.Id) ? "refitting, holds from the next moon"
-                     : "chartered";
+        string state = entry == null ? "none chosen"
+                     : CampusBlight.IsBlighted(save, template.Id) ? "chosen, but off while the ground is blighted"
+                     : Charters.IsOverSlots(save, template.Id) ? "chosen, but off: the Grand Hall allows fewer doctrines than you have chosen"
+                     : Charters.IsRefitting(save, template.Id) ? "chosen, active from the next moon"
+                     : "active";
         if (Charters.IsFreeSeat(save, template.Id))
-            state += "  ·  your school's seat: chartered free, no slot used";
+            state += "  ·  your school's seat: free, and it does not count toward the limit";
         var title = new Label { Text = $"Doctrine: {state}" };   // the card's header names the building
         title.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
         title.AddThemeColorOverride("font_color", UITheme.TextPrimary);
@@ -176,8 +176,8 @@ public static class CharterSection
             string doctrineId = d.Id;
             if (isThis)
             {
-                var unseat = MakeButton("Unseat", 120, 32, UITheme.CampusSmallFontSize, isPrimary: false);
-                unseat.TooltipText = "Frees this charter. The fill is not refunded.";
+                var unseat = MakeButton("Deactivate", 120, 32, UITheme.CampusSmallFontSize, isPrimary: false);
+                unseat.TooltipText = "Turns this doctrine off and frees its place. What you paid is not refunded.";
                 unseat.Pressed += () =>
                 {
                     string line = Charters.Unseat(save, buildingId);
@@ -193,10 +193,10 @@ public static class CharterSection
 
             string why = Charters.CannotCharterReason(save, buildingId, doctrineId);
             bool refit = Charters.IsRefit(save, buildingId);
-            var charter = MakeButton(refit ? $"Charter ({Charters.RefitMaterials} m)" : "Charter", 140, 32,
+            var charter = MakeButton(refit ? $"Choose ({Charters.RefitMaterials} materials)" : "Choose", 140, 32,
                                      UITheme.CampusSmallFontSize, isPrimary: why == null);
             charter.Disabled = why != null;
-            charter.TooltipText = why ?? (refit ? "A refit: paid in materials, in force from the next moon." : "Free, and in force at once.");
+            charter.TooltipText = why ?? (refit ? $"Costs {Charters.RefitMaterials} materials. Active from the next moon." : "Free, and active at once.");
             charter.Pressed += () =>
             {
                 string line = Charters.TryCharter(save, buildingId, doctrineId);
@@ -206,7 +206,7 @@ public static class CharterSection
                     onChanged?.Invoke();
                 }
             };
-            row.AddChild(charter);
+            row.AddChild(ButtonReason.Wrap(charter, why));
         }
         return card;
     }

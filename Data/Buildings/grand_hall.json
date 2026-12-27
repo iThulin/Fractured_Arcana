@@ -20,7 +20,7 @@
   "tiers": [
     {
       "tier": 1,
-      "description": "The hall stands. Guild identity, school of study, the record of your cycles, and one charter: the doctrine this timeline stands by.",
+      "description": "The hall stands. Guild identity, school of study, the record of your timelines, and one active doctrine.",
       "goldCost": 0,
       "materialsCost": 0,
       "requiredBuildings": [],
@@ -31,7 +31,7 @@
       "tier": 2,
       "displayName": "The Great Hall",
       "goldCost": 300,
-      "description": "The hall doubles its long tables and its ambitions. The active party grows to three, and a second charter is held.",
+      "description": "The hall doubles its long tables and its ambitions. The active party grows to three, and you can have a second active doctrine.",
       "requiredBuildings": [],
       "partySizeBonus": 1,
       "charterSlots": 1
@@ -40,7 +40,7 @@
       "tier": 3,
       "displayName": "Seat of the Guild",
       "goldCost": 700,
-      "description": "Banners, a dais, and room for every voice. The active party grows to four, a second field party is raised, and a third charter is held.",
+      "description": "Banners, a dais, and room for every voice. The active party grows to four, a second field party is raised, and you can have a third active doctrine.",
       "requiredBuildings": [],
       "partySizeBonus": 1,
       "fieldPartyBonus": 1,

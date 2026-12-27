@@ -92,17 +92,17 @@ public partial class CampusMentorPanel : VBoxContainer
                         campaign.MentorHintsDelivered.Add(hintId);
                 }
                 if (shown < def.WeaknessHints.Count)
-                    card.AddChild(MakeDim($"❖ {def.WeaknessHints.Count - shown} more in the dossier, unearned."));
+                    card.AddChild(MakeDim($"❖ {def.WeaknessHints.Count - shown} more weakness(es) in the dossier you have not found yet."));
             }
 
             // Approach counsel: a live read of what resolution is in reach.
             var disp = campaign.GetDisposition(id);
             string approach = disp switch
             {
-                ArchmageDisposition.Allied     => "United. The seat stands with you.",
-                ArchmageDisposition.Coerced    => "Coerced. The accord holds; the grudge holds longer.",
-                ArchmageDisposition.Overthrown => "Overthrown. The seat is empty; the shard answers you.",
-                ArchmageDisposition.Corrupted  => "Lost to the Astrologer. Only the finale can answer this now.",
+                ArchmageDisposition.Allied     => "Allied. They fight on your side for the rest of this timeline.",
+                ArchmageDisposition.Coerced    => "Coerced. They must help you this timeline, but they resent you for it.",
+                ArchmageDisposition.Overthrown => "Overthrown. Their seat is empty and you hold their shard.",
+                ArchmageDisposition.Corrupted  => "Lost to the Astrologer. You can no longer ally with, coerce or overthrow them this timeline.",
                 _ => ApproachLine(campaign, id, save),
             };
             var approachLbl = MakeBody(approach);
@@ -121,16 +121,17 @@ public partial class CampusMentorPanel : VBoxContainer
     {
         var (canUnite, canCoerce, _) = campaign.ResolutionOptions(id, save != null ? save.HasFlag : null);
         int sentiment = campaign.GetSentiment(id);
+        string standing = $"Standing {sentiment}.";
         if (canUnite)
-            return "An alliance is within reach. Seek the audience before corruption closes the door.";
+            return $"{standing} You can ally with them now. Seek an audience before corruption rises in their realm.";
         if (canCoerce)
-            return "Too little trust for union, but enough standing, and enough known, to press a forced accord.";
+            return $"{standing} You can coerce them now. To ally instead, raise standing to 40.";
         if (sentiment < -20)
-            return "You are past words with this one. Only the overthrow remains, or patient repair.";
-        // In the coerce window but missing leverage, or corruption-blocked.
-        return DossierService.HintsRevealed(save, id) < 2
-            ? "Pressure needs a place to press. Fill the dossier before you try to bend this one."
-            : "Corruption has narrowed the road. Cleanse their lands, or prepare for force.";
+            return $"{standing} You can only overthrow them. Raise standing to -20 to coerce or 40 to ally.";
+        // In the coerce window but missing the dossier, or corruption-blocked.
+        return sentiment < 40 && DossierService.HintsRevealed(save, id) < 2
+            ? $"{standing} To coerce them, find 2 weaknesses for their dossier. To ally, raise standing to 40."
+            : $"{standing} Corruption in their realm is too high to ally with or coerce them. Lower it, or overthrow them.";
     }
 
     private Label MakeBody(string text)

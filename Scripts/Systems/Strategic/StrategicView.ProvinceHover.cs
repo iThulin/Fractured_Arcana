@@ -402,6 +402,9 @@ public partial class StrategicView
                      + "as far as presence goes. Gold is held. A gold edge on blue is held but below "
                      + $"{ProvinceInfluence.HoldLine}, and lost below {ProvinceInfluence.LoseLine}. "
                      + "Point at a province for its numbers; click it for its card.";
+            case StrategicLens.Corruption:
+                return "Corruption: green land is clean, amber is half taken, red is fully corrupted. "
+                     + "Corruption spreads at each new moon. Point at a province for its numbers.";
             default:
                 return "";
         }

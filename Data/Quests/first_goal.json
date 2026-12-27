@@ -21,7 +21,7 @@
         "counter": "declare:Elementalist:hall"
       },
       {
-        "text": "Pass the Elementalist practical: the Frost Plate",
+        "text": "Pass the Elementalist exam: the Frost Plate",
         "counter": "declare:Elementalist:practical"
       },
       {
@@ -53,7 +53,7 @@
         "counter": "declare:Arcanist:hall"
       },
       {
-        "text": "Pass the Arcanist practical: the Proving Coil",
+        "text": "Pass the Arcanist exam: the Proving Coil",
         "counter": "declare:Arcanist:practical"
       },
       {
@@ -85,7 +85,7 @@
         "counter": "declare:Chronomancer:hall"
       },
       {
-        "text": "Pass the Chronomancer practical: the Swing Arm",
+        "text": "Pass the Chronomancer exam: the Swing Arm",
         "counter": "declare:Chronomancer:practical"
       },
       {
@@ -117,7 +117,7 @@
         "counter": "declare:Enchanter:hall"
       },
       {
-        "text": "Pass the Enchanter practical: the Walking Frame",
+        "text": "Pass the Enchanter exam: the Walking Frame",
         "counter": "declare:Enchanter:practical"
       },
       {
@@ -149,7 +149,7 @@
         "counter": "declare:Necromancer:hall"
       },
       {
-        "text": "Pass the Necromancer practical: the Dummy Rack",
+        "text": "Pass the Necromancer exam: the Dummy Rack",
         "counter": "declare:Necromancer:practical"
       },
       {
@@ -181,7 +181,7 @@
         "counter": "declare:Druid:hall"
       },
       {
-        "text": "Pass the Druid practical: the Tiller",
+        "text": "Pass the Druid exam: the Tiller",
         "counter": "declare:Druid:practical"
       },
       {
@@ -213,7 +213,7 @@
         "counter": "declare:Tinker:hall"
       },
       {
-        "text": "Pass the Tinker practical: the Target Frame",
+        "text": "Pass the Tinker exam: the Target Frame",
         "counter": "declare:Tinker:practical"
       },
       {

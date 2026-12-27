@@ -101,6 +101,10 @@ public class EncounterChoice
     /// &lt;key&gt;_trial_passed (the fragment-setpiece climax).</summary>
     public string LaunchGuardian = "";
 
+    /// <summary>A "not now" choice: the encounter is not marked done, so it can be met again
+    /// this timeline. For a step the player may come back to.</summary>
+    public bool KeepsOpen = false;
+
     // Phase 3+ gating
     public string RequiredFlag = "";
     public string RequiredSchool = "";
@@ -138,7 +142,8 @@ public class EncounterChoice
     // ── Tranche 3 reward verb (2026-08-13) ───────────────────────────────
     /// <summary>Intel: reveal the N nearest hidden POIs in the expedition
     /// window as beacons ("information is the primary resource",
-    /// run_structure). 0 = none. No-op on campus/city narrative hosts.</summary>
+    /// run_structure). 0 = none. In a city it marks sites of that realm on the
+    /// map instead. No-op at the campus.</summary>
     public int RevealPois = 0;
 
     // ── Seat arcs (docs/story_wiring_v1.md, C5 item 1) ───────────────────
