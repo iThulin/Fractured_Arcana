@@ -34,9 +34,7 @@ using System.Text;
 
 public partial class CombatManager
 {
-    private MeshInstance3D _aimLines;
-    private ImmediateMesh _aimMesh;
-    [NotSaved] private string _aimSignature;
+    private BoardOverlay _aimLines;
 
     private const float AimRibbonWidth = 0.07f;
     private const float AimStartLift = 0.75f;
@@ -49,24 +47,7 @@ public partial class CombatManager
     {
         if (_aimLines != null && IsInstanceValid(_aimLines))
             return;
-        _aimMesh = new ImmediateMesh();
-        var mat = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            VertexColorUseAsAlbedo = true,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            NoDepthTest = true,
-            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-            RenderPriority = 1,
-        };
-        _aimLines = new MeshInstance3D
-        {
-            Name = "IntentAimLines",
-            Mesh = _aimMesh,
-            MaterialOverride = mat,
-            TopLevel = true,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
+        _aimLines = new BoardOverlay("IntentAimLines");
         AddChild(_aimLines);
     }
 
@@ -76,8 +57,8 @@ public partial class CombatManager
     {
         if (grid == null || enemyUnits == null || _aimLines == null || !IsInstanceValid(_aimLines))
             return;
-        if (DragPayloadManager.IsDragging || GetViewport().GuiIsDragging())
-            return;   // never touch the scene mid-drag; the signature catches up after
+        if (!_aimLines.MayRedraw())
+            return;
 
         // A unit-locked attack's tile follows its mark. Repaint when a mark has moved.
         if (SyncPursuitTiles())
@@ -141,24 +122,13 @@ public partial class CombatManager
         if (spell)
             sig.Append("traitor;");
 
-        string s = sig.ToString();
-        if (s == _aimSignature)
+        if (!_aimLines.Begin(sig.ToString()))
             return;
-        _aimSignature = s;
-
-        _aimMesh.ClearSurfaces();
-        if (aims.Count == 0 && !spell)
-        {
-            _aimLines.Visible = false;
-            return;
-        }
-        _aimLines.Visible = true;
-        _aimMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);
         foreach (var (from, to, color) in aims)
             AddAimArc(from, to, color);
         if (spell)
             AddAimArc(spellFrom, spellTo, SunderingSpellColor, straight: true);
-        _aimMesh.SurfaceEnd();
+        _aimLines.End();
     }
 
     /// <summary>A flat ribbon along a raised arc, ending in an arrowhead on the tile. With
@@ -186,26 +156,11 @@ public partial class CombatManager
             Color c0 = color, c1 = color;
             c0.A *= 0.35f + 0.65f * (t0 / headT);   // fades in from the enemy
             c1.A *= 0.35f + 0.65f * (t1 / headT);
-            Quad(a - side, a + side, b + side, b - side, c0, c1);
+            _aimLines.Quad(a - side, a + side, b + side, b - side, c0, c1);
         }
 
         Vector3 baseCentre = Point(headT);
         Vector3 wing = side * 3.2f;
-        _aimMesh.SurfaceSetColor(color);
-        _aimMesh.SurfaceAddVertex(baseCentre - wing);
-        _aimMesh.SurfaceSetColor(color);
-        _aimMesh.SurfaceAddVertex(baseCentre + wing);
-        _aimMesh.SurfaceSetColor(color);
-        _aimMesh.SurfaceAddVertex(to);
-    }
-
-    private void Quad(Vector3 a0, Vector3 a1, Vector3 b1, Vector3 b0, Color ca, Color cb)
-    {
-        _aimMesh.SurfaceSetColor(ca); _aimMesh.SurfaceAddVertex(a0);
-        _aimMesh.SurfaceSetColor(ca); _aimMesh.SurfaceAddVertex(a1);
-        _aimMesh.SurfaceSetColor(cb); _aimMesh.SurfaceAddVertex(b1);
-        _aimMesh.SurfaceSetColor(ca); _aimMesh.SurfaceAddVertex(a0);
-        _aimMesh.SurfaceSetColor(cb); _aimMesh.SurfaceAddVertex(b1);
-        _aimMesh.SurfaceSetColor(cb); _aimMesh.SurfaceAddVertex(b0);
+        _aimLines.Triangle(baseCentre - wing, baseCentre + wing, to, color);
     }
 }

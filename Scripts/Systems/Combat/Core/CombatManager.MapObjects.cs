@@ -93,23 +93,14 @@ public partial class CombatManager : Node3D
             return null;
         }
 
-        var unit = DummyUnitScene.Instantiate<Unit>();
-        unit.TeamId = 2;                       // neutral "field" team
-        unit.IsPlayerControlled = false;
-        unit.IsMapObject = true;
-        unit.MapObjectKind = kind.ToLowerInvariant();
-        unit.Pushable = spec.Pushable;
-        unit.StartMaxHealth = spec.Hp;
-        unit.StartHealth = spec.Hp;
-        unit.StartBaseSpeed = 0;
-        unit.StartMaxMana = 0;
-        unit.StartMana = 0;
-        unit.StartArmor = 0;
-        unit.StartShield = 0;
-
-        AddChild(unit);
-        unit.OnDied += HandleUnitDeath;        // routes to HandleMapObjectDeath (IsMapObject branch)
-        unit.PlaceOnTile(tile);
+        // Team 2 is the neutral field. A death goes to HandleMapObjectDeath by way of IsMapObject.
+        var unit = FieldUnit(DummyUnitScene, tile, teamId: 2, playerControlled: false,
+            new StartingStats { MaxHealth = spec.Hp, Health = spec.Hp }, made =>
+            {
+                made.IsMapObject = true;
+                made.MapObjectKind = kind.ToLowerInvariant();
+                made.Pushable = spec.Pushable;
+            });
         unit.MaxActionPoints = 0;
         unit.CurrentActionPoints = 0;
         unit.Name = spec.Label;

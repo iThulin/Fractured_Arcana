@@ -55,9 +55,7 @@ public partial class CombatManager
     private const int WardBraceArmor = 3;
     private const int ShieldBashDamage = 2;
 
-    private MeshInstance3D _guardTethers;
-    private ImmediateMesh _guardMesh;
-    [NotSaved] private string _guardSignature;
+    private BoardOverlay _guardTethers;
 
     private const float GuardTetherLift = 0.18f;
     private const float GuardTetherHalfWidth = 0.05f;
@@ -288,25 +286,7 @@ public partial class CombatManager
     {
         if (_guardTethers != null && IsInstanceValid(_guardTethers))
             return;
-        _guardMesh = new ImmediateMesh();
-        var mat = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            VertexColorUseAsAlbedo = true,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            NoDepthTest = true,
-            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-            RenderPriority = 1,
-        };
-        _guardTethers = new MeshInstance3D
-        {
-            Name = "GuardTethers",
-            Mesh = _guardMesh,
-            MaterialOverride = mat,
-            TopLevel = true,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Visible = false,
-        };
+        _guardTethers = new BoardOverlay("GuardTethers");
         AddChild(_guardTethers);
     }
 
@@ -316,7 +296,7 @@ public partial class CombatManager
     {
         if (grid == null || enemyUnits == null || _guardTethers == null || !IsInstanceValid(_guardTethers))
             return;
-        if (DragPayloadManager.IsDragging || GetViewport().GuiIsDragging())
+        if (!_guardTethers.MayRedraw())
             return;
 
         var pairs = new List<(Vector3 from, Vector3 to)>();
@@ -339,22 +319,10 @@ public partial class CombatManager
             sig.Append(guard.CurrentTile.Axial).Append('>').Append(ward.CurrentTile.Axial).Append(';');
         }
 
-        string s = sig.ToString();
-        if (s == _guardSignature)
+        if (!_guardTethers.Begin(sig.ToString()))
             return;
-        _guardSignature = s;
-
-        _guardMesh.ClearSurfaces();
-        if (pairs.Count == 0)
-        {
-            _guardTethers.Visible = false;
-            return;
-        }
-
-        _guardTethers.Visible = true;
         Color color = UITheme.ThreatProtect;   // the plan's table: protection is a blue connecting line
         color.A = 0.9f;
-        _guardMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);
         foreach (var (from, to) in pairs)
         {
             Vector3 along = to - from;
@@ -363,16 +331,9 @@ public partial class CombatManager
             if (length < 0.01f)
                 continue;
             Vector3 side = new Vector3(-flat.Z, 0f, flat.X) / length * GuardTetherHalfWidth;
-            GuardTri(from - side, from + side, to + side, color);
-            GuardTri(from - side, to + side, to - side, color);
+            _guardTethers.Triangle(from - side, from + side, to + side, color);
+            _guardTethers.Triangle(from - side, to + side, to - side, color);
         }
-        _guardMesh.SurfaceEnd();
-    }
-
-    private void GuardTri(Vector3 p0, Vector3 p1, Vector3 p2, Color color)
-    {
-        _guardMesh.SurfaceSetColor(color); _guardMesh.SurfaceAddVertex(p0);
-        _guardMesh.SurfaceSetColor(color); _guardMesh.SurfaceAddVertex(p1);
-        _guardMesh.SurfaceSetColor(color); _guardMesh.SurfaceAddVertex(p2);
+        _guardTethers.End();
     }
 }

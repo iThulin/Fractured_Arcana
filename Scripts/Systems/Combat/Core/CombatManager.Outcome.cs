@@ -680,20 +680,7 @@ public partial class CombatManager
         bool through = OnFarExit(unit);   // read now: the unit has no tile once it is lifted
         NoteConvergenceLeaver(unit);       // the finale: a companion who withdrew keeps their health
 
-        if (PlayerSession.IsOnExpedition && SaveManager.ActiveSave != null)
-        {
-            if (isWizard)
-            {
-                PlayerSession.WizardExpeditionHP = unit.Stats.Health;
-                PlayerSession.WizardExpeditionMaxHP = unit.Stats.MaxHealth;
-            }
-            else
-            {
-                var comp = SaveManager.ActiveSave.Companions?.Find(c => c.Id == unit.CompanionId);
-                if (comp != null)
-                    comp.ExpeditionHP = unit.Stats.Health;
-            }
-        }
+        CarryHealthOut(unit);
         if (isWizard)
         {
             _leftWizardHealth = unit.Stats.Health;
@@ -786,31 +773,39 @@ public partial class CombatManager
         EmitSignal(SignalName.CombatCompleted, false);
     }
 
-    /// <summary>K2.5: survivors carry their health into the next fight of this
-    /// expedition. The same writeback DeclareVictory does, kept here as a copy
-    /// because that tail is live code this stage does not restructure. If the
-    /// rule changes there, change it here.</summary>
+    /// <summary>K2.5 (ruled 2026-07-09): unit HP is the fights, so everyone who walks out of a
+    /// won or left fight carries their remaining HP into the next one of this expedition. A
+    /// companion who fell was stabilized at 0 in HandleUnitDeath.</summary>
     private void CarryPartyHealthOut()
     {
-        if (!PlayerSession.IsOnExpedition || SaveManager.ActiveSave == null)
-            return;
-
         foreach (var u in playerUnits)
         {
-            if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive)
-                continue;
-            if (string.IsNullOrEmpty(u.CompanionId))
-                continue;
-            if (u.CompanionId == "wizard")
-            {
-                PlayerSession.WizardExpeditionHP = u.Stats.Health;
-                PlayerSession.WizardExpeditionMaxHP = u.Stats.MaxHealth;
-                continue;
-            }
-            var comp = SaveManager.ActiveSave.Companions?.Find(c => c.Id == u.CompanionId);
-            if (comp == null)
-                continue;
-            comp.ExpeditionHP = u.Stats.Health;
+            if (u != null && IsInstanceValid(u) && u.Stats.IsAlive)
+                CarryHealthOut(u);
         }
+    }
+
+    private static void CarryHealthOut(Unit unit)
+    {
+        if (!PlayerSession.IsOnExpedition || SaveManager.ActiveSave == null || string.IsNullOrEmpty(unit.CompanionId))
+            return;
+
+        string name;
+        if (unit.CompanionId == "wizard")
+        {
+            PlayerSession.WizardExpeditionHP = unit.Stats.Health;
+            PlayerSession.WizardExpeditionMaxHP = unit.Stats.MaxHealth;
+            name = unit.DisplayName;
+        }
+        else
+        {
+            var comp = SaveManager.ActiveSave.Companions?.Find(c => c.Id == unit.CompanionId);
+            if (comp == null)
+                return;
+            comp.ExpeditionHP = unit.Stats.Health;
+            name = comp.Name;
+        }
+        GD.Print($"[ExpeditionHP] {name} leaves the fight at " +
+                 $"{unit.Stats.Health}/{unit.Stats.MaxHealth}, carried to the next one.");
     }
 }
