@@ -183,6 +183,7 @@ public static class FieldWork
             case "ward": return "warding";
             case "rest": return "resting";
             case "scout": return "scouting";
+            case "waystone": return "raising a waystone";
             default: return string.IsNullOrEmpty(kind) ? "working" : kind;
         }
     }

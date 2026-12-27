@@ -5499,7 +5499,6 @@ public partial class CombatManager : Node3D
                 ? 0
                 : unchecked((placeSite.X * 73856093) ^ (placeSite.Y * 19349663) ^ 0x5F3759DF);
             ConfigureGridObstruction(obj);   // C8: a barrier across the board, or none (CombatManager.Obstructions.cs)
-            grid.DensityControlMode = HexGridManager.DensityMode.Preset;
             grid.DensityPreset = DensityForTier(EncounterContextCarrier.Tier);
 
             if (PlayerSession.DebugCombat)

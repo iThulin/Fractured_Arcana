@@ -145,10 +145,11 @@ func run():
     var middle := start.lerp(finish, 0.5)
     check("stationary unit", sample(old).b > 0.95)
     check("another unit", sample(units[1].global_position).b > 0.95)
+    var rest := sample(old.lerp(start, 0.5)).b # a rock or bush there presses the grass already
     unit.global_position = start
     await frames(3)
     check("old position", sample(old).b == 0)
-    check("no path on placement", sample(old.lerp(start, 0.5)).b == 0)
+    check("no path on placement", sample(old.lerp(start, 0.5)).b == rest)
     check("new footprint", sample(start).b > 0.95)
     var edge := sample(start + Vector3.RIGHT * 0.5)
     check("outward bend", edge.r * 2.0 - edge.b > 0.4)

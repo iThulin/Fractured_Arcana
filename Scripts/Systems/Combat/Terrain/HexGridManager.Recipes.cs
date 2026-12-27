@@ -28,18 +28,18 @@ public partial class HexGridManager : Node3D
     /// <summary>Resolves MapRecipeId → recipe and copies its shape into the existing shape exports so GenerateBaseGrid is unchanged. Null recipe = enum path.</summary>
     private void ResolveRecipe()
     {
-        _activeRecipe = null;
-
-        if (string.IsNullOrEmpty(MapRecipeId))
-            return;
-
         MapRecipeRegistry.EnsureLoaded();
-        _activeRecipe = MapRecipeRegistry.Get(MapRecipeId);
+        _activeRecipe = string.IsNullOrEmpty(MapRecipeId) ? null : MapRecipeRegistry.Get(MapRecipeId);
 
         if (_activeRecipe == null)
         {
-            GD.PushWarning($"[MapRecipe] '{MapRecipeId}' not found; falling back to enum theme/layout.");
-            return;
+            // No recipe named, or a name that is not there: the terrain's own map.
+            string byTerrain = TerrainRecipeMap.Resolve(Theme);
+            if (!string.IsNullOrEmpty(MapRecipeId))
+                GD.PushError($"[MapRecipe] '{MapRecipeId}' not found. Using '{byTerrain}', the map for {Theme}.");
+            MapRecipeId = byTerrain;
+            _activeRecipe = MapRecipeRegistry.Get(byTerrain)
+                ?? throw new InvalidOperationException($"No map recipe '{byTerrain}' in Data/Maps.");
         }
 
         if (!string.IsNullOrEmpty(SkinKey) && _activeRecipe.Skins.TryGetValue(SkinKey, out var skin))

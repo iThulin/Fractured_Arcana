@@ -41,7 +41,7 @@ func run():
 	grid.Theme = 1
 	grid.GridWidth = 14
 	grid.GridHeight = 12
-	grid.MapSeed = 422
+	grid.MapSeed = 425 # a forest with no leyline, so no tile starts with an element
 	root.add_child(field)
 	await frames(20)
 	field.get_node("CameraController").set_process(false)
@@ -132,7 +132,16 @@ func run():
 	if heights.size() == 3:
 		check(heights[1] - heights[0] > 1.5 and heights[2] - heights[1] > 1.5, "Crown heights too similar")
 		check(is_equal_approx(material.get_shader_parameter("model_height"), heights[2]), "Tallest crown must set the wind height")
-	var tile = grid.GetTileView(Vector2i(8, 4))
+	# The forest's recipe sets the board's shape, so the tile nearest its middle is looked up.
+	var middle: Vector3 = (grid.GridBoundsMin + grid.GridBoundsMax) * 0.5
+	var coord := Vector2i.ZERO
+	var tile = null
+	for q in range(-40, 41):
+		for r in range(-40, 41):
+			var near = grid.GetTileView(Vector2i(q, r))
+			if near and (not tile or near.global_position.distance_to(middle) < tile.global_position.distance_to(middle)):
+				tile = near
+				coord = Vector2i(q, r)
 	var center: Vector3 = tile.global_position
 	camera.global_position = center + Vector3(0, 17, 22)
 	camera.look_at(center)
@@ -184,7 +193,7 @@ func run():
 	var zone: Node3D = load("res://Scripts/Systems/Combat/Core/MovementZoneRenderer.cs").new()
 	field.add_child(zone)
 	check(not zone.HasElementsToShow(grid), "Alt hint without elements")
-	grid.MapEventImbuePatch(Vector2i(8, 4), 0, 5)
+	grid.MapEventImbuePatch(coord, 0, 5)
 	check(zone.HasElementsToShow(grid), "Alt hint for arcane ground on a map with trees")
 	await frames(18)
 	check(opening(center) < 0.01, "Element without Alt")
@@ -200,7 +209,7 @@ func run():
 	check(get_nodes_in_group("canopy_props").is_empty(), "Disabled canopy still rendered")
 	check(not manager.is_processing(), "Disabled feeder")
 	check(not zone.HasElementsToShow(grid), "Alt hint for arcane ground without trees")
-	grid.MapEventImbuePatch(Vector2i(6, 4), 0, 1)
+	grid.MapEventImbuePatch(coord, 1, 1)
 	check(zone.HasElementsToShow(grid), "Alt hint for fire without trees")
 	zone.free()
 	check(ground != null and ground.get_width() == 1 and ground.get_image().get_pixel(0, 0).g == 0.0,

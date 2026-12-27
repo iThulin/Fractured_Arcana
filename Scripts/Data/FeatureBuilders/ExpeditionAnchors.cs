@@ -334,11 +334,9 @@ public static class ExpeditionAnchors
 
     // ── Built waypoints ──────────────────────────────────────────────────
 
-    /// <summary>Charges a newly conjured waypoint carries. One by default, plus
-    /// any installed module with the "waypoint_charges" effect. No module grants
-    /// it yet, and that is fine: the hook is what makes waypoint depth an upgrade
-    /// rather than a constant, and CastleModules is the upgrade ladder that
-    /// actually exists.</summary>
+    /// <summary>Charges a newly raised waystone carries. One by default, plus
+    /// any installed module with the "waypoint_charges" effect (the Waystone
+    /// Conduit).</summary>
     public static int WaypointChargesFromModules()
     {
         int charges = 1;
@@ -353,26 +351,26 @@ public static class ExpeditionAnchors
         return charges < 1 ? 1 : charges;
     }
 
-    /// <summary>Can the castle raise a waypoint on this tile, and if not, why?
-    /// The refusal is a sentence rather than a bool so the control can wear it as
-    /// a tooltip and teach the rule before the click instead of after it.</summary>
-    public static bool CanConjureWaypoint(CycleState cycle, int x, int y, out string why)
+    /// <summary>Can a party raise a waystone on this tile, and if not, why?
+    /// (docs/waystones_v1.md section 2)</summary>
+    public static bool CanRaiseWaystone(CycleState cycle, int x, int y, out string why)
     {
-        why = null;
+        why = "";
         if (cycle?.World == null || !cycle.World.InBounds(x, y))
         {
+            why = "There is no ground here to raise it on.";
             return false;
         }
 
         var poi = cycle.World.PoiAt(x, y);
         if (poi == null)
         {
-            why = "A waypoint needs something to anchor to. Stand on a discovered site.";
+            why = "A waystone needs a discovered site to stand on.";
             return false;
         }
         if (!poi.Discovered)
         {
-            why = "The site is not charted yet.";
+            why = "You have not discovered this site yet.";
             return false;
         }
 
@@ -382,7 +380,7 @@ public static class ExpeditionAnchors
             {
                 if (w != null && w.X == x && w.Y == y && !w.IsSpent)
                 {
-                    why = "A waypoint already stands here.";
+                    why = "A waystone already stands here.";
                     return false;
                 }
             }
@@ -394,7 +392,7 @@ public static class ExpeditionAnchors
             {
                 if (sp != null && sp.X == x && sp.Y == y && sp.Source != CastleStagingSource)
                 {
-                    why = "This ground already stages an expedition. A waypoint would add nothing.";
+                    why = "You can already start expeditions from here.";
                     return false;
                 }
             }
@@ -403,16 +401,14 @@ public static class ExpeditionAnchors
         return true;
     }
 
-    /// <summary>Raise a built waypoint over a discovered POI. The consumable kind
-    /// of anchor: it carries charges, it appears in All() as AnchorKind.Built,
-    /// and a field party can travel to it like any other destination.
-    ///
-    /// <para>Returns a line for the log, or null if refused. The caller checks
-    /// CanConjureWaypoint first and shows the refusal; this re-checks anyway,
-    /// because a control that was enabled a moment ago is not a guarantee.</para></summary>
-    public static string ConjureWaypoint(CycleState cycle, int x, int y)
+    /// <summary>Raise a waystone over a discovered site. The consumable kind of
+    /// anchor: it carries charges, it appears in All() as AnchorKind.Built, and a
+    /// field party can step to it like any other waystone. Called when a party
+    /// finishes the work (FieldPostings.RaiseStone). Returns the line to show the
+    /// player, or null if refused.</summary>
+    public static string RaiseWaystone(CycleState cycle, int x, int y)
     {
-        if (!CanConjureWaypoint(cycle, x, y, out _))
+        if (!CanRaiseWaystone(cycle, x, y, out _))
         {
             return null;
         }
@@ -429,18 +425,21 @@ public static class ExpeditionAnchors
             Y = y,
             Charges = charges,
             CreatedLunation = cycle.Calendar?.CurrentLunation ?? 0,
-            CreatedBy = "castle",
+            CreatedBy = "party",
         });
 
         // A real StagingPoint, so the deploy drawer, the map markers and the
         // supply-anchor rules pick it up without a parallel system.
         cycle.World.StagingPoints ??= new List<StagingPoint>();
-        string what = poi != null ? poi.Kind.ToString() : "the site";
+        // A story place or a stranger has no phrase that reads as a location.
+        string what = poi.Kind == PoiKind.Narrative || poi.Kind == PoiKind.Companion
+            ? "a curious site"
+            : CampSight.KindPhrase(cycle.World, poi.Kind, x, y);
         cycle.World.StagingPoints.Add(new StagingPoint
         {
             X = x,
             Y = y,
-            Name = $"Waystone ({what})",
+            Name = $"Waystone at {what}",
             Source = WaypointStagingSource,
             Available = true,
         });
@@ -451,7 +450,8 @@ public static class ExpeditionAnchors
         raised.Affixes = WaystoneAffixes.ReadSite(cycle, x, y);
         WaystoneAffixes.RefreshName(cycle, raised);
 
-        string line = $"A waystone rises over {what} at ({x},{y}): {charges} dive(s) before it closes.";
+        string line = $"A waystone now stands at {what} ({x},{y}). Any party can step to it for free. "
+                    + $"You can start {charges} expedition{(charges == 1 ? "" : "s")} from it before it closes.";
         if (raised.Affixes.Count > 0)
         {
             var names = new List<string>();
@@ -459,7 +459,7 @@ public static class ExpeditionAnchors
             {
                 names.Add(WaystoneAffixes.Get(id)?.Name ?? id);
             }
-            line += $" The ground reads: {string.Join(", ", names)}.";
+            line += $" Its traits: {string.Join(", ", names)}.";
         }
         GD.Print($"[ExpeditionAnchors] {line}");
         return line;

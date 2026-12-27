@@ -112,8 +112,8 @@ public class Waypoint
     /// See the pressure test, finding 7.</summary>
     public int ExpiresAtLunation = 0;
 
-    /// <summary>"castle" or "scripted".</summary>
-    public string CreatedBy = "castle";
+    /// <summary>"party" for a stone a field party raised.</summary>
+    public string CreatedBy = "party";
 
     /// <summary>The ground this waystone opens onto (WaystoneAffixes ids:
     /// haunted, warlords, leycrossed, fogbound, farflung). Read from the site

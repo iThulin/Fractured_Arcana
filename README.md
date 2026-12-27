@@ -110,7 +110,6 @@ FracturedArcana/
 │   │   ├── Players/Unit.tscn  Monsters/TargetDummy.tscn
 │   │   └── Summons/HexTile_Stone_Blocker.tscn
 │   ├── Cards/                      # CardUI, DropSlot
-│   ├── Dev/CharacterStaging.tscn   # Dev-only staging scene
 │   ├── Negotiation/  Overworld/    # NegotiationScene; Expedition/Strategic scenes
 │   └── UI/                         # CombatUI, menus, deck/card screens, NewGameScreen
 │
