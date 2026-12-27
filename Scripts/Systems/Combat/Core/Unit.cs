@@ -768,6 +768,13 @@ public partial class Unit : Node3D
     /// turn. Reset in StartTurn.</summary>
     public bool HasUsedConsumableThisTurn = false;
     public int SummonerTeamId = -1;
+    /// <summary>What this spirit does beyond its stats, and the summon that made it. Null for others.</summary>
+    public SpiritTraits Traits;
+    public SummonSpiritEffect Summoning;
+    /// <summary>The unit whose attack or spell last hit this one.</summary>
+    public Unit LastStruckBy;
+    /// <summary>The tile this unit fell on, once it has.</summary>
+    public TileData FellOn;
     public bool OnDeathMemorial = false;
     /// <summary>Came from a card or an ability mid-fight, not from the encounter or the party.</summary>
     public bool IsCardSummon = false;
@@ -785,8 +792,8 @@ public partial class Unit : Node3D
 
     /// <summary>
     /// Cards the owning Necromancer draws when this spirit kills an enemy this turn.
-    /// Set by mark_spirits_draw_on_kill; consumed by the spirit attack in
-    /// AdvanceAllSpiritsEffect; reset (with CreateMemorialOnKill) at end of player turn.
+    /// Set by mark_spirits_draw_on_kill; paid by
+    /// CombatManager.HandleUnitDeath; reset (with CreateMemorialOnKill) at end of player turn.
     /// </summary>
     public int DrawOnKillCount = 0;
     public int SpiritDamageBuff = 0;
@@ -821,6 +828,8 @@ public partial class Unit : Node3D
             IsInvulnerable = false;
         if (VigilTurns > 0 && --VigilTurns == 0)
             IsVigil = false;
+        if (Traits is { Regen: > 0 } t)
+            Stats.Health = Math.Min(Stats.MaxHealth, Stats.Health + t.Regen);
     }
 
     /// <summary>A blow that would destroy this spirit, answered by Undying (once) or the
@@ -1520,7 +1529,10 @@ public partial class Unit : Node3D
         }
 
         if (source != null && source != this)
+        {
+            LastStruckBy = source;
             OnAttacked?.Invoke(this, source, amount);
+        }
 
         if (IsInvulnerable)
         {
@@ -1596,7 +1608,8 @@ public partial class Unit : Node3D
             SpendArmor(ref ForgeArmor);
         }
         Stats.Armor -= armorLoss;
-        Stats.Health = Math.Max(0, Stats.Health - hpLoss);
+        bool oneHpHolds = Traits?.OneHpPerHit == true && Stats.Health > 1;
+        Stats.Health = Math.Max(oneHpHolds ? 1 : 0, Stats.Health - hpLoss);
         if (RewindWard is { } ward)
         {
             if (Stats.Shield > 0)
@@ -1660,6 +1673,7 @@ public partial class Unit : Node3D
         IsDeathQueued = true;
 
         // Free the tile immediately so other units can move/spawn there
+        FellOn = CurrentTile;
         CurrentTile?.ClearOccupant(this);
         CurrentTile = null;
 
@@ -1846,6 +1860,14 @@ public partial class Unit : Node3D
     /// Called by PerformAttack/PerformRangedAttack
     /// and the spirit attack in AdvanceAllSpiritsEffect.
     /// </summary>
+    /// <summary>Attack damage the board adds to or takes from a unit: spirit auras, spirit
+    /// walls, hallowed ground. Set by CombatManager while a fight runs.</summary>
+    public static Func<Unit, int> AttackShift;
+
+    /// <summary>False while something holds this unit in place or keeps it from acting.</summary>
+    public bool CanMoveByCard => !HasStatus("rooted") && !HasStatus("frozen") && !HasStatus("stunned")
+        && !HasStatus("bound") && !HasStatus("anchored");
+
     public int ModifyOutgoingAttackDamage(int damage)
     {
         if (HasStatus("blinded"))
@@ -1855,6 +1877,8 @@ public partial class Unit : Node3D
         }
         if (HasStatus("weakened"))
             damage = Math.Max(0, damage - 2);
+        if (damage > 0 && AttackShift != null)
+            damage = Math.Max(0, damage + AttackShift(this));
         if (HasStatus("named"))
             damage /= 2;   // "it deals half damage"; stacks after Weakened's flat cut
         return damage;

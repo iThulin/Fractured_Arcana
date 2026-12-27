@@ -8,7 +8,7 @@
 		"name": "March and Remember",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "All spirits advance 2 tiles toward the nearest enemy and attack. Kills leave memorials.",
+		"rules_text": "Each of your spirits advances up to 2 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial.",
 		"tags": [
 			"spirit"
 		],
@@ -22,13 +22,13 @@
 			"type": "sequence",
 			"steps": [
 				{
+					"type": "mark_spirits_memorial_on_kill"
+				},
+				{
 					"type": "advance_all_spirits",
 					"tiles": 2,
 					"attack_if_adjacent": true,
 					"grant_attack_if_reached": true
-				},
-				{
-					"type": "mark_spirits_memorial_on_kill"
 				}
 			]
 		}
@@ -37,7 +37,7 @@
 		"name": "Memorial Ground",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Imbue target tile as Memorial Ground (3 turns). Summon spells targeting this tile cost 2 less.",
+		"rules_text": "Target tile within 4 becomes Memorial Ground, a memorial that lasts 3 turns. When you summon there, gain 2 mana.",
 		"tags": [
 			"necrotic"
 		],
@@ -46,9 +46,9 @@
 			"range": 4
 		},
 		"effect": {
-			"type": "create_memorial_ground",
+			"type": "hallow_tile",
 			"duration": 3,
-			"summon_discount": 2
+			"summon_refund": 2
 		}
 	},
 	"upgrades": [
@@ -61,23 +61,40 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].tiles",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "mark_spirits_memorial_on_kill"
+							},
+							{
+								"type": "advance_all_spirits",
+								"tiles": 3,
+								"attack_if_adjacent": true,
+								"grant_attack_if_reached": true
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits advance 3 tiles and attack. Kills leave memorials."
+					"value": "Each of your spirits advances up to 3 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.duration",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "hallow_tile",
+						"duration": 5,
+						"summon_refund": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Imbue target tile as Memorial Ground (5 turns). Summon spells cost 2 less here."
+					"value": "Target tile within 4 becomes Memorial Ground, a memorial that lasts 5 turns. When you summon there, gain 2 mana."
 				}
 			]
 		},
@@ -100,13 +117,13 @@
 								"duration": 1
 							},
 							{
+								"type": "mark_spirits_memorial_on_kill"
+							},
+							{
 								"type": "advance_all_spirits",
 								"tiles": 3,
 								"attack_if_adjacent": true,
 								"grant_attack_if_reached": true
-							},
-							{
-								"type": "mark_spirits_memorial_on_kill"
 							}
 						]
 					}
@@ -114,7 +131,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits gain +3 damage. Advance 3 tiles and attack. Kills leave memorials."
+					"value": "Your spirits gain +3 damage until your next turn. Each of your spirits advances up to 3 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial."
 				}
 			]
 		},
@@ -126,13 +143,18 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.spirit_regen",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "hallow_tile",
+						"duration": 5,
+						"summon_refund": 2,
+						"spirit_regen": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Imbue target tile as Memorial Ground (5 turns). Summon cost -2. Spirits here regen 2 HP/turn."
+					"value": "Target tile within 4 becomes Memorial Ground, a memorial that lasts 5 turns. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
 				}
 			]
 		},
@@ -155,18 +177,18 @@
 								"duration": 1
 							},
 							{
+								"type": "mark_spirits_memorial_on_kill"
+							},
+							{
 								"type": "advance_all_spirits",
 								"tiles": 3,
 								"attack_if_adjacent": true,
 								"grant_attack_if_reached": true
 							},
 							{
-								"type": "mark_spirits_memorial_on_kill"
-							},
-							{
 								"type": "advance_all_spirits",
 								"tiles": 2,
-								"attack_if_adjacent": true,
+								"attack_if_adjacent": false,
 								"if_not_adjacent_to_enemy": true
 							}
 						]
@@ -175,7 +197,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits +3 damage. Advance 3, attack. Kills: memorial. Spirits not in combat advance 2 more."
+					"value": "Your spirits gain +3 damage until your next turn. Each of your spirits advances up to 3 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial. Spirits not adjacent to an enemy then advance 2 more tiles."
 				}
 			]
 		},
@@ -189,17 +211,17 @@
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "create_memorial_ground_area",
+						"type": "hallow_tile",
 						"radius": 1,
 						"duration": 5,
-						"summon_discount": 2,
+						"summon_refund": 2,
 						"spirit_regen": 2
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Imbue target tile and adjacent tiles as Memorial Ground (5 turns). Summon cost -2. Spirits regen 2 HP/turn."
+					"value": "Target tile within 4 and the tiles adjacent to it become Memorial Ground, memorials that last 5 turns. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
 				}
 			]
 		},
@@ -222,22 +244,23 @@
 								"duration": 1
 							},
 							{
+								"type": "mark_spirits_memorial_on_kill"
+							},
+							{
 								"type": "advance_all_spirits",
 								"tiles": 3,
 								"attack_if_adjacent": true,
 								"grant_attack_if_reached": true
 							},
 							{
-								"type": "mark_spirits_memorial_on_kill"
-							},
-							{
 								"type": "advance_all_spirits",
 								"tiles": 2,
-								"attack_if_adjacent": true,
+								"attack_if_adjacent": false,
 								"if_not_adjacent_to_enemy": true
 							},
 							{
-								"type": "summon_spirit_from_new_memorials",
+								"type": "summon_spirit_from_all_memorials",
+								"new_only": true,
 								"unit": "Spirit",
 								"hp": 8,
 								"damage": 4,
@@ -249,7 +272,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits +3 damage. Advance 3, attack. Kills: memorial + summon Spirit (HP 8 / DMG 4). Remaining spirits advance 2 more."
+					"value": "Your spirits gain +3 damage until your next turn. Each of your spirits advances up to 3 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial. Spirits not adjacent to an enemy then advance 2 more tiles. Summon a Spirit on each memorial made this turn (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -263,10 +286,10 @@
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "create_memorial_ground_area",
+						"type": "hallow_tile",
 						"radius": 99,
 						"duration": 99,
-						"summon_discount": 2,
+						"summon_refund": 2,
 						"spirit_regen": 2
 					}
 				},
@@ -280,7 +303,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "The entire battlefield becomes Memorial Ground for the rest of the fight. Summon cost -2 everywhere. Spirits regen 2 HP/turn."
+					"value": "Every tile becomes Memorial Ground, a memorial, for the rest of the fight. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
 				},
 				{
 					"half": "bottom",

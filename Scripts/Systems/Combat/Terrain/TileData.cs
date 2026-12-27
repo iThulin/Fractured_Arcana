@@ -229,9 +229,6 @@ public class TileData
     public bool HasMemorial => Memorial != null && !Memorial.ConsumedThisTurn;
     public bool IsHallowed => HasMemorial && Memorial.State == MemorialState.Hallowed;
 
-    public int SummonDiscount = 0;
-    public int SummonDiscountTurns = 0;
-
     // ── Druid living-terrain (Wilding) ──────────────────────────────────────
     /// <summary>Growth stage: 0 none, 1 sapling, 2 thicket, 3 old growth. Orthogonal to ElementType, because the Druid never writes ElementType.</summary>
     public int GrowthStage = 0;

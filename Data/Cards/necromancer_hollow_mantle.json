@@ -8,7 +8,7 @@
 		"name": "Hollow Mantle",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "Gain 11 armor. For 3 turns: spells cost 1 less and you cannot be reduced below 1 HP.",
+		"rules_text": "Gain 11 armor. For 3 turns, your spells cost 1 less and damage cannot take you below 1 HP.",
 		"tags": [
 			"necrotic"
 		],
@@ -33,7 +33,7 @@
 		"name": "Open the Gate",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "For 3 turns: all enemies that die create memorials and immediately summon a spirit.",
+		"rules_text": "For 3 turns, each enemy that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1).",
 		"tags": [
 			"spirit"
 		],
@@ -55,28 +55,38 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].amount",
-					"value": 14
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[1].turns",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 14
+							},
+							{
+								"type": "hollow_mantle",
+								"turns": 4
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 14 armor. For 4 turns: spells cost 1 less, cannot be reduced below 1 HP."
+					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.turns",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "open_gate",
+						"turns": 5
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For 5 turns: all enemies that die create memorials and immediately summon a spirit."
+					"value": "For 5 turns, each enemy that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -88,13 +98,26 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[1].grief_per_turn",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 14
+							},
+							{
+								"type": "hollow_mantle",
+								"turns": 4,
+								"grief_per_turn": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 14 armor. For 4 turns: spells cost 1 less, cannot go below 1 HP, gain 2 Grief/turn."
+					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. Gain 2 Grief at the start of each of those turns."
 				}
 			]
 		},
@@ -106,13 +129,17 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.adjacent_spirit_damage",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "open_gate",
+						"turns": 5,
+						"adjacent_spirit_damage": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For 5 turns: deaths create memorials + spirits. Enemies adjacent to spirits take 2 damage at turn start."
+					"value": "For 5 turns, each enemy that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies adjacent to a spirit take 2 damage."
 				}
 			]
 		},
@@ -124,13 +151,27 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[1].draw_on_spirit_death",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 14
+							},
+							{
+								"type": "hollow_mantle",
+								"turns": 4,
+								"grief_per_turn": 2,
+								"draw_on_spirit_death": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 14 armor. For 4 turns: cost -1, cannot go below 1 HP, +2 Grief/turn. Draw 1 card when a spirit falls."
+					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. Gain 2 Grief at the start of each of those turns. Draw 1 card when one of your spirits falls."
 				}
 			]
 		},
@@ -142,13 +183,18 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.memorial_spell_discount",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "open_gate",
+						"turns": 5,
+						"adjacent_spirit_damage": 2,
+						"memorial_spell_discount": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For 5 turns: deaths create memorials + spirits. Adjacent spirit damage 2 per turn. Memorial spells cost 2 less."
+					"value": "For 5 turns, each enemy that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies adjacent to a spirit take 2 damage. Spells that require a memorial cost 2 less."
 				}
 			]
 		},
@@ -184,7 +230,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 14 armor. Untargetable for 2 turns. Spirits heal 3 HP each time you cast a spell."
+					"value": "Gain 14 armor. You are Untargetable for 2 turns. For 2 turns, your spirits heal 3 HP each time you cast a spell."
 				}
 			]
 		},
@@ -196,13 +242,19 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.turns",
-					"value": 99
+					"field": "effect",
+					"value": {
+						"type": "open_gate",
+						"turns": 99,
+						"adjacent_spirit_damage": 2,
+						"memorial_spell_discount": 2,
+						"all_deaths": true
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight: all deaths create memorials and immediately summon a spirit. Memorial spells cost 2 less."
+					"value": "For the rest of the fight, each enemy or ally that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies adjacent to a spirit take 2 damage. Spells that require a memorial cost 2 less."
 				},
 				{
 					"half": "bottom",

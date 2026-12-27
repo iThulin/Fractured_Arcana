@@ -246,6 +246,10 @@ public sealed class ExileDiscardForMemorialEffect : EffectBase
 {
 	public int Count;
 	public MemorialStrength Strength;
+	/// <summary>False exiles without leaving a memorial.</summary>
+	public bool LeaveMemorial = true;
+	/// <summary>Grief gained when at least one card is exiled.</summary>
+	public int Grief;
 
 	public ExileDiscardForMemorialEffect(int count, MemorialStrength strength)
 	{
@@ -273,7 +277,7 @@ public sealed class ExileDiscardForMemorialEffect : EffectBase
 		var req = new CardChoiceRequest
 		{
 			Title = "Remembrance",
-			Prompt = $"Exile {pick} card(s) from your discard. Each leaves a memorial on your tile.",
+			Prompt = $"Exile {pick} card(s) from your discard pile." + (LeaveMemorial ? " Each leaves a memorial on your tile." : ""),
 			Owner = casterUnit,
 			Candidates = candidates,
 			PickCount = pick,
@@ -289,13 +293,14 @@ public sealed class ExileDiscardForMemorialEffect : EffectBase
 						deck.ExilePile.Add(c);
 						released++;
 						var tile = casterUnit.CurrentTile;
-						if (tile != null)
+						if (tile != null && LeaveMemorial)
 							s.Memorials?.CreateMemorial(tile, c.CardName ?? "a memory",
 								wasAlly: true, Strength, casterUnit.TeamId);
 					}
+				if (released > 0 && Grief > 0 && casterUnit.Attunement is GriefAttunement grief)
+					grief.GainCharges(Grief);
 				s.OnDrawCards?.Invoke(casterUnit);
-				s.Log($"[Remembrance] {casterUnit.Name} released {released} card(s); " +
-					  $"{released} memorial mark(s) on their tile.");
+				s.Log($"[Remembrance] {casterUnit.Name} exiled {released} card(s) from the discard pile.");
 			},
 		};
 		s.RequestCardChoice(req);

@@ -1366,7 +1366,8 @@ public sealed class HealEffect : BoonEffect
 		foreach (var unit in Receivers(s, caster, targets))
 		{
 			int before = unit.Stats.Health;
-			unit.Stats.Health = Math.Min(unit.Stats.MaxHealth, before + Amount);
+			unit.Stats.Health = Math.Min(unit.Stats.MaxHealth,
+				before + Amount * NecroEffectUtil.HealingFactor(s, FindCasterUnit(s, caster)?.TeamId ?? 0));
 			unit.RefreshHealthBar();
 			s.Log($"[Heal] {unit.Name} heals {unit.Stats.Health - before} HP (now {unit.Stats.Health}/{unit.Stats.MaxHealth}).");
 		}

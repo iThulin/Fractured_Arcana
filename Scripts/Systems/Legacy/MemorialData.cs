@@ -50,10 +50,22 @@ public class MemorialData
             State = MemorialState.Established;
     }
 
-    public void Hallow()
+    /// <summary>What the hallowing does, null when this memorial is not hallowed.</summary>
+    public HallowTerms Hallowing;
+    /// <summary>Made by hallowing bare ground rather than by a death.</summary>
+    public bool IsGround;
+
+    public void Hallow(HallowTerms terms)
     {
         State = MemorialState.Hallowed;
         Strength = MemorialStrength.Strong;
+        Hallowing = terms;
+    }
+
+    public void Unhallow()
+    {
+        State = MemorialState.Established;
+        Hallowing = null;
     }
 
     // Strength integer for card math (Revenant HP scaling, etc.)

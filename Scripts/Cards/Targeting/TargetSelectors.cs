@@ -166,6 +166,7 @@ public sealed class SelectUnitTarget : ITargetSelector
     public bool los;
     public bool friendlyOnly;
     public bool constructsOnly;
+    public bool spiritsOnly;
 
     /// <summary>Arc by default: school magic goes over low walls. A card sets
     /// <c>"delivery": "bolt"</c> to fly straight and respect cover like an arrow.</summary>
@@ -204,6 +205,7 @@ public sealed class SelectUnitTarget : ITargetSelector
             if (unit == casterUnit) continue;
             if (!TargetingHelpers.PassesTeamFilter(unit, casterUnit, enemyOnly, friendlyOnly)) continue;
             if (constructsOnly && !unit.IsConstruct) continue;
+            if (spiritsOnly && !(unit.IsSpirit && unit.SummonerTeamId == casterUnit.TeamId)) continue;
 
             int dist = s.Grid.Distance(center, unit.CurrentTile.Axial);
             if (dist > range) continue;
@@ -608,6 +610,8 @@ public sealed class SelectAdjacentToTarget : ITargetSelector
 {
     public bool IncludeTiles;
     public bool EnemiesOnly;
+    /// <summary>The most units it picks.</summary>
+    public int Count = 99;
 
     public SelectAdjacentToTarget(bool includeTiles = true, bool enemiesOnly = false)
     {
@@ -636,6 +640,8 @@ public sealed class SelectAdjacentToTarget : ITargetSelector
                      && (!EnemiesOnly
                          || TargetingHelpers.PassesTeamFilter(tile.Occupant, casterUnit, true)))
                 targets.Items.Add(tile.Occupant);
+            if (targets.Items.Count >= Count)
+                break;
         }
 
         return targets.Items.Count > 0;

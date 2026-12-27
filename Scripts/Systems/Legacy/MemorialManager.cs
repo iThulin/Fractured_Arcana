@@ -73,18 +73,16 @@ public class MemorialManager
     }
 
     // ── Called by Hallowed Ground / Memorial Garden card effects ────
-    public void HallowTile(TileData tile)
+    public void HallowTile(TileData tile, HallowTerms terms)
     {
         if (tile == null) return;
 
+        // Ground with no memorial gets one to carry the hallowing, and loses it with it
         if (!tile.HasMemorial)
-        {
-            // Create a faint memorial as the base for hallowing
             tile.Memorial = new MemorialData("Hallowed Ground", false,
-                                             MemorialStrength.Faint, -1);
-        }
+                                             MemorialStrength.Faint, terms.OwnerTeam) { IsGround = true };
 
-        tile.Memorial.Hallow();
+        tile.Memorial.Hallow(terms);
         OnMemorialChanged?.Invoke(tile);
     }
 
@@ -94,6 +92,11 @@ public class MemorialManager
         if (!tile.HasMemorial) return false;
 
         tile.Memorial.ConsumedThisTurn = true;
+        var hallow = tile.Memorial.Hallowing;
+        if (hallow is { ConsumeDamage: > 0 })
+            foreach (var near in _grid.Tiles.Values.Where(t => _grid.Distance(tile.Axial, t.Axial) <= 1).ToList())
+                if (near.Occupant is { } unit && unit.Stats.IsAlive && !unit.IsMapObject && unit.TeamId != hallow.OwnerTeam)
+                    unit.ApplyDamage(hallow.ConsumeDamage);
         return true;
     }
 
@@ -141,6 +144,18 @@ public class MemorialManager
                 tile.Memorial = null;
                 OnMemorialRemoved?.Invoke(tile);
                 continue;
+            }
+
+            if (tile.Memorial.Hallowing is { Turns: < 99 } hallow && --hallow.Turns <= 0)
+            {
+                if (tile.Memorial.IsGround)
+                {
+                    tile.Memorial = null;
+                    OnMemorialRemoved?.Invoke(tile);
+                    continue;
+                }
+                tile.Memorial.Unhallow();
+                OnMemorialChanged?.Invoke(tile);
             }
 
             bool wasChanged = tile.Memorial.State == MemorialState.Fresh;

@@ -275,7 +275,11 @@ public static partial class CardScriptRegistry
                 "strong" => MemorialStrength.Strong,
                 _ => MemorialStrength.Solid,
             };
-            return new ExileDiscardForMemorialEffect(count, strength).WithTag("Memorial");
+            return new ExileDiscardForMemorialEffect(count, strength)
+            {
+                Grief = n.TryGetProperty("grief", out var gr) ? gr.GetInt32() : 0,
+                LeaveMemorial = !n.TryGetProperty("memorial", out var lm) || lm.GetBoolean(),
+            }.WithTag("Memorial");
         });
 
         RegisterEffect("empty", _ => new EmptyEffect());
@@ -699,7 +703,7 @@ public static partial class CardScriptRegistry
                 delivery = Delivery.Bolt;
                 los = true;
             }
-            return new SelectUnitTarget(enemyOnly, range, los, Flag(n, "friendlies_only"), delivery) { constructsOnly = Flag(n, "constructs_only") };
+            return new SelectUnitTarget(enemyOnly, range, los, Flag(n, "friendlies_only"), delivery) { constructsOnly = Flag(n, "constructs_only"), spiritsOnly = Flag(n, "spirits_only") };
         });
 
         // Tile selector: { "type": "tile", "range": n }
@@ -774,7 +778,7 @@ public static partial class CardScriptRegistry
             // (tile_interaction_spec §8.5f Conductor's Baton, §8.5h Avalanche Verdict):
             // without it the selector hit friendly adjacent units too.
             bool enemiesOnly = n.TryGetProperty("enemies_only", out var eo) && eo.GetBoolean();
-            return new SelectAdjacentToTarget(includeTiles, enemiesOnly);
+            return new SelectAdjacentToTarget(includeTiles, enemiesOnly) { Count = n.TryGetProperty("count", out var ct) ? ct.GetInt32() : 99 };
         });
 
         // Element tile selector: { "type": "element_tile", "element": "fire", "range": n }

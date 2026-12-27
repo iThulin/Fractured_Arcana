@@ -8,7 +8,7 @@
 		"name": "The Honored Dead",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Summon a Revenant Elder on target memorial (HP 20 / DMG 6 / SPD 2). Spirits within 3 gain +2 damage. On death: leaves 2 memorials and grants 2 Grief.",
+		"rules_text": "Summon a Revenant Elder on target memorial within 4 (HP 20 / DMG 6 / SPD 2). Your other spirits within 3 of it gain +2 damage. When it falls, it leaves 2 memorials and you gain 2 Grief.",
 		"tags": [
 			"spirit"
 		],
@@ -28,7 +28,7 @@
 					"hp": 20,
 					"damage": 6,
 					"speed": 2,
-					"on_death_memorial_count": 2,
+					"on_death_memorials": 2,
 					"on_death_grief": 2
 				},
 				{
@@ -43,7 +43,7 @@
 		"name": "Memorial Wave",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 3 damage to all enemies per memorial on the board. Consume all memorials (Strong memorials endure). Draw 1 card per memorial consumed.",
+		"rules_text": "Deal 3 damage to every enemy per memorial on the board. Consume every memorial that is not Strong. Draw 1 card per memorial consumed.",
 		"tags": [
 			"necrotic"
 		],
@@ -61,7 +61,7 @@
 					"damage_per": 3
 				},
 				{
-					"type": "consume_all_memorials_global",
+					"type": "consume_all_memorials",
 					"draw_per": 1,
 					"spare_strong": true
 				}
@@ -78,33 +78,54 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].hp",
-					"value": 25
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[0].damage",
-					"value": 8
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[1].spirit_buff_damage",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon_spirit",
+								"unit": "Revenant_Elder",
+								"hp": 25,
+								"damage": 8,
+								"speed": 2,
+								"on_death_memorials": 2,
+								"on_death_grief": 2
+							},
+							{
+								"type": "elder_aura",
+								"spirit_buff_damage": 3,
+								"spirit_buff_range": 3
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Revenant Elder (HP 25 / DMG 8 / SPD 2). Spirits within 3 gain +3 damage. Death: 2 memorials + 2 Grief."
+					"value": "Summon a Revenant Elder on target memorial within 4 (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 of it gain +3 damage. When it falls, it leaves 2 memorials and you gain 2 Grief."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].damage_per",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage_per_memorial_global",
+								"damage_per": 4
+							},
+							{
+								"type": "consume_all_memorials",
+								"draw_per": 1,
+								"spare_strong": true
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage to all enemies per memorial. Consume all memorials. Draw 1 card per memorial consumed."
+					"value": "Deal 4 damage to every enemy per memorial on the board. Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
 				}
 			]
 		},
@@ -116,13 +137,32 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[1].protect_memorials",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon_spirit",
+								"unit": "Revenant_Elder",
+								"hp": 25,
+								"damage": 8,
+								"speed": 2,
+								"on_death_memorials": 2,
+								"on_death_grief": 2
+							},
+							{
+								"type": "elder_aura",
+								"spirit_buff_damage": 3,
+								"spirit_buff_range": 3,
+								"spirit_buff_armor": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon Revenant Elder (HP 25 / DMG 8). Spirits +3 damage within 3. Memorials protected from enemy effects. Death: 2 memorials + 2 Grief."
+					"value": "Summon a Revenant Elder on target memorial within 4 (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 of it gain +3 damage and +2 armor each turn. When it falls, it leaves 2 memorials and you gain 2 Grief."
 				}
 			]
 		},
@@ -148,7 +188,7 @@
 								"collision_damage": 2
 							},
 							{
-								"type": "consume_all_memorials_global",
+								"type": "consume_all_memorials",
 								"draw_per": 1,
 								"spare_strong": true
 							}
@@ -158,7 +198,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage/memorial to all. Push all enemies 2 tiles from nearest memorial. Consume all: draw 1 card per memorial."
+					"value": "Deal 4 damage to every enemy per memorial on the board. Push each enemy 2 tiles away from its nearest memorial (collision 2). Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
 				}
 			]
 		},
@@ -180,8 +220,14 @@
 								"hp": 25,
 								"damage": 8,
 								"speed": 2,
-								"on_death_memorial_count": 2,
+								"on_death_memorials": 2,
 								"on_death_grief": 2
+							},
+							{
+								"type": "elder_aura",
+								"spirit_buff_damage": 3,
+								"spirit_buff_range": 3,
+								"spirit_buff_armor": 2
 							},
 							{
 								"type": "retarget",
@@ -189,20 +235,25 @@
 									"type": "nearest_memorial"
 								},
 								"do": {
-									"type": "summon_spirit",
-									"unit": "Revenant_Elder",
-									"hp": 25,
-									"damage": 8,
-									"speed": 2,
-									"on_death_memorial_count": 2,
-									"on_death_grief": 2
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "summon_spirit",
+											"unit": "Revenant_Elder",
+											"hp": 25,
+											"damage": 8,
+											"speed": 2,
+											"on_death_memorials": 2,
+											"on_death_grief": 2
+										},
+										{
+											"type": "elder_aura",
+											"spirit_buff_damage": 3,
+											"spirit_buff_range": 3,
+											"spirit_buff_armor": 2
+										}
+									]
 								}
-							},
-							{
-								"type": "elder_aura",
-								"spirit_buff_damage": 3,
-								"spirit_buff_range": 3,
-								"protect_memorials": true
 							}
 						]
 					}
@@ -210,7 +261,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon 2 Revenant Elders, one at target memorial and one at the nearest other. Spirits +3 damage. Memorials protected."
+					"value": "Summon a Revenant Elder on target memorial within 4 and another on the memorial nearest to you (HP 25 / DMG 8 / SPD 2 each). Your other spirits within 3 of an elder gain +3 damage and +2 armor each turn. When an elder falls, it leaves 2 memorials and you gain 2 Grief."
 				}
 			]
 		},
@@ -236,15 +287,15 @@
 								"collision_damage": 2
 							},
 							{
-								"type": "consume_all_memorials_global",
+								"type": "consume_all_memorials",
 								"draw_per": 1,
-								"summon_before_consume": {
+								"spare_strong": true,
+								"summon_per": {
 									"unit": "Spirit",
 									"hp": 6,
 									"damage": 3,
 									"speed": 1
-								},
-								"spare_strong": true
+								}
 							}
 						]
 					}
@@ -252,7 +303,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "4 damage/memorial to all. Push 2 from memorial. Per memorial: summon Spirit (HP 6 / DMG 3), then consume (draw 1 card)."
+					"value": "Deal 4 damage to every enemy per memorial on the board. Push each enemy 2 tiles away from its nearest memorial (collision 2). Each memorial raises a Spirit (HP 6 / DMG 3 / SPD 1). Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
 				}
 			]
 		},
@@ -274,16 +325,16 @@
 								"hp": 25,
 								"damage": 8,
 								"speed": 2,
-								"on_death_becomes_memorial": true,
-								"on_death_memorial_strength": "strong",
-								"on_death_rise_again_from_nearest_memorial": true,
-								"on_death_grief": 2
+								"on_death_memorials": 1,
+								"on_death_strength": "strong",
+								"on_death_grief": 2,
+								"on_death_rise_again": true
 							},
 							{
 								"type": "elder_aura",
 								"spirit_buff_damage": 3,
 								"spirit_buff_range": 3,
-								"protect_memorials": true
+								"spirit_buff_armor": 2
 							}
 						]
 					}
@@ -291,7 +342,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon the Covenant Elder (HP 25 / DMG 8). Cannot die. It becomes a Strong memorial on death, then rises again next turn. Spirits +3 damage. Memorials protected."
+					"value": "Summon the Covenant Elder on target memorial within 4 (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 of it gain +3 damage and +2 armor each turn. When it falls, it leaves a Strong memorial, you gain 2 Grief, and it rises again from that memorial, or the nearest one, at the start of your next turn."
 				}
 			]
 		},
@@ -329,7 +380,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage/memorial to all. Push 2 from nearest memorial. Draw 1 card per memorial. Strengthen all memorials instead of consuming."
+					"value": "Deal 4 damage to every enemy per memorial on the board. Push each enemy 2 tiles away from its nearest memorial (collision 2). Draw 1 card per memorial. Each memorial grows one step stronger."
 				}
 			]
 		}

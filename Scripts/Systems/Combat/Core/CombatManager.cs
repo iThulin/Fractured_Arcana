@@ -199,6 +199,7 @@ public partial class CombatManager : Node3D
         InstallReactions();   // Edge M4: walk-step hook and routing cost
         InstallIntentTime();  // Chronomancer Defer / Advance hooks
         InstallAnchorHooks(); // Temporal Anchor lethal save
+        InstallSpiritHooks();
         InstallEnchanterHooks(); // Names break on walk; breaks feed the Weave
         InstallLeafHooks();      // Arcanist leaf: on-demand recital
         InstallAnnotatorHooks(); // Arcanist: Purloin's seam
@@ -388,6 +389,7 @@ public partial class CombatManager : Node3D
         UninstallIntentTime();
         UninstallAnchorHooks();
         UninstallEnchanterHooks();
+        UninstallSpiritHooks();
         UninstallAnnotatorHooks();
         ElementReactions.Log = null;
         StopTutorialMoments();   // a checklist stops listening with its fight
@@ -2908,6 +2910,7 @@ public partial class CombatManager : Node3D
         // this method was already outside the loop; these two were the exception.
         if (!extraTurn)
         {
+            TickHallowedGround();
             State.Memorials.Tick();
             State.Glyphs?.Tick(State);
         }
@@ -3633,6 +3636,7 @@ public partial class CombatManager : Node3D
         // armor took whole still hit. Its damage carries no source, so it cannot answer
         // itself, and the team check above keeps it off a friendly blow.
         ResolveRetaliation(target, source);
+        SpiritRetaliation(target, source);
 
         EdgeRules.OnStruck(target, _edgeActivationId);
 
@@ -4281,65 +4285,17 @@ public partial class CombatManager : Node3D
         if (unit.IsSpirit && unit.CurrentTile != null && State != null)
             State.SpiritDeathTiles.Add(unit.CurrentTile.Axial);
 
-        // ── Memorial creation ─────────────────────────────────────────────
-        if (State?.Memorials != null && unit.CurrentTile != null)
-        {
-            int necroTeam = -1;
-            foreach (var u in playerUnits)
-            {
-                if (u != null && u.School == CardSchool.Necromancer)
-                {
-                    necroTeam = u.TeamId;
-                    break;
-                }
-            }
-
-            if (unit.HasStatus("exiled"))
-            {
-                State.Log($"[Exile] {unit.Name} leaves nothing behind. No memorial.");
-            }
-            else if (unit.LeaveMemorialOnDeath.HasValue)
-            {
-                // Explicit card mark (Last Words), which overrides everything else.
-                int team = necroTeam >= 0 ? necroTeam : 0;
-                State.Memorials.CreateMemorial(unit.CurrentTile, unit.Name,
-                    wasAlly: false, unit.LeaveMemorialOnDeath.Value, team);
-                State.Log($"[LastWords] {unit.Name} died while marked. {unit.LeaveMemorialOnDeath.Value} memorial created.");
-            }
-            else if (unit.HasStatus("haunted"))
-            {
-                // Haunted overrides normal memorial creation and always creates a
-                // Strong memorial regardless of whether a Necromancer is present,
-                // and regardless of the unit's HP tier.
-                int team = necroTeam >= 0 ? necroTeam : 0;
-                State.Memorials.CreateMemorial(unit.CurrentTile, unit.Name,
-                    wasAlly: false, MemorialStrength.Strong, team);
-                State.Log($"[Haunted] {unit.Name} died while haunted. Strong memorial created.");
-            }
-            else if (unit.OnDeathMemorial)
-            {
-                // Honored Guard (Final Escort): this spirit leaves a memorial when it falls.
-                State.Memorials.CreateMemorial(unit.CurrentTile, unit.Name,
-                    wasAlly: true, MemorialStrength.Solid, necroTeam >= 0 ? necroTeam : 0);
-            }
-            else if (necroTeam >= 0 && (!unit.IsCardSummon || unit.IsConstruct || unit.TeamId != 0))
-            {
-                // Normal Necromancer memorial, strength based on unit HP tier
-                State.Memorials.CreateMemorial(unit.CurrentTile, unit, necroTeam);
-            }
-        }
-        // ─────────────────────────────────────────────────────────────────
+        LeaveMemorials(unit);   // and what the loss pays (CombatManager.Spirits.cs)
 
         // Wildlife death enriches the ground: the circle of life
         if (State?.Growth != null && unit.CurrentTile != null && unit.HasStatus("wildlife"))
             State.Growth.LeaveCarcass(unit.CurrentTile, unit);
 
-        if (!unit.IsDeathQueued)
-            unit.Die();
-
         // Make sure the unit's logical death cleanup ran
+        var fellOn = unit.CurrentTile;
         if (!unit.IsDeathQueued)
             unit.Die();
+        QueueFallen(unit, fellOn ?? unit.FellOn);
 
         // Clear any selection pointing at this unit
         if (selectedUnit == unit)
@@ -6942,6 +6898,15 @@ public partial class CombatManager : Node3D
                     }
                     break;
 
+                case "two_memorials_nearby":
+                    if (selectedUnit?.CurrentTile == null || State.Memorials == null
+                        || State.Memorials.GetMemorialsInRange(selectedUnit.CurrentTile.Axial, 3).Count < 2)
+                    {
+                        failReason = "Requires 2 memorials within 3 of you!";
+                        return false;
+                    }
+                    break;
+
                 case "memorial_or_spirit_nearby":
                 {
                     // (2026-07-29, audit follow-up) This key was AUTHORED on
@@ -7435,6 +7400,11 @@ public partial class CombatManager : Node3D
                 if (ut.friendlyOnly && unit.TeamId != selectedUnit?.TeamId)
                 {
                     CastFail($"{resolvedHalf.Name}: must target you or an ally.");
+                    return;
+                }
+                if (ut.spiritsOnly && !(unit.IsSpirit && unit.SummonerTeamId == selectedUnit?.TeamId))
+                {
+                    CastFail($"{resolvedHalf.Name}: must target one of your spirits.");
                     return;
                 }
                 if (ut.constructsOnly && !unit.IsConstruct)

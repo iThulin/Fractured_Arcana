@@ -60,13 +60,13 @@ public sealed class GameState
 
     /// <summary>Mana off this caster's next spell from cards and items that say "your next
     /// spell costs less". Read by ManaCost.EffectiveAmount.</summary>
-    public int NextSpellDiscount(Unit caster)
+    public int NextSpellDiscount(Unit caster, CardHalf half = null)
     {
         int off = 0;
         if (ActiveEffects != null && caster != null)
             foreach (var e in ActiveEffects)
                 if (!e.IsExpired)
-                    off += e.CostReduction(caster);
+                    off += e.CostReduction(caster, half);
         return off;
     }
     public int SpellsCastThisTurn = 0;
@@ -108,6 +108,9 @@ public sealed class GameState
 
     /// <summary>Combined StrengthValue of memorials consumed by the most recent consume_memorials_for_champion step. Read by summon_spirit_scaled.</summary>
     public int LastMemorialStrengthConsumed = 0;
+
+    /// <summary>The spirit or structure this cast raised last, null when the summon failed. An aura step binds to it.</summary>
+    public Unit LastSpirit;
 
     /// <summary>Tiles where friendly spirits have fallen this combat. Appended by HandleUnitDeath; read by summon_spirit_from_all_memorials_and_death_sites.</summary>
     public List<Vector2I> SpiritDeathTiles = new();
@@ -344,7 +347,7 @@ public sealed class GameState
 
     public Dictionary<Entity, int> Mana = new();
 
-    public List<Action> OnTurnEndCleanups;
+    public List<Action> OnTurnEndCleanups = new();
 
     public GameState()
     {

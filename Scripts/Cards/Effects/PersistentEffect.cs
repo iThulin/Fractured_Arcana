@@ -50,6 +50,12 @@ public abstract class PersistentEffect
 
     /// <summary>Mana this effect takes off the next spell <paramref name="caster"/> casts.</summary>
     public virtual int CostReduction(Unit caster) => 0;
+    /// <summary>The same, for effects that only discount some spells.</summary>
+    public virtual int CostReduction(Unit caster, CardHalf half) => CostReduction(caster);
+
+    /// <summary>A unit fell on this tile. Called once the board has settled, never from inside
+    /// the blow, so an effect may summon here.</summary>
+    public virtual void OnUnitDied(GameState s, Unit fallen, TileData tile) { }
 
     /// <summary>True once <see cref="TurnsRemaining"/> reaches 0. The combat loop garbage-collects expired entries.</summary>
     public bool IsExpired => TurnsRemaining <= 0;

@@ -341,8 +341,6 @@ public partial class HallStage : Node3D
             tile.ObstacleKind = row.Obstacle;
             tile.ObstacleHp = row.ObstacleHp;
             tile.CarcassTicks = row.Carcass;
-            tile.SummonDiscount = row.Discount;
-            tile.SummonDiscountTurns = row.DiscountTurns;
             tile.TileView?.SetTerrainScar(row.Scar);
             _grid.ApplyVisualToTile(tile);
         }

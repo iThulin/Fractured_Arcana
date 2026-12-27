@@ -79,11 +79,12 @@ public sealed class ManaCost : ICost
         // affordability and payment can never disagree.
         if (u != null && u.IsPlayerControlled)
         {
+            var half = s.CostContextHalf ?? InferHalf(s.CostContextCard, baseAmount);
             int glyphDiscount = Names.FirstCardDiscount(u)
                 + GlyphManager.StandingCostReduction(u)
                 + ArcaneStructures.CostReduction(s, u)
-                + s.NextSpellDiscount(u)
-                + GlyphManager.ArchitectureDiscount(s, u, s.CostContextHalf ?? InferHalf(s.CostContextCard, baseAmount));
+                + s.NextSpellDiscount(u, half)
+                + GlyphManager.ArchitectureDiscount(s, u, half);
             if (glyphDiscount > 0)
                 amount = Math.Max(0, amount - glyphDiscount);
         }

@@ -37,7 +37,7 @@
 		"name": "Necrotic Surge",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Deal 4 damage. Heal for half the damage dealt.",
+		"rules_text": "Deal 4 damage. You heal half the damage dealt.",
 		"tags": [
 			"necrotic"
 		],
@@ -81,13 +81,25 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 6
+							},
+							{
+								"type": "heal_fraction_of_damage",
+								"fraction": 0.5
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 6 damage. Heal for half the damage dealt."
+					"value": "Deal 6 damage. You heal half the damage dealt."
 				}
 			]
 		},
@@ -174,7 +186,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Heal half the damage dealt. Adjacent to memorial: heal full amount instead."
+					"value": "Deal 7 damage. You heal half the damage dealt, or all of it if the target is on or adjacent to a memorial."
 				}
 			]
 		},
@@ -249,7 +261,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Heal half. Gain 1 Grief per 3 damage dealt."
+					"value": "Deal 7 damage. You heal half the damage dealt. Gain 1 Grief per 3 damage dealt."
 				}
 			]
 		},
@@ -325,7 +337,7 @@
 								}
 							},
 							{
-								"type": "heal_fraction_of_total_damage",
+								"type": "heal_fraction_of_damage",
 								"fraction": 1.0
 							}
 						]
@@ -341,7 +353,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 5 damage to all enemies. Heal for the total damage dealt across all targets."
+					"value": "Deal 5 damage to every enemy. You heal the total damage dealt."
 				}
 			]
 		}

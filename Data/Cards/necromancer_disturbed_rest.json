@@ -8,7 +8,7 @@
 		"name": "Disturbed Rest",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Pull target enemy 3 toward you, then deal 2. Memorials it is dragged across Stir it for 3 each.",
+		"rules_text": "Pull the target 3 tiles. It takes 3 damage from each memorial it is dragged onto. Then deal 2 damage.",
 		"tags": [
 			"spirit"
 		],
@@ -36,7 +36,7 @@
 		"name": "Shoulder to Shoulder",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Push target 2 (collision 3).",
+		"rules_text": "Push the target 2 tiles in a direction you choose (collision 3).",
 		"tags": [
 			"spirit"
 		],
@@ -65,7 +65,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull target enemy 3 toward you, then deal 4. Memorials it is dragged across Stir it for 3 each."
+					"value": "Pull the target 3 tiles. It takes 3 damage from each memorial it is dragged onto. Then deal 4 damage."
 				},
 				{
 					"half": "bottom",
@@ -75,7 +75,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 2 (collision 4)."
+					"value": "Push the target 2 tiles in a direction you choose (collision 4)."
 				}
 			],
 			"top_name": "Disturbed Rest+",
@@ -94,7 +94,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull target enemy 4 toward you, then deal 4. Memorials it is dragged across Stir it for 3 each."
+					"value": "Pull the target 4 tiles. It takes 3 damage from each memorial it is dragged onto. Then deal 4 damage."
 				}
 			],
 			"top_name": "Grave Pull"
@@ -112,7 +112,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 3 (collision 4)."
+					"value": "Push the target 3 tiles in a direction you choose (collision 4)."
 				}
 			],
 			"bottom_name": "Pallbearer's Shove"
@@ -135,7 +135,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull target enemy 4 toward you, then deal 6. Memorials it is dragged across Stir it for 3 each."
+					"value": "Pull the target 4 tiles. It takes 3 damage from each memorial it is dragged onto. Then deal 6 damage."
 				}
 			],
 			"top_name": "Restless Dead"
@@ -163,7 +163,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 3 (collision 5) and deal 3."
+					"value": "Push the target 3 tiles in a direction you choose (collision 5). Deal 3 damage."
 				}
 			],
 			"bottom_name": "Crushing Advance"
@@ -198,7 +198,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull target enemy 4 toward you, deal 4, and Root it for 1 turn. Memorials it crosses Stir it for 3 each."
+					"value": "Pull the target 4 tiles. It takes 3 damage from each memorial it is dragged onto. Then deal 4 damage. The target is Rooted for 1 turn."
 				}
 			],
 			"top_name": "Mass Grave"
@@ -221,7 +221,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 3 (collision 5) and deal 4."
+					"value": "Push the target 3 tiles in a direction you choose (collision 5). Deal 4 damage."
 				}
 			],
 			"bottom_name": "Funeral March"

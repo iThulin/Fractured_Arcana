@@ -8,7 +8,7 @@
 		"name": "Dirge",
 		"mana": 3,
 		"speed": "Reflex",
-		"rules_text": "All enemies within 2 of any spirit or memorial take 3 damage and are pushed 1 tile.",
+		"rules_text": "Every enemy within 2 of a spirit or memorial takes 3 damage and is Haunted for 1 turn.",
 		"tags": [
 			"spirit"
 		],
@@ -21,14 +21,14 @@
 		"effect": {
 			"type": "dirge_pulse",
 			"damage": 3,
-			"push": 1
+			"haunt": 1
 		}
 	},
 	"bottom": {
 		"name": "Memorial Garden",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Hallow target tile (3 turns). Spirits within 2 of this tile auto-rise from memorials at turn start.",
+		"rules_text": "Hallow target tile within 4 for 3 turns. At the start of your turn, each other memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1).",
 		"tags": [
 			"spirit"
 		],
@@ -52,28 +52,31 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.damage",
-					"value": 4
-				},
-				{
-					"half": "top",
-					"field": "effect.push",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "dirge_pulse",
+						"damage": 4,
+						"haunt": 1
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All enemies within 2 of any spirit or memorial take 4 damage and are pushed 2 tiles."
+					"value": "Every enemy within 2 of a spirit or memorial takes 4 damage and is Haunted for 1 turn."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.duration",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "hallow_tile",
+						"duration": 5,
+						"auto_rise_range": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow target tile (5 turns). Spirits within 2 auto-rise from memorials at turn start."
+					"value": "Hallow target tile within 4 for 5 turns. At the start of your turn, each other memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -85,13 +88,17 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.collision_damage",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "dirge_pulse",
+						"damage": 4,
+						"haunt": 2
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All enemies within 2 of any spirit/memorial take 4 damage, pushed 2. Collision: 3 bonus damage."
+					"value": "Every enemy within 2 of a spirit or memorial takes 4 damage and is Haunted for 2 turns."
 				}
 			]
 		},
@@ -103,13 +110,18 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.enemy_debuff",
-					"value": "weakened_2"
+					"field": "effect",
+					"value": {
+						"type": "hallow_tile",
+						"duration": 5,
+						"auto_rise_range": 2,
+						"enemy_weaken": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow tile (5 turns). Spirits auto-rise from nearby memorials. Enemies on this tile deal 2 less damage."
+					"value": "Hallow target tile within 4 for 5 turns. At the start of your turn, each other memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1). Enemies standing on it deal 2 less damage."
 				}
 			]
 		},
@@ -128,12 +140,12 @@
 							{
 								"type": "dirge_pulse",
 								"damage": 4,
-								"push": 2,
-								"collision_damage": 3
+								"haunt": 2
 							},
 							{
 								"type": "advance_all_spirits",
-								"tiles": 1
+								"tiles": 1,
+								"attack_if_adjacent": false
 							}
 						]
 					}
@@ -141,7 +153,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All enemies within 2 of any spirit/memorial: 4 damage, push 2, 3 collision. All spirits advance 1 tile."
+					"value": "Every enemy within 2 of a spirit or memorial takes 4 damage and is Haunted for 2 turns. Your spirits advance 1 tile toward their nearest enemy."
 				}
 			]
 		},
@@ -153,18 +165,19 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.duration",
-					"value": 99
-				},
-				{
-					"half": "bottom",
-					"field": "effect.on_destroy_damage",
-					"value": 8
+					"field": "effect",
+					"value": {
+						"type": "hallow_tile",
+						"duration": 99,
+						"auto_rise_range": 2,
+						"enemy_weaken": 2,
+						"consume_damage": 8
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow tile for the rest of the fight. Spirits auto-rise from nearby memorials. Enemies here deal 2 less. Destroyed: 8 damage."
+					"value": "Hallow target tile within 4 for the rest of the fight. At the start of your turn, each other memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1). Enemies standing on it deal 2 less damage. When it is consumed, enemies on or adjacent to it take 8 damage."
 				}
 			]
 		},
@@ -178,17 +191,17 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "dirge_pulse_global",
+						"type": "dirge_pulse",
 						"damage": 4,
-						"push": 2,
-						"collision_damage": 3,
+						"haunt": 2,
+						"global": true,
 						"adjacent_spirit_multiplier": 2
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All enemies on the board: 4 damage, push 2, 3 collision. Adjacent to a spirit: double damage."
+					"value": "Every enemy takes 4 damage, or 8 if it is adjacent to one of your spirits, and is Haunted for 2 turns."
 				}
 			]
 		},
@@ -202,17 +215,17 @@
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "hallow_area",
+						"type": "hallow_tile",
 						"radius": 2,
 						"duration": 99,
 						"auto_rise_range": 2,
-						"enemy_debuff": "weakened_2"
+						"enemy_weaken": 2
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow all tiles within 2 for the rest of the fight. Spirits auto-rise from nearby memorials. Enemies deal 2 less."
+					"value": "Hallow every tile within 2 of target tile within 4 for the rest of the fight. At the start of your turn, each unhallowed memorial within 2 of them raises a Spirit (HP 8 / DMG 4 / SPD 1). Enemies standing on them deal 2 less damage."
 				}
 			]
 		}
