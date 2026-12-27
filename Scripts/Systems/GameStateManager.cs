@@ -33,6 +33,42 @@ public sealed class GameState
 
     /// <summary>The most recently resolved StackItem. Set by Resolver.ResolveTop; read by replicate/echo/mana-refund effects.</summary>
     public StackItem LastResolvedItem;
+
+    /// <summary>One spell cast from a card this turn, for effects that copy an earlier spell.</summary>
+    public sealed record CastRecord(Unit Caster, CardHalf Half, Card Card, int BonusDamage);
+
+    /// <summary>Spells cast from cards this turn, oldest first. Cleared as the player's turn starts.</summary>
+    public readonly List<CastRecord> CastsThisTurn = new();
+
+    /// <summary>Cards that return to the hand after their next cast instead of being discarded.
+    /// Consumed by CombatManager's discard step.</summary>
+    public readonly HashSet<Guid> ReturnAfterCast = new();
+
+    /// <summary>Halves that are Reflex speed for the rest of the fight (Magnum Opus).</summary>
+    public readonly HashSet<CardHalf> ReflexHalves = new();
+
+    /// <summary>Casts a half for free, aimed automatically: at the given unit when it is a legal
+    /// target, otherwise at the nearest enemy or the most wounded ally. The last value scales
+    /// the damage. False when nothing could be aimed at. Set by CombatManager.</summary>
+    public Func<Unit, CardHalf, Unit, float, bool> FreeCast;
+
+    /// <summary>True when this unit may cast the ability as a response.</summary>
+    public bool IsReflex(Ability a, Unit caster) =>
+        a != null && (a.Speed == PlaySpeed.Reflex
+            || (a is CardHalf half && (ReflexHalves.Contains(half)
+                || (caster?.ReflexFromCost is int from && half.ManaCost >= from))));
+
+    /// <summary>Mana off this caster's next spell from cards and items that say "your next
+    /// spell costs less". Read by ManaCost.EffectiveAmount.</summary>
+    public int NextSpellDiscount(Unit caster, CardHalf half = null)
+    {
+        int off = 0;
+        if (ActiveEffects != null && caster != null)
+            foreach (var e in ActiveEffects)
+                if (!e.IsExpired)
+                    off += e.CostReduction(caster, half);
+        return off;
+    }
     public int SpellsCastThisTurn = 0;
 
     /// <summary>Once-per-fight halves already cast this fight (CardHalf.OncePerFight),
@@ -73,6 +109,9 @@ public sealed class GameState
     /// <summary>Combined StrengthValue of memorials consumed by the most recent consume_memorials_for_champion step. Read by summon_spirit_scaled.</summary>
     public int LastMemorialStrengthConsumed = 0;
 
+    /// <summary>The spirit or structure this cast raised last, null when the summon failed. An aura step binds to it.</summary>
+    public Unit LastSpirit;
+
     /// <summary>Tiles where friendly spirits have fallen this combat. Appended by HandleUnitDeath; read by summon_spirit_from_all_memorials_and_death_sites.</summary>
     public List<Vector2I> SpiritDeathTiles = new();
 
@@ -87,11 +126,6 @@ public sealed class GameState
     /// resolutions). Lets effects that outlive the cast, such as a scheduled spell,
     /// name themselves after the card that made them.</summary>
     public string ResolvingAbilityName;
-
-    /// <summary>
-    /// Mana cost reduction applied to the player's NEXT spell. Cleared after use.
-    /// </summary>
-    public int NextSpellCostReduction = 0;
 
     /// <summary>
     /// Extra cost applied to enemy spells this round (Ritardando). Enemies pay no
@@ -237,8 +271,8 @@ public sealed class GameState
     // ── Per-card cost modifiers (2026-07-29) ─────────────────────────────────
 
     /// <summary>Per-card-INSTANCE mana discounts, keyed by Card.InstanceId. This is
-    /// the field the scry doc-comment said "does not exist yet": NextSpellCostReduction
-    /// is single-use and global, so it cannot express "THIS specific card costs 1
+    /// the field the scry doc-comment said "does not exist yet": "your next spell" discounts
+    /// apply to whichever spell comes next, so they cannot express "THIS specific card costs 1
     /// less" (Precognition, Borrowed Future, Eternal Recall). Keyed by Guid rather
     /// than by Card because halves are SHARED between instances (CardDatabase's clone
     /// is shallow); a discount stored anywhere on the card object would discount
@@ -305,10 +339,15 @@ public sealed class GameState
     public Entity PlayerA = new() { Name = "A" };
     public Entity PlayerB = new() { Name = "B" };
     public TargetSet RetargetOrigin;
+    /// <summary>Where <see cref="RetargetOrigin"/>'s first target stood when the cast began.
+    /// Set and cleared with it by RetargetEffect.</summary>
+    public Vector2I? RetargetOriginCoord;
+    /// <summary>Units this cast's chain already picked. Set and cleared by RetargetEffect.</summary>
+    public HashSet<Unit> RetargetStruck;
 
     public Dictionary<Entity, int> Mana = new();
 
-    public List<Action> OnTurnEndCleanups;
+    public List<Action> OnTurnEndCleanups = new();
 
     public GameState()
     {
@@ -322,14 +361,6 @@ public sealed class GameState
     }
 
     public void OpenPriorityWindow() { Bus.Emit("PriorityOpened"); }
-
-    public void AdvanceStep()
-    {
-        Step = Step == "Main" ? "End" : "Main";
-        Log($"== Step → {Step} ==");
-        Priority.ResetForNewStep(PlayerA);
-        OpenPriorityWindow();
-    }
 
     public int StackCount() { int n = 0; foreach (var _ in Stack.Items) n++; return n; }
 

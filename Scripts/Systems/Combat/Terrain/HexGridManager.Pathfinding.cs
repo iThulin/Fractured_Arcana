@@ -50,7 +50,7 @@ public partial class HexGridManager
         a != null && b != null && Math.Abs(a.Height - b.Height) > CliffHeightThreshold;
 
     /// <summary>Movement legality of one step between adjacent coords, per the cliff rule.</summary>
-    private bool StepAllowed(Vector2I from, Vector2I to)
+    public bool StepAllowed(Vector2I from, Vector2I to)
     {
         // Magma (element reaction) cannot be walked into; forced movement can
         // still shove a unit onto it (ElementReactions.ForcedMayEnter).

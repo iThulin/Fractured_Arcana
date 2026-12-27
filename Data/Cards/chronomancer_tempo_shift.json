@@ -8,7 +8,7 @@
 		"name": "Quickening",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Target ally takes an extra action this turn. Spend 1 Foresight.",
+		"rules_text": "Spend 1 Foresight. You or an ally gain 1 action this turn.",
 		"tags": [
 			"temporal"
 		],
@@ -16,19 +16,28 @@
 			"type": "unit",
 			"range": 6,
 			"los": false,
-			"enemies_only": false
+			"friendlies_only": true
 		},
 		"effect": {
-			"type": "apply_status",
-			"status": "hasted",
-			"duration": 1
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "spend_foresight",
+					"amount": 1
+				},
+				{
+					"type": "apply_status",
+					"status": "hasted",
+					"duration": 1
+				}
+			]
 		}
 	},
 	"bottom": {
 		"name": "Lag",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Target enemy loses its next action (postponed 1 turn).",
+		"rules_text": "Target enemy loses its next turn. Its planned attack waits until it acts again.",
 		"tags": [
 			"temporal"
 		],
@@ -53,8 +62,17 @@
 			"changes": [
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "apply_status",
+						"status": "hasted",
+						"duration": 1
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Target ally takes an extra action this turn."
+					"value": "You or an ally gain 1 action this turn."
 				},
 				{
 					"half": "bottom",
@@ -64,7 +82,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target enemy's next action is postponed 2 turns."
+					"value": "Target enemy loses its next 2 turns. Its planned attack waits until it acts again."
 				}
 			]
 		},
@@ -97,7 +115,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target ally takes an extra action and +3 movement."
+					"value": "You or an ally gain 1 action and 3 movement this turn."
 				}
 			]
 		},
@@ -118,9 +136,15 @@
 								"turns": 2
 							},
 							{
-								"type": "apply_status",
-								"status": "hasted",
-								"duration": 1
+								"type": "retarget",
+								"targeting": {
+									"type": "self"
+								},
+								"do": {
+									"type": "apply_status",
+									"status": "hasted",
+									"duration": 1
+								}
 							}
 						]
 					}
@@ -128,7 +152,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Postpone the enemy's action 2 turns. You gain an extra action."
+					"value": "Target enemy loses its next 2 turns. You gain 1 action on your next turn."
 				}
 			]
 		},
@@ -144,13 +168,13 @@
 					"value": {
 						"type": "aoe",
 						"radius": 2,
-						"enemies_only": false
+						"friendlies_only": true
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All allies within 2 take an extra action this turn."
+					"value": "You and all allies within 2 gain 1 action and 3 movement this turn."
 				}
 			]
 		},
@@ -171,14 +195,19 @@
 								"turns": 2
 							},
 							{
-								"type": "apply_status",
-								"status": "delayed",
-								"duration": 2
+								"type": "retarget",
+								"targeting": {
+									"type": "self"
+								},
+								"do": {
+									"type": "apply_status",
+									"status": "hasted",
+									"duration": 1
+								}
 							},
 							{
-								"type": "apply_status",
-								"status": "hasted",
-								"duration": 1
+								"type": "gain_foresight",
+								"amount": 1
 							}
 						]
 					}
@@ -186,7 +215,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Postpone 2 turns + Delayed (2). You gain an extra action."
+					"value": "Target enemy loses its next 2 turns. You gain 1 action on your next turn. Gain 1 Foresight."
 				}
 			]
 		},
@@ -203,23 +232,43 @@
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "apply_status",
-								"status": "hasted",
-								"duration": 2
+								"type": "temp_buff",
+								"stat": "action",
+								"amount": 2,
+								"turns": 1
 							},
 							{
 								"type": "temp_buff",
 								"stat": "movement",
 								"amount": 4,
 								"turns": 1
+							},
+							{
+								"type": "schedule",
+								"turns": 1,
+								"do": {
+									"type": "apply_status",
+									"status": "slowed",
+									"duration": 1
+								}
 							}
 						]
 					}
 				},
 				{
 					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "unit",
+						"range": 6,
+						"los": false,
+						"friendlies_only": true
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Target ally takes two extra actions and +4 movement. Slowed next turn."
+					"value": "You or an ally gain 2 actions and 4 movement this turn. That unit is Slowed on its next turn."
 				}
 			]
 		},
@@ -233,14 +282,36 @@
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "skip_enemy_turn",
-						"turns": 1
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "skip_enemy_turn",
+								"turns": 2,
+								"target_only": true,
+								"cancel_attack": true
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "self"
+								},
+								"do": {
+									"type": "apply_status",
+									"status": "hasted",
+									"duration": 1
+								}
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 1
+							}
+						]
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target enemy skips its entire next turn. You gain an extra action."
+					"value": "Target enemy loses its next 2 turns, and its planned attack is cancelled. You gain 1 action on your next turn. Gain 1 Foresight."
 				}
 			]
 		}

@@ -71,6 +71,16 @@
 					"half": "bottom",
 					"field": "effect.steps[0].amount",
 					"value": 5
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 6 damage. The bolt arcs through Conduit Links: each linked partner of the target takes 2 damage."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 5 armor. If you control a construct, also gain 4 shield."
 				}
 			]
 		},
@@ -84,6 +94,11 @@
 					"half": "top",
 					"field": "effect.arc",
 					"value": 3
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 6 damage. The bolt arcs through Conduit Links: each linked partner of the target takes 3 damage."
 				}
 			]
 		},
@@ -97,6 +112,11 @@
 					"half": "bottom",
 					"field": "effect.steps[0].amount",
 					"value": 6
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 6 armor. If you control a construct, also gain 4 shield."
 				}
 			]
 		},
@@ -110,6 +130,11 @@
 					"half": "top",
 					"field": "effect.amount",
 					"value": 8
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 8 damage. The bolt arcs through Conduit Links: each linked partner of the target takes 3 damage."
 				}
 			]
 		},
@@ -123,6 +148,11 @@
 					"half": "bottom",
 					"field": "effect.steps[1].then.amount",
 					"value": 6
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 6 armor. If you control a construct, also gain 6 shield."
 				}
 			]
 		},
@@ -144,7 +174,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 9 damage. The bolt arcs through Conduit Links: each linked partner of the target takes 4."
+					"value": "Deal 9 damage. The bolt arcs through Conduit Links: each linked partner of the target takes 4 damage."
 				}
 			]
 		},

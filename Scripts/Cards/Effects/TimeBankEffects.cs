@@ -56,6 +56,73 @@ public sealed class LoseForesightEffect : EffectBase
     }
 }
 
+/// <summary>"Spend N Foresight": a price, so the cast is refused when the bank holds less
+/// (CombatManager.CheckCastRequirements). JSON: { "type": "spend_foresight", "amount": n }</summary>
+public sealed class SpendForesightEffect : EffectBase
+{
+    public int Amount;
+    public SpendForesightEffect(int amount) { Amount = Math.Max(0, amount); }
+
+    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+    {
+        if (CombatSim.Active || FindCasterUnit(s, caster)?.Attunement is not FateAttunement fate)
+            return;
+        fate.SpendCharges(Amount);
+        s.Log($"[SpendForesight] {Amount} Foresight spent (now {fate.Charges}).");
+    }
+}
+
+/// <summary>Damage to each target that grows with the Foresight held as it lands.
+/// JSON: { "type": "damage_per_foresight", "base": n, "per": n }</summary>
+public sealed class DamagePerForesightEffect : EffectBase
+{
+    public int Base, Per;
+
+    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+    {
+        int held = FindCasterUnit(s, caster)?.Attunement is FateAttunement fate ? Math.Max(0, fate.Charges) : 0;
+        new DealDamageEffect(Base + Per * held).Resolve(s, caster, targets, snap);
+    }
+}
+
+/// <summary>Shield that turns time back when a hit breaks it: HP returns to what it was when
+/// the shield went up. JSON: { "type": "rewind_ward", "amount": n, "foresight": n,
+/// "reshield": n, "hold_hp": bool, "restore_mana": bool }</summary>
+public sealed class RewindWardEffect : EffectBase
+{
+    public int Amount, Foresight, Reshield;
+    /// <summary>While the shield holds, HP cannot drop below its value at cast.</summary>
+    public bool HoldHp;
+    public bool RestoreMana;
+
+    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+    {
+        var unit = FindCasterUnit(s, caster);
+        if (unit == null)
+            return;
+        unit.Stats.Shield += Amount;
+        unit.RefreshHealthBar();
+        if (CombatSim.Active)
+            return;
+        unit.RewindWard = new RewindWard
+        {
+            Hp = unit.Stats.Health,
+            Mana = RestoreMana ? unit.Stats.Mana : 0,
+            Foresight = Foresight,
+            Reshield = Reshield,
+            HoldHp = HoldHp,
+        };
+        s.Log($"[RewindWard] {unit.Name} gains {Amount} shield. If a hit breaks it, HP returns to {unit.Stats.Health}.");
+    }
+}
+
+/// <summary>What a unit gets back when its rewinding shield breaks (Unit.ApplyDamage).</summary>
+public sealed class RewindWard
+{
+    public int Hp, Mana, Foresight, Reshield;
+    public bool HoldHp;
+}
+
 /// <summary>
 /// Returns units to the tile they held when this round began (and, with
 /// <see cref="RestoreHp"/>, to the HP they had then).

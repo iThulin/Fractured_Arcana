@@ -1,7 +1,7 @@
 {
   "id": "lucky_coin",
   "name": "Lucky Coin",
-  "description": "Heads, again. +1 speed.",
+  "description": "Heads, again. +1 tile per move.",
   "rarity": "Common",
   "slot": "Trinket",
   "unitClass": "Any",

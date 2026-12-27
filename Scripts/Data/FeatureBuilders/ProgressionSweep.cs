@@ -57,7 +57,8 @@ public static class ProgressionSweep
     //
     // Druid is deliberately unmapped: seven non-Adept schools, six fragments.
     // A Druid-main has no aligned fragment and reaches Communion only through
-    // Fluency; shard_acquisition_spec_v1 §4 calls this out as intended.
+    // Fluency; shard_acquisition_spec_v1 §4 calls this out as intended. The
+    // school's Legendaries come from three raised groves (SweepDruidGroves).
     private static readonly Dictionary<string, string> FragmentSchool = new()
     {
         { "primal",    "Elementalist" },
@@ -76,6 +77,7 @@ public static class ProgressionSweep
     // ── Paid-flag namespaces (on EternalLedger.MetaNarrativeFlags) ───────
     private const string PaidFragment      = "prog_paid_frag_";     // + key            (once ever)
     private const string PaidFragmentArt   = "prog_paid_fragart_";  // + key            (once ever)
+    private const string PaidDruidGroves    = "prog_paid_druid_groves"; //              (once ever)
     private const string PaidCompanionStage = "prog_paid_compstage_"; // + id + "_s" + n (once ever)
     private const string PaidArchmageCycle = "prog_paid_arch_";     // + id + "_c" + n  (once per cycle)
     private const string PaidArchmageArt   = "prog_paid_archart_";  // + id            (once ever)
@@ -118,6 +120,7 @@ public static class ProgressionSweep
             // must not be able to starve the other two on every save forever.
             int awards = 0;
             awards += Guarded("fragments", () => SweepFragments(save, paid));
+            awards += Guarded("druid groves", () => SweepDruidGroves(save, paid));
             awards += Guarded("archmagi", () => SweepArchmagi(save, paid));
             awards += Guarded("companion arcs", () => SweepCompanionArcs(save, paid));
             awards += Guarded("marginalia", () => SweepMarginalia(save, paid));
@@ -219,6 +222,30 @@ public static class ProgressionSweep
         }
 
         return awards;
+    }
+
+    // ── Druid groves ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The Druid has no fragment. Three groves stand in for one: they give the school's
+    /// Legendaries, as a claimed fragment gives its own school's. Paid once ever.
+    /// </summary>
+    private static int SweepDruidGroves(GuildSaveData save, HashSet<string> paid)
+    {
+        if (!paid.Contains(Shardfall.DruidGrovesFlag) || paid.Contains(PaidDruidGroves))
+            return 0;
+
+        int granted = 0;
+        var legendary = RegaliaService.PickLegendaryForSchool(save, "Druid");
+        while (legendary != null && granted < 16)
+        {
+            RegaliaService.Grant(save, legendary.Id, "three groves raised");
+            granted++;
+            legendary = RegaliaService.PickLegendaryForSchool(save, "Druid");
+        }
+        if (granted > 0)
+            Stamp(save, paid, PaidDruidGroves);
+        return granted;
     }
 
     // ── Archmagi ─────────────────────────────────────────────────────────

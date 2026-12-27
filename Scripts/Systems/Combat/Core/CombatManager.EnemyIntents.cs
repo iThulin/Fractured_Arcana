@@ -1444,7 +1444,8 @@ public partial class CombatManager
         _                         => "???",
     };
 
-    /// <summary>PLACEHOLDER: one-time key so the ASCII tokens are decipherable.</summary>
+    /// <summary>One-time key to the marker tokens, for the developer console only. The player
+    /// reads the same markers as sentences in the intent tooltip.</summary>
     private void LogMarkerLegend()
     {
         if (_markerLegendLogged || !ShowDebugIntentMarkers)
@@ -1469,7 +1470,6 @@ public partial class CombatManager
             "CYCi/n>XXX=intent script, beat i of n, next beat XXX " +
             "(GRD=brace ADV=nearest BIG=highest-HP WEK=lowest-HP HLD=hold KIT=kite CHN=channel)  *ELITE*";
         GD.Print(legend);
-        combatUI?.AppendActionLog(legend);
     }
 
     private void UpdateIntentDisplay(Unit enemy)
@@ -1748,6 +1748,7 @@ public partial class CombatManager
                 enemy.FieldProfile is "engineer_bench_turret" or "hess_watching_pack"
                     or "conductor_honored_dead" or "astrologer_sealkeeper" or "wenna_proctor")
                 continue;
+            enemy.TurnUnderway = true;
             _edgeActivationId++;
 
             CombatCamera?.FocusOn(enemy);
@@ -1867,7 +1868,7 @@ public partial class CombatManager
                 if (!string.Equals(ab.Trigger, "everyNRounds", StringComparison.OrdinalIgnoreCase))
                     continue;
                 if (roundNumber % Math.Max(1, ab.GetIntParam("n", 2)) == 0)
-                    QueueAbilityTriggers(enemy, "everyNRounds");
+                    QueueAbilityTrigger(enemy, ab);
             }
 
             // Chronomancer Defer / Advance (CombatManager.IntentTime.cs): an attack
@@ -1968,6 +1969,10 @@ public partial class CombatManager
         // U3: settle stragglers BEFORE planning, so units risen by Deathburst
         // this turn lock visible intents for the coming player turn.
         await DrainTriggerStackAsync();
+
+        // The enemies' turn is over: their harmful statuses lose a turn BEFORE the next
+        // plans are made, so a plan never reads a stun that will not be there.
+        EndSideTurn(enemyUnits);
 
         // Lock next round's plans NOW so they're visible all player turn.
         PlanAllEnemyIntentsTimed();   // the same call, timed and logged (CombatManager.Stages.cs)
@@ -2896,10 +2901,17 @@ public partial class CombatManager
         // U3e: the Ritardando tax is charged AT CHANNEL START and fixed for this cast,
         // so casting it after a channel has begun does not retroactively lengthen a
         // charge the player was already counting down. Read once, held on the unit.
-        enemy.ChannelDelayRemaining = Math.Max(0, State.EnemySpellCostIncrease);
+        // A mana tax, Temporal Drag and a Mana Vortex are paid the same way: an enemy has no
+        // mana to spend, so each extra mana is one more turn before the spell lands.
+        enemy.ChannelDelayRemaining = Math.Max(0, State.EnemySpellCostIncrease)
+            + (enemy.HasStatus("mana_taxed") ? enemy.ManaTax : 0)
+            + (enemy.HasStatus("temporal_drag") ? 1 : 0)
+            + ManaVortex.TaxOn(State, enemy);
         if (enemy.ChannelDelayRemaining > 0)
-            GD.Print($"[Ritardando] {enemy.Name} channels under drag, with " +
-                     $"+{enemy.ChannelDelayRemaining} activation(s) before release.");
+        {
+            GD.Print($"[SpellTax] {enemy.Name}'s spell takes {enemy.ChannelDelayRemaining} more turn(s) to land.");
+            combatUI?.AppendActionLog($"{enemy.Name}'s spell is slowed: it lands {enemy.ChannelDelayRemaining} turn(s) later.");
+        }
 
         GD.Print($"{enemy.Name} begins channelling at {intent.TargetTile.Value}...");
         combatUI?.AppendActionLog($"{enemy.Name} begins channelling!");
@@ -3282,7 +3294,6 @@ public partial class CombatManager
                 Targets = strikeTargets,
                 Snapshot = new EffectSnapshot(),
             });
-            State.Priority.OnStackItemAdded();
 
             string entered = $"[Stack] {name} ({attacker.Name}) enters the stack (size {State.StackCount()}).";
             GD.Print(entered);
@@ -3416,6 +3427,9 @@ public partial class CombatManager
         }
     }
 
+    /// <summary>Enemies that found no way to step toward their mark on their last turn.</summary>
+    private readonly HashSet<Unit> _heldLastTurn = new();
+
     /// <summary>Advance toward a coordinate, spending the WHOLE AP budget one step
     /// at a time. U2: routes through ChooseStepTowardTile so pack/scout tile
     /// preference applies.
@@ -3471,7 +3485,10 @@ public partial class CombatManager
             if (!IsValidActor(enemy))
                 break;
             if (grid.Distance(enemy.CurrentTile.Axial, goal) <= 1)
+            {
+                _heldLastTurn.Remove(enemy);
                 break;                                  // arrived, so the strike follows
+            }
             if (!CanSpendMoveAP(enemy))
                 break;                                  // out of movement AP, or the
                                                         // rest is reserved for the hit
@@ -3481,18 +3498,32 @@ public partial class CombatManager
                            ? ScoreAlongField(enemy, c, goal, field)
                            : ScoreTowardGoal(enemy, c, goal))
                        ?? (field != null ? null : ChooseStepTowardTile(enemy, goal));   // ally-boxed fallback
-            if (dest == null)
-                break;
-
-            int cost = grid.GetMoveCostTo(enemy, dest);
+            int cost = dest == null ? -1 : grid.GetMoveCostTo(enemy, dest);
             if (cost < 0 || cost > enemy.EffectiveMoveRange)   // honors rooted/slowed/grants
+            {
+                // Hazard caution is a price paid out of the same reach, so ground that keeps
+                // burning could hold an enemy in place for the rest of the fight. It waits
+                // one turn for the hazard to pass, then walks through it.
+                if (moves == 0 && enemy.HazardCaution > 0f && !_heldLastTurn.Add(enemy))
+                {
+                    enemy.BravesHazards = true;
+                    continue;
+                }
                 break;
+            }
             if (!enemy.TryMoveTo(grid, dest))
                 break;                                  // blocked / tile taken
 
             tiles += Mathf.Max(1, cost);
             moves++;
             await ToSignal(GetTree().CreateTimer(0.15f), "timeout");
+        }
+
+        if (IsInstanceValid(enemy))
+        {
+            enemy.BravesHazards = false;
+            if (moves > 0 && enemy.CurrentTile?.IsHazardous != true)
+                _heldLastTurn.Remove(enemy);
         }
 
         if (winchToWork != null)

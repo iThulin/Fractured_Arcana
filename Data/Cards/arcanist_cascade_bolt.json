@@ -8,14 +8,13 @@
 		"name": "Cascade Bolt",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 7 damage. Gain 1 Charge. If you have 3+ Charge, chain 3 damage to the nearest other enemy.",
+		"rules_text": "Deal 7 damage. Gain 1 Charge. If you have 3 or more Charge, deal 3 damage to the nearest other enemy within 3.",
 		"tags": [
 			"arcane"
 		],
 		"targeting": {
 			"type": "unit",
 			"range": 6,
-			"los": true,
 			"enemies_only": true,
 			"delivery": "bolt"
 		},
@@ -39,10 +38,8 @@
 					"then": {
 						"type": "retarget",
 						"targeting": {
-							"type": "unit",
-							"range": 3,
-							"los": false,
-							"enemies_only": true
+							"type": "nearest_to_target",
+							"range": 3
 						},
 						"do": {
 							"type": "damage",
@@ -88,13 +85,43 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[2].then.do.amount",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "gain_charge",
+								"amount": 1
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "charge_at_least",
+									"value": 3
+								},
+								"then": {
+									"type": "retarget",
+									"targeting": {
+										"type": "nearest_to_target",
+										"range": 3
+									},
+									"do": {
+										"type": "damage",
+										"amount": 5
+									}
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Gain 1 Charge. If you have 3+ Charge, chain 5 damage to the nearest other enemy."
+					"value": "Deal 7 damage. Gain 1 Charge. If you have 3 or more Charge, deal 5 damage to the nearest other enemy within 3."
 				},
 				{
 					"half": "bottom",
@@ -135,13 +162,43 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[2].if.value",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "gain_charge",
+								"amount": 1
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "charge_at_least",
+									"value": 2
+								},
+								"then": {
+									"type": "retarget",
+									"targeting": {
+										"type": "nearest_to_target",
+										"range": 3
+									},
+									"do": {
+										"type": "damage",
+										"amount": 5
+									}
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Gain 1 Charge. If you have 2+ Charge, chain 5 damage to the nearest other enemy."
+					"value": "Deal 7 damage. Gain 1 Charge. If you have 2 or more Charge, deal 5 damage to the nearest other enemy within 3."
 				}
 			]
 		},
@@ -194,30 +251,44 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[2].then.do",
+					"field": "effect",
 					"value": {
-						"type": "retarget",
-						"targeting": {
-							"type": "unit",
-							"range": 3,
-							"los": false,
-							"enemies_only": true
-						},
-						"do": {
-							"type": "damage",
-							"amount": 5
-						}
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 7
+							},
+							{
+								"type": "gain_charge",
+								"amount": 1
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "charge_at_least",
+									"value": 2
+								},
+								"then": {
+									"type": "retarget",
+									"targeting": {
+										"type": "nearest_to_target",
+										"range": 3
+									},
+									"do": {
+										"type": "damage",
+										"amount": 5
+									},
+									"chains": 2
+								}
+							}
+						]
 					}
 				},
 				{
 					"half": "top",
-					"field": "effect.steps[2].then.chains",
-					"value": 2
-				},
-				{
-					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Gain 1 Charge. If you have 2+ Charge, chain 5 damage to the 2 nearest other enemies."
+					"value": "Deal 7 damage. Gain 1 Charge. If you have 2 or more Charge, deal 5 damage to the 2 nearest other enemies, each within 3 of the last."
 				}
 			]
 		},
@@ -266,18 +337,44 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].amount",
-					"value": 9
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[2].then.do.do.amount",
-					"value": 7
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 9
+							},
+							{
+								"type": "gain_charge",
+								"amount": 1
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "charge_at_least",
+									"value": 2
+								},
+								"then": {
+									"type": "retarget",
+									"targeting": {
+										"type": "nearest_to_target",
+										"range": 3
+									},
+									"do": {
+										"type": "damage",
+										"amount": 7
+									},
+									"chains": 2
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 9 damage. Gain 1 Charge. If you have 2+ Charge, chain 7 damage to the 2 nearest other enemies."
+					"value": "Deal 9 damage. Gain 1 Charge. If you have 2 or more Charge, deal 7 damage to the 2 nearest other enemies, each within 3 of the last."
 				}
 			]
 		},

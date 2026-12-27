@@ -311,7 +311,7 @@ public partial class CombatManager
         int markedBonus = 0;
         if (enemy.HasStatus("marked"))
         {
-            markedBonus = 3;
+            markedBonus = enemy.MarkBonus;
             enemy.RemoveStatus("marked");
             combatUI?.AppendActionLog($"[Mark] {enemy.Name} was marked, for +{markedBonus} damage!");
         }

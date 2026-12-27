@@ -85,7 +85,7 @@ public static class Shardfall
         if (groves >= GrovesForDruid && !save.Ledger.MetaNarrativeFlags.Contains(DruidGrovesFlag))
         {
             save.Ledger.MetaNarrativeFlags.Add(DruidGrovesFlag);
-            line += " Three seeps are in harmony. The top of the Druid's class is open.";
+            line += " Three seeps are in harmony, and the guild gains every Druid Legendary it does not hold yet.";
         }
         GD.Print($"[Shardfall] {line}");
         return line;

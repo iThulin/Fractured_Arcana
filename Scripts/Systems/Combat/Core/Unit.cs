@@ -120,6 +120,13 @@ public partial class Unit : Node3D
     public int NextSpellBonusDamage = 0;
     /// <summary>Red Ink (Arcanist): how much the next enemy spell within 3 is cut by.</summary>
     public int RedInkAmount = 0;
+    /// <summary>Strength of the mana_taxed status: how many turns later this enemy's spells land.</summary>
+    public int ManaTax = 1;
+
+    /// <summary>Spells this unit casts that cost at least this much mana are Reflex speed
+    /// (0 means all of them). Null when no effect grants it.</summary>
+    public int? ReflexFromCost;
+
     /// <summary>Blot (Arcanist): how much this enemy's next spell is cut by.</summary>
     public int NextSpellPenalty = 0;
     /// <summary>Extend (Arcanist): range added to this unit's next spell, and whether it
@@ -187,6 +194,9 @@ public partial class Unit : Node3D
     // Field actions are combat-local. Counting completed activations keeps a
     // repeated plan, stun or postponement from changing a unit's recovery.
     internal string FieldProfile = "";
+    /// <summary>A garrison line's plan for the nameplate: icon, number, short tag, sentence.
+    /// Lines have no EnemyIntent. Set by CombatManager.Troops.</summary>
+    internal (IntentKind Kind, int Value, string Tag, string Detail)? TroopPlan;
     internal float FieldDamageScale = 1f;
     internal int FieldDamage(int amount) => Mathf.RoundToInt(amount * FieldDamageScale);
     internal int FieldActions, FieldCooldown;
@@ -329,7 +339,8 @@ public partial class Unit : Node3D
     ///   charge onto traps and fire. These are the Enchanter's and Elementalist's food.
     /// - Enemy `cautious` tag: 2. Smart casters/kiters that strongly avoid.
     /// - Default (untagged enemy): 1. Most enemies route around hazards when a
-    ///   same-distance clean step exists, but never trade PROGRESS to do it.
+    ///   same-distance clean step exists, but never trade PROGRESS to do it: when a
+    ///   hazard is the only way on, they wait one turn and then walk through.
     ///
     /// NOTE: this deliberately does NOT consider glyphs. Enchanter traps (often
     /// <see cref="GlyphData.Invisible"/>) are hidden magic no enemy can path around,
@@ -338,12 +349,16 @@ public partial class Unit : Node3D
     {
         get
         {
-            if (IsPlayerControlled) return 0f;
+            if (IsPlayerControlled || BravesHazards) return 0f;
             if (HasBehaviorTag("reckless")) return 0f;
             if (HasBehaviorTag("cautious")) return 2f;
             return 1f;
         }
     }
+
+    /// <summary>Set while this enemy walks through a hazard that is its only way on
+    /// (CombatManager.MoveTowardTile). It makes <see cref="HazardCaution"/> read 0.</summary>
+    public bool BravesHazards = false;
 
     // ── Martial companion fields ─────────────────────────────────────────────
     public bool IsMartial = false;
@@ -562,6 +577,9 @@ public partial class Unit : Node3D
     /// the unit leaves it at 1 HP and snaps it home. Spent on use.</summary>
     public bool AnchorLethalSave;
 
+    /// <summary>A shield that rewinds HP when a hit breaks it (rewind_ward).</summary>
+    public RewindWard RewindWard;
+
     /// <summary>Round in which Snap Back / Phase Step was last used (once per turn each).</summary>
     public int AnchorSnapUsedRound = -1;
     public int PhaseStepUsedRound = -1;
@@ -759,7 +777,16 @@ public partial class Unit : Node3D
     /// turn. Reset in StartTurn.</summary>
     public bool HasUsedConsumableThisTurn = false;
     public int SummonerTeamId = -1;
+    /// <summary>What this spirit does beyond its stats, and the summon that made it. Null for others.</summary>
+    public SpiritTraits Traits;
+    public SummonSpiritEffect Summoning;
+    /// <summary>The unit whose attack or spell last hit this one.</summary>
+    public Unit LastStruckBy;
+    /// <summary>The tile this unit fell on, once it has.</summary>
+    public TileData FellOn;
     public bool OnDeathMemorial = false;
+    /// <summary>Came from a card or an ability mid-fight, not from the encounter or the party.</summary>
+    public bool IsCardSummon = false;
     public bool CreateMemorialOnKill = false;
 
     /// <summary>When set, this unit leaves a memorial of the given strength on death
@@ -774,8 +801,8 @@ public partial class Unit : Node3D
 
     /// <summary>
     /// Cards the owning Necromancer draws when this spirit kills an enemy this turn.
-    /// Set by mark_spirits_draw_on_kill; consumed by the spirit attack in
-    /// AdvanceAllSpiritsEffect; reset (with CreateMemorialOnKill) at end of player turn.
+    /// Set by mark_spirits_draw_on_kill; paid by
+    /// CombatManager.HandleUnitDeath; reset (with CreateMemorialOnKill) at end of player turn.
     /// </summary>
     public int DrawOnKillCount = 0;
     public int SpiritDamageBuff = 0;
@@ -788,6 +815,91 @@ public partial class Unit : Node3D
     public int InvulnerableTurns = 0;
     public bool IsVigil = false;
     public int VigilTurns = 0;
+    /// <summary>Armor a spirit buff lent (BuffAllSpiritsEffect). Unspent, it leaves with the buff.</summary>
+    public int SpiritArmorBuff = 0;
+
+    /// <summary>Start of the unit's turn: spirit buffs and protections lose a turn.</summary>
+    private void TickSpiritBuffs()
+    {
+        if (SpiritDamageBuffTurns > 0 && --SpiritDamageBuffTurns == 0)
+        {
+            AttackDamage -= SpiritDamageBuff;
+            SpiritDamageBuff = 0;
+        }
+        if (SpiritArmorBuff > 0)
+        {
+            Stats.Armor = Math.Max(0, Stats.Armor - SpiritArmorBuff);
+            SpiritArmorBuff = 0;
+        }
+        if (UndyingTurns > 0 && --UndyingTurns == 0)
+            IsUndying = UndyingFullRestore = false;
+        if (InvulnerableTurns > 0 && --InvulnerableTurns == 0)
+            IsInvulnerable = false;
+        if (VigilTurns > 0 && --VigilTurns == 0)
+            IsVigil = false;
+        if (Traits is { Regen: > 0 } t)
+            Stats.Health = Math.Min(Stats.MaxHealth, Stats.Health + t.Regen);
+    }
+
+    /// <summary>A blow that would destroy this spirit, answered by Undying (once) or the
+    /// Vigil (every time). False when neither holds.</summary>
+    private bool TryRiseAgain()
+    {
+        if (IsVigil)
+            Stats.Health = Stats.MaxHealth;
+        else if (IsUndying)
+        {
+            Stats.Health = UndyingFullRestore ? Stats.MaxHealth : Math.Min(Stats.MaxHealth, UndyingReviveHP);
+            IsUndying = UndyingFullRestore = false;
+            UndyingTurns = 0;
+        }
+        else
+            return false;
+        GD.Print($"{Name} would fall, and rises again at {Stats.Health} HP.");
+        return true;
+    }
+
+    // ── Martial stance armor ─────────────────────────────────────────────
+
+    /// <summary>Unspent armor this unit holds from stances, its own or a Guardian beside
+    /// it. Inside Stats.Armor, and spent first.</summary>
+    public int StanceArmor = 0;
+    /// <summary>Armor this unit's own stance is holding down (Reckless, Aggressive).</summary>
+    public int StanceArmorPenalty = 0;
+    /// <summary>What this unit's Guardian aura gave out this turn, so leaving the stance
+    /// takes it back.</summary>
+    public readonly List<(Unit ally, int amount)> StanceAuraGrants = new();
+
+    public void GrantStanceArmor(int amount)
+    {
+        StanceArmor += amount;
+        Stats.Armor += amount;
+    }
+
+    public void TakeStanceArmor(int amount)
+    {
+        int taken = Math.Min(amount, StanceArmor);
+        StanceArmor -= taken;
+        Stats.Armor = Math.Max(0, Stats.Armor - taken);
+    }
+
+    /// <summary>Stance armor lasts until its giver's next turn, or until the stance changes.</summary>
+    public void ClearStanceArmor()
+    {
+        TakeStanceArmor(StanceArmor);
+        Stats.Armor += StanceArmorPenalty;
+        StanceArmorPenalty = 0;
+        StanceAuraGrants.Clear();
+    }
+
+    /// <summary>Bonus damage the mark on this unit pays (Marked is 3, Killing Angle 4).</summary>
+    public int MarkBonus = 3;
+    /// <summary>Bonus damage the spell mark on this unit pays (arcane_mark).</summary>
+    public int ArcaneMarkBonus = 3;
+    /// <summary>Who taunted this unit. Read while it carries "taunted".</summary>
+    public Unit TauntedBy;
+    /// <summary>Extra damage each attributed enemy hit deals to a Vulnerable unit.</summary>
+    public const int VulnerableBonus = 2;
 
     /// <summary>False when the unit has the 'bound' status, which prevents 
     /// cleanse/dispel effects from removing it.
@@ -870,7 +982,7 @@ public partial class Unit : Node3D
             _nameLabel.Text = DisplayName.Length > 0 ? DisplayName : Name;
     }
 
-    public void StartTurn()
+    public void StartTurn(bool extraTurn = false)
     {
         if (!IsInstanceValid(this))
             return;
@@ -893,8 +1005,16 @@ public partial class Unit : Node3D
         Stats.Mana = Stats.MaxMana;
         _healthBar?.SetMana(Stats.Mana, Stats.MaxMana);
 
-        // Tick statuses first so expired ones don't affect this turn
-        TickStatuses();
+        // Helpful statuses count down here, so one gained on your own turn covers the
+        // enemy turn that follows. Harmful ones count down as the turn ends
+        // (TickHarmfulStatuses). An extra turn is not a new round, so it spends nothing.
+        if (!extraTurn)
+        {
+            TickStatuses();
+            TickSpiritBuffs();
+            if (HasStatus("hasted"))
+                CurrentActionPoints += 1;   // still Hasted this turn
+        }
 
         // Action lockouts: frozen/stunned/bound zero AP so the unit can neither
         // act nor move (movement needs AP). rooted/slowed are NOT handled here;
@@ -989,7 +1109,11 @@ public partial class Unit : Node3D
                 glyph.Fire(this, state);
                 bool keep = state?.Glyphs?.OnGlyphFired(state, tile, this)
                             ?? glyph.Reusable;
-                if (!keep)
+                if (!keep && state?.Glyphs != null)
+                {
+                    state.Glyphs.Spend(tile);
+                }
+                else if (!keep)
                 {
                     glyph.Consumed = true;
                     tile.Glyph = null;
@@ -1257,8 +1381,8 @@ public partial class Unit : Node3D
     }
 
     /// <summary>Instance convenience over MitigateCore against LIVE stats, wards included.</summary>
-    public (int shieldLoss, int armorLoss, int hpLoss, bool immortalSave) ComputeMitigation(int amount)
-        => MitigateCore(amount, Stats.Shield, Stats.Armor, Stats.Health,
+    public (int shieldLoss, int armorLoss, int hpLoss, bool immortalSave) ComputeMitigation(int amount, int armorIgnored = 0)
+        => MitigateCore(amount, Stats.Shield, Stats.Armor - armorIgnored, Stats.Health,
             HasStatus("shrouded"), HasStatus("immortal") || HeldBySentence, ActiveChitin, WardFloor);
 
     /// <summary>U3c: <paramref name="source"/> is the unit that dealt this damage,
@@ -1266,7 +1390,9 @@ public partial class Unit : Node3D
     /// strike path and the card damage path both pass it. Null means "no attributable
     /// attacker" (DoT, terrain, self-damage); veil and retaliate both treat null as
     /// un-answerable and let the damage through.</summary>
-    public void ApplyDamage(int amount, Unit source = null, Delivery delivery = Delivery.Untyped)
+    /// <param name="armorIgnored">Points of this unit's armor the blow does not meet. A
+    /// defender who takes the blow instead still uses its own armor.</param>
+    public void ApplyDamage(int amount, Unit source = null, Delivery delivery = Delivery.Untyped, int armorIgnored = 0)
     {
         if (amount <= 0 || IsDeathQueued)
             return;
@@ -1354,6 +1480,10 @@ public partial class Unit : Node3D
         // before mitigation and the sim gate, so the preview prices it.
         amount = ElementReactions.ApplyBrittle(this, amount);
 
+        // Vulnerable (Duelist, Killing Feint): every hit from the other side bites deeper.
+        if (source != null && source.TeamId != TeamId && HasStatus("vulnerable"))
+            amount += VulnerableBonus;
+
         // DamageReductionPerHit (implemented 2026-08-13; the tag existed
         // since Q1 with no consumer). Flat per-hit reduction from equipment,
         // FLOOR 1: relief is bought, immunity does not exist (the wards'
@@ -1409,17 +1539,26 @@ public partial class Unit : Node3D
         }
 
         if (source != null && source != this)
+        {
+            LastStruckBy = source;
             OnAttacked?.Invoke(this, source, amount);
+        }
+
+        if (IsInvulnerable)
+        {
+            GD.Print($"{Name} is Invulnerable: {amount} damage does nothing.");
+            return;
+        }
 
         if (!_skipLinkRedistribution)
         {
             // Redirector Field: shunt this hit to a designated construct.
-            if (RedirectNextDamageTo != null)
+            if (RedirectCharges > 0)
             {
-                var redirect = RedirectNextDamageTo;
-                RedirectNextDamageTo = null;
-                if (redirect.Stats.IsAlive && !redirect.IsDeathQueued)
+                var redirect = RedirectPicker?.Invoke();
+                if (redirect != null && redirect != this)
                 {
+                    RedirectCharges--;
                     redirect.ApplyDamageSkippingLinks(amount);
                     RefreshHealthBar();
                     return;
@@ -1440,7 +1579,7 @@ public partial class Unit : Node3D
         if (HasStatus("shrouded") && amount > 5)
             GD.Print($"{Name} is Shrouded: {amount} damage capped to 5.");
 
-        var (shieldLoss, armorLoss, hpLoss, immortalSave) = ComputeMitigation(amount);
+        var (shieldLoss, armorLoss, hpLoss, immortalSave) = ComputeMitigation(amount, armorIgnored);
         if (ActiveChitin > 0 && TeamId != 0 && !CombatSim.Active)
             RegisterManager.Fire("enemy.chitin");   // C4: the blow arrived, less of it than was sent
 
@@ -1453,7 +1592,7 @@ public partial class Unit : Node3D
         }
         if (WardsStanding > 0)
         {
-            int unwarded = MitigateCore(amount, Stats.Shield, Stats.Armor, Stats.Health,
+            int unwarded = MitigateCore(amount, Stats.Shield, Stats.Armor - armorIgnored, Stats.Health,
                 HasStatus("shrouded"), HasStatus("immortal"), ActiveChitin).hpLoss;
             if (unwarded > hpLoss)
                 GD.Print($"{Name}'s wards hold: {unwarded - hpLoss} damage stopped ({WardsStanding} of {WardSections} standing).");
@@ -1470,6 +1609,8 @@ public partial class Unit : Node3D
             pool -= spent;
             remainingLoss -= spent;
         }
+        SpendArmor(ref StanceArmor);
+        SpendArmor(ref SpiritArmorBuff);
         if (FieldProfile.Length > 0 && armorLoss > 0)
         {
             SpendArmor(ref BraceArmor);
@@ -1477,7 +1618,28 @@ public partial class Unit : Node3D
             SpendArmor(ref ForgeArmor);
         }
         Stats.Armor -= armorLoss;
-        Stats.Health = Math.Max(0, Stats.Health - hpLoss);
+        bool oneHpHolds = Traits?.OneHpPerHit == true && Stats.Health > 1;
+        Stats.Health = Math.Max(oneHpHolds ? 1 : 0, Stats.Health - hpLoss);
+        if (RewindWard is { } ward)
+        {
+            if (Stats.Shield > 0)
+            {
+                if (ward.HoldHp)
+                    Stats.Health = Math.Max(Stats.Health, Math.Min(ward.Hp, Stats.MaxHealth));
+            }
+            else if (shieldLoss > 0)
+            {
+                RewindWard = null;   // the first break only
+                Stats.Health = Math.Max(Stats.Health, Math.Min(ward.Hp, Stats.MaxHealth));
+                Stats.Shield += ward.Reshield;
+                Stats.Mana = Math.Max(Stats.Mana, ward.Mana);
+                if (ward.Foresight > 0 && Attunement is FateAttunement bank)
+                    bank.GainCharges(ward.Foresight);
+                GD.Print($"[RewindWard] {Name}'s shield breaks: HP returns to {Stats.Health}.");
+            }
+        }
+        if (Stats.Health <= 0 && !IsDeathQueued)
+            TryRiseAgain();
         if (Stats.Health <= 0 && AnchorLethalSave && AnchorCoord != null && !IsDeathQueued)
         {
             Stats.Health = 1;
@@ -1522,6 +1684,7 @@ public partial class Unit : Node3D
         IsDeathQueued = true;
 
         // Free the tile immediately so other units can move/spawn there
+        FellOn = CurrentTile;
         CurrentTile?.ClearOccupant(this);
         CurrentTile = null;
 
@@ -1534,6 +1697,18 @@ public partial class Unit : Node3D
         // Disable any input/physics so it can't be clicked or interacted with
         SetProcessInput(false);
         SetProcessUnhandledInput(false);
+    }
+
+    /// <summary>Takes HP away without a hit: shield, armor and on-hit rules do not apply.</summary>
+    public void LoseHealth(int amount)
+    {
+        if (amount <= 0 || !Stats.IsAlive || IsDeathQueued)
+            return;
+        Stats.Health -= amount;
+        if (Stats.Health <= 0)
+            KillFromEffect();
+        else
+            RefreshHealthBar();
     }
 
     /// <summary>
@@ -1556,8 +1731,8 @@ public partial class Unit : Node3D
             SentenceHeld?.Invoke(this);
             return;
         }
-        if (!Stats.IsAlive)
-            return;
+        // No alive test here: a drained maximum or an overdraft arrives with health already
+        // at 0, and that death must still run the whole pipeline. IsDeathQueued guards repeats.
         Stats.Health = 0;
         OnDied?.Invoke(this);
         Die();
@@ -1611,6 +1786,17 @@ public partial class Unit : Node3D
         // Name of Courage (Enchanter boon): cannot be Weakened.
         if (status == "weakened" && global::Names.ImmuneToWeakened(this))
             return;
+
+        // A harmful status gained during the unit's own turn does not spend that turn:
+        // "for 1 turn" covers the whole of its NEXT one (ruling 2026-12-27).
+        int held = Stats.StatusEffects.TryGetValue(status, out int left) ? left : 0;
+        if (StatusTiming.IsHarmful(status) && duration >= held)
+        {
+            if (TurnUnderway)
+                _gainedThisTurn.Add(status);
+            else
+                _gainedThisTurn.Remove(status);
+        }
 
         if (status == "bleed") BleedRevision++;
         // If already has this status, take the longer duration
@@ -1684,6 +1870,14 @@ public partial class Unit : Node3D
     /// Called by PerformAttack/PerformRangedAttack
     /// and the spirit attack in AdvanceAllSpiritsEffect.
     /// </summary>
+    /// <summary>Attack damage the board adds to or takes from a unit: spirit auras, spirit
+    /// walls, hallowed ground. Set by CombatManager while a fight runs.</summary>
+    public static Func<Unit, int> AttackShift;
+
+    /// <summary>False while something holds this unit in place or keeps it from acting.</summary>
+    public bool CanMoveByCard => !HasStatus("rooted") && !HasStatus("frozen") && !HasStatus("stunned")
+        && !HasStatus("bound") && !HasStatus("anchored");
+
     public int ModifyOutgoingAttackDamage(int damage)
     {
         if (HasStatus("blinded"))
@@ -1693,6 +1887,8 @@ public partial class Unit : Node3D
         }
         if (HasStatus("weakened"))
             damage = Math.Max(0, damage - 2);
+        if (damage > 0 && AttackShift != null)
+            damage = Math.Max(0, damage + AttackShift(this));
         if (HasStatus("named"))
             damage /= 2;   // "it deals half damage"; stacks after Weakened's flat cut
         return damage;
@@ -1714,12 +1910,34 @@ public partial class Unit : Node3D
         RefreshHealthBar();
     }
 
-    public void TickStatuses()
+    /// <summary>Harmful statuses gained during this unit's own current turn. They skip
+    /// that turn's countdown.</summary>
+    private readonly HashSet<string> _gainedThisTurn = new();
+
+    /// <summary>This unit's own turn has begun and its side's turn has not ended. An enemy
+    /// that has yet to act this round is not underway, so a Reflex stun costs it the
+    /// action it was about to take, and only that one.</summary>
+    public bool TurnUnderway;
+
+    /// <summary>Start of the unit's turn: helpful statuses, marks of passage and timers
+    /// lose a turn.</summary>
+    public void TickStatuses() => CountDown(k => !StatusTiming.IsHarmful(k));
+
+    /// <summary>End of the unit's turn: harmful statuses lose a turn, so "for 1 turn"
+    /// lasts through the target's next turn.</summary>
+    public void TickHarmfulStatuses()
+    {
+        CountDown(k => StatusTiming.IsHarmful(k) && !_gainedThisTurn.Contains(k));
+        _gainedThisTurn.Clear();
+        TurnUnderway = false;
+    }
+
+    private void CountDown(Func<string, bool> counts)
     {
         var expired = new List<string>();
         foreach (var kvp in Stats.StatusEffects)
         {
-            if (kvp.Key == "poisoned")
+            if (kvp.Key == "poisoned" || !counts(kvp.Key))
                 continue;
 
             Stats.StatusEffects[kvp.Key] = kvp.Value - 1;
@@ -1784,6 +2002,9 @@ public partial class Unit : Node3D
 
         if (HasStatus("slowed") || HasStatus("temporal_drag"))
             budget = Math.Max(1, budget / 2);   // "half movement" halves grants too
+
+        if (HasStatus("suppressed"))
+            budget -= 1;
 
         return Math.Max(0, budget);
     }

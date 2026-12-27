@@ -144,6 +144,19 @@ public static class TileEntryReactions
                 break;
         }
 
+        // ── Armed ground (Static Field, Ice Step): the caster's enemies pay to step on it. ──
+        if (tile.EntryElement != TileElementType.None && tile.EntryElement == tile.ElementType
+            && tile.EntryTeam != unit.TeamId)
+        {
+            if (tile.EntryDamage > 0)
+                unit.ApplyDamage(tile.EntryDamage);
+            if (!unit.Stats.IsAlive)
+                return;
+            // Walking happens on its own turn, which must not use the Slow up.
+            if (tile.EntrySlows)
+                unit.ApplyStatus("slowed", kind == MovementKind.Walked ? 2 : 1);
+        }
+
         // ── Element reactions (class_identity_elementalist_v1 §2). Walking cannot
         //    enter Magma at all (HexGridManager.StepAllowed), so these are Forced. ──
         if (forced && tile.Reaction == ElementReaction.Magma)

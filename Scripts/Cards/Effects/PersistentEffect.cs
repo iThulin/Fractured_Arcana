@@ -40,10 +40,22 @@ public abstract class PersistentEffect
     /// <summary>Called once per player turn at start-of-turn. Implementation must decrement <see cref="TurnsRemaining"/>.</summary>
     public abstract void Tick(GameState s);
 
+    /// <summary>Called once when the combat loop removes this effect because it ran out.</summary>
+    public virtual void OnExpired(GameState s) { }
+
     /// <summary>Called after a spell is pushed to the stack but before its effects resolve. Use to set BonusDamage etc. Override in subclasses.</summary>
     public virtual void OnSpellCast(GameState s, Unit casterUnit, TargetSet targets) { }
     /// <summary>Called after a spell's effects have fully resolved. Use for echoes, mana refunds, charge spending. Override in subclasses.</summary>
     public virtual void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets) { }
+
+    /// <summary>Mana this effect takes off the next spell <paramref name="caster"/> casts.</summary>
+    public virtual int CostReduction(Unit caster) => 0;
+    /// <summary>The same, for effects that only discount some spells.</summary>
+    public virtual int CostReduction(Unit caster, CardHalf half) => CostReduction(caster);
+
+    /// <summary>A unit fell on this tile. Called once the board has settled, never from inside
+    /// the blow, so an effect may summon here.</summary>
+    public virtual void OnUnitDied(GameState s, Unit fallen, TileData tile) { }
 
     /// <summary>True once <see cref="TurnsRemaining"/> reaches 0. The combat loop garbage-collects expired entries.</summary>
     public bool IsExpired => TurnsRemaining <= 0;

@@ -1,7 +1,7 @@
 {
   "id": "scouts_leathers",
   "name": "Scout's Leathers",
-  "description": "Light and flexible. +1 speed.",
+  "description": "Light and flexible. +1 tile per move.",
   "rarity": "Uncommon",
   "slot": "Armor",
   "unitClass": "Martial",

@@ -126,7 +126,7 @@ public partial class CombatManager
 
     private string ItemBlockReason(Unit u, ItemInstance inst, ItemDefinition def)
     {
-        if (currentPhase != CombatPhase.PlayerTurn || isInDeploymentPhase)
+        if (!PlayerMayAct || isInDeploymentPhase)
             return "Not your turn.";
         if (!u.CanAct())
             return $"{u.Name} cannot act.";
@@ -176,7 +176,7 @@ public partial class CombatManager
         string instanceId = cardId.Substring(ItemCardPrefix.Length);
         var u = selectedUnit;
         var armory = SaveManager.ActiveSave?.Armory;
-        if (u == null || armory == null || currentPhase != CombatPhase.PlayerTurn)
+        if (u == null || armory == null || !PlayerMayAct)
             return true;
         var inst = armory.GetInstance(instanceId);
         var def = inst != null ? ItemDatabase.Get(inst.DefinitionId) : null;
@@ -211,7 +211,13 @@ public partial class CombatManager
             || half.Targeting is SelectGlobalTarget || half.Targeting is SelectAreaTarget)
         {
             var targets = new TargetSet();
-            targets.Items.Add(Me);
+            if (!IsShapeTargeting(half.Targeting))
+                targets.Items.Add(Me);
+            else if (!BuildShapeTargets(u, half.Targeting, DefaultAim(u), out targets, out var shapeWhy))
+            {
+                combatUI?.AppendActionLog($"{half.Name}: {shapeWhy}.");
+                return true;
+            }
             ResolveItemCast(u, inst, def, half, targets);
             return true;
         }

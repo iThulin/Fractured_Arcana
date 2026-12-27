@@ -70,7 +70,7 @@
 	"upgrades": [
 		{
 			"tier": 1,
-			"half": "top",
+			"half": "both",
 			"top_name": "Split Second+",
 			"description": "Hits harder.",
 			"changes": [

@@ -8,7 +8,7 @@
 		"name": "Infinity Loop",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Gain 5 Charge. For the rest of this turn, Charge costs are halved (round up).",
+		"rules_text": "Gain 5 Charge. Until your next turn, your Charge costs are halved, rounded up.",
 		"tags": [
 			"arcane"
 		],
@@ -24,8 +24,7 @@
 				},
 				{
 					"type": "charge_cost_modifier",
-					"mode": "halved",
-					"duration": 1
+					"mode": "halved"
 				}
 			]
 		}
@@ -55,13 +54,25 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].amount",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_charge",
+								"amount": 6
+							},
+							{
+								"type": "charge_cost_modifier",
+								"mode": "halved"
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 6 Charge. For the rest of this turn, Charge costs are halved (round up)."
+					"value": "Gain 6 Charge. Until your next turn, your Charge costs are halved, rounded up."
 				},
 				{
 					"half": "bottom",
@@ -101,13 +112,25 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[1].mode",
-					"value": "zero"
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_charge",
+								"amount": 6
+							},
+							{
+								"type": "charge_cost_modifier",
+								"mode": "zero"
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 6 Charge. For the rest of this turn, Charge costs are 0."
+					"value": "Gain 6 Charge. Until your next turn, your Charge costs are 0."
 				}
 			]
 		},
@@ -165,13 +188,11 @@
 							},
 							{
 								"type": "charge_cost_modifier",
-								"mode": "zero",
-								"duration": 1
+								"mode": "zero"
 							},
 							{
-								"type": "queue_next_spell_modifier",
-								"all_reaction": true,
-								"duration": 1
+								"type": "grant_reflex",
+								"from_cost": 0
 							}
 						]
 					}
@@ -179,7 +200,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 6 Charge. This turn: Charge costs are 0 and all your spells gain Reflex speed."
+					"value": "Gain 6 Charge. Until your next turn, your Charge costs are 0 and your spells have Reflex speed."
 				}
 			]
 		},
@@ -241,13 +262,11 @@
 							},
 							{
 								"type": "charge_cost_modifier",
-								"mode": "zero",
-								"duration": 1
+								"mode": "zero"
 							},
 							{
-								"type": "queue_next_spell_modifier",
-								"all_reaction": true,
-								"duration": 1
+								"type": "grant_reflex",
+								"from_cost": 0
 							},
 							{
 								"type": "replicate_last_spell",
@@ -259,7 +278,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 6 Charge. This turn: Charge costs 0, all spells Reflex speed. Recast your last spell for free."
+					"value": "Gain 6 Charge. Until your next turn, your Charge costs are 0 and your spells have Reflex speed. Cast a free copy of the last spell you cast this turn."
 				}
 			]
 		},

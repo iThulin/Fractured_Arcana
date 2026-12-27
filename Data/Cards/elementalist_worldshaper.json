@@ -8,7 +8,7 @@
 		"name": "Worldshaper",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Imbue all tiles within 3 with your highest attunement element. Deal 3 damage per tile imbued.",
+		"rules_text": "Imbue all tiles within 3 with your highest element. Each enemy takes 3 damage for each imbued tile it stands on or next to.",
 		"tags": [
 			"fire",
 			"ice",
@@ -62,13 +62,17 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.damage_per_tile",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "worldshaper",
+						"radius": 3,
+						"damage_per_tile": 4
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 3 with your highest element. Deal 4 damage per tile."
+					"value": "Imbue all tiles within 3 with your highest element. Each enemy takes 4 damage for each imbued tile it stands on or next to."
 				},
 				{
 					"half": "bottom",
@@ -90,13 +94,18 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.elements",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "worldshaper",
+						"radius": 3,
+						"damage_per_tile": 4,
+						"elements": 2
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 3 with your top 2 attunement elements. Deal 4 damage per tile."
+					"value": "Imbue all tiles within 3 with your 2 highest elements. Each enemy takes 4 damage for each imbued tile it stands on or next to."
 				}
 			]
 		},
@@ -142,18 +151,19 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.radius",
-					"value": 4
-				},
-				{
-					"half": "top",
-					"field": "effect.slow_enemies",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "worldshaper",
+						"radius": 4,
+						"damage_per_tile": 4,
+						"elements": 2,
+						"slow_enemies": true
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 4 with top 2 elements. Deal 4 damage per tile. Enemies on imbued tiles Slowed."
+					"value": "Imbue all tiles within 4 with your 2 highest elements. Each enemy takes 4 damage for each imbued tile it stands on or next to. Enemies on imbued tiles are Slowed for 1 turn."
 				}
 			]
 		},
@@ -203,18 +213,19 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.radius",
-					"value": 5
-				},
-				{
-					"half": "top",
-					"field": "effect.elements",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "worldshaper",
+						"radius": 5,
+						"damage_per_tile": 5,
+						"elements": 4,
+						"slow_enemies": true
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 5 with all 4 elements. Deal 5 damage per tile. Enemies on imbued tiles Slowed."
+					"value": "Imbue all tiles within 5 with all 4 elements. Each enemy takes 5 damage for each imbued tile it stands on or next to. Enemies on imbued tiles are Slowed for 1 turn."
 				}
 			]
 		},

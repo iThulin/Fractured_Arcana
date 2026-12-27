@@ -78,10 +78,12 @@ public sealed class ManaCost : ICost
         // affordability and payment can never disagree.
         if (u != null && u.IsPlayerControlled)
         {
+            var half = s.CostContextHalf ?? InferHalf(s.CostContextCard, baseAmount);
             int glyphDiscount = Names.FirstCardDiscount(u)
                 + GlyphManager.StandingCostReduction(u)
                 + ArcaneStructures.CostReduction(s, u)
-                + GlyphManager.ArchitectureDiscount(s, u, s.CostContextHalf ?? InferHalf(s.CostContextCard, baseAmount));
+                + s.NextSpellDiscount(u, half)
+                + GlyphManager.ArchitectureDiscount(s, u, half);
             if (glyphDiscount > 0)
                 amount = Math.Max(0, amount - glyphDiscount);
         }
@@ -173,6 +175,10 @@ public sealed class TargetSet
     /// Untyped for every selector that does not say otherwise, which keeps every
     /// pre-cover cast byte-for-byte unchanged.</summary>
     public Delivery Delivery = Delivery.Untyped;
+
+    /// <summary>The tile the player aimed a shape at (a cone's direction, a burst's centre).
+    /// A later step that needs a point to work from uses it before the first target.</summary>
+    public Vector2I? Aim;
 
     /// <summary>For Burst casts: every tile the fill reached, obstacles included, so
     /// damage effects can erode breakable cover in the blast (map_pressure_v2).</summary>

@@ -12,176 +12,146 @@ using System.Linq;
 // Collaborators:  Effect.cs (EffectBase, core leaves),
 //                 PersistentEffect.cs (PersistentEffect base),
 //                 CardScriptRegistry.Necromancer.cs (registration)
-// Notes:          Extracted from Effect.cs / CompositeEffects.cs /
-//                 PersistentEffect.cs. Pure move, no behavior change.
+// Notes:          An aura that belongs to a structure or an elder (NecromancyEffect.Anchor)
+//                 ends when that body falls. Deaths reach the auras one frame late, through
+//                 CombatManager.SettleFallen, when the board is safe to change.
 // ============================================================
 
-/// <summary>
-/// Summons a spirit unit on a memorial tile. Marks the unit as IsSpirit,
-/// applies spirit appearance, and consumes the memorial it rises from.
-/// JSON: { "type": "summon_spirit", "unit": "Spirit", "hp": 10, "damage": 5, "speed": 1 }
-/// </summary>
+/// <summary>What a raised spirit does beyond its HP, damage and speed.</summary>
+public sealed class SpiritTraits
+{
+	/// <summary>Memorials left when it falls: the first on its own tile, the rest beside it.</summary>
+	public int DeathMemorials;
+	public MemorialStrength DeathMemorialStrength = MemorialStrength.Solid;
+	/// <summary>Grief its Necromancer gains when it falls.</summary>
+	public int DeathGrief;
+	/// <summary>Rises again at the start of its Necromancer's next turn.</summary>
+	public bool RisesAgain;
+	/// <summary>Damage an attacker takes when it strikes this spirit, and how far it is pushed.</summary>
+	public int Retaliate, RetaliatePush;
+	/// <summary>Enemies adjacent to this spirit deal this much less damage.</summary>
+	public int AdjacentWeaken;
+	/// <summary>One hit cannot take it from above 1 HP to 0.</summary>
+	public bool OneHpPerHit;
+	/// <summary>Once a fight, a hit that would destroy it leaves it at 1 HP.</summary>
+	public bool LastStand;
+	/// <summary>HP regained at the start of its turn.</summary>
+	public int Regen;
+	/// <summary>Takes no damage.</summary>
+	public bool Invulnerable;
+}
+
+/// <summary>Raises a spirit from the target memorial and spends the memorial. A kind that is
+/// built rather than raised (<see cref="Anywhere"/>: the Ossuary, the Memorial Seat) needs no
+/// memorial and spends none.</summary>
 public sealed class SummonSpiritEffect : EffectBase
 {
 	public string UnitKind;
 	public int HP, Damage, Speed;
-	public bool OnDeathMemorial;
+	public bool Anywhere;
+	public SpiritTraits Traits;
 
-	public SummonSpiritEffect(string kind, int hp, int damage, int speed, bool onDeathMemorial = false)
+	public SummonSpiritEffect(string kind, int hp, int damage, int speed)
 	{
 		UnitKind = kind;
 		HP = hp;
 		Damage = damage;
 		Speed = speed;
-		OnDeathMemorial = onDeathMemorial;
 	}
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		if (s.OnSummonRequested == null)
-		{
-			s.Log("[SummonSpirit] No summon handler registered.");
-			return;
-		}
-
+		s.LastSpirit = null;
 		var casterUnit = s.ActiveCasterUnit;
-		int ownerTeam = casterUnit?.TeamId ?? 0;
-
 		foreach (var obj in targets?.Items ?? new List<object>())
 		{
-			TileData tile = obj switch
-			{
-				TileData td => td,
-				Unit u => u.CurrentTile,
-				_ => null
-			};
-
-			if (tile == null || !tile.HasMemorial)
+			var tile = NecroEffectUtil.TileOf(obj);
+			if (tile == null || (!Anywhere && !tile.HasMemorial))
 			{
 				s.Log("[SummonSpirit] Target tile has no memorial. Cannot summon here.");
 				continue;
 			}
-
-			// If the memorial tile is occupied, try to find an adjacent empty tile.
-			// HACK: Caster or another unit standing on the memorial would cause the
-			// summon handler to place the spirit at an undefined position (observed: (1,1)).
-			TileData spawnTile = tile;
-			if (tile.IsOccupied && s.Grid != null)
-			{
-				spawnTile = null;
-				foreach (var neighborCoord in s.Grid.GetNeighbors(tile.Axial))
-				{
-					var neighbor = s.Grid.GetTile(neighborCoord);
-					if (neighbor != null && neighbor.IsWalkable && !neighbor.IsBlocked && !neighbor.IsOccupied)
-					{
-						spawnTile = neighbor;
-						break;
-					}
-				}
-
-				if (spawnTile == null)
-				{
-					s.Log($"[SummonSpirit] Memorial at {tile.Axial} is occupied and no adjacent tile is free. Summon blocked.");
-					continue;
-				}
-
-				s.Log($"[SummonSpirit] Memorial tile {tile.Axial} occupied; placing spirit at adjacent tile {spawnTile.Axial}.");
-			}
-
-			string sourceName = tile.Memorial?.SourceName ?? "Unknown";
-
-			var spirit = s.OnSummonRequested(UnitKind, spawnTile, ownerTeam);
-			if (spirit == null)
-				continue;
-
-			spirit.IsSpirit = true;
-			if (ownerTeam == 0 && !CombatSim.Active)
-				RegisterManager.Fire("necro.first_spirit");   // C4
-			spirit.SummonerTeamId = ownerTeam;
-			spirit.Stats.MaxHealth = HP;
-			spirit.Stats.Health = HP;
-			spirit.Stats.BaseSpeed = Speed;
-			spirit.AttackDamage = Damage;
-			spirit.OnDeathMemorial = OnDeathMemorial;
-			spirit.ApplySpiritAppearance();
-
-			s.Memorials?.ConsumeMemorial(tile);
-			s.Log($"[SummonSpirit] {sourceName} answers the call as {UnitKind} at {spawnTile.Axial}.");
+			RaiseAt(s, casterUnit, tile);
 		}
+	}
+
+	/// <summary>Raises this spirit at the tile. Shared with a spirit that rises again.</summary>
+	public Unit RaiseAt(GameState s, Unit casterUnit, TileData tile)
+	{
+		var spirit = NecroEffectUtil.SpawnSpirit(s, UnitKind, tile, casterUnit?.TeamId ?? 0,
+			HP, Damage, Speed, Anywhere ? null : tile.Memorial?.SourceName);
+		if (spirit == null)
+			return null;
+		spirit.Traits = Traits;
+		spirit.Summoning = this;
+		if (Traits?.Invulnerable == true)
+			spirit.IsInvulnerable = true;
+		if (Traits?.LastStand == true)
+		{
+			spirit.IsUndying = true;
+			spirit.UndyingReviveHP = 1;
+		}
+		if (!Anywhere)
+			s.Memorials?.ConsumeMemorial(tile);
+		return spirit;
 	}
 }
 
-/// <summary>
-/// Summons a spirit from every memorial on the board simultaneously.
-/// JSON: { "type": "summon_spirit_from_all_memorials", "unit": "Spirit", "hp": 10, "damage": 5, "speed": 1 }
-/// Optional "hp_per_spirit": true. Each spirit's HP equals number of other spirits controlled.
-/// </summary>
+/// <summary>Raises a spirit from every memorial on the board, or with
+/// <see cref="NewOnly"/> from those created this turn, or with <see cref="DeathSites"/>
+/// also from every tile a spirit fell on this fight.</summary>
 public sealed class SummonSpiritFromAllMemorialsEffect : EffectBase
 {
 	public string UnitKind;
 	public int BaseHP, Damage, Speed;
+	/// <summary>Each spirit has 1 more HP per other spirit you control.</summary>
 	public bool HpPerSpirit;
 	public int AdvanceOnArrive;
-	public bool InheritMemorialName;
 	public int BonusDamagePerStrength;
+	public bool NewOnly, DeathSites;
 
-	public SummonSpiritFromAllMemorialsEffect(string kind, int baseHp, int damage, int speed,
-		bool hpPerSpirit = false, int advanceOnArrive = 0,
-		bool inheritMemorialName = false, int bonusDamagePerStrength = 0)
+	public SummonSpiritFromAllMemorialsEffect(string kind, int baseHp, int damage, int speed)
 	{
 		UnitKind = kind;
 		BaseHP = baseHp;
 		Damage = damage;
 		Speed = speed;
-		HpPerSpirit = hpPerSpirit;
-		AdvanceOnArrive = advanceOnArrive;
-		InheritMemorialName = inheritMemorialName;
-		BonusDamagePerStrength = bonusDamagePerStrength;
 	}
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		if (s.OnSummonRequested == null || s.Memorials == null)
+		var casterUnit = s.ActiveCasterUnit;
+		if (casterUnit == null || s.Memorials == null || s.Grid == null)
 			return;
 
-		var casterUnit = s.ActiveCasterUnit;
-		int ownerTeam = casterUnit?.TeamId ?? 0;
+		var tiles = NewOnly ? s.Memorials.CreatedSinceLastTick.ToList() : s.Memorials.GetAllMemorials();
+		if (DeathSites)
+			tiles.AddRange(s.SpiritDeathTiles.Distinct().Select(c => s.Grid.GetTile(c))
+				.Where(t => t != null && !t.HasMemorial));
 
-		var memorials = s.Memorials.GetAllMemorials();
-		int existingSpirits = s.UnitsInPlay.Count(u => u != null && u.IsSpirit && u.SummonerTeamId == ownerTeam);
-
-		foreach (var tile in memorials)
+		var risen = new List<Unit>();
+		foreach (var tile in tiles)
 		{
-			if (!tile.HasMemorial)
+			bool deathSite = !tile.HasMemorial;
+			if (deathSite && !DeathSites)
 				continue;
-
-			int hp = HpPerSpirit ? Math.Max(1, BaseHP + existingSpirits) : BaseHP;
-			int dmg = Damage + (BonusDamagePerStrength > 0
-				? tile.Memorial.StrengthValue * BonusDamagePerStrength : 0);
-
-			string sourceName = InheritMemorialName
-				? (tile.Memorial?.SourceName ?? UnitKind)
-				: UnitKind;
-
-			var spirit = s.OnSummonRequested(UnitKind, tile, ownerTeam);
+			int hp = HpPerSpirit
+				? Math.Max(1, BaseHP + NecroEffectUtil.FriendlySpirits(s, casterUnit).Count)
+				: BaseHP;
+			int dmg = Damage + (deathSite ? 0 : tile.Memorial.StrengthValue * BonusDamagePerStrength);
+			var spirit = NecroEffectUtil.SpawnSpirit(s, UnitKind, tile, casterUnit.TeamId, hp, dmg, Speed,
+				deathSite ? "The Fallen" : tile.Memorial.SourceName);
 			if (spirit == null)
 				continue;
-
-			spirit.IsSpirit = true;
-			if (ownerTeam == 0 && !CombatSim.Active)
-				RegisterManager.Fire("necro.first_spirit");   // C4
-			spirit.SummonerTeamId = ownerTeam;
-			spirit.Stats.MaxHealth = hp;
-			spirit.Stats.Health = hp;
-			spirit.Stats.BaseSpeed = Speed;
-			spirit.AttackDamage = dmg;
-			spirit.ApplySpiritAppearance();
-
-			s.Memorials.ConsumeMemorial(tile);
-			existingSpirits++;
-
-			s.Log($"[SummonFromAllMemorials] {sourceName} rises at {tile.Axial} ({hp}HP {dmg}DMG).");
+			risen.Add(spirit);
+			if (!deathSite)
+				s.Memorials.ConsumeMemorial(tile);
 		}
+
+		if (AdvanceOnArrive > 0)
+			foreach (var spirit in risen)
+				NecroEffectUtil.Advance(s, spirit, AdvanceOnArrive);
+		s.Log($"[SummonFromMemorials] {risen.Count} spirit(s) rise.");
 	}
 }
 
@@ -212,12 +182,7 @@ public sealed class CreateMemorialEffect : EffectBase
 		TileData tile = null;
 		if (targets?.Items?.Count > 0)
 		{
-			tile = targets.Items[0] switch
-			{
-				TileData td => td,
-				Unit u => u.CurrentTile,
-				_ => null
-			};
+			tile = NecroEffectUtil.TileOf(targets.Items[0]);
 		}
 		tile ??= casterUnit?.CurrentTile;
 
@@ -284,7 +249,7 @@ public sealed class ConsumeMemorialOrDismissSpiritEffect : EffectBase
 			// Prefer spirit dismissal if a spirit occupies the tile
 			if (tile.Occupant is Unit occupant && occupant.IsSpirit)
 			{
-				occupant.Die();
+				occupant.KillFromEffect();
 				s.Log($"[DismissSpirit] {occupant.Name} dismissed from {tile.Axial}.");
 				continue;
 			}
@@ -299,35 +264,42 @@ public sealed class ConsumeMemorialOrDismissSpiritEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// Adds Grief charges to the active caster's GriefAttunement.
-/// JSON: { "type": "gain_grief", "amount": n }
-/// </summary>
 public sealed class GainGriefEffect : EffectBase
 {
 	public int Amount;
+	/// <summary>When this Grief brings on the Flood, your spirits also return to full HP.</summary>
+	public bool FloodHealsSpirits;
 	public GainGriefEffect(int amount) { Amount = amount; }
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		var casterUnit = s.ActiveCasterUnit;
-		if (casterUnit?.Attunement is GriefAttunement grief)
-		{
-			grief.GainCharges(Amount);
-			s.Log($"[GainGrief] +{Amount} Grief (now {grief.Charges}).");
-		}
+		if (casterUnit?.Attunement is not GriefAttunement grief)
+			return;
+		bool floods = grief.Charges + Amount >= GriefAttunement.FloodThreshold;
+		grief.GainCharges(Amount);
+		if (floods && FloodHealsSpirits)
+			foreach (var spirit in NecroEffectUtil.FriendlySpirits(s, casterUnit))
+			{
+				spirit.Stats.Health = spirit.Stats.MaxHealth;
+				spirit.RefreshHealthBar();
+			}
+		s.Log($"[GainGrief] +{Amount} Grief (now {grief.Charges}).");
 	}
 }
 
-/// <summary>
-/// Moves all friendly spirits toward the nearest enemy. If already adjacent, they attack.
-/// JSON: { "type": "advance_all_spirits", "tiles": n, "attack_if_adjacent": true }
-/// </summary>
+/// <summary>Each of your spirits steps up to <see cref="Tiles"/> toward its nearest enemy. One
+/// that starts beside an enemy attacks it instead of moving.</summary>
 public sealed class AdvanceAllSpiritsEffect : EffectBase
 {
 	public int Tiles;
 	public bool AttackIfAdjacent;
+	/// <summary>A spirit that ends its advance beside an enemy also attacks.</summary>
 	public bool GrantAttackIfReached;
+	/// <summary>Spirits already beside an enemy stay as they are.</summary>
+	public bool OnlyIfNotAdjacent;
+	/// <summary>A spirit whose attack destroys an enemy advances this many tiles more.</summary>
+	public int AdvanceAgainOnKill;
 
 	public AdvanceAllSpiritsEffect(int tiles, bool attackIfAdjacent = true, bool grantAttackIfReached = false)
 	{
@@ -342,71 +314,31 @@ public sealed class AdvanceAllSpiritsEffect : EffectBase
 		if (casterUnit == null || s.Grid == null)
 			return;
 
-		var spirits = s.UnitsInPlay
-			.Where(u => u != null && u.IsSpirit && u.Stats.IsAlive && u.SummonerTeamId == casterUnit.TeamId)
-			.ToList();
-
-		foreach (var spirit in spirits)
+		foreach (var spirit in NecroEffectUtil.FriendlySpirits(s, casterUnit))
 		{
 			if (spirit.CurrentTile == null)
 				continue;
-
-			// Find nearest enemy
-			Unit nearestEnemy = null;
-			int bestDist = int.MaxValue;
-			foreach (var unit in s.UnitsInPlay)
-			{
-				if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null)
-					continue;
-				if (unit.TeamId == spirit.TeamId)
-					continue;
-				int dist = s.Grid.Distance(spirit.CurrentTile.Axial, unit.CurrentTile.Axial);
-				if (dist < bestDist)
-				{ bestDist = dist; nearestEnemy = unit; }
-			}
-
-			if (nearestEnemy == null)
+			var enemy = NecroEffectUtil.NearestEnemy(s, spirit);
+			if (enemy == null)
 				continue;
 
-			if (AttackIfAdjacent && bestDist <= 1)
-			{
-				// Already adjacent, so attack. Capture the tile first: Die() clears it.
-				var victimTile = nearestEnemy.CurrentTile;
-				int spiritDmg = spirit.ModifyOutgoingAttackDamage(spirit.AttackDamage);
-				if (spiritDmg <= 0)
-				{
-					s.Log($"[AdvanceSpirits] {spirit.Name}'s attack misses {nearestEnemy.Name}.");
-					continue;
-				}
-				nearestEnemy.ApplyDamage(spiritDmg);
-				s.Log($"[AdvanceSpirits] {spirit.Name} attacks {nearestEnemy.Name} for {spiritDmg}.");
-				if (spirit.TeamId == 0 && nearestEnemy.TeamId != 0)
-					CombatManager.NoteMoment("necro.spirit_strikes");   // a checklist's spirit step
+			bool adjacent = s.Grid.Distance(spirit.CurrentTile.Axial, enemy.CurrentTile.Axial) <= 1;
+			if (adjacent && OnlyIfNotAdjacent)
+				continue;
 
-				// On-kill riders (Call to Purpose and upgrades) are consumed here because
-				// spirits only ever attack through this effect.
-				if (!nearestEnemy.Stats.IsAlive)
-				{
-					if (spirit.CreateMemorialOnKill && victimTile != null && s.Memorials != null)
-					{
-						s.Memorials.CreateMemorial(victimTile, nearestEnemy, spirit.SummonerTeamId);
-						s.Log($"[AdvanceSpirits] {spirit.Name}'s kill leaves a memorial.");
-					}
-					if (spirit.DrawOnKillCount > 0 && casterUnit.DeckData != null)
-					{
-						casterUnit.DeckData.Draw(spirit.DrawOnKillCount);
-						s.OnDrawCards?.Invoke(casterUnit);
-						s.Log($"[AdvanceSpirits] {spirit.Name}'s kill draws {spirit.DrawOnKillCount} card(s).");
-					}
-				}
-			}
-			else
+			bool killed = false;
+			if (adjacent && AttackIfAdjacent)
+				killed = NecroEffectUtil.SpiritAttack(s, spirit, enemy);
+			else if (!adjacent)
 			{
-				// Move toward enemy
-				spirit.Stats.BonusMoveRange = Tiles;   // movespeed currency (read by EffectiveMovement)
-				s.Log($"[AdvanceSpirits] {spirit.Name} advances {Tiles} toward {nearestEnemy.Name}.");
-				// Actual pathfinding movement is handled by the movement system
+				NecroEffectUtil.Advance(s, spirit, Tiles);
+				var reached = NecroEffectUtil.NearestEnemy(s, spirit);
+				if (GrantAttackIfReached && reached != null && spirit.CurrentTile != null
+					&& s.Grid.Distance(spirit.CurrentTile.Axial, reached.CurrentTile.Axial) <= 1)
+					killed = NecroEffectUtil.SpiritAttack(s, spirit, reached);
 			}
+			if (killed && AdvanceAgainOnKill > 0)
+				NecroEffectUtil.Advance(s, spirit, AdvanceAgainOnKill);
 		}
 	}
 }
@@ -446,10 +378,11 @@ public sealed class BuffAllSpiritsEffect : EffectBase
 				case "damage":
 					spirit.AttackDamage += Amount;
 					spirit.SpiritDamageBuff += Amount;
-					spirit.SpiritDamageBuffTurns = Duration;
+					spirit.SpiritDamageBuffTurns = Math.Max(spirit.SpiritDamageBuffTurns, Duration);
 					break;
 				case "armor":
 					spirit.Stats.Armor += Amount;
+					spirit.SpiritArmorBuff += Amount;
 					break;
 				case "undying":
 					spirit.IsUndying = true;
@@ -538,11 +471,7 @@ public sealed class ArmorPerGriefEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// Heals the caster for a fraction of the damage dealt by the previous step.
-/// Reads damage from EffectResult context if available; otherwise reads last damage dealt from GameState.
-/// JSON: { "type": "heal_fraction_of_damage", "fraction": 0.5 }
-/// </summary>
+/// <summary>Heals the caster for a share of the damage this spell just dealt.</summary>
 public sealed class HealFractionOfDamageEffect : EffectBase
 {
 	public float Fraction;
@@ -553,15 +482,8 @@ public sealed class HealFractionOfDamageEffect : EffectBase
 		var casterUnit = s.ActiveCasterUnit;
 		if (casterUnit == null)
 			return;
-
-		int damage = s.LastDamageDealt;
-		int heal = (int)(damage * Fraction);
-		if (heal > 0)
-		{
-			casterUnit.Stats.Health = Math.Min(casterUnit.Stats.MaxHealth, casterUnit.Stats.Health + heal);
-			casterUnit.RefreshHealthBar();
-		}
-		s.Log($"[HealFraction] Healed {heal} ({Fraction:P0} of {damage} damage).");
+		int healed = NecroEffectUtil.Heal(s, casterUnit, (int)(s.LastDamageDealt * Fraction), casterUnit.TeamId);
+		s.Log($"[HealFraction] Healed {healed} ({Fraction:P0} of {s.LastDamageDealt} damage).");
 	}
 }
 
@@ -586,258 +508,172 @@ public sealed class GainManaEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// Deals damage and pushes all enemies within range of any spirit or memorial.
-/// JSON: { "type": "dirge_pulse", "damage": n, "push": n }
-/// </summary>
+/// <summary>Every enemy within <see cref="Range"/> of one of your spirits or of a memorial takes
+/// damage, and is Haunted or pushed away from the nearest of them when the card says so. With
+/// <see cref="Global"/> it reaches every enemy on the board.</summary>
 public sealed class DirgePulseEffect : EffectBase
 {
-	public int Damage;
-	public int Push;
-	public int CollisionDamage;
+	public int Damage, Push, CollisionDamage, Haunt;
+	public int Range = 2;
+	public bool Global;
+	/// <summary>Damage multiplier for an enemy adjacent to one of your spirits.</summary>
+	public int AdjacentSpiritMultiplier = 1;
 
-	public DirgePulseEffect(int damage, int push, int collisionDamage = 0)
-	{
-		Damage = damage;
-		Push = push;
-		CollisionDamage = collisionDamage;
-	}
+	public DirgePulseEffect(int damage) { Damage = damage; }
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		if (s?.Grid == null)
+		var casterUnit = s?.ActiveCasterUnit;
+		if (casterUnit == null || s.Grid == null)
 			return;
 
-		var casterUnit = s.ActiveCasterUnit;
-		if (casterUnit == null)
-			return;
-
-		// Collect pulse origins: all spirit tiles and memorial tiles
-		var pulseOrigins = new HashSet<Vector2I>();
-
-		foreach (var unit in s.UnitsInPlay)
-		{
-			if (unit == null || !unit.IsSpirit || !unit.Stats.IsAlive || unit.CurrentTile == null)
-				continue;
-			if (unit.SummonerTeamId != casterUnit.TeamId)
-				continue;
-			pulseOrigins.Add(unit.CurrentTile.Axial);
-		}
-
+		var spirits = NecroEffectUtil.FriendlySpirits(s, casterUnit)
+			.Where(u => u.CurrentTile != null).Select(u => u.CurrentTile.Axial).ToList();
+		var origins = new List<Vector2I>(spirits);
 		if (s.Memorials != null)
-			foreach (var tile in s.Memorials.GetAllMemorials())
-				pulseOrigins.Add(tile.Axial);
-
-		if (pulseOrigins.Count == 0)
+			origins.AddRange(s.Memorials.GetAllMemorials().Select(t => t.Axial));
+		if (origins.Count == 0 && !Global)
 		{
 			s.Log("[Dirge] No spirits or memorials on board. No effect.");
 			return;
 		}
 
-		// Find all enemies within 2 of any origin
-		var affected = new HashSet<Unit>();
-		foreach (var unit in s.UnitsInPlay)
+		foreach (var enemy in NecroEffectUtil.LivingEnemies(s, casterUnit))
 		{
-			if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null)
+			var at = enemy.CurrentTile.Axial;
+			if (!Global && !origins.Any(o => s.Grid.Distance(o, at) <= Range))
 				continue;
-			if (unit.TeamId == casterUnit.TeamId)
+			int dmg = spirits.Any(o => s.Grid.Distance(o, at) <= 1) ? Damage * AdjacentSpiritMultiplier : Damage;
+			enemy.ApplyDamage(dmg);
+			s.Log($"[Dirge] {enemy.Name} takes {dmg} from the dirge.");
+			if (!enemy.Stats.IsAlive || enemy.CurrentTile == null)
 				continue;
-
-			foreach (var origin in pulseOrigins)
-			{
-				if (s.Grid.Distance(origin, unit.CurrentTile.Axial) <= 2)
-				{
-					affected.Add(unit);
-					break;
-				}
-			}
-		}
-
-		foreach (var unit in affected)
-		{
-			unit.ApplyDamage(Damage);
-			s.Log($"[Dirge] {unit.Name} takes {Damage} from the dirge.");
-			// Push is handled by the movement system when push tiles > 0
+			if (Haunt > 0)
+				enemy.ApplyStatus("haunted", Haunt);
+			if (Push > 0 && origins.Count > 0)
+				NecroEffectUtil.PushFrom(s, enemy, origins.OrderBy(o => s.Grid.Distance(o, at)).First(), Push, CollisionDamage);
 		}
 	}
 }
 
-/// <summary>
-/// Hallows target tile, creating or upgrading a memorial to Hallowed state.
-/// JSON: { "type": "hallow_tile", "duration": n, "auto_rise_range": n }
-/// </summary>
+/// <summary>What a hallowed memorial does while it stands.</summary>
+public sealed class HallowTerms
+{
+	/// <summary>Turns it lasts. 99 is the rest of the fight.</summary>
+	public int Turns = 99;
+	/// <summary>Other memorials this close raise a Spirit at the start of your turn.</summary>
+	public int AutoRiseRange;
+	/// <summary>This memorial itself raises a Spirit at the start of your next turn.</summary>
+	public bool RiseSelf;
+	/// <summary>Enemies standing here deal this much less damage.</summary>
+	public int EnemyWeaken;
+	/// <summary>Damage to enemies on or adjacent to it when it is consumed.</summary>
+	public int ConsumeDamage;
+	/// <summary>Status an enemy gains when it steps here, and for how many turns.</summary>
+	public string EnterStatus;
+	public int EnterTurns = 1;
+	/// <summary>HP your spirits standing here regain at the start of your turn.</summary>
+	public int SpiritRegen;
+	/// <summary>Mana you get back when you summon here.</summary>
+	public int SummonRefund;
+	public int OwnerTeam;
+	/// <summary>Set when a card hallows more than one tile at once.</summary>
+	public HallowedArea Area;
+
+	public HallowTerms For(int team, HallowedArea area)
+	{
+		var copy = (HallowTerms)MemberwiseClone();
+		copy.OwnerTeam = team;
+		copy.Area = area;
+		return copy;
+	}
+}
+
+/// <summary>Ground one card hallowed together. It counts as one memorial.</summary>
+public sealed class HallowedArea
+{
+	public Vector2I Centre;
+}
+
+/// <summary>Hallows the target tile, or with <see cref="Radius"/> every tile that close to it
+/// (to the caster when nothing is targeted). An area counts as one memorial.</summary>
 public sealed class HallowTileEffect : EffectBase
 {
-	public int Duration;
-	public int AutoRiseRange;
-
-	public HallowTileEffect(int duration = 99, int autoRiseRange = 0)
-	{
-		Duration = duration;
-		AutoRiseRange = autoRiseRange;
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		if (s?.Memorials == null)
-			return;
-
-		foreach (var obj in targets?.Items ?? new List<object>())
-		{
-			TileData tile = obj switch
-			{
-				TileData td => td,
-				Unit u => u.CurrentTile,
-				_ => null
-			};
-
-			if (tile == null)
-				continue;
-
-			s.Memorials.HallowTile(tile);
-			s.Log($"[HallowTile] Tile {tile.Axial} hallowed.");
-		}
-	}
-}
-
-/// <summary>
-/// Hallows all tiles within radius of the caster.
-/// JSON: { "type": "hallow_area", "radius": n }
-/// </summary>
-public sealed class HallowAreaEffect : EffectBase
-{
 	public int Radius;
-
-	public HallowAreaEffect(int radius = 2)
-	{
-		Radius = radius;
-	}
+	public HallowTerms Terms = new();
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		if (s?.Memorials == null || s.Grid == null)
+		var casterUnit = s?.ActiveCasterUnit;
+		if (casterUnit == null || s.Memorials == null || s.Grid == null)
+			return;
+		var center = (targets?.Items ?? new List<object>()).Select(NecroEffectUtil.TileOf)
+			.FirstOrDefault(t => t != null) ?? casterUnit.CurrentTile;
+		if (center == null)
 			return;
 
-		var casterUnit = s.ActiveCasterUnit;
-		if (casterUnit?.CurrentTile == null)
-			return;
-
-		var center = casterUnit.CurrentTile.Axial;
 		int count = 0;
-
-		foreach (var kvp in s.Grid.Tiles)
+		var area = Radius > 0 ? new HallowedArea { Centre = center.Axial } : null;
+		foreach (var tile in s.Grid.Tiles.Values.ToList())
 		{
-			if (s.Grid.Distance(center, kvp.Key) > Radius)
+			if (s.Grid.Distance(center.Axial, tile.Axial) > Radius)
 				continue;
-			s.Memorials.HallowTile(kvp.Value);
+			s.Memorials.HallowTile(tile, Terms.For(casterUnit.TeamId, area));
 			count++;
 		}
-
-		s.Log($"[HallowArea] Hallowed {count} tile(s) within radius {Radius}.");
+		s.Log($"[Hallow] {count} tile(s) hallowed for {Terms.Turns} turn(s).");
 	}
 }
 
-/// <summary>
-/// Each memorial on the board strikes adjacent enemies for damage.
-/// JSON: { "type": "memorial_strike_all", "damage": n }
-/// Optional: "push": n, "leave_memorial": true, "strikes": n, "global": false
-/// </summary>
+
+
+/// <summary>Each memorial strikes the enemies adjacent to it, the nearest enemy
+/// (<see cref="NearestOnly"/>) or every enemy (<see cref="Global"/>), then is consumed unless
+/// <see cref="LeaveMemorial"/>.</summary>
 public sealed class MemorialStrikeAllEffect : EffectBase
 {
-	public int Damage;
-	public int Push;
-	public bool LeaveMemorial;
-	public int Strikes;
+	public int Damage, Push;
+	public int Strikes = 1;
+	public bool LeaveMemorial, Global, NearestOnly;
+	/// <summary>Only memorials this close to the caster strike.</summary>
+	public int Range = 99;
 
-	public MemorialStrikeAllEffect(int damage, int push = 0, bool leaveMemorial = false, int strikes = 1)
-	{
-		Damage = damage;
-		Push = push;
-		LeaveMemorial = leaveMemorial;
-		Strikes = strikes;
-	}
+	public MemorialStrikeAllEffect(int damage) { Damage = damage; }
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		if (s?.Memorials == null || s.Grid == null)
+		var casterUnit = s?.ActiveCasterUnit;
+		if (casterUnit?.CurrentTile == null || s.Memorials == null || s.Grid == null)
 			return;
 
-		var casterUnit = s.ActiveCasterUnit;
-		if (casterUnit == null)
-			return;
-
-		var memorials = s.Memorials.GetAllMemorials();
-		int totalDamage = 0;
-
+		var memorials = s.Memorials.GetMemorialsInRange(casterUnit.CurrentTile.Axial, Range);
 		foreach (var tile in memorials)
 		{
 			for (int strike = 0; strike < Strikes; strike++)
 			{
-				foreach (var neighbor in s.Grid.GetNeighbors(tile.Axial))
-				{
-					var neighborTile = s.Grid.GetTile(neighbor);
-					if (neighborTile?.Occupant == null)
-						continue;
-					var unit = neighborTile.Occupant;
-					if (unit.TeamId == casterUnit.TeamId)
-						continue;
+				var struck = NecroEffectUtil.LivingEnemies(s, casterUnit)
+					.OrderBy(e => s.Grid.Distance(tile.Axial, e.CurrentTile.Axial)).ToList();
+				if (NearestOnly)
+					struck = struck.Take(1).ToList();
+				else if (!Global)
+					struck = struck.Where(e => s.Grid.Distance(tile.Axial, e.CurrentTile.Axial) <= 1).ToList();
 
-					unit.ApplyDamage(Damage);
-					totalDamage += Damage;
-					s.Log($"[MemorialStrike] Memorial at {tile.Axial} strikes {unit.Name} for {Damage}.");
+				foreach (var enemy in struck)
+				{
+					enemy.ApplyDamage(Damage);
+					s.Log($"[MemorialStrike] Memorial at {tile.Axial} strikes {enemy.Name} for {Damage}.");
+					if (Push > 0 && enemy.Stats.IsAlive && enemy.CurrentTile != null)
+						NecroEffectUtil.PushFrom(s, enemy, tile.Axial, Push);
 				}
 			}
-
 			if (!LeaveMemorial)
 				s.Memorials.ConsumeMemorial(tile);
 		}
-
-		s.Log($"[MemorialStrikeAll] {memorials.Count} memorial(s) fired. Total damage: {totalDamage}.");
+		s.Log($"[MemorialStrikeAll] {memorials.Count} memorial(s) fired.");
 	}
 }
 
-/// <summary>
-/// Imbues target tile as Memorial Ground, so summon spells here cost less.
-/// JSON: { "type": "create_memorial_ground", "duration": n, "summon_discount": n }
-/// </summary>
-public sealed class CreateMemorialGroundEffect : EffectBase
-{
-	public int Duration;
-	public int SummonDiscount;
-	public int SpiritRegen;
 
-	public CreateMemorialGroundEffect(int duration = 3, int summonDiscount = 2, int spiritRegen = 0)
-	{
-		Duration = duration;
-		SummonDiscount = summonDiscount;
-		SpiritRegen = spiritRegen;
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		if (s?.Memorials == null)
-			return;
-
-		foreach (var obj in targets?.Items ?? new List<object>())
-		{
-			TileData tile = obj switch
-			{
-				TileData td => td,
-				Unit u => u.CurrentTile,
-				_ => null
-			};
-
-			if (tile == null)
-				continue;
-
-			// Hallow the tile and track discount via persistent effect
-			s.Memorials.HallowTile(tile);
-			tile.SummonDiscount = SummonDiscount;
-			tile.SummonDiscountTurns = Duration;
-			s.Log($"[MemorialGround] Tile {tile.Axial} is Memorial Ground (discount {SummonDiscount}, {Duration} turns).");
-		}
-	}
-}
 
 /// <summary>
 /// Spends all (or chosen amount of) Grief charges. Deals DamagePerGrief to all enemies per charge.
@@ -870,12 +706,8 @@ public sealed class GriefDischargeDamageEffect : EffectBase
 		s.LastGriefSpent = charges;
 
 		// Deal damage to all enemies
-		foreach (var unit in s.UnitsInPlay)
-		{
-			if (unit == null || !unit.Stats.IsAlive || unit.TeamId == casterUnit.TeamId)
-				continue;
+		foreach (var unit in NecroEffectUtil.LivingEnemies(s, casterUnit))
 			unit.ApplyDamage(totalDamage);
-		}
 
 		// Reset grief
 		grief.SetChargesDirectly(0);
@@ -943,59 +775,56 @@ public sealed class ApplyStatusToAllSpiritsEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// Consumes all memorials on the board. Per memorial consumed: gain mana and/or draw cards.
-/// JSON: { "type": "consume_all_memorials_global", "mana_per": n, "draw_per": n }
-/// </summary>
-public sealed class ConsumeAllMemorialsGlobalEffect : EffectBase
+/// <summary>A spirit a card raises from each memorial it touches.</summary>
+public sealed class SpiritStats
 {
-	public int ManaPerMemorial;
-	public int DrawPerMemorial;
+	public string Unit = "Spirit";
+	public int Hp = 8, Damage = 4, Speed = 1;
+}
 
-	/// <summary>Audit #8 (2026-07-29): Memorial Wave was eating its own engine.
-	/// It consumed every memorial, including the Strong ones other cards spent
-	/// turns building.
-	/// With this set, Strong memorials survive the consumption (and grant no
-	/// per-consumed reward, since they were not consumed).</summary>
+/// <summary>Consumes every memorial within <see cref="Range"/> of the caster. Each one pays
+/// mana, cards and Grief, and raises a spirit when the card names one.</summary>
+public sealed class ConsumeAllMemorialsEffect : EffectBase
+{
+	public int Range = 99, ManaPer, DrawPer, GriefPer;
 	public bool SpareStrong;
-
-	public ConsumeAllMemorialsGlobalEffect(int manaPerMemorial = 0, int drawPerMemorial = 0, bool spareStrong = false)
-	{
-		ManaPerMemorial = manaPerMemorial;
-		DrawPerMemorial = drawPerMemorial;
-		SpareStrong = spareStrong;
-	}
+	public SpiritStats SummonPer;
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		if (s?.Memorials == null)
+		var casterUnit = s?.ActiveCasterUnit;
+		if (casterUnit?.CurrentTile == null || s.Memorials == null)
 			return;
 
-		var casterUnit = s.ActiveCasterUnit;
-		var memorials = s.Memorials.GetAllMemorials().ToList();
-
-		foreach (var tile in memorials)
+		int consumed = 0;
+		foreach (var tile in s.Memorials.GetMemorialsInRange(casterUnit.CurrentTile.Axial, Range))
 		{
-			if (SpareStrong && tile?.Memorial?.Strength == MemorialStrength.Strong)
+			if (SummonPer != null)
+				NecroEffectUtil.SpawnSpirit(s, SummonPer.Unit, tile, casterUnit.TeamId,
+					SummonPer.Hp, SummonPer.Damage, SummonPer.Speed, tile.Memorial.SourceName);
+			if (SpareStrong && tile.Memorial.Strength == MemorialStrength.Strong)
 			{
 				s.Log($"[ConsumeAllMemorials] Strong memorial at {tile.Axial} endures.");
 				continue;
 			}
 			s.Memorials.ConsumeMemorial(tile);
-
-			if (ManaPerMemorial > 0 && casterUnit != null)
-			{
-				casterUnit.GainMana(ManaPerMemorial);
-				if (s.Mana.ContainsKey(caster))
-					s.Mana[caster] = casterUnit.Stats.Mana;
-			}
-
-			if (DrawPerMemorial > 0 && casterUnit?.DeckData != null)
-				casterUnit.DeckData.Draw(DrawPerMemorial);
+			consumed++;
 		}
+		if (consumed == 0)
+			return;
 
-		s.Log($"[ConsumeAllMemorials] Released {memorials.Count} memorial(s). " +
-			  $"+{memorials.Count * ManaPerMemorial} mana, drew {memorials.Count * DrawPerMemorial} card(s).");
+		casterUnit.GainMana(consumed * ManaPer);
+		if (s.Mana.ContainsKey(caster))
+			s.Mana[caster] = casterUnit.Stats.Mana;
+		if (DrawPer > 0 && casterUnit.DeckData != null)
+		{
+			casterUnit.DeckData.Draw(consumed * DrawPer);
+			s.OnDrawCards?.Invoke(casterUnit);
+		}
+		if (GriefPer > 0 && casterUnit.Attunement is GriefAttunement grief)
+			grief.GainCharges(consumed * GriefPer);
+		s.Log($"[ConsumeAllMemorials] Released {consumed} memorial(s): +{consumed * ManaPer} mana, " +
+			  $"{consumed * DrawPer} card(s), +{consumed * GriefPer} Grief.");
 	}
 }
 
@@ -1026,461 +855,358 @@ public sealed class DamagePerMemorialGlobalEffect : EffectBase
 			return;
 		}
 
-		foreach (var unit in s.UnitsInPlay)
-		{
-			if (unit == null || !unit.Stats.IsAlive || unit.TeamId == casterUnit.TeamId)
-				continue;
+		foreach (var unit in NecroEffectUtil.LivingEnemies(s, casterUnit))
 			unit.ApplyDamage(damage);
-		}
 
 		s.LastDamageDealt = damage;
 		s.Log($"[DamagePerMemorial] {count} memorials × {DamagePer} = {damage} damage to all enemies.");
 	}
 }
 
+/// <summary>For <see cref="Turns"/> turns the caster cannot drop below 1 HP and pays 1 mana less
+/// per spell. Upgrades add Grief each turn and a card whenever one of their spirits falls.</summary>
 public sealed class HollowMantleLeafEffect : EffectBase
 {
-    public int Turns, Armor;
+	public int Turns, GriefPerTurn, DrawOnSpiritDeath;
 
-    public HollowMantleLeafEffect(int turns, int armor)
-    {
-        Turns = turns;
-        Armor = armor;
-    }
+	public HollowMantleLeafEffect(int turns) { Turns = turns; }
 
-    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        var casterUnit = s.ActiveCasterUnit;
-        if (casterUnit == null)
-            return;
-
-        casterUnit.Stats.Armor += Armor;
-        casterUnit.RefreshHealthBar();
-
-        s.ActiveEffects ??= new List<PersistentEffect>();
-        s.ActiveEffects.Add(new HollowMantleEffect(Turns, caster));
-
-        s.Log($"[HollowMantle] Activated: {Armor} armor, {Turns} turns.");
-    }
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		var casterUnit = s.ActiveCasterUnit;
+		if (casterUnit == null)
+			return;
+		casterUnit.ApplyStatus("immortal", Turns);
+		s.ActiveEffects.Add(new HollowMantleEffect
+		{
+			TurnsRemaining = Turns, Owner = caster, OwnerUnit = casterUnit,
+			GriefPerTurn = GriefPerTurn, DrawOnSpiritDeath = DrawOnSpiritDeath
+		});
+		s.Log($"[HollowMantle] {casterUnit.Name} wears the mantle for {Turns} turns.");
+	}
 }
 
-/// <summary>
-/// Registers an OpenGateEffect on GameState.ActiveEffects.
-/// CombatManager.HandleUnitDeath checks for this effect and creates
-/// a memorial + summons a spirit when it is active.
-/// JSON: { "type": "open_gate", "turns": n }
-/// </summary>
 public sealed class OpenGateLeafEffect : EffectBase
 {
-    public int Turns;
-    public OpenGateLeafEffect(int turns) { Turns = turns; }
+	public int Turns, AdjacentSpiritDamage, MemorialSpellDiscount;
+	public bool AllDeaths;
 
-    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        s.ActiveEffects ??= new List<PersistentEffect>();
-        s.ActiveEffects.Add(new OpenGateEffect(Turns, caster));
-        s.Log($"[OpenGate] Gate opened for {Turns} turns.");
-    }
+	public OpenGateLeafEffect(int turns) { Turns = turns; }
+
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		s.ActiveEffects.Add(new OpenGateEffect
+		{
+			TurnsRemaining = Turns, Owner = caster, OwnerUnit = s.ActiveCasterUnit,
+			AdjacentSpiritDamage = AdjacentSpiritDamage, MemorialSpellDiscount = MemorialSpellDiscount,
+			AllDeaths = AllDeaths
+		});
+		s.Log($"[OpenGate] Gate opened for {Turns} turns.");
+	}
 }
 
-/// <summary>
-/// Reads the position of the most recently summoned spirit/ossuary unit
-/// and registers an OssUaryAuraEffect centered on it.
-/// JSON: { "type": "ossuary_aura", "spirit_regen": n, "spirit_regen_range": n }
-/// </summary>
-public sealed class OssUaryAuraLeafEffect : EffectBase
+/// <summary>Binds an aura to the structure this card just placed. It ends when the structure falls.</summary>
+public sealed class OssuaryAuraLeafEffect : EffectBase
 {
-    public int Turns;
-    public int SpiritRegen;
-    public int SpiritRegenRange;
-    public int MemorialOnDeathRange;
-    public int AutoRiseRange;
-    public int GriefPerTurn;
+	public int SpiritRegen, SpiritRegenRange, MemorialOnDeathRange, AutoRiseRange, GriefPerTurn;
 
-    public OssUaryAuraLeafEffect(int turns, int regen, int regenRange,
-        int memorialOnDeathRange = 0, int autoRiseRange = 0, int griefPerTurn = 0)
-    {
-        Turns = turns;
-        SpiritRegen = regen;
-        SpiritRegenRange = regenRange;
-        MemorialOnDeathRange = memorialOnDeathRange;
-        AutoRiseRange = autoRiseRange;
-        GriefPerTurn = griefPerTurn;
-    }
-
-    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        var casterUnit = s.ActiveCasterUnit;
-        Vector2I center = casterUnit?.CurrentTile?.Axial ?? default;
-
-        // Use the target tile if available (the ossuary was just placed there)
-        if (targets?.Items?.Count > 0)
-        {
-            foreach (var obj in targets.Items)
-            {
-                if (obj is TileData td)
-                { center = td.Axial; break; }
-                if (obj is Unit u && u.CurrentTile != null)
-                { center = u.CurrentTile.Axial; break; }
-            }
-        }
-
-        s.ActiveEffects ??= new List<PersistentEffect>();
-        s.ActiveEffects.Add(new OssUaryAuraEffect(
-            Turns, caster, center,
-            SpiritRegenRange, SpiritRegen,
-            MemorialOnDeathRange, AutoRiseRange, GriefPerTurn));
-
-        s.Log($"[OssUaryAura] Ossuary aura active at {center} for {Turns} turns.");
-    }
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		if (s.LastSpirit == null)
+			return;   // nothing was placed
+		s.ActiveEffects.Add(new OssuaryAuraEffect
+		{
+			TurnsRemaining = 99, Owner = caster, OwnerUnit = s.ActiveCasterUnit, Anchor = s.LastSpirit,
+			SpiritRegen = SpiritRegen, SpiritRegenRange = SpiritRegenRange,
+			MemorialOnDeathRange = MemorialOnDeathRange, AutoRiseRange = AutoRiseRange, GriefPerTurn = GriefPerTurn
+		});
+		s.Log($"[OssuaryAura] Active around {s.LastSpirit.Name}.");
+	}
 }
 
-/// <summary>
-/// Registers a MemorialSeatAuraEffect on GameState.ActiveEffects.
-/// JSON: { "type": "memorial_seat_aura" }
-/// </summary>
+/// <summary>Binds the Memorial Seat's rules to the seat this card just placed.</summary>
 public sealed class MemorialSeatAuraLeafEffect : EffectBase
 {
-    public int Turns;
-    public int SpiritDmg;
-    public int SpiritArmor;
-    public int RegenRange;
-    public int Regen;
-    public int DrawPerTurn;
+	public int SpiritDamage = 2, SpiritArmor = 2, RegenRange, Regen, DrawPerTurn, DestroyDamage;
 
-    public MemorialSeatAuraLeafEffect(int turns, int spiritDmg = 2, int spiritArmor = 2,
-        int regenRange = 0, int regen = 0, int drawPerTurn = 0)
-    {
-        Turns = turns;
-        SpiritDmg = spiritDmg;
-        SpiritArmor = spiritArmor;
-        RegenRange = regenRange;
-        Regen = regen;
-        DrawPerTurn = drawPerTurn;
-    }
-
-    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        s.ActiveEffects ??= new List<PersistentEffect>();
-        s.ActiveEffects.Add(new MemorialSeatAuraEffect(
-            Turns, caster, SpiritDmg, SpiritArmor, RegenRange, Regen, DrawPerTurn));
-        s.Log($"[MemorialSeatAura] Active for {Turns} turns.");
-    }
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		if (s.LastSpirit == null)
+			return;   // nothing was placed
+		var aura = new MemorialSeatAuraEffect
+		{
+			TurnsRemaining = 99, Owner = caster, OwnerUnit = s.ActiveCasterUnit, Anchor = s.LastSpirit,
+			SpiritDamage = SpiritDamage, SpiritArmor = SpiritArmor, RegenRange = RegenRange, Regen = Regen,
+			DrawPerTurn = DrawPerTurn, DestroyDamage = DestroyDamage
+		};
+		s.ActiveEffects.Add(aura);
+		aura.LendArmor(s);
+		s.Log("[MemorialSeatAura] Active while the seat stands.");
+	}
 }
 
-/// <summary>
-/// Registers a HallowedDoubleRiseEffect on GameState.ActiveEffects.
-/// JSON: { "type": "hallowed_double_rise" }
-/// </summary>
 public sealed class HallowedDoubleRiseLeafEffect : EffectBase
 {
-    public bool EmpowerOnKill;
-    public HallowedDoubleRiseLeafEffect(bool empowerOnKill = false)
-    {
-        EmpowerOnKill = empowerOnKill;
-    }
+	public bool EmpowerOnKill;
+	public HallowedDoubleRiseLeafEffect(bool empowerOnKill = false) { EmpowerOnKill = empowerOnKill; }
 
-    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        s.ActiveEffects ??= new List<PersistentEffect>();
-        s.ActiveEffects.Add(new HallowedDoubleRiseEffect(caster, EmpowerOnKill));
-        s.Log($"[HallowedDoubleRise] Active. Deaths on hallowed ground summon 2 spirits.");
-    }
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		s.ActiveEffects.Add(new HallowedDoubleRiseEffect
+		{
+			TurnsRemaining = 99, Owner = caster, OwnerUnit = s.ActiveCasterUnit, EmpowerOnKill = EmpowerOnKill
+		});
+		s.Log("[HallowedDoubleRise] Active. Deaths on hallowed ground raise 2 spirits.");
+	}
 }
 
-/// <summary>
-/// Registers an ElderAuraEffect on GameState.ActiveEffects.
-/// JSON: { "type": "elder_aura", "spirit_buff_damage": n, "spirit_buff_range": n }
-/// </summary>
+/// <summary>Binds an aura to the elder this card just raised.</summary>
 public sealed class ElderAuraLeafEffect : EffectBase
 {
-    public int Turns;
-    public int SpiritDmg;
-    public int SpiritRange;
-    public bool ProtectMemorials;
+	public int SpiritDamage = 2, SpiritArmor, Range = 3;
 
-    public ElderAuraLeafEffect(int turns, int spiritDmg = 2,
-        int spiritRange = 3, bool protectMemorials = false)
-    {
-        Turns = turns;
-        SpiritDmg = spiritDmg;
-        SpiritRange = spiritRange;
-        ProtectMemorials = protectMemorials;
-    }
-
-    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        s.ActiveEffects ??= new List<PersistentEffect>();
-        s.ActiveEffects.Add(new ElderAuraEffect(
-            Turns, caster, SpiritDmg, SpiritRange, ProtectMemorials));
-        s.Log($"[ElderAura] Active for {Turns} turns. Spirits +{SpiritDmg} DMG within range {SpiritRange}.");
-    }
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		if (s.LastSpirit == null)
+			return;   // nothing was raised
+		var aura = new ElderAuraEffect
+		{
+			TurnsRemaining = 99, Owner = caster, OwnerUnit = s.ActiveCasterUnit, Anchor = s.LastSpirit,
+			SpiritDamage = SpiritDamage, SpiritArmor = SpiritArmor, Range = Range
+		};
+		s.ActiveEffects.Add(aura);
+		aura.LendArmor(s);
+		s.Log($"[ElderAura] Spirits within {Range} of {s.LastSpirit.Name} gain +{SpiritDamage} damage.");
+	}
 }
 
-/// <summary>
-/// Necromancer legendary aura. While active: spells cost 1 less mana
-/// and the caster cannot be reduced below 1HP by any single hit.
-/// Ticks down each turn; expired by the combat loop automatically.
-/// </summary>
-public class HollowMantleEffect : PersistentEffect
+/// <summary>A lasting Necromancer rule. <see cref="Anchor"/> is the structure or elder that
+/// carries it, null when the caster does.</summary>
+public abstract class NecromancyEffect : PersistentEffect
 {
-    public HollowMantleEffect(int turns, Entity owner)
-    {
-        TurnsRemaining = turns;
-        Owner = owner;
-    }
+	public Unit OwnerUnit;
+	public Unit Anchor;
 
-    public override void Tick(GameState s)
-    {
-        TurnsRemaining--;
-        s.Log($"[HollowMantle] {TurnsRemaining} turn(s) remaining.");
-    }
+	protected int Team => OwnerUnit?.TeamId ?? 0;
 
-    /// <summary>
-    /// Called by DealDamageEffect (or wherever damage is applied) to clamp
-    /// incoming damage so the caster cannot drop below 1HP in a single hit.
-    /// Wire this into Unit.ApplyDamage the same way AvatarAuraEffect.BonusDamage
-    /// is queried by DealDamageEffect.
-    /// </summary>
-    public int ClampDamage(Unit target, int incomingDamage)
-    {
-        if (target.Stats.Health <= 1)
-            return incomingDamage;
-        return Math.Min(incomingDamage, target.Stats.Health - 1);
-    }
+	public override void Tick(GameState s)
+	{
+		TurnsRemaining--;
+		if (Anchor != null && !Anchor.Stats.IsAlive && Anchor.Traits?.RisesAgain != true)
+			TurnsRemaining = 0;
+		if (!IsExpired && s?.Grid != null && (Anchor == null || Anchor.Stats.IsAlive))
+			OnTurn(s);
+	}
+
+	/// <summary>The start of the owner's turn, while the effect holds.</summary>
+	protected virtual void OnTurn(GameState s) { }
+
+	public override void OnUnitDied(GameState s, Unit fallen, TileData tile)
+	{
+		if (fallen == Anchor && fallen.Traits?.RisesAgain != true)
+		{
+			TurnsRemaining = 0;
+			OnAnchorFell(s);
+		}
+	}
+
+	protected virtual void OnAnchorFell(GameState s) { }
+
+	/// <summary>Extra attack damage this effect gives the spirit.</summary>
+	public virtual int DamageBonus(GameState s, Unit spirit) => 0;
+
+	/// <summary>Armor this effect lends the spirit each turn.</summary>
+	public virtual int ArmorBonus(GameState s, Unit spirit) => 0;
+
+	/// <summary>Lent armor leaves with the turn (Unit.SpiritArmorBuff), so it is lent again each turn.</summary>
+	public void LendArmor(GameState s)
+	{
+		foreach (var spirit in Spirits(s))
+			LendArmor(s, spirit);
+	}
+
+	public void LendArmor(GameState s, Unit spirit)
+	{
+		int armor = ArmorBonus(s, spirit);
+		if (armor <= 0)
+			return;
+		spirit.Stats.Armor += armor;
+		spirit.SpiritArmorBuff += armor;
+		spirit.RefreshHealthBar();
+	}
+
+	protected List<Unit> Spirits(GameState s) => s.UnitsInPlay.Where(u => u != null && u.IsSpirit
+		&& u.Stats.IsAlive && u.CurrentTile != null && u.SummonerTeamId == Team).ToList();
+
+	protected bool Near(GameState s, Unit spirit, int range) => Anchor?.CurrentTile != null
+		&& spirit.CurrentTile != null && s.Grid.Distance(Anchor.CurrentTile.Axial, spirit.CurrentTile.Axial) <= range;
+
+	protected void HealNear(GameState s, int range, int amount)
+	{
+		if (amount <= 0)
+			return;
+		foreach (var spirit in Spirits(s).Where(u => Near(s, u, range)))
+			NecroEffectUtil.Heal(s, spirit, amount, Team);
+	}
+
+	protected void Draw(GameState s, int count)
+	{
+		if (count <= 0 || OwnerUnit?.DeckData == null || !OwnerUnit.Stats.IsAlive)
+			return;
+		OwnerUnit.DeckData.Draw(count);
+		s.OnDrawCards?.Invoke(OwnerUnit);
+	}
+
+	protected void Mourn(int grief)
+	{
+		if (grief > 0 && OwnerUnit?.Attunement is GriefAttunement g && OwnerUnit.Stats.IsAlive)
+			g.GainCharges(grief);
+	}
+
+	/// <summary>True for a death that can raise or leave something: not a spirit, a construct
+	/// or a piece of the map.</summary>
+	protected static bool WasALife(Unit fallen) =>
+		!fallen.IsSpirit && !fallen.IsConstruct && !fallen.IsStructure && !fallen.IsMapObject;
 }
 
-/// <summary>
-/// Necromancer aura. While active: all enemies that die create a memorial
-/// AND immediately summon a spirit on their death tile.
-/// Wired into HandleUnitDeath in CombatManager. Check for this effect
-/// the same way DealDamageEffect checks for AvatarAuraEffect.
-/// </summary>
-public class OpenGateEffect : PersistentEffect
+public class HollowMantleEffect : NecromancyEffect
 {
-    public OpenGateEffect(int turns, Entity owner)
-    {
-        TurnsRemaining = turns;
-        Owner = owner;
-    }
+	public int GriefPerTurn, DrawOnSpiritDeath;
 
-    public override void Tick(GameState s)
-    {
-        TurnsRemaining--;
-        s.Log($"[OpenGate] {TurnsRemaining} turn(s) remaining.");
-    }
+	public override int CostReduction(Unit caster) => caster == OwnerUnit ? 1 : 0;
+
+	protected override void OnTurn(GameState s) => Mourn(GriefPerTurn);
+
+	public override void OnUnitDied(GameState s, Unit fallen, TileData tile)
+	{
+		if (fallen.IsSpirit && fallen.SummonerTeamId == Team)
+			Draw(s, DrawOnSpiritDeath);
+	}
 }
 
-/// <summary>
-/// Necromancer structure aura. Each turn: heals all friendly spirits
-/// within SpiritRegenRange by SpiritRegen HP.
-/// Optionally: spirits that fall within range leave a memorial.
-/// Optionally: adjacent memorials auto-rise a spirit each turn.
-/// </summary>
-public class OssUaryAuraEffect : PersistentEffect
+/// <summary>A spirit that rises again: at the start of the next turn, from the memorial it left
+/// or the one nearest to it. It waits while there is none.</summary>
+public class RiseAgainEffect : NecromancyEffect
 {
-    public int SpiritRegenRange;
-    public int SpiritRegen;
-    public int MemorialOnSpiritDeathRange; // 0 = disabled
-    public int AutoRiseRange;              // 0 = disabled
-    public int GriefPerTurn;              // 0 = disabled
-    public Vector2I Center;               // set to ossuary tile position
+	public Unit Fallen;
+	public TileData Tile;
 
-    public OssUaryAuraEffect(int turns, Entity owner, Vector2I center,
-        int regenRange = 2, int regen = 2,
-        int memorialOnDeathRange = 0, int autoRiseRange = 0, int griefPerTurn = 0)
-    {
-        TurnsRemaining = turns;
-        Owner = owner;
-        Center = center;
-        SpiritRegenRange = regenRange;
-        SpiritRegen = regen;
-        MemorialOnSpiritDeathRange = memorialOnDeathRange;
-        AutoRiseRange = autoRiseRange;
-        GriefPerTurn = griefPerTurn;
-    }
-
-    public override void Tick(GameState s)
-    {
-        if (s == null)
-        { TurnsRemaining--; return; }
-
-        // Heal spirits within range
-        if (SpiritRegen > 0)
-        {
-            foreach (var unit in s.UnitsInPlay)
-            {
-                if (unit == null || !unit.IsSpirit || !unit.Stats.IsAlive)
-                    continue;
-                if (unit.CurrentTile == null)
-                    continue;
-                if (s.Grid?.Distance(Center, unit.CurrentTile.Axial) > SpiritRegenRange)
-                    continue;
-
-                unit.Stats.Health = Math.Min(unit.Stats.MaxHealth,
-                    unit.Stats.Health + SpiritRegen);
-                unit.RefreshHealthBar();
-                s.Log($"[OssUaryAura] {unit.Name} heals {SpiritRegen}HP.");
-            }
-        }
-
-        // Gain grief per turn (Soul Well variant)
-        if (GriefPerTurn > 0)
-        {
-            Unit ownerUnit = s.UnitsInPlay.Find(u =>
-                u != null && u.Attunement is GriefAttunement);
-            if (ownerUnit?.Attunement is GriefAttunement grief)
-                grief.GainCharges(GriefPerTurn);
-        }
-
-        TurnsRemaining--;
-        s.Log($"[OssUaryAura] Ticked. {TurnsRemaining} turn(s) remaining.");
-    }
+	public override void Tick(GameState s)
+	{
+		var tile = Tile.HasMemorial ? Tile : NecroEffectUtil.NearestMemorial(s, Tile.Axial);
+		if (tile == null || Fallen.Summoning == null)
+			return;
+		var risen = Fallen.Summoning.RaiseAt(s, OwnerUnit, tile);
+		if (risen == null)
+			return;
+		foreach (var bound in s.ActiveEffects.OfType<NecromancyEffect>().Where(e => e.Anchor == Fallen))
+			bound.Anchor = risen;
+		TurnsRemaining = 0;
+		s.Log($"[RiseAgain] {risen.Name} rises again.");
+	}
 }
 
-/// <summary>
-/// Necromancer structure aura. While active:
-/// - All friendly spirits gain +SpritDmgBonus damage and +SpiritArmorBonus armor.
-/// - Healing and release effects trigger twice (flag checked by relevant effects).
-/// - Optionally: spirits within range regen HP each turn.
-/// - Optionally: draw DrawPerTurn cards at start of each turn.
-/// If the seat is destroyed, the caster takes DestroyDamage.
-/// </summary>
-public class MemorialSeatAuraEffect : PersistentEffect
+public class OpenGateEffect : NecromancyEffect
 {
-    public int SpiritDmgBonus;
-    public int SpiritArmorBonus;
-    public int SpiritRegenRange;
-    public int SpiritRegen;
-    public int DrawPerTurn;
-    public int DestroyDamage;
+	public int AdjacentSpiritDamage, MemorialSpellDiscount;
+	/// <summary>Your own side's dead rise too, not only enemies.</summary>
+	public bool AllDeaths;
 
-    public MemorialSeatAuraEffect(int turns, Entity owner,
-        int spiritDmg = 2, int spiritArmor = 2,
-        int regenRange = 0, int regen = 0,
-        int drawPerTurn = 0, int destroyDamage = 8)
-    {
-        TurnsRemaining = turns;
-        Owner = owner;
-        SpiritDmgBonus = spiritDmg;
-        SpiritArmorBonus = spiritArmor;
-        SpiritRegenRange = regenRange;
-        SpiritRegen = regen;
-        DrawPerTurn = drawPerTurn;
-        DestroyDamage = destroyDamage;
-    }
+	public override int CostReduction(Unit caster, CardHalf half) =>
+		caster == OwnerUnit && half?.Requirements != null
+			&& half.Requirements.Any(r => r.Contains("memorial", StringComparison.OrdinalIgnoreCase))
+			? MemorialSpellDiscount : 0;
 
-    public override void Tick(GameState s)
-    {
-        if (s == null)
-        { TurnsRemaining--; return; }
+	protected override void OnTurn(GameState s)
+	{
+		if (AdjacentSpiritDamage <= 0)
+			return;
+		var spirits = Spirits(s);
+		foreach (var enemy in s.UnitsInPlay.Where(u => u != null && u.Stats.IsAlive && u.CurrentTile != null
+			&& !u.IsMapObject && u.TeamId != Team).ToList())
+			if (spirits.Any(sp => s.Grid.Distance(sp.CurrentTile.Axial, enemy.CurrentTile.Axial) <= 1))
+				enemy.ApplyDamage(AdjacentSpiritDamage);
+	}
 
-        // Regen spirits if configured
-        if (SpiritRegen > 0 && SpiritRegenRange > 0)
-        {
-            Unit ownerUnit = s.ActiveCasterUnit ??
-                s.UnitsInPlay.Find(u => u != null && u.Attunement is GriefAttunement);
-
-            foreach (var unit in s.UnitsInPlay)
-            {
-                if (unit == null || !unit.IsSpirit || !unit.Stats.IsAlive)
-                    continue;
-                if (ownerUnit?.CurrentTile == null || unit.CurrentTile == null)
-                    continue;
-                if (s.Grid?.Distance(ownerUnit.CurrentTile.Axial,
-                    unit.CurrentTile.Axial) > SpiritRegenRange)
-                    continue;
-
-                unit.Stats.Health = Math.Min(unit.Stats.MaxHealth,
-                    unit.Stats.Health + SpiritRegen);
-                unit.RefreshHealthBar();
-            }
-        }
-
-        // Draw cards if configured
-        if (DrawPerTurn > 0)
-        {
-            Unit ownerUnit = s.UnitsInPlay.Find(u =>
-                u != null && u.Attunement is GriefAttunement);
-            if (ownerUnit?.DeckData != null)
-            {
-                ownerUnit.DeckData.Draw(DrawPerTurn);
-                s.OnDrawCards?.Invoke(ownerUnit);
-                s.Log($"[MemorialSeatAura] Drew {DrawPerTurn} card(s).");
-            }
-        }
-
-        TurnsRemaining--;
-        s.Log($"[MemorialSeatAura] Ticked. {TurnsRemaining} turn(s) remaining.");
-    }
-
-    // Called by buff system each turn to apply spirit bonuses
-    public void ApplySpiritBuffs(GameState s, int ownerTeam)
-    {
-        foreach (var unit in s.UnitsInPlay)
-        {
-            if (unit == null || !unit.IsSpirit || !unit.Stats.IsAlive)
-                continue;
-            if (unit.SummonerTeamId != ownerTeam)
-                continue;
-            unit.AttackDamage += SpiritDmgBonus;
-            unit.Stats.Armor += SpiritArmorBonus;
-        }
-    }
+	public override void OnUnitDied(GameState s, Unit fallen, TileData tile)
+	{
+		if (!WasALife(fallen) || (fallen.TeamId == Team && !AllDeaths))
+			return;
+		if (NecroEffectUtil.SpawnSpirit(s, "Spirit", tile, Team, 8, 4, 1, fallen.DisplayName) != null)
+			s.Memorials?.ConsumeMemorial(tile);
+	}
 }
 
-/// <summary>
-/// Necromancer permanent aura. While active: any unit that dies on a
-/// hallowed tile summons 2 spirits instead of 1.
-/// Optionally: each kill on hallowed ground grants all spirits +1 DMG.
-/// Lasts for the rest of combat (TurnsRemaining = 999).
-/// Wired into HandleUnitDeath in CombatManager.
-/// </summary>
-public class HallowedDoubleRiseEffect : PersistentEffect
+public class OssuaryAuraEffect : NecromancyEffect
 {
-    public bool EmpowerOnKill; // grants spirits +1 DMG per kill on hallowed ground
+	public int SpiritRegen, SpiritRegenRange, MemorialOnDeathRange, AutoRiseRange, GriefPerTurn;
 
-    public HallowedDoubleRiseEffect(Entity owner, bool empowerOnKill = false)
-    {
-        TurnsRemaining = 999; // permanent for this combat
-        Owner = owner;
-        EmpowerOnKill = empowerOnKill;
-    }
+	protected override void OnTurn(GameState s)
+	{
+		HealNear(s, SpiritRegenRange, SpiritRegen);
+		Mourn(GriefPerTurn);
+		if (AutoRiseRange > 0)
+			NecroEffectUtil.RaiseNear(s, Anchor.CurrentTile.Axial, AutoRiseRange, Team);
+	}
 
-    public override void Tick(GameState s)
-    {
-        // Permanent, so don't decrement
-        s.Log("[HallowedDoubleRise] Active.");
-    }
+	public override void OnUnitDied(GameState s, Unit fallen, TileData tile)
+	{
+		base.OnUnitDied(s, fallen, tile);
+		if (fallen != Anchor && fallen.IsSpirit && fallen.SummonerTeamId == Team && Anchor?.CurrentTile != null
+			&& s.Grid.Distance(Anchor.CurrentTile.Axial, tile.Axial) <= MemorialOnDeathRange && !tile.HasMemorial)
+			s.Memorials.CreateMemorial(tile, fallen.DisplayName, wasAlly: true, MemorialStrength.Solid, Team);
+	}
 }
 
-/// <summary>
-/// Necromancer revenant aura. While the Elder stands:
-/// - All friendly spirits within SpiritBuffRange gain +SpiritDmgBonus damage.
-/// - Optionally: memorials cannot be consumed by enemy effects.
-/// Ticks down each turn.
-/// </summary>
-public class ElderAuraEffect : PersistentEffect
+public class MemorialSeatAuraEffect : NecromancyEffect
 {
-    public int SpiritDmgBonus;
-    public int SpiritBuffRange;
-    public bool ProtectMemorials;
+	public int SpiritDamage, SpiritArmor, RegenRange, Regen, DrawPerTurn, DestroyDamage;
 
-    public ElderAuraEffect(int turns, Entity owner,
-        int spiritDmg = 2, int spiritRange = 3, bool protectMemorials = false)
-    {
-        TurnsRemaining = turns;
-        Owner = owner;
-        SpiritDmgBonus = spiritDmg;
-        SpiritBuffRange = spiritRange;
-        ProtectMemorials = protectMemorials;
-    }
+	public override int DamageBonus(GameState s, Unit spirit) => SpiritDamage;
+	public override int ArmorBonus(GameState s, Unit spirit) => spirit == Anchor ? 0 : SpiritArmor;
 
-    public override void Tick(GameState s)
-    {
-        TurnsRemaining--;
-        s.Log($"[ElderAura] {TurnsRemaining} turn(s) remaining.");
-    }
+	protected override void OnTurn(GameState s)
+	{
+		LendArmor(s);
+		HealNear(s, RegenRange, Regen);
+		Draw(s, DrawPerTurn);
+	}
+
+	protected override void OnAnchorFell(GameState s)
+	{
+		if (DestroyDamage > 0 && OwnerUnit != null && OwnerUnit.Stats.IsAlive)
+		{
+			s.Log($"[MemorialSeat] The seat is destroyed. {OwnerUnit.Name} takes {DestroyDamage} damage.");
+			OwnerUnit.ApplyDamage(DestroyDamage);
+		}
+	}
+}
+
+public class HallowedDoubleRiseEffect : NecromancyEffect
+{
+	/// <summary>Each enemy that dies on hallowed ground gives your spirits +1 damage for the fight.</summary>
+	public bool EmpowerOnKill;
+
+	public override void OnUnitDied(GameState s, Unit fallen, TileData tile)
+	{
+		if (!WasALife(fallen) || !tile.IsHallowed)
+			return;
+		for (int i = 0; i < 2; i++)
+			NecroEffectUtil.SpawnSpirit(s, "Spirit", tile, Team, 8, 4, 1, fallen.DisplayName);
+		if (EmpowerOnKill && fallen.TeamId != Team)
+			foreach (var spirit in Spirits(s))
+				spirit.AttackDamage += spirit.AttackDamage > 0 ? 1 : 0;
+	}
+}
+
+public class ElderAuraEffect : NecromancyEffect
+{
+	public int SpiritDamage, SpiritArmor, Range;
+
+	private bool Covers(GameState s, Unit spirit) => spirit != Anchor && Near(s, spirit, Range);
+	public override int DamageBonus(GameState s, Unit spirit) => Covers(s, spirit) ? SpiritDamage : 0;
+	public override int ArmorBonus(GameState s, Unit spirit) => Covers(s, spirit) ? SpiritArmor : 0;
+	protected override void OnTurn(GameState s) => LendArmor(s);
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -1532,40 +1258,16 @@ public sealed class SwapWithSpiritEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// Congregation / The Flood: memorials within range step 1 tile toward the caster.
-/// A memorial stepping onto another memorial's tile merges: both are spent and a
-/// merge unit is summoned there (stats optionally scaled by combined strength).
-/// If RemainderUnit is set (tier-4 Flood), memorials that did not merge are also
-/// spent, each summoning the remainder unit on its tile.
-/// JSON: { "type": "pull_memorials_and_merge", "range": 3, "merge_unit": "Revenant",
-///         "merge_hp": 12, "merge_damage": 5, "merge_speed": 1,
-///         "scale_with_strength": false, "remainder_unit": "Spirit", ... }
-/// </summary>
+/// <summary>Moves each memorial within range 1 tile toward the caster. Two that meet raise one
+/// spirit; with <see cref="Remainder"/> the ones left alone raise a spirit each.</summary>
 public sealed class PullMemorialsAndMergeEffect : EffectBase
 {
-	public int Range;
-	public string MergeUnit;
-	public int MergeHp, MergeDamage, MergeSpeed;
+	public int Range = 3;
+	public SpiritStats Merge = new();
+	/// <summary>+2 HP and +1 damage per point of combined memorial strength.</summary>
 	public bool ScaleWithStrength;
-	public string RemainderUnit;
-	public int RemainderHp, RemainderDamage, RemainderSpeed;
-
-	public PullMemorialsAndMergeEffect(int range, string mergeUnit, int mergeHp,
-		int mergeDamage, int mergeSpeed, bool scaleWithStrength,
-		string remainderUnit, int remainderHp, int remainderDamage, int remainderSpeed)
-	{
-		Range = range;
-		MergeUnit = mergeUnit;
-		MergeHp = mergeHp;
-		MergeDamage = mergeDamage;
-		MergeSpeed = mergeSpeed;
-		ScaleWithStrength = scaleWithStrength;
-		RemainderUnit = remainderUnit;
-		RemainderHp = remainderHp;
-		RemainderDamage = remainderDamage;
-		RemainderSpeed = remainderSpeed;
-	}
+	public SpiritStats Remainder;
+	public int AdvanceOnArrive;
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
@@ -1575,105 +1277,43 @@ public sealed class PullMemorialsAndMergeEffect : EffectBase
 
 		var center = casterUnit.CurrentTile.Axial;
 		int merges = 0, moves = 0;
-
-		// Nearest memorials step first so later ones can land beside them.
-		var tiles = s.Memorials.GetMemorialsInRange(center, Range)
-			.OrderBy(t => s.Grid.Distance(center, t.Axial))
-			.ToList();
-
-		foreach (var tile in tiles)
+		foreach (var tile in s.Memorials.GetMemorialsInRange(center, Range)
+			.OrderBy(t => s.Grid.Distance(center, t.Axial)).ToList())
 		{
-			if (!tile.HasMemorial)
-				continue;   // already merged away this cast
 			int dist = s.Grid.Distance(center, tile.Axial);
-			if (dist <= 1)
-				continue;   // already beside the wizard, so nothing to pull
+			if (!tile.HasMemorial || dist <= 1 || tile.Memorial.Area != null)
+				continue;   // merged away this cast, already beside the caster, or ground
 
-			// Pick the step that gets closest to the caster; prefer stepping onto
-			// another memorial (that is the merge).
-			TileData best = null;
-			bool bestHasMemorial = false;
-			int bestDist = dist;
-			foreach (var n in s.Grid.GetNeighbors(tile.Axial))
-			{
-				var nt = s.Grid.GetTile(n);
-				if (nt == null || nt.IsBlocked)
-					continue;
-				int nd = s.Grid.Distance(center, nt.Axial);
-				if (nd >= dist)
-					continue;
-				bool hasMem = nt.HasMemorial;
-				if (best == null || (hasMem && !bestHasMemorial) || (hasMem == bestHasMemorial && nd < bestDist))
-				{
-					best = nt;
-					bestHasMemorial = hasMem;
-					bestDist = nd;
-				}
-			}
-
+			var best = s.Grid.GetNeighbors(tile.Axial).Select(n => s.Grid.GetTile(n))
+				.Where(n => n != null && !n.IsBlocked && s.Grid.Distance(center, n.Axial) < dist)
+				.OrderByDescending(n => n.HasMemorial && n.Memorial.Area == null).FirstOrDefault();
 			if (best == null)
 				continue;
-
-			if (bestHasMemorial)
+			if (!best.HasMemorial || best.Memorial.Area != null)
 			{
-				// ── Merge ─────────────────────────────────────────────
-				int combined = tile.Memorial.StrengthValue + best.Memorial.StrengthValue;
-				var spawnTile = best.Occupant == null ? best
-							  : tile.Occupant == null ? tile : null;
-				if (spawnTile == null)
-				{
-					s.Log("[Congregation] Merge blocked: both tiles occupied.");
-					continue;
-				}
-
-				s.Memorials.RemoveMemorial(tile);
-				s.Memorials.RemoveMemorial(best);
-
-				var merged = s.OnSummonRequested?.Invoke(
-					MergeUnit.ToLowerInvariant(), spawnTile, casterUnit.TeamId);
-				if (merged != null)
-				{
-					int hp = MergeHp + (ScaleWithStrength ? 2 * combined : 0);
-					int dmg = MergeDamage + (ScaleWithStrength ? combined : 0);
-					merged.Stats.MaxHealth = hp;
-					merged.Stats.Health = hp;
-					merged.AttackDamage = dmg;
-					merged.RefreshHealthBar();
-					merges++;
-					s.Log($"[Congregation] Two memorials merge. {merged.Name} rises " +
-						  $"({hp} HP, {dmg} DMG).");
-				}
+				if (s.Memorials.MoveMemorial(tile, best))
+					moves++;
+				continue;
 			}
-			else if (s.Memorials.MoveMemorial(tile, best))
-			{
-				moves++;
-			}
+
+			int combined = tile.Memorial.StrengthValue + best.Memorial.StrengthValue;
+			var merged = NecroEffectUtil.SpawnSpirit(s, Merge.Unit, best, casterUnit.TeamId,
+				Merge.Hp + (ScaleWithStrength ? 2 * combined : 0),
+				Merge.Damage + (ScaleWithStrength ? combined : 0), Merge.Speed);
+			if (merged == null)
+				continue;
+			s.Memorials.RemoveMemorial(tile);
+			s.Memorials.RemoveMemorial(best);
+			merges++;
+			if (AdvanceOnArrive > 0)
+				NecroEffectUtil.Advance(s, merged, AdvanceOnArrive);
 		}
 
-		// ── The Flood: lone memorials rise too ────────────────────────
-		if (!string.IsNullOrEmpty(RemainderUnit))
-		{
-			foreach (var tile in s.Memorials.GetMemorialsInRange(center, Range).ToList())
-			{
-				if (tile.Occupant != null)
-					continue;
-				s.Memorials.RemoveMemorial(tile);
-				var lone = s.OnSummonRequested?.Invoke(
-					RemainderUnit.ToLowerInvariant(), tile, casterUnit.TeamId);
-				if (lone != null)
-				{
-					if (RemainderHp > 0)
-					{
-						lone.Stats.MaxHealth = RemainderHp;
-						lone.Stats.Health = RemainderHp;
-					}
-					if (RemainderDamage > 0)
-						lone.AttackDamage = RemainderDamage;
-					lone.RefreshHealthBar();
-					s.Log($"[Congregation] A lone memorial rises as {lone.Name}.");
-				}
-			}
-		}
+		if (Remainder != null)
+			foreach (var tile in s.Memorials.GetMemorialsInRange(center, Range))
+				if (NecroEffectUtil.SpawnSpirit(s, Remainder.Unit, tile, casterUnit.TeamId,
+					Remainder.Hp, Remainder.Damage, Remainder.Speed, tile.Memorial.SourceName) != null)
+					s.Memorials.RemoveMemorial(tile);
 
 		s.Log($"[Congregation] {moves} memorial(s) drawn in, {merges} merge(s).");
 	}
@@ -1764,10 +1404,16 @@ public sealed class TriggerFloodEffect : EffectBase
 // registrations are in CardScriptRegistry.Necromancer.cs.
 // ════════════════════════════════════════════════════════════════════════════
 
-/// <summary>Shared helpers for the memorial-movement family of effects.</summary>
 internal static class NecroEffectUtil
 {
-	/// <summary>Nearest memorial tile to <paramref name="from"/>, optionally excluding a set of already-claimed tiles. Null when none exist.</summary>
+	/// <summary>The tile a target means: itself, a unit's tile, or the tile a dead unit fell on.</summary>
+	public static TileData TileOf(object target) => target switch
+	{
+		TileData td => td,
+		Unit u => u.CurrentTile ?? u.FellOn,
+		_ => null
+	};
+
 	public static TileData NearestMemorial(GameState s, Vector2I from, HashSet<TileData> exclude = null, int maxRange = int.MaxValue)
 	{
 		if (s?.Memorials == null || s.Grid == null)
@@ -1785,40 +1431,82 @@ internal static class NecroEffectUtil
 		return best;
 	}
 
-	/// <summary>Steps a unit up to <paramref name="steps"/> tiles toward (or away from, when <paramref name="toward"/> is false) a position, using the same greedy neighbor-walk as PushEffect/PullEffect. Returns tiles actually moved; sets <paramref name="blocked"/> when movement stopped early.</summary>
-	public static int StepRelativeTo(GameState s, Unit unit, Vector2I anchor, int steps, bool toward, out bool blocked)
-	{
-		blocked = false;
-		int moved = 0;
-		for (int i = 0; i < steps; i++)
-		{
-			var current = unit.CurrentTile.Axial;
-			if (toward && s.Grid.Distance(anchor, current) == 0)
-				break;
+	public static Unit NearestEnemy(GameState s, Unit from) => from?.CurrentTile == null ? null
+		: LivingEnemies(s, from).OrderBy(e => s.Grid.Distance(from.CurrentTile.Axial, e.CurrentTile.Axial)).FirstOrDefault();
 
+	/// <summary>Steps the unit up to <paramref name="steps"/> tiles closer to the anchor, going
+	/// round what blocks the straight line when a closer free tile exists. A drag is forced
+	/// movement: an anchored unit holds, and memorials it crosses stir.</summary>
+	public static int StepToward(GameState s, Unit unit, Vector2I anchor, int steps, bool dragged)
+	{
+		if (dragged && ForcedMove.IsAnchored(unit))
+			return 0;
+		var ctx = new MoveContext(s.Grid);
+		int moved = 0;
+		for (int i = 0; i < steps && unit.CurrentTile != null && unit.Stats.IsAlive && !ctx.HaltForced; i++)
+		{
+			var current = unit.CurrentTile;
+			int bestDist = s.Grid.Distance(anchor, current.Axial);
 			TileData best = null;
-			int bestDist = toward ? s.Grid.Distance(anchor, current) : -1;
-			foreach (var n in s.Grid.GetNeighbors(current))
+			foreach (var n in s.Grid.GetNeighbors(current.Axial))
 			{
 				var td = s.Grid.GetTile(n);
-				if (td == null || !td.CanEnter(unit))
+				if (td == null || !td.CanEnter(unit) || td.Height - current.Height >= 2)
 					continue;
 				int d = s.Grid.Distance(anchor, n);
-				if (toward ? d < bestDist : d > bestDist)
+				if (d < bestDist)
 				{ bestDist = d; best = td; }
 			}
-
 			if (best == null)
-			{ blocked = true; break; }
-
-			unit.CurrentTile.ClearOccupant(unit);
-			unit.PlaceOnTile(best);
+				break;
+			unit.PlaceOnTile(best, dragged ? MovementKind.Forced : MovementKind.Walked, ctx);
 			moved++;
 		}
 		return moved;
 	}
 
-	/// <summary>Summons and configures a spirit at (or, when occupied, adjacent to) a tile. Mirrors SummonSpiritEffect's occupancy fallback. Returns the spirit or null.</summary>
+	/// <summary>Shoves an enemy straight away from a tile.</summary>
+	public static void PushFrom(GameState s, Unit victim, Vector2I origin, int tiles, int collision = 0)
+	{
+		if (victim?.CurrentTile == null || s?.Grid == null)
+			return;
+		// Standing on the very tile: shove it away from the caster instead.
+		var dir = ForcedMove.StepAwayFrom(s.Grid, origin, victim.CurrentTile.Axial);
+		if (dir == Vector2I.Zero && s.ActiveCasterUnit?.CurrentTile != null)
+			dir = ForcedMove.StepAwayFrom(s.Grid, s.ActiveCasterUnit.CurrentTile.Axial, victim.CurrentTile.Axial);
+		ForcedMove.Push(s.Grid, victim, dir, tiles, collision, null, s.Log);
+	}
+
+	/// <summary>A spirit walks toward its nearest enemy and stops beside it.</summary>
+	public static void Advance(GameState s, Unit spirit, int tiles)
+	{
+		var enemy = NearestEnemy(s, spirit);
+		if (enemy == null || spirit.Stats.BaseSpeed <= 0 || !spirit.CanMoveByCard)
+			return;
+		int moved = StepToward(s, spirit, enemy.CurrentTile.Axial, tiles, dragged: false);
+		s.Log($"[AdvanceSpirits] {spirit.Name} advances {moved} toward {enemy.Name}.");
+	}
+
+	/// <summary>A free spirit attack. True when it destroys the enemy.</summary>
+	public static bool SpiritAttack(GameState s, Unit spirit, Unit enemy)
+	{
+		if (spirit.AttackDamage <= 0)
+			return false;
+		int dmg = spirit.ModifyOutgoingAttackDamage(spirit.AttackDamage);
+		if (dmg <= 0)
+		{
+			s.Log($"[AdvanceSpirits] {spirit.Name}'s attack misses {enemy.Name}.");
+			return false;
+		}
+		enemy.ApplyDamage(dmg, spirit);
+		s.Log($"[AdvanceSpirits] {spirit.Name} attacks {enemy.Name} for {dmg}.");
+		if (spirit.TeamId == 0 && enemy.TeamId != 0)
+			CombatManager.NoteMoment("necro.spirit_strikes");   // a checklist's spirit step
+		return !enemy.Stats.IsAlive;
+	}
+
+	/// <summary>Shared spirit spawn: raises the kind at <paramref name="tile"/>, or on a free
+	/// tile beside it when it is occupied, with the given stats.</summary>
 	public static Unit SpawnSpirit(GameState s, string kind, TileData tile, int team,
 		int hp, int damage, int speed, string sourceName = null)
 	{
@@ -1826,18 +1514,13 @@ internal static class NecroEffectUtil
 			return null;
 
 		TileData spawnTile = tile;
-		if (tile.IsOccupied && s.Grid != null)
+		if (tile.IsOccupied)
 		{
-			spawnTile = null;
-			foreach (var n in s.Grid.GetNeighbors(tile.Axial))
-			{
-				var nt = s.Grid.GetTile(n);
-				if (nt != null && nt.IsWalkable && !nt.IsBlocked && !nt.IsOccupied)
-				{ spawnTile = nt; break; }
-			}
+			spawnTile = s.Grid?.GetNeighbors(tile.Axial).Select(n => s.Grid.GetTile(n))
+				.FirstOrDefault(nt => nt != null && nt.IsWalkable && !nt.IsBlocked && !nt.IsOccupied);
 			if (spawnTile == null)
 			{
-				s.Log($"[SpawnSpirit] {tile.Axial} occupied and no adjacent tile free. Blocked.");
+				s.Log($"[SpawnSpirit] {tile.Axial} is occupied and no adjacent tile is free. Blocked.");
 				return null;
 			}
 		}
@@ -1845,7 +1528,6 @@ internal static class NecroEffectUtil
 		var spirit = s.OnSummonRequested(kind, spawnTile, team);
 		if (spirit == null)
 			return null;
-
 		spirit.IsSpirit = true;
 		if (team == 0 && !CombatSim.Active)
 			RegisterManager.Fire("necro.first_spirit");   // C4
@@ -1855,44 +1537,69 @@ internal static class NecroEffectUtil
 		spirit.Stats.BaseSpeed = speed;
 		spirit.AttackDamage = damage;
 		spirit.ApplySpiritAppearance();
+		s.LastSpirit = spirit;
+
+		// Memorial Ground pays back part of the cost of what is raised on it.
+		int refund = tile.HasMemorial ? tile.Memorial.Hallowing?.SummonRefund ?? 0 : 0;
+		if (refund > 0 && s.ActiveCasterUnit is { } payer && payer.TeamId == team)
+			payer.GainMana(refund);
+
+		foreach (var aura in s.ActiveEffects.OfType<NecromancyEffect>())
+			if (!aura.IsExpired)
+				aura.LendArmor(s, spirit);
 		s.Log($"[SpawnSpirit] {sourceName ?? kind} rises at {spawnTile.Axial} ({hp}HP {damage}DMG).");
 		return spirit;
 	}
 
-	/// <summary>All living enemy units of the caster's team.</summary>
+	/// <summary>Raises a Spirit from each ordinary memorial within range. Hallowed ground stays.</summary>
+	public static void RaiseNear(GameState s, Vector2I center, int range, int team)
+	{
+		foreach (var tile in s.Memorials.GetMemorialsInRange(center, range))
+			if (!tile.IsHallowed && SpawnSpirit(s, "Spirit", tile, team, 8, 4, 1, tile.Memorial.SourceName) != null)
+				s.Memorials.ConsumeMemorial(tile);
+	}
+
+	/// <summary>Heals a unit. The Memorial Seat doubles what your side's effects heal.</summary>
+	public static int Heal(GameState s, Unit unit, int amount, int team)
+	{
+		if (unit == null || amount <= 0 || !unit.Stats.IsAlive)
+			return 0;
+		int before = unit.Stats.Health;
+		unit.Stats.Health = Math.Min(unit.Stats.MaxHealth, before + amount * HealingFactor(s, team));
+		unit.RefreshHealthBar();
+		return unit.Stats.Health - before;
+	}
+
+	public static int HealingFactor(GameState s, int team) =>
+		s?.ActiveEffects?.OfType<MemorialSeatAuraEffect>()
+			.Any(a => !a.IsExpired && a.Anchor != null && a.Anchor.Stats.IsAlive && (a.OwnerUnit?.TeamId ?? 0) == team) == true ? 2 : 1;
+
 	public static List<Unit> LivingEnemies(GameState s, Unit casterUnit)
-		=> s.UnitsInPlay.Where(u => u != null && u.Stats.IsAlive
+		=> s.UnitsInPlay.Where(u => u != null && u.Stats.IsAlive && !u.IsMapObject
 			&& u.CurrentTile != null && u.TeamId != casterUnit.TeamId).ToList();
 
-	/// <summary>All living friendly spirits of the caster's team.</summary>
 	public static List<Unit> FriendlySpirits(GameState s, Unit casterUnit)
 		=> s.UnitsInPlay.Where(u => u != null && u.IsSpirit && u.Stats.IsAlive
 			&& u.SummonerTeamId == casterUnit.TeamId).ToList();
 }
 
-/// <summary>
-/// Into the Memory / Put Them in Place: moves each target onto its nearest
-/// memorial. Each memorial claims at most one target per cast, which is what
-/// makes tier 3's "each pushed to a separate memorial" hold with the same node.
-/// JSON: { "type": "pull_to_memorial", "range": 6 }
-/// </summary>
+/// <summary>Drags each target toward the nearest memorial within range of it. Each target
+/// takes its own memorial, and <see cref="DamageOnLand"/> if it ends on it.</summary>
 public sealed class PullToMemorialEffect : EffectBase
 {
-	public int Range;
+	public int Range, DamageOnLand;
 	public PullToMemorialEffect(int range) { Range = range; }
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		if (s?.Grid == null || s.Memorials == null || targets == null)
 			return;
-
 		var claimed = new HashSet<TileData>();
 		foreach (var obj in targets.Items)
 		{
 			var victim = ResolveTargetUnit(s, obj);
 			if (victim?.CurrentTile == null)
 				continue;
-
 			var memorial = NecroEffectUtil.NearestMemorial(s, victim.CurrentTile.Axial, claimed, Range);
 			if (memorial == null)
 			{
@@ -1900,11 +1607,12 @@ public sealed class PullToMemorialEffect : EffectBase
 				continue;
 			}
 			claimed.Add(memorial);
-
-			int moved = NecroEffectUtil.StepRelativeTo(s, victim, memorial.Axial, 32, toward: true, out _);
+			int moved = NecroEffectUtil.StepToward(s, victim, memorial.Axial, 32, dragged: true);
 			bool landed = victim.CurrentTile == memorial;
 			s.Log($"[PullToMemorial] {victim.Name} dragged {moved} tile(s) " +
 				  (landed ? "onto the memorial." : "toward the memorial."));
+			if (landed && DamageOnLand > 0 && victim.Stats.IsAlive)
+				victim.ApplyDamage(DamageOnLand);
 		}
 	}
 }
@@ -1933,18 +1641,14 @@ public sealed class PullAllToMemorialEffect : EffectBase
 			var memorial = NecroEffectUtil.NearestMemorial(s, enemy.CurrentTile.Axial);
 			if (memorial == null)
 				continue;
-			NecroEffectUtil.StepRelativeTo(s, enemy, memorial.Axial, Tiles, toward: true, out _);
+			NecroEffectUtil.StepToward(s, enemy, memorial.Axial, Tiles, dragged: true);
 			affected++;
 		}
 		s.Log($"[PullAllToMemorial] {affected} enemy(ies) drawn toward the memorials.");
 	}
 }
 
-/// <summary>
-/// The Great Wave: every enemy is pushed away from its nearest memorial;
-/// blocked pushes deal collision damage.
-/// JSON: { "type": "push_all_from_memorial", "tiles": 2, "collision_damage": 2 }
-/// </summary>
+/// <summary>Shoves every enemy away from the memorial nearest to it.</summary>
 public sealed class PushAllFromMemorialEffect : EffectBase
 {
 	public int Tiles, CollisionDamage;
@@ -1955,21 +1659,9 @@ public sealed class PushAllFromMemorialEffect : EffectBase
 		var casterUnit = s?.ActiveCasterUnit;
 		if (casterUnit == null || s.Grid == null || s.Memorials == null)
 			return;
-
 		foreach (var enemy in NecroEffectUtil.LivingEnemies(s, casterUnit))
-		{
-			var memorial = NecroEffectUtil.NearestMemorial(s, enemy.CurrentTile.Axial);
-			if (memorial == null)
-				continue;
-			int moved = NecroEffectUtil.StepRelativeTo(s, enemy, memorial.Axial, Tiles, toward: false, out bool blocked);
-			if (blocked && CollisionDamage > 0)
-			{
-				enemy.ApplyDamage(CollisionDamage);
-				s.Log($"[GreatWave] {enemy.Name} thrown {moved} tile(s), collides for {CollisionDamage}.");
-			}
-			else
-				s.Log($"[GreatWave] {enemy.Name} thrown {moved} tile(s) from the memorial.");
-		}
+			if (enemy.CurrentTile != null && NecroEffectUtil.NearestMemorial(s, enemy.CurrentTile.Axial) is { } memorial)
+				NecroEffectUtil.PushFrom(s, enemy, memorial.Axial, Tiles, CollisionDamage);
 	}
 }
 
@@ -2000,9 +1692,9 @@ public sealed class PushAllToMemorialEffect : EffectBase
 			if (memorial == null)
 				continue;
 
-			NecroEffectUtil.StepRelativeTo(s, enemy, memorial.Axial, 10, toward: true, out _);
-			bool landed = enemy.CurrentTile == memorial
-				|| s.Grid.Distance(enemy.CurrentTile.Axial, memorial.Axial) <= 1;
+			NecroEffectUtil.StepToward(s, enemy, memorial.Axial, 10, dragged: true);
+			bool landed = enemy.Stats.IsAlive && enemy.CurrentTile != null
+				&& s.Grid.Distance(enemy.CurrentTile.Axial, memorial.Axial) <= 1;
 			if (landed && DamageOnLand > 0)
 			{
 				enemy.ApplyDamage(DamageOnLand);
@@ -2093,55 +1785,7 @@ public sealed class CommuneAllMemorialsEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// The Garden / Consecrated Battlefield: Memorial Ground over an area. Radius 99
-/// covers the whole board ("permanently" = duration 99, outliving any fight).
-/// JSON: { "type": "create_memorial_ground_area", "radius": 1, "duration": 5, "summon_discount": 2, "spirit_regen": 2 }
-/// </summary>
-public sealed class CreateMemorialGroundAreaEffect : EffectBase
-{
-	public int Radius, Duration, SummonDiscount, SpiritRegen;
 
-	public CreateMemorialGroundAreaEffect(int radius, int duration, int summonDiscount, int spiritRegen)
-	{
-		Radius = radius;
-		Duration = duration;
-		SummonDiscount = summonDiscount;
-		SpiritRegen = spiritRegen;
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		if (s?.Memorials == null || s.Grid == null)
-			return;
-		var casterUnit = s.ActiveCasterUnit;
-
-		TileData center = null;
-		if (targets?.Items?.Count > 0)
-			center = targets.Items[0] switch
-			{
-				TileData td => td,
-				Unit u => u.CurrentTile,
-				_ => null
-			};
-		center ??= casterUnit?.CurrentTile;
-		if (center == null)
-			return;
-
-		int count = 0;
-		foreach (var kvp in s.Grid.Tiles)
-		{
-			if (s.Grid.Distance(center.Axial, kvp.Key) > Radius)
-				continue;
-			var tile = kvp.Value;
-			s.Memorials.HallowTile(tile);
-			tile.SummonDiscount = SummonDiscount;
-			tile.SummonDiscountTurns = Duration;
-			count++;
-		}
-		s.Log($"[MemorialGround] {count} tile(s) consecrated (discount {SummonDiscount}, {Duration} turns).");
-	}
-}
 
 /// <summary>
 /// Grief Made Weapon: armor per Grief charge spent by the preceding discharge.
@@ -2188,30 +1832,7 @@ public sealed class GriefPerDamageEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// Soul Flood's rider: heals the caster for a fraction of the total damage the
-/// preceding step dealt across all targets (DealDamage/AoeAll record the total).
-/// JSON: { "type": "heal_fraction_of_total_damage", "fraction": 1.0 }
-/// </summary>
-public sealed class HealFractionOfTotalDamageEffect : EffectBase
-{
-	public float Fraction;
-	public HealFractionOfTotalDamageEffect(float fraction) { Fraction = fraction; }
 
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = s?.ActiveCasterUnit;
-		if (casterUnit == null)
-			return;
-		int heal = (int)(s.LastDamageDealt * Fraction);
-		if (heal > 0)
-		{
-			casterUnit.Stats.Health = Math.Min(casterUnit.Stats.MaxHealth, casterUnit.Stats.Health + heal);
-			casterUnit.RefreshHealthBar();
-		}
-		s.Log($"[SoulFlood] Healed {heal} ({Fraction:P0} of {s.LastDamageDealt} total damage).");
-	}
-}
 
 /// <summary>
 /// The Exchange: heals the friendly spirit with the most missing HP.
@@ -2242,39 +1863,12 @@ public sealed class HealMostDamagedSpiritEffect : EffectBase
 			s.Log("[Exchange] No wounded spirit to heal.");
 			return;
 		}
-		worst.Stats.Health = Math.Min(worst.Stats.MaxHealth, worst.Stats.Health + Amount);
-		worst.RefreshHealthBar();
+		NecroEffectUtil.Heal(s, worst, Amount, casterUnit.TeamId);
 		s.Log($"[Exchange] {worst.Name} heals {Amount}.");
 	}
 }
 
-/// <summary>
-/// Overflowing: if Grief exceeds 4 charges, every friendly spirit's HP is
-/// fully restored.
-/// JSON: { "type": "grief_overflow_heal_spirits" }
-/// </summary>
-public sealed class GriefOverflowHealSpiritsEffect : EffectBase
-{
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = s?.ActiveCasterUnit;
-		if (casterUnit?.Attunement is not GriefAttunement grief)
-			return;
-		if (grief.Charges <= 4)
-		{
-			s.Log($"[Overflowing] Grief {grief.Charges}. No overflow.");
-			return;
-		}
-		int refreshed = 0;
-		foreach (var spirit in NecroEffectUtil.FriendlySpirits(s, casterUnit))
-		{
-			spirit.Stats.Health = spirit.Stats.MaxHealth;
-			spirit.RefreshHealthBar();
-			refreshed++;
-		}
-		s.Log($"[Overflowing] Grief overflows. {refreshed} spirit(s) fully restored.");
-	}
-}
+
 
 /// <summary>
 /// Total Communion: deals damage equal to each target's missing HP. Records the
@@ -2305,58 +1899,7 @@ public sealed class DamageEqualToMissingHpEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// The Song That Ends All Things: the dirge hits every enemy on the board;
-/// enemies adjacent to a friendly spirit take multiplied damage; all are pushed
-/// away from their nearest spirit/memorial origin.
-/// JSON: { "type": "dirge_pulse_global", "damage": 4, "push": 2, "collision_damage": 3, "adjacent_spirit_multiplier": 2 }
-/// </summary>
-public sealed class DirgePulseGlobalEffect : EffectBase
-{
-	public int Damage, Push, CollisionDamage, AdjacentSpiritMultiplier;
 
-	public DirgePulseGlobalEffect(int damage, int push, int collisionDamage, int adjacentSpiritMultiplier)
-	{
-		Damage = damage;
-		Push = push;
-		CollisionDamage = collisionDamage;
-		AdjacentSpiritMultiplier = Math.Max(1, adjacentSpiritMultiplier);
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = s?.ActiveCasterUnit;
-		if (casterUnit == null || s.Grid == null)
-			return;
-
-		// Pulse origins: friendly spirits and memorials.
-		var origins = new List<Vector2I>();
-		foreach (var spirit in NecroEffectUtil.FriendlySpirits(s, casterUnit))
-			if (spirit.CurrentTile != null)
-				origins.Add(spirit.CurrentTile.Axial);
-		if (s.Memorials != null)
-			foreach (var tile in s.Memorials.GetAllMemorials())
-				origins.Add(tile.Axial);
-
-		var spirits = NecroEffectUtil.FriendlySpirits(s, casterUnit);
-		foreach (var enemy in NecroEffectUtil.LivingEnemies(s, casterUnit))
-		{
-			bool nearSpirit = spirits.Any(sp => sp.CurrentTile != null
-				&& s.Grid.Distance(sp.CurrentTile.Axial, enemy.CurrentTile.Axial) <= 1);
-			int dmg = nearSpirit ? Damage * AdjacentSpiritMultiplier : Damage;
-			enemy.ApplyDamage(dmg);
-			s.Log($"[TheSong] {enemy.Name} takes {dmg}{(nearSpirit ? " (the spirits sing close)" : "")}.");
-
-			if (!enemy.Stats.IsAlive || enemy.CurrentTile == null || Push <= 0 || origins.Count == 0)
-				continue;
-
-			var nearest = origins.OrderBy(o => s.Grid.Distance(o, enemy.CurrentTile.Axial)).First();
-			NecroEffectUtil.StepRelativeTo(s, enemy, nearest, Push, toward: false, out bool blocked);
-			if (blocked && CollisionDamage > 0)
-				enemy.ApplyDamage(CollisionDamage);
-		}
-	}
-}
 
 /// <summary>
 /// The Grand Procession: every friendly spirit teleports to its nearest
@@ -2477,6 +2020,8 @@ public sealed class SpiritSwapWithNearestEnemyEffect : EffectBase
 public sealed class LastRiteAoeEffect : EffectBase
 {
 	public int Damage, SpiritStrike;
+	/// <summary>Turns the struck enemy is Rooted.</summary>
+	public int StrikeRoot;
 	public string SummonUnit;
 	public int SummonHp, SummonDamage, SummonSpeed;
 
@@ -2520,6 +2065,8 @@ public sealed class LastRiteAoeEffect : EffectBase
 				if (adjacent != null)
 				{
 					adjacent.ApplyDamage(SpiritStrike);
+					if (StrikeRoot > 0 && adjacent.Stats.IsAlive)
+						adjacent.ApplyStatus("rooted", StrikeRoot);
 					s.Log($"[MassRites] The rite strikes {adjacent.Name} for {SpiritStrike}.");
 				}
 			}
@@ -2574,17 +2121,13 @@ public sealed class MassDepartureEffect : EffectBase
 					continue;
 				occ.ApplyDamage(Damage);
 				if (occ.Stats.IsAlive && Push > 0)
-				{
-					NecroEffectUtil.StepRelativeTo(s, occ, origin.Axial, Push, toward: false, out bool blocked);
-					if (blocked && CollisionDamage > 0)
-						occ.ApplyDamage(CollisionDamage);
-				}
+					NecroEffectUtil.PushFrom(s, occ, origin.Axial, Push, CollisionDamage);
 			}
 
-			// The spirit departs; its memory remains. Die() fires the normal
+			// The spirit departs; its memory remains. This runs the normal
 			// death pipeline; the explicit memorial below strengthens if the
 			// death itself already left one.
-			spirit.Die();
+			spirit.KillFromEffect();
 			s.Memorials?.CreateMemorial(origin, spirit.Name, wasAlly: true, Strength, casterUnit.TeamId);
 			s.Log($"[GrandDeparture] {spirit.Name} departs. The burst and the memorial remain.");
 		}
@@ -2646,6 +2189,8 @@ public sealed class SummonSpiritScaledEffect : EffectBase
 {
 	public string UnitKind;
 	public int BaseHp, BaseDamage, HpPerStrength, DamagePerStrength, Speed;
+	/// <summary>Once a fight, a hit that would destroy the champion leaves it at 1 HP.</summary>
+	public bool LastStand;
 
 	public SummonSpiritScaledEffect(string unitKind, int baseHp, int baseDamage,
 		int hpPerStrength, int damagePerStrength, int speed)
@@ -2679,19 +2224,20 @@ public sealed class SummonSpiritScaledEffect : EffectBase
 		int dmg = BaseDamage + strength * DamagePerStrength;
 
 		var champion = NecroEffectUtil.SpawnSpirit(s, UnitKind, tile, casterUnit.TeamId, hp, dmg, Speed);
+		if (champion != null && LastStand)
+		{
+			champion.IsUndying = true;   // once, at any point in the fight
+			champion.UndyingReviveHP = 1;
+		}
 		if (champion != null && tile.HasMemorial)
 			s.Memorials?.ConsumeMemorial(tile);
 		s.Log($"[GriefMadeFlesh] Champion rises with +{strength} combined strength ({hp}HP {dmg}DMG).");
 	}
 }
 
-/// <summary>
-/// Revenant Champion's consume step, done properly: consumes the nearest
-/// <c>count</c> memorials within <c>range</c> of the caster (excluding the
-/// cast's target tile so the champion still has a memorial to rise from) and
-/// records their combined strength for summon_spirit_scaled.
-/// JSON: { "type": "consume_memorials_for_champion", "count": 2, "range": 3 }
-/// </summary>
+/// <summary>Consumes memorials within range of the caster, nearest first, until
+/// <see cref="Count"/> are spent counting the targeted one. The summon that follows spends
+/// that one itself. Records the combined strength for summon_spirit_scaled.</summary>
 public sealed class ConsumeMemorialsForChampionEffect : EffectBase
 {
 	public int Count, Range;
@@ -2702,29 +2248,18 @@ public sealed class ConsumeMemorialsForChampionEffect : EffectBase
 		var casterUnit = s?.ActiveCasterUnit;
 		if (casterUnit?.CurrentTile == null || s.Memorials == null || s.Grid == null)
 			return;
+		var aimed = targets?.Items.Select(NecroEffectUtil.TileOf).FirstOrDefault(t => t != null);
+		int strength = aimed?.HasMemorial == true ? aimed.Memorial.StrengthValue : 0;
 
-		// The tile the champion will rise from is spared.
-		TileData spared = null;
-		foreach (var obj in targets?.Items ?? new List<object>())
+		var center = casterUnit.CurrentTile.Axial;
+		foreach (var tile in s.Memorials.GetMemorialsInRange(center, Range).Where(t => t != aimed)
+			.OrderBy(t => s.Grid.Distance(center, t.Axial)).Take(Count - 1).ToList())
 		{
-			spared = obj switch { TileData td => td, Unit u => u.CurrentTile, _ => null };
-			if (spared != null) break;
-		}
-
-		var candidates = s.Memorials.GetMemorialsInRange(casterUnit.CurrentTile.Axial, Range)
-			.Where(t => t != spared)
-			.OrderBy(t => s.Grid.Distance(casterUnit.CurrentTile.Axial, t.Axial))
-			.Take(Count)
-			.ToList();
-
-		int strength = 0;
-		foreach (var tile in candidates)
-		{
-			strength += tile.Memorial?.StrengthValue ?? 0;
+			strength += tile.Memorial.StrengthValue;
 			s.Memorials.ConsumeMemorial(tile);
 		}
 		s.LastMemorialStrengthConsumed = strength;
-		s.Log($"[Reckoning] {candidates.Count} memorial(s) consumed. Combined strength {strength}.");
+		s.Log($"[Reckoning] Memorials spent. Combined strength {strength}.");
 	}
 }
 
@@ -2759,128 +2294,26 @@ public sealed class ConsumeAllMemorialsForChampionsEffect : EffectBase
 			.ToList();
 
 		int champions = memorials.Count / 2;
-		foreach (var tile in memorials)
+		foreach (var tile in memorials.Take(champions * 2))
 			s.Memorials.ConsumeMemorial(tile);
 
 		for (int i = 0; i < champions; i++)
 			NecroEffectUtil.SpawnSpirit(s, UnitKind, memorials[i * 2], casterUnit.TeamId,
 				BaseHp, BaseDamage, Speed, "The Honored");
 
-		s.Log($"[Legion] {memorials.Count} memorial(s) consumed. {champions} champion(s) answer.");
+		s.Log($"[Legion] {champions * 2} memorial(s) consumed. {champions} champion(s) answer.");
 	}
 }
 
-/// <summary>
-/// All Rise: summons a spirit from every memorial created this turn (tracked by
-/// MemorialManager.CreatedSinceLastTick), consuming each.
-/// JSON: { "type": "summon_spirit_from_new_memorials", "unit": "Spirit", "hp": 8, "damage": 4, "speed": 1 }
-/// </summary>
-public sealed class SummonSpiritFromNewMemorialsEffect : EffectBase
-{
-	public string UnitKind;
-	public int HP, Damage, Speed;
 
-	public SummonSpiritFromNewMemorialsEffect(string unitKind, int hp, int damage, int speed)
-	{
-		UnitKind = unitKind;
-		HP = hp;
-		Damage = damage;
-		Speed = speed;
-	}
 
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = s?.ActiveCasterUnit;
-		if (casterUnit == null || s.Memorials == null)
-			return;
 
-		int risen = 0;
-		foreach (var tile in s.Memorials.CreatedSinceLastTick.ToList())
-		{
-			if (!tile.HasMemorial)
-				continue;
-			var spirit = NecroEffectUtil.SpawnSpirit(s, UnitKind, tile, casterUnit.TeamId,
-				HP, Damage, Speed, tile.Memorial?.SourceName);
-			if (spirit != null)
-			{
-				s.Memorials.ConsumeMemorial(tile);
-				risen++;
-			}
-		}
-		s.Log($"[AllRise] {risen} spirit(s) rise from this turn's memorials.");
-	}
-}
 
-/// <summary>
-/// All of Them: spirits rise from every memorial AND from every tile a spirit
-/// fell on this combat (GameState.SpiritDeathTiles). Memorial rises reuse
-/// SummonSpiritFromAllMemorialsEffect; death-site rises spawn directly.
-/// JSON: { "type": "summon_spirit_from_all_memorials_and_death_sites", "unit": "Spirit",
-///         "hp_per_spirit": true, "base_hp": 4, "damage": 6, "speed": 1,
-///         "on_arrive_advance": 1, "bonus_damage_per_strength": 2, "inherit_memorial_name": true }
-/// </summary>
-public sealed class SummonSpiritFromAllMemorialsAndDeathSitesEffect : EffectBase
-{
-	public string UnitKind;
-	public int BaseHP, Damage, Speed;
-	public bool HpPerSpirit, InheritMemorialName;
-	public int AdvanceOnArrive, BonusDamagePerStrength;
-
-	public SummonSpiritFromAllMemorialsAndDeathSitesEffect(string kind, int baseHp, int damage, int speed,
-		bool hpPerSpirit, int advanceOnArrive, bool inheritMemorialName, int bonusDamagePerStrength)
-	{
-		UnitKind = kind;
-		BaseHP = baseHp;
-		Damage = damage;
-		Speed = speed;
-		HpPerSpirit = hpPerSpirit;
-		AdvanceOnArrive = advanceOnArrive;
-		InheritMemorialName = inheritMemorialName;
-		BonusDamagePerStrength = bonusDamagePerStrength;
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var casterUnit = s?.ActiveCasterUnit;
-		if (casterUnit == null || s.Grid == null)
-			return;
-
-		// 1) Every memorial. The existing effect does this correctly.
-		new SummonSpiritFromAllMemorialsEffect(UnitKind, BaseHP, Damage, Speed,
-			HpPerSpirit, AdvanceOnArrive, InheritMemorialName, BonusDamagePerStrength)
-			.Resolve(s, caster, targets, snap);
-
-		// 2) Every tile a spirit fell on this combat (deduplicated, must be free).
-		int risen = 0;
-		foreach (var coord in s.SpiritDeathTiles.Distinct().ToList())
-		{
-			var tile = s.Grid.GetTile(coord);
-			if (tile == null || tile.HasMemorial)
-				continue;   // memorial sites already handled above
-
-			int existing = s.UnitsInPlay.Count(u => u != null && u.IsSpirit
-				&& u.Stats.IsAlive && u.SummonerTeamId == casterUnit.TeamId);
-			int hp = HpPerSpirit ? Math.Max(1, BaseHP + existing) : BaseHP;
-
-			var spirit = NecroEffectUtil.SpawnSpirit(s, UnitKind, tile, casterUnit.TeamId,
-				hp, Damage, Speed, "The Fallen");
-			if (spirit != null)
-				risen++;
-		}
-		s.Log($"[AllOfThem] {risen} spirit(s) rise from where they fell.");
-	}
-}
-
-/// <summary>
-/// Spirit Trail / Ghost Road: grants movement; every tile the caster leaves
-/// this turn gains a Faint memorial. phase: true additionally lets the caster's
-/// movement zone traverse blocked/occupied tiles (Unit.IsPhasing, honored by
-/// the pathfinding zone functions); destinations must still be free.
-/// JSON: { "type": "imbue_path_memorial", "move": 3, "phase": true }
-/// </summary>
+/// <summary>This turn the caster moves further and leaves a Faint memorial on each tile it
+/// steps off, drawing <see cref="DrawPer"/> per memorial left.</summary>
 public sealed class ImbuePathMemorialEffect : EffectBase
 {
-	public int MoveTiles;
+	public int MoveTiles, DrawPer;
 	public bool Phase;
 
 	public ImbuePathMemorialEffect(int moveTiles, bool phase)
@@ -2895,25 +2328,26 @@ public sealed class ImbuePathMemorialEffect : EffectBase
 		if (casterUnit == null || s.Memorials == null)
 			return;
 
-		Action<TileData> onLeave = (leftTile) =>
+		int left = MoveTiles;
+		Action<TileData> onLeave = leftTile =>
 		{
-			if (leftTile == null || leftTile.HasMemorial)
+			if (leftTile == null || leftTile.HasMemorial || left <= 0)
 				return;
+			left--;
 			string trailName = casterUnit.DisplayName?.Length > 0 ? casterUnit.DisplayName : casterUnit.Name;
-			s.Memorials.CreateMemorial(leftTile, trailName,
-				wasAlly: true, MemorialStrength.Faint, casterUnit.TeamId);
+			s.Memorials.CreateMemorial(leftTile, trailName, wasAlly: true, MemorialStrength.Faint, casterUnit.TeamId);
 			s.Log($"[SpiritTrail] A memorial forms at {leftTile.Axial}.");
+			if (DrawPer > 0 && casterUnit.DeckData != null)
+			{
+				casterUnit.DeckData.Draw(DrawPer);
+				s.OnDrawCards?.Invoke(casterUnit);
+			}
 		};
 
 		casterUnit.OnTileLeft += onLeave;
 		casterUnit.Stats.BonusMoveRange += MoveTiles;   // movespeed currency
 		if (Phase)
 			casterUnit.IsPhasing = true;
-
-		s.Log($"[SpiritTrail] {casterUnit.Name} gains {MoveTiles} move" +
-			  (Phase ? " and walks between (phasing)." : "."));
-
-		s.OnTurnEndCleanups ??= new List<Action>();
 		s.OnTurnEndCleanups.Add(() =>
 		{
 			casterUnit.OnTileLeft -= onLeave;
@@ -2922,18 +2356,15 @@ public sealed class ImbuePathMemorialEffect : EffectBase
 	}
 }
 
-/// <summary>
-/// Procession / The Guided: counts memorials the caster passes through for the
-/// rest of the turn and pays out at turn end: cards drawn or armor gained per
-/// memorial. Only memorials that existed when this resolved count, so a
-/// Spirit-Trail step doesn't pay for its own footprints.
-/// JSON: { "type": "draw_per_memorial_passed", "count_per": 1 }
-///       { "type": "armor_per_memorial_passed", "amount_per": 2 }
-/// </summary>
+/// <summary>Rest of this turn: walking onto a memorial draws cards or gains armor at once, up
+/// to <see cref="MaxTimes"/> times. With <see cref="EndOnly"/> only the tile a move ends on
+/// counts. Each memorial counts once.</summary>
 public sealed class PerMemorialPassedEffect : EffectBase
 {
 	public int Per;
 	public bool GrantArmor;   // false = draw cards
+	public int MaxTimes = 99;
+	public bool EndOnly;
 
 	public PerMemorialPassedEffect(int per, bool grantArmor)
 	{
@@ -2947,37 +2378,36 @@ public sealed class PerMemorialPassedEffect : EffectBase
 		if (casterUnit == null || s.Memorials == null)
 			return;
 
-		// Snapshot: only pre-existing memorials count as "passed through".
-		var preexisting = new HashSet<Vector2I>(
-			s.Memorials.GetAllMemorials().Select(t => t.Axial));
-
-		int passed = 0;
-		Action<TileData> onLeave = (leftTile) =>
+		var start = casterUnit.CurrentTile;
+		var counted = new HashSet<object>();   // tiles, and areas of hallowed ground
+		void Visit(TileData tile)
 		{
-			if (leftTile != null && preexisting.Contains(leftTile.Axial))
-				passed++;
-		};
-
-		casterUnit.OnTileLeft += onLeave;
-		s.OnTurnEndCleanups ??= new List<Action>();
-		s.OnTurnEndCleanups.Add(() =>
-		{
-			casterUnit.OnTileLeft -= onLeave;
-			int amount = passed * Per;
-			if (amount <= 0)
+			if (tile == null || tile == start || !tile.HasMemorial || counted.Count >= MaxTimes
+				|| !counted.Add((object)tile.Memorial.Area ?? tile))
 				return;
 			if (GrantArmor)
 			{
-				casterUnit.Stats.Armor += amount;
+				casterUnit.Stats.Armor += Per;
 				casterUnit.RefreshHealthBar();
-				s.Log($"[TheGuided] {passed} memorial(s) passed. +{amount} armor.");
 			}
 			else if (casterUnit.DeckData != null)
 			{
-				casterUnit.DeckData.Draw(amount);
+				casterUnit.DeckData.Draw(Per);
 				s.OnDrawCards?.Invoke(casterUnit);
-				s.Log($"[Procession] {passed} memorial(s) passed. Drew {amount}.");
 			}
+			s.Log($"[MemorialPassed] {casterUnit.Name} reaches the memorial at {tile.Axial}: +{Per} " +
+				  (GrantArmor ? "armor." : "card(s)."));
+		}
+
+		// Passed tiles count as they are left, the last one as the move ends.
+		void OnEnded(Unit unit) => Visit(unit.CurrentTile);
+		casterUnit.OnMoved += OnEnded;
+		if (!EndOnly)
+			casterUnit.OnTileLeft += Visit;
+		s.OnTurnEndCleanups.Add(() =>
+		{
+			casterUnit.OnMoved -= OnEnded;
+			casterUnit.OnTileLeft -= Visit;
 		});
 	}
 }
@@ -3012,9 +2442,7 @@ public sealed class WalkBetweenPersistentEffect : PersistentEffect
 		int healed = 0;
 		foreach (var spirit in NecroEffectUtil.FriendlySpirits(s, casterUnit))
 		{
-			spirit.Stats.Health = Math.Min(spirit.Stats.MaxHealth,
-				spirit.Stats.Health + SpiritHealOnCast);
-			spirit.RefreshHealthBar();
+			NecroEffectUtil.Heal(s, spirit, SpiritHealOnCast, casterUnit.TeamId);
 			healed++;
 		}
 		if (healed > 0)

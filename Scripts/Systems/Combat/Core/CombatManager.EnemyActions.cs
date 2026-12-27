@@ -188,7 +188,7 @@ public partial class CombatManager
 
         var sb = new StringBuilder();
         sb.Append(_enemyActionFight).Append(',')
-          .Append(Csv(PlayerSession.DebugTemplateId)).Append(',')
+          .Append(Csv(EncounterDirector.ActiveId)).Append(',')
           .Append(roundNumber).Append(',')
           .Append(enemy != null && IsInstanceValid(enemy) ? enemy.ActionOrder : 0).Append(',')
           .Append(Csv(enemy != null && IsInstanceValid(enemy) ? enemy.Name.ToString() : "")).Append(',')

@@ -8,7 +8,7 @@
 		"name": "Written in the Stars",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Schedule: at the end of your 2nd turn from now, deal 14 damage to all enemies. Spend 1 Foresight to Fast-Forward.",
+		"rules_text": "In 2 turns, deal 14 damage to all enemies. You may spend 1 Foresight on the action bar to resolve it sooner.",
 		"tags": [
 			"temporal"
 		],
@@ -18,10 +18,18 @@
 		"effect": {
 			"type": "schedule",
 			"turns": 2,
+			"hurry_cost": 1,
 			"do": {
-				"type": "aoe_all",
-				"radius": 99,
-				"damage": 14
+				"type": "retarget",
+				"targeting": {
+					"type": "aoe",
+					"radius": 99,
+					"enemies_only": true
+				},
+				"do": {
+					"type": "damage",
+					"amount": 14
+				}
 			}
 		}
 	},
@@ -53,13 +61,29 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.do.damage",
-					"value": 18
+					"field": "effect",
+					"value": {
+						"type": "schedule",
+						"turns": 2,
+						"hurry_cost": 1,
+						"do": {
+							"type": "retarget",
+							"targeting": {
+								"type": "aoe",
+								"radius": 99,
+								"enemies_only": true
+							},
+							"do": {
+								"type": "damage",
+								"amount": 18
+							}
+						}
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "End of your 2nd turn: deal 18 to all enemies. Fast-Forward for 1 Foresight."
+					"value": "In 2 turns, deal 18 damage to all enemies. You may spend 1 Foresight on the action bar to resolve it sooner."
 				},
 				{
 					"half": "bottom",
@@ -81,13 +105,29 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.turns",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "schedule",
+						"turns": 1,
+						"hurry_cost": 1,
+						"do": {
+							"type": "retarget",
+							"targeting": {
+								"type": "aoe",
+								"radius": 99,
+								"enemies_only": true
+							},
+							"do": {
+								"type": "damage",
+								"amount": 18
+							}
+						}
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "End of your next turn: deal 18 to all enemies. Fast-Forward for 1 Foresight."
+					"value": "At the start of your next turn, deal 18 damage to all enemies. You may spend 1 Foresight on the action bar to resolve it sooner."
 				}
 			]
 		},
@@ -137,10 +177,18 @@
 							{
 								"type": "schedule",
 								"turns": 1,
+								"hurry_cost": 1,
 								"do": {
-									"type": "aoe_all",
-									"radius": 99,
-									"damage": 18
+									"type": "retarget",
+									"targeting": {
+										"type": "aoe",
+										"radius": 99,
+										"enemies_only": true
+									},
+									"do": {
+										"type": "damage",
+										"amount": 18
+									}
 								}
 							}
 						]
@@ -149,7 +197,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Burn all enemies (2). End of next turn: 18 to all. Fast-Forward for 1 Foresight."
+					"value": "All enemies Burn for 2 turns. At the start of your next turn, deal 18 damage to all enemies. You may spend 1 Foresight on the action bar to resolve it sooner."
 				}
 			]
 		},
@@ -179,13 +227,48 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.do.damage",
-					"value": 22
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "aoe",
+									"radius": 99,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "apply_status",
+									"status": "burn",
+									"duration": 2
+								}
+							},
+							{
+								"type": "schedule",
+								"turns": 1,
+								"hurry_cost": 1,
+								"do": {
+									"type": "retarget",
+									"targeting": {
+										"type": "aoe",
+										"radius": 99,
+										"enemies_only": true
+									},
+									"do": {
+										"type": "damage_per_foresight",
+										"base": 22,
+										"per": 3
+									}
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "End of next turn: 22 +3 per Foresight, to all enemies. Burned for 2 turns meanwhile. Fast-Forward for 1 Foresight."
+					"value": "All enemies Burn for 2 turns. At the start of your next turn, deal 22 damage to all enemies, plus 3 for each Foresight you hold then. You may spend 1 Foresight on the action bar to resolve it sooner."
 				}
 			]
 		},

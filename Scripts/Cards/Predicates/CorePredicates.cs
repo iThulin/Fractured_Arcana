@@ -373,15 +373,7 @@ public sealed class HasElementsNearCaster : IPredicate
 
         foreach (var req in RequiredElements)
         {
-            TileElementType needed = req.ToLowerInvariant() switch
-            {
-                "fire" => TileElementType.Fire,
-                "ice" => TileElementType.Frost,
-                "frost" => TileElementType.Frost,
-                "storm" => TileElementType.Lightning,
-                "stone" => TileElementType.Earth,
-                _ => TileElementType.None
-            };
+            TileElementType needed = ElementReactions.ParseElement(req);
             if (!foundElements.Contains(needed))
                 return false;
         }

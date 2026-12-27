@@ -8,7 +8,7 @@
 		"name": "Magnum Opus",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "Choose a card in your hand. For the rest of the fight it is Perfected: both halves cost 0, gain +3 damage and healing, and it is not discarded after use.",
+		"rules_text": "Choose 1 card in your hand. For the rest of the fight it is Perfected: both halves cost 0 and deal +3 damage, and it returns to your hand when cast.",
 		"tags": [
 			"arcane"
 		],
@@ -57,7 +57,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose a card. It becomes Perfected: both halves cost 0 and gain +5 to all damage and healing. Not discarded after use."
+					"value": "Choose 1 card in your hand. For the rest of the fight it is Perfected: both halves cost 0 and deal +5 damage, and it returns to your hand when cast."
 				},
 				{
 					"half": "bottom",
@@ -91,7 +91,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose 2 cards. They become Perfected: both halves cost 0 and gain +5 to all damage and healing. Not discarded."
+					"value": "Choose 2 cards in your hand. For the rest of the fight they are Perfected: both halves cost 0 and deal +5 damage, and they return to your hand when cast."
 				}
 			]
 		},
@@ -133,7 +133,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose 2 cards. They become Perfected: cost 0, +5 to all values, not discarded, and draw 1 card when played."
+					"value": "Choose 2 cards in your hand. For the rest of the fight they are Perfected: both halves cost 0 and deal +5 damage, and they return to your hand when cast. Draw 1 card each time you cast one."
 				}
 			]
 		},
@@ -181,7 +181,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose 3 cards. They become Perfected: cost 0, +7 to all values, Reflex speed, draw 1 card when played, never discarded."
+					"value": "Choose 3 cards in your hand. For the rest of the fight they are Perfected: both halves cost 0 and deal +7 damage, and they return to your hand when cast. They have Reflex speed. Draw 1 card each time you cast one."
 				}
 			]
 		},

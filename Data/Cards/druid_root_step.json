@@ -8,7 +8,7 @@
 		"name": "Root-Step",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Teleport to any empty living tile within 4.",
+		"rules_text": "Teleport to an empty living tile within 4.",
 		"tags": [],
 		"targeting": {
 			"type": "empty_tile",
@@ -64,6 +64,16 @@
 					"half": "bottom",
 					"field": "effect.steps[0].amount",
 					"value": 3
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 3 armor. Gain 1 Wilding."
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Teleport to an empty living tile within 5."
 				}
 			]
 		}

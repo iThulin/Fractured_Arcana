@@ -8,7 +8,7 @@
 		"name": "Conduit Singularity",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "All your Conduit Links collapse inward: the enemy with the lowest HP takes 4 damage per link you control. Your links are consumed.",
+		"rules_text": "All your Conduit Links collapse inward: the enemy with the lowest HP takes 4 damage per link you control (counts at least 1). Your links are consumed.",
 		"tags": [],
 		"targeting": {
 			"type": "none"
@@ -50,6 +50,16 @@
 					"half": "bottom",
 					"field": "effect.cap",
 					"value": 9
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "All your Conduit Links collapse inward: the enemy with the lowest HP takes 5 damage per link you control (counts at least 1). Your links are consumed."
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "For the rest of the fight you may field up to 9 constructs (normally 5)."
 				}
 			]
 		},
@@ -63,6 +73,11 @@
 					"half": "top",
 					"field": "effect.per_link",
 					"value": 6
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "All your Conduit Links collapse inward: the enemy with the lowest HP takes 6 damage per link you control (counts at least 1). Your links are consumed."
 				}
 			]
 		},
@@ -76,6 +91,11 @@
 					"half": "bottom",
 					"field": "effect.cap",
 					"value": 10
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "For the rest of the fight you may field up to 10 constructs (normally 5)."
 				}
 			]
 		},
@@ -105,7 +125,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All your Conduit Links collapse inward: the lowest-HP enemy takes 6 damage per link. Links are consumed. Draw 1 card."
+					"value": "All your Conduit Links collapse inward: the enemy with the lowest HP takes 6 damage per link you control (counts at least 1). Your links are consumed. Draw 1 card."
 				}
 			]
 		},
@@ -136,7 +156,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight you may field up to 10 constructs. Your next construct deploys with +1 HP and +1 damage."
+					"value": "For the rest of the fight you may field up to 10 constructs (normally 5). Your next construct deploys with +1 HP and +1 damage."
 				}
 			]
 		},
@@ -150,6 +170,11 @@
 					"half": "top",
 					"field": "effect.steps[0].per_link",
 					"value": 8
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "All your Conduit Links collapse inward: the enemy with the lowest HP takes 8 damage per link you control (counts at least 1). Your links are consumed. Draw 1 card."
 				}
 			]
 		},
@@ -167,7 +192,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight your construct count is unlimited."
+					"value": "For the rest of the fight you may field any number of constructs. Your next construct deploys with +1 HP and +1 damage."
 				}
 			]
 		}

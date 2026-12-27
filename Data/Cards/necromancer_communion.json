@@ -8,7 +8,7 @@
 		"name": "Communion",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 6 damage. If target is on or adjacent to a memorial, heal 4 HP.",
+		"rules_text": "Deal 6 damage. If the target is on or adjacent to a memorial, you heal 4 HP.",
 		"tags": [
 			"necrotic"
 		],
@@ -91,7 +91,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 8 damage. Adjacent to memorial: heal 6 HP."
+					"value": "Deal 8 damage. If the target is on or adjacent to a memorial, you heal 6 HP."
 				},
 				{
 					"half": "bottom",
@@ -154,7 +154,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 8 damage. Heal 4 HP. Adjacent to memorial: heal 12 HP instead."
+					"value": "Deal 8 damage. You heal 4 HP, or 12 HP if the target is on or adjacent to a memorial."
 				}
 			]
 		},
@@ -188,7 +188,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Grief. Draw 1 card. Gain 1 armor per Grief."
+					"value": "Gain 2 Grief. Draw 1 card. Gain 1 armor per Grief you have."
 				}
 			]
 		},
@@ -259,7 +259,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 8 damage. Heal 4 (12 near memorial). Heal your most damaged spirit by the same amount."
+					"value": "Deal 8 damage. You and your most damaged spirit each heal 4 HP, or 12 HP if the target is on or adjacent to a memorial."
 				}
 			]
 		},
@@ -277,7 +277,8 @@
 						"steps": [
 							{
 								"type": "gain_grief",
-								"amount": 2
+								"amount": 2,
+								"flood_heals_spirits": true
 							},
 							{
 								"type": "draw",
@@ -286,9 +287,6 @@
 							{
 								"type": "armor_per_grief",
 								"amount_per": 1
-							},
-							{
-								"type": "grief_overflow_heal_spirits"
 							}
 						]
 					}
@@ -296,7 +294,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Grief. Draw 1 card. Gain 1 armor per Grief. If Grief overflows, refresh all spirit HP."
+					"value": "Gain 2 Grief. Draw 1 card. Gain 1 armor per Grief you have. If this brings on the Flood, your spirits also return to full HP."
 				}
 			]
 		},
@@ -316,7 +314,8 @@
 								"type": "damage_equal_to_missing_hp"
 							},
 							{
-								"type": "heal_equal_to_damage_dealt"
+								"type": "heal_fraction_of_damage",
+								"fraction": 1.0
 							}
 						]
 					}
@@ -324,7 +323,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal damage equal to target's missing HP. Heal for the full amount dealt."
+					"value": "Deal damage equal to the target's missing HP. You heal the damage dealt."
 				}
 			]
 		},
@@ -341,15 +340,13 @@
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "set_grief",
-								"amount": 4
+								"type": "gain_grief",
+								"amount": 4,
+								"flood_heals_spirits": true
 							},
 							{
 								"type": "draw",
 								"count": 2
-							},
-							{
-								"type": "trigger_flood"
 							}
 						]
 					}
@@ -357,7 +354,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Set Grief to 4. Draw 2 cards. Trigger the Flood: all spirits refresh, Grief resets to 0."
+					"value": "Gain 4 Grief, which brings on the Flood: your spirits act again and return to full HP. Draw 2 cards."
 				}
 			]
 		}

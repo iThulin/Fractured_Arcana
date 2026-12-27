@@ -54,6 +54,32 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 2
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy the Arcanomechanical Colossus within 2 (HP 46 / DMG 15 / SPD 2 / RNG 3). Each turn it builds a free Drone. On death: 6 damage to adjacent enemies."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "construct_volley"
+							},
+							{
+								"type": "repair_constructs",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Every ready construct you control immediately fires at the nearest enemy within its range (Heat included). Then all your constructs repair 2 HP."
 				}
 			]
 		},
@@ -72,6 +98,11 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 3
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy the Arcanomechanical Colossus within 2 (HP 50 / DMG 16 / SPD 2 / RNG 3). Each turn it builds a free Drone. On death: 6 damage to adjacent enemies."
 				}
 			]
 		},
@@ -85,6 +116,11 @@
 					"half": "bottom",
 					"field": "mana",
 					"value": 2
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Every ready construct you control immediately fires at the nearest enemy within its range (Heat included). Then all your constructs repair 2 HP."
 				}
 			]
 		},
@@ -98,6 +134,11 @@
 					"half": "top",
 					"field": "mana",
 					"value": 4
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy the Arcanomechanical Colossus within 2 (HP 50 / DMG 16 / SPD 2 / RNG 3). Each turn it builds a free Drone. On death: 6 damage to adjacent enemies."
 				}
 			]
 		},
@@ -118,6 +159,10 @@
 							},
 							{
 								"type": "construct_volley"
+							},
+							{
+								"type": "repair_constructs",
+								"amount": 2
 							}
 						]
 					}
@@ -125,7 +170,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every ready construct you control immediately fires twice at the nearest enemy within its range."
+					"value": "Every ready construct you control immediately fires twice at the nearest enemy within its range (Heat included). Then all your constructs repair 2 HP."
 				}
 			]
 		},
@@ -144,6 +189,11 @@
 					"half": "top",
 					"field": "effect.damage_bonus",
 					"value": 5
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy the Arcanomechanical Colossus within 2 (HP 56 / DMG 18 / SPD 2 / RNG 3). Each turn it builds a free Drone. On death: 6 damage to adjacent enemies."
 				}
 			]
 		},
@@ -175,7 +225,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every ready construct fires twice, then all your constructs repair 3 HP."
+					"value": "Every ready construct you control immediately fires twice at the nearest enemy within its range (Heat included). Then all your constructs repair 3 HP."
 				}
 			]
 		}

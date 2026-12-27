@@ -155,10 +155,8 @@
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "unit",
-									"range": 3,
-									"los": false,
-									"enemies_only": true
+									"type": "nearest_to_target",
+									"range": 3
 								},
 								"do": {
 									"type": "name_condition",
@@ -201,7 +199,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Prepare a reusable glyph within 4. Each enemy entering takes 7, is Hexed for 2 turns, and heals you 7 HP."
+					"value": "Prepare a reusable glyph within 4. Each enemy that enters takes 7 damage and is Weakened for 2 turns, and you heal 7 HP."
 				},
 				{
 					"half": "bottom",

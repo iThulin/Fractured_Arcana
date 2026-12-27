@@ -129,6 +129,11 @@
 					"half": "bottom",
 					"field": "effect.radius",
 					"value": 4
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 1 attunement per unique element on tiles within 4."
 				}
 			]
 		}

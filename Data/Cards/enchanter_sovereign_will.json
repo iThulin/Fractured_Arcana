@@ -8,7 +8,7 @@
 		"name": "Sovereign Pillars",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "Raise 3 indestructible Sovereign Pillars for the rest of the fight. Allies on them gain +2 to all stats. Adjacent enemies deal 2 less and end their turn Weakened.",
+		"rules_text": "Raise 3 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +2 armor and +2 damage, and gains 2 shield once per round. Adjacent enemies deal 2 less damage and end their turn Weakened.",
 		"glyph_text": "While it stands here it has +{armor} armor and +{ally_damage} spell damage, and it gains {shield} shield once per round. Adjacent enemies deal 2 less and end their turn Weakened.",
 		"tags": [
 			"enchant"
@@ -58,7 +58,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Permanently enchant 3 Sovereign Pillars: allies on them gain +3 to all stats, adjacent enemies deal 2 less and are Hexed. Indestructible."
+					"value": "Raise 3 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +3 armor and +3 damage, and gains 3 shield once per round. Adjacent enemies deal 2 less damage and end their turn Weakened."
 				},
 				{
 					"half": "bottom",
@@ -86,7 +86,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Permanently enchant 4 Sovereign Pillars: allies gain +3 to all stats, adjacent enemies deal 2 less and are Hexed. Indestructible."
+					"value": "Raise 4 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +3 armor and +3 damage, and gains 3 shield once per round. Adjacent enemies deal 2 less damage and end their turn Weakened."
 				}
 			]
 		},
@@ -122,7 +122,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Enchant 4 indestructible pillars: allies +3 stats. Adjacent enemies deal 2 less and are Hexed. Gain 1 Weave/turn."
+					"value": "Raise 4 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +3 armor and +3 damage, and gains 3 shield once per round. Adjacent enemies deal 2 less damage and end their turn Weakened. Gain 1 Weave each turn."
 				},
 				{
 					"half": "top",
@@ -171,7 +171,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Enchant 5 indestructible pillars: allies +4 stats. Adjacent enemies deal 3 less, take 3, and are Named. Gain 1 Weave/turn."
+					"value": "Raise 5 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +4 armor and +4 damage, and gains 4 shield once per round. Adjacent enemies deal 3 less damage, take 3 damage each turn, and are Named (half damage, cannot move). Gain 1 Weave each turn."
 				},
 				{
 					"half": "top",

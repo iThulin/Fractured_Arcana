@@ -1,7 +1,7 @@
 {
   "id": "relic_hess",
   "name": "The Witness's Green Way",
-  "description": "Hess walked every forest path and the forests remember. -1 step cost crossing Forest (never below 1).",
+  "description": "Hess walked every forest path and the forests remember. -1 step cost crossing Forest (never below 1). +1 tile per move.",
   "rarity": "Legendary",
   "slot": "Trinket",
   "unitClass": "Any",

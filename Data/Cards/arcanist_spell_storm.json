@@ -8,7 +8,7 @@
 		"name": "Spell Storm",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Cast the top halves of the top 3 cards of your deck for free, targeting enemies of your choice. Then discard them.",
+		"rules_text": "Cast the top half of the top 3 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. Then discard them.",
 		"tags": [
 			"arcane"
 		],
@@ -25,7 +25,7 @@
 		"name": "Arcane Convergence",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "This turn: each spell you cast also casts the top half of the next card in your deck for free.",
+		"rules_text": "This turn, each spell you cast also casts the top half of the next card in your deck for free. That card is discarded.",
 		"tags": [
 			"arcane"
 		],
@@ -34,8 +34,7 @@
 		},
 		"effect": {
 			"type": "convergence",
-			"half": "top",
-			"duration": 1
+			"half": "top"
 		}
 	},
 	"upgrades": [
@@ -54,17 +53,21 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast the top halves of the top 4 cards of your deck for free. Then discard them."
+					"value": "Cast the top half of the top 4 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. Then discard them."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.charge_per_trigger",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "convergence",
+						"half": "top",
+						"charge_per_trigger": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "This turn: each spell you cast also casts the top half of the next card for free, and banks 1 Charge."
+					"value": "This turn, each spell you cast also casts the top half of the next card in your deck for free and gives you 1 Charge. That card is discarded."
 				}
 			]
 		},
@@ -82,7 +85,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast the top halves of the top 5 cards of your deck for free. Then discard them."
+					"value": "Cast the top half of the top 5 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. Then discard them."
 				}
 			]
 		},
@@ -94,13 +97,17 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.half",
-					"value": "either"
+					"field": "effect",
+					"value": {
+						"type": "convergence",
+						"half": "costlier",
+						"charge_per_trigger": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "This turn: each spell you cast also casts a half of the next card for free, and banks 1 Charge."
+					"value": "This turn, each spell you cast also casts the higher-cost half of the next card in your deck for free and gives you 1 Charge. That card is discarded."
 				}
 			]
 		},
@@ -118,7 +125,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast the top halves of the top 5 cards of your deck for free. They return to your hand."
+					"value": "Cast the top half of the top 5 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. They go to your hand."
 				}
 			]
 		},
@@ -130,13 +137,18 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.chain_depth",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "convergence",
+						"half": "costlier",
+						"charge_per_trigger": 1,
+						"chain_depth": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "This turn: each spell casts a half of the next card free (which may trigger once more). Bank 1 Charge per trigger."
+					"value": "This turn, each spell you cast also casts the higher-cost half of the next 2 cards in your deck for free and gives you 1 Charge for each. Those cards are discarded."
 				}
 			]
 		},
@@ -159,7 +171,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast both halves of the top 5 cards of your deck for free. They return to your hand."
+					"value": "Cast both halves of the top 5 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. They go to your hand."
 				}
 			]
 		},
@@ -175,7 +187,6 @@
 					"value": {
 						"type": "convergence",
 						"half": "both",
-						"duration": 1,
 						"charge_per_trigger": 1,
 						"chain_depth": 1
 					}
@@ -183,7 +194,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "This turn: each spell you cast also casts both halves of the next card free (which may chain once). Bank 1 Charge per trigger."
+					"value": "This turn, each spell you cast also casts both halves of the next 2 cards in your deck for free and gives you 1 Charge for each. Those cards are discarded."
 				}
 			]
 		}

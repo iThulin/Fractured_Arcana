@@ -20,7 +20,7 @@ using System.Linq;
 // Collaborators:  CombatManager.Constructs.cs (summon handler reads
 //                 EtchingSystem.ConsumeWard; ConfigureTinkerConstruct
 //                 creates FamiliarEchoAura), Unit.ConduitLink.cs
-//                 (RedirectNextDamageTo), PersistentEffect.cs,
+//                 (RedirectCharges), PersistentEffect.cs,
 //                 GameState.cs (LastResolvedItem), TinkerEffects.cs
 //                 (TinkerFx)
 //
@@ -56,7 +56,7 @@ public static class EtchingSystem
 }
 
 // ── Etching Ward ───────────────────────────────────────────────────
-/// <summary>Inscribes a ward on the targeted tile. The next construct deployed there enters with +amount HP and primary stat.</summary>
+/// <summary>Inscribes a ward on every targeted tile. The next construct deployed there enters with +amount HP and primary stat.</summary>
 public sealed class EtchWardEffect : EffectBase
 {
     private readonly int _amount;
@@ -64,31 +64,29 @@ public sealed class EtchWardEffect : EffectBase
 
     public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
     {
-        Vector2I? axial = null;
+        var tiles = new HashSet<Vector2I>();
         if (targets != null)
         {
             foreach (var o in targets.Items)
             {
-                if (o is TileData td) { axial = td.Axial; break; }
-                if (o is HexTile tv) { axial = tv.Axial; break; }
-                if (o is Unit u && u.CurrentTile != null) { axial = u.CurrentTile.Axial; break; }
+                var tile = InterfaceHelpers.ResolveTile(s, o);
+                if (tile != null)
+                    tiles.Add(tile.Axial);
             }
         }
-        axial ??= s?.ActiveCasterUnit?.CurrentTile?.Axial;
+        if (tiles.Count == 0 && s?.ActiveCasterUnit?.CurrentTile != null)
+            tiles.Add(s.ActiveCasterUnit.CurrentTile.Axial);
 
-        if (axial == null)
+        foreach (var axial in tiles)
         {
-            s?.Log("[Etching] No tile to inscribe.");
-            return;
+            EtchingSystem.Inscribe(axial, _amount);
+            s?.Log($"[Etching] Ward inscribed at {axial} (+{_amount} to next construct).");
         }
-
-        EtchingSystem.Inscribe(axial.Value, _amount);
-        s?.Log($"[Etching] Ward inscribed at {axial.Value} (+{_amount} to next construct).");
     }
 }
 
 // ── Redirector Field ────────────────────────────────────────────────
-/// <summary>Arms the caster so the next instance of damage they would take is rerouted in full to their sturdiest construct.</summary>
+/// <summary>Arms the caster so the next instance of damage they would take is rerouted in full to their sturdiest construct. Each cast adds one more.</summary>
 public sealed class RedirectorFieldEffect : EffectBase
 {
     public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
@@ -100,22 +98,21 @@ public sealed class RedirectorFieldEffect : EffectBase
             return;
         }
 
-        int team = TinkerFx.CasterTeam(s);
+        owner.RedirectPicker = () => Sturdiest(s, owner.TeamId);
+        owner.RedirectCharges++;
+        var now = Sturdiest(s, owner.TeamId);
+        s.Log($"[Redirector] {owner.RedirectCharges} hit(s) on {owner.Name} will reroute to "
+            + (now != null ? $"{now.Name}." : "your sturdiest construct, once you have one."));
+    }
+
+    /// <summary>The living construct with the most HP. Chosen when the hit lands, so a second charge still works after the first construct falls.</summary>
+    private static Unit Sturdiest(GameState s, int team)
+    {
         Unit best = null;
-        int bestHp = -1;
         foreach (var c in ConstructRegistry.All(s, team))
-        {
-            if (c.Stats.Health > bestHp) { bestHp = c.Stats.Health; best = c; }
-        }
-
-        if (best == null)
-        {
-            s.Log("[Redirector] No construct to absorb. The field fizzles.");
-            return;
-        }
-
-        owner.RedirectNextDamageTo = best;
-        s.Log($"[Redirector] Next hit on {owner.Name} reroutes to {best.Name}.");
+            if (c.Stats.IsAlive && !c.IsDeathQueued && (best == null || c.Stats.Health > best.Stats.Health))
+                best = c;
+        return best;
     }
 }
 

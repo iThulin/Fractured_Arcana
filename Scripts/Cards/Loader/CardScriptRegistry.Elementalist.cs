@@ -26,7 +26,10 @@ public static partial class CardScriptRegistry
         {
             int radius = n.TryGetProperty("radius", out var r) ? r.GetInt32() : 3;
             int damage = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 6;
-            return new TerraformEffect(radius, damage).WithTag("Terrain");
+            return new TerraformEffect(radius, damage)
+            {
+                Elements = n.TryGetProperty("elements", out var el) ? el.GetInt32() : 1,
+            }.WithTag("Terrain");
         });
 
         // Elemental Convergence: { "type": "elemental_convergence", "radius": n, "attunement_set_to": m }
@@ -50,15 +53,19 @@ public static partial class CardScriptRegistry
         {
             int radius = n.TryGetProperty("radius", out var r) ? r.GetInt32() : 4;
             int dmg = n.TryGetProperty("damage_per_tile", out var d) ? d.GetInt32() : 2;
-            int draw = n.TryGetProperty("tiles_per_draw", out var td) ? td.GetInt32() : 3;
+            int draw = n.TryGetProperty("cards_per_tiles", out var td) ? td.GetInt32() : 3;
             return new CataclysmEffect(radius, dmg, draw).WithTag("Terrain");
         });
 
-        // Primordial Surge: { "type": "primordial_surge", "radius": n }
+        // Primordial Surge: { "type": "primordial_surge", "radius": n, "damage": n, "stun_threshold": n }
         RegisterEffect("primordial_surge", n =>
         {
             int radius = n.TryGetProperty("radius", out var r) ? r.GetInt32() : 4;
-            return new PrimordialSurgeEffect(radius).WithTag("Terrain");
+            int damage = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 4;
+            return new PrimordialSurgeEffect(radius, damage)
+            {
+                StunThreshold = n.TryGetProperty("stun_threshold", out var st) ? st.GetInt32() : 0,
+            }.WithTag("Terrain");
         });
 
         // Tectonic Shatter: { "type": "tectonic_shatter", "radius": n, "damage_per_tile": m }
@@ -76,7 +83,10 @@ public static partial class CardScriptRegistry
             int bonus = n.TryGetProperty("bonus_damage", out var b) ? b.GetInt32() : 3;
             int armor = n.TryGetProperty("armor", out var a) ? a.GetInt32() : 7;
             int speed = n.TryGetProperty("bonus_speed", out var sp) ? sp.GetInt32() : 0;
-            return new AvatarTransformEffect(turns, bonus, armor, speed).WithTag("Transform");
+            return new AvatarTransformEffect(turns, bonus, armor, speed)
+            {
+                AttunementOnImbue = n.TryGetProperty("attunement_on_imbue", out var ai) && ai.GetBoolean(),
+            }.WithTag("Transform");
         });
 
         // Create Maelstrom: { "type": "create_maelstrom", "radius": n, "damage": m, "turns": t, "freezes": bool }
@@ -86,7 +96,10 @@ public static partial class CardScriptRegistry
             int damage = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 2;
             int turns = n.TryGetProperty("turns", out var t) ? t.GetInt32() : 3;
             bool freezes = n.TryGetProperty("freezes", out var f) && f.GetBoolean();
-            return new CreateMaelstromEffect(radius, damage, turns, freezes).WithTag("Terrain");
+            return new CreateMaelstromEffect(radius, damage, turns, freezes)
+            {
+                ShieldPerTurn = n.TryGetProperty("shield_per_turn", out var sp) ? sp.GetInt32() : 0,
+            }.WithTag("Terrain");
         });
 
         // Worldshaper: { "type": "worldshaper", "radius": n, "damage_per_tile": m, "elements": 1 }
@@ -95,7 +108,10 @@ public static partial class CardScriptRegistry
             int radius = n.TryGetProperty("radius", out var r) ? r.GetInt32() : 3;
             int dmgPerTile = n.TryGetProperty("damage_per_tile", out var d) ? d.GetInt32() : 3;
             int elements = n.TryGetProperty("elements", out var e) ? e.GetInt32() : 1;
-            return new WorldshaperEffect(radius, dmgPerTile, elements).WithTag("Terrain");
+            return new WorldshaperEffect(radius, dmgPerTile, elements)
+            {
+                SlowEnemies = n.TryGetProperty("slow_enemies", out var sl) && sl.GetBoolean(),
+            }.WithTag("Terrain");
         });
 
         // Elemental Sight (Worldshaper tiers 3-4): charge per distinct nearby element.

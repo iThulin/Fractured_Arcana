@@ -51,7 +51,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage to all units within 3, including allies."
+					"value": "Deal 6 damage to all units within 3, including allies."
 				},
 				{
 					"half": "bottom",
@@ -87,7 +87,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage to all units within 4, including allies."
+					"value": "Deal 6 damage to all units within 4, including allies."
 				}
 			],
 			"top_name": "Greater Cataclysm"

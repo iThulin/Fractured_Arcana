@@ -149,3 +149,66 @@ public sealed class ForesightAtLeastPredicate : IPredicate
         return unit?.Attunement is FateAttunement fate && fate.Charges >= Value;
     }
 }
+
+/// <summary>Your next spells this turn each resolve again as each of your next turns starts.
+/// JSON: { "type": "schedule_next", "spells": n, "turns": n, "hurry_cost": n }</summary>
+public sealed class ScheduleNextEffect : EffectBase
+{
+    public int Spells = 1, Turns = 1;
+    /// <summary>Above 0, each copy can be fast-forwarded for this much Foresight.</summary>
+    public int HurryCost;
+
+    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+    {
+        if (CombatSim.Active)
+            return;
+        (s.ActiveEffects ??= new List<PersistentEffect>()).Add(new ScheduleNextWatch
+        {
+            Owner = caster, OwnerUnit = FindCasterUnit(s, caster), Left = Spells, Turns = Turns,
+            HurryCost = HurryCost, TurnsRemaining = 1,
+        });
+        s.Log($"[ScheduleNext] Your next {Spells} spell(s) this turn repeat for {Turns} turn(s).");
+    }
+}
+
+/// <summary>Waits for the spells <see cref="ScheduleNextEffect"/> will repeat.</summary>
+public sealed class ScheduleNextWatch : PersistentEffect
+{
+    public Unit OwnerUnit;
+    public int Left, Turns, HurryCost;
+    private StackItem _seen;
+
+    public override void Tick(GameState s) => TurnsRemaining = 0;
+
+    public override void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets)
+    {
+        var item = s.LastResolvedItem;
+        if (Left <= 0 || casterUnit != OwnerUnit || item == _seen || item?.Ability?.Effects == null)
+            return;
+        _seen = item;
+        // A spell that schedules copies would schedule copies of copies.
+        if (item.Ability.Effects.Any(Schedules))
+            return;
+        Left--;
+        string name = string.IsNullOrEmpty(item.Ability.Name) ? "a spell" : item.Ability.Name;
+        s.Almanac ??= new List<AlmanacEntry>();
+        for (int turn = 1; turn <= Turns; turn++)
+            s.Almanac.Add(new AlmanacEntry
+            {
+                TurnsRemaining = turn,
+                Child = new ReplayItemEffect(item, 1f),
+                Caster = item.Caster ?? Owner,
+                Targets = item.Targets,
+                Snapshot = item.Snapshot,
+                CasterUnit = OwnerUnit,
+                HurryCost = HurryCost,
+                Label = $"Again: {name}",
+            });
+        s.Log($"[ScheduleNext] {name} resolves again on each of your next {Turns} turn(s).");
+        if (Left <= 0)
+            TurnsRemaining = 0;
+
+        static bool Schedules(IEffect e) => e is ScheduleNextEffect or ScheduleLastEffect
+            || e is SequenceEffect seq && (seq.Steps?.Any(Schedules) ?? false);
+    }
+}

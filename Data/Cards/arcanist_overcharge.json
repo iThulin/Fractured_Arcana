@@ -176,7 +176,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pen up to 2 cards from your hand. Their top halfs cost no Charge to cast from your leaf."
+					"value": "Pen up to 2 cards from your hand. Their top halves cost no Charge to cast from your leaf."
 				}
 			]
 		},
@@ -248,7 +248,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pen up to 2 cards from your hand. Their top halfs cost no Charge to cast from your leaf. Draw 1 card."
+					"value": "Pen up to 2 cards from your hand. Their top halves cost no Charge to cast from your leaf. Draw 1 card."
 				}
 			]
 		},
@@ -332,7 +332,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pen up to 3 cards from your hand. Their top halfs cost no Charge to cast from your leaf. Draw 1 card."
+					"value": "Pen up to 3 cards from your hand. Their top halves cost no Charge to cast from your leaf. Draw 1 card."
 				}
 			]
 		}

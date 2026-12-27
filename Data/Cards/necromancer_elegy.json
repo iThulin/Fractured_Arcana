@@ -37,7 +37,7 @@
 		"name": "Memorial Step",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Teleport to any memorial tile within 5.",
+		"rules_text": "Teleport to a memorial within 5.",
 		"tags": [
 			"spirit"
 		],
@@ -83,7 +83,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Teleport to any memorial on the board."
+					"value": "Teleport to any memorial."
 				}
 			]
 		},
@@ -111,8 +111,7 @@
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "aoe",
-									"radius": 1,
+									"type": "adjacent_to_target",
 									"enemies_only": true
 								},
 								"do": {
@@ -127,7 +126,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. The target is Haunted for 2 turns. Spread Haunted (1 turn) to adjacent enemies."
+					"value": "Deal 7 damage. The target is Haunted for 2 turns. Enemies adjacent to it are Haunted for 1 turn."
 				}
 			]
 		},
@@ -164,7 +163,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Teleport to any memorial on the board. Deal 4 damage to adjacent enemies on arrival."
+					"value": "Teleport to any memorial. Deal 4 damage to enemies adjacent to you."
 				}
 			]
 		},
@@ -192,14 +191,13 @@
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "aoe",
-									"radius": 1,
+									"type": "adjacent_to_target",
 									"enemies_only": true
 								},
 								"do": {
 									"type": "apply_status",
 									"status": "haunted",
-									"duration": 1
+									"duration": 2
 								}
 							}
 						]
@@ -208,7 +206,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. The target is Haunted for 2 turns (spreadss 1 turn). Enemies that die while Haunted leave a Strong memorial."
+					"value": "Deal 7 damage. The target and enemies adjacent to it are Haunted for 2 turns. An enemy that dies while Haunted leaves a Strong memorial."
 				}
 			]
 		},
@@ -249,7 +247,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Leave a memorial on your current tile. Teleport to any memorial. Deal 6 damage to adjacent enemies on arrival."
+					"value": "Leave a memorial on your tile. Teleport to any memorial. Deal 6 damage to enemies adjacent to you."
 				}
 			]
 		},
@@ -295,7 +293,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage to all enemies. The target is Haunted for 2 turns. Kills leave Strong memorials."
+					"value": "Deal 7 damage to every enemy. Each is Haunted for 2 turns. An enemy that dies while Haunted leaves a Strong memorial."
 				}
 			]
 		},
@@ -339,7 +337,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Leave a memorial. Teleport to any memorial. Deal 6 arrival damage. All spirits teleport to their nearest memorial."
+					"value": "Leave a memorial on your tile. Teleport to any memorial. Deal 6 damage to enemies adjacent to you. Each of your spirits teleports to its nearest memorial."
 				}
 			]
 		}

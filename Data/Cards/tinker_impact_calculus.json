@@ -25,7 +25,7 @@
 		"name": "Kinetic Brace",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Gain 4 armor. If you control a construct, it repairs 4 HP.",
+		"rules_text": "Gain 4 armor. Your constructs repair 4 HP.",
 		"tags": [],
 		"targeting": {
 			"type": "self"
@@ -72,18 +72,35 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.then.steps[0].amount",
-					"value": 5
-				},
-				{
-					"half": "bottom",
-					"field": "effect.else.amount",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "has_construct"
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "armor",
+									"amount": 5
+								},
+								{
+									"type": "repair_constructs",
+									"amount": 4
+								}
+							]
+						},
+						"else": {
+							"type": "armor",
+							"amount": 5
+						}
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 5 armor. If you control a construct, it repairs 4 HP."
+					"value": "Gain 5 armor. Your constructs repair 4 HP."
 				}
 			],
 			"top_name": "Impact Calculus+",
@@ -114,13 +131,35 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.then.steps[1].amount",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "has_construct"
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "armor",
+									"amount": 5
+								},
+								{
+									"type": "repair_constructs",
+									"amount": 6
+								}
+							]
+						},
+						"else": {
+							"type": "armor",
+							"amount": 5
+						}
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 5 armor. If you control a construct, it repairs 6 HP."
+					"value": "Gain 5 armor. Your constructs repair 6 HP."
 				}
 			],
 			"bottom_name": "Field Weld"
@@ -175,11 +214,8 @@
 								},
 								{
 									"type": "repair_constructs",
-									"amount": 6
-								},
-								{
-									"type": "grant_armor",
-									"amount": 3
+									"amount": 6,
+									"armor": 3
 								}
 							]
 						},
@@ -192,7 +228,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 6 armor. If you control a construct, it repairs 6 HP and gains 3 armor."
+					"value": "Gain 6 armor. Your constructs repair 6 HP and gain 3 armor."
 				}
 			],
 			"bottom_name": "Reinforced Frame"
@@ -268,7 +304,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 6 armor and draw 1. If you control a construct, it repairs 8 HP."
+					"value": "Gain 6 armor and draw 1 card. Your constructs repair 8 HP."
 				}
 			],
 			"bottom_name": "Load-Bearing"

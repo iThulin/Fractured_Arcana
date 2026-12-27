@@ -137,11 +137,11 @@ public sealed class ScuttleConstructsEffect : EffectBase
 }
 
 // ── Repair Pulse ────────────────────────────────────────────────────
-/// <summary>Heals all of the caster's constructs by a flat amount (clamped to max HP).</summary>
+/// <summary>Heals all of the caster's constructs by a flat amount (clamped to max HP), and gives each some armor.</summary>
 public sealed class RepairConstructsEffect : EffectBase
 {
-    private readonly int _amount;
-    public RepairConstructsEffect(int amount) { _amount = amount; }
+    private readonly int _amount, _armor;
+    public RepairConstructsEffect(int amount, int armor = 0) { _amount = amount; _armor = armor; }
 
     public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
     {
@@ -150,6 +150,7 @@ public sealed class RepairConstructsEffect : EffectBase
         foreach (var c in ConstructRegistry.All(s, team).ToList())
         {
             c.Stats.Health = Math.Min(c.Stats.MaxHealth, c.Stats.Health + _amount);
+            c.Stats.Armor += _armor;
             c.RefreshHealthBar();
             healed++;
         }
@@ -287,7 +288,8 @@ public sealed class DamagePerConstructEffect : EffectBase
             return;
         }
 
-        target.ApplyDamage(dmg);
+        dmg = SpellDamage(s, caster, snap, dmg);
+        target.ApplyDamage(dmg, FindCasterUnit(s, caster), targets.Delivery);
         s?.Log($"[Feedback] {count} construct(s) discharge into {target.Name} for {dmg}.");
     }
 }

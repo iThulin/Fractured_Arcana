@@ -8,7 +8,7 @@
 		"name": "Accelerando",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Until end of turn: each spell you cast costs 1 less and grants 1 Foresight.",
+		"rules_text": "This turn, each spell you cast costs 1 less and grants 1 Foresight.",
 		"tags": [
 			"temporal"
 		],
@@ -18,14 +18,16 @@
 		"effect": {
 			"type": "cost_modify",
 			"amount": 1,
-			"scope": "self_next"
+			"scope": "self_next",
+			"count": 99,
+			"foresight": 1
 		}
 	},
 	"bottom": {
 		"name": "Ritardando",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "All enemies are Slowed and their spells cost +1 this round.",
+		"rules_text": "All enemies suffer Temporal Drag for 1 turn: half movement, and spells they start land 1 turn later.",
 		"tags": [
 			"temporal"
 		],
@@ -35,19 +37,9 @@
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "sequence",
-			"steps": [
-				{
-					"type": "apply_status",
-					"status": "temporal_drag",
-					"duration": 1
-				},
-				{
-					"type": "cost_modify",
-					"amount": 1,
-					"scope": "enemy"
-				}
-			]
+			"type": "apply_status",
+			"status": "temporal_drag",
+			"duration": 1
 		}
 	},
 	"upgrades": [
@@ -65,13 +57,22 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].duration",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "apply_status",
+						"status": "temporal_drag",
+						"duration": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "All enemies Slowed for 2 turns. Spells cost +1."
+					"value": "All enemies suffer Temporal Drag for 2 turns: half movement, and spells they start land 1 turn later."
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "This turn, each spell you cast costs 1 less and grants 1 Foresight."
 				}
 			]
 		},
@@ -90,7 +91,9 @@
 							{
 								"type": "cost_modify",
 								"amount": 1,
-								"scope": "self_next"
+								"scope": "self_next",
+								"count": 99,
+								"foresight": 1
 							},
 							{
 								"type": "temp_buff",
@@ -104,7 +107,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "This turn: spells cost 1 less, deal +1, grant 1 Foresight each."
+					"value": "This turn, each spell you cast costs 1 less, deals 1 more damage and grants 1 Foresight."
 				}
 			]
 		},
@@ -135,7 +138,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "All enemies Slowed for 2 turns. Each postpones its next action 1 turn."
+					"value": "All enemies suffer Temporal Drag for 2 turns. Each postpones its next action 1 turn."
 				}
 			]
 		},
@@ -157,6 +160,13 @@
 								"scope": "self_next"
 							},
 							{
+								"type": "cost_modify",
+								"amount": 1,
+								"scope": "self_next",
+								"count": 99,
+								"foresight": 1
+							},
+							{
 								"type": "temp_buff",
 								"stat": "damage",
 								"amount": 1,
@@ -168,7 +178,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "This turn: first spell costs 0, rest cost 1 less. +1 damage. 1 Foresight each."
+					"value": "This turn, your next spell costs 0 and the others cost 1 less. Each deals 1 more damage and grants 1 Foresight."
 				}
 			]
 		},
@@ -199,7 +209,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 3 to all enemies. Slowed for 2 turns. Spells cost +1."
+					"value": "Deal 3 damage to all enemies. They suffer Temporal Drag for 2 turns."
 				}
 			]
 		},
@@ -211,8 +221,20 @@
 			"changes": [
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "cost_modify",
+						"amount": 1,
+						"scope": "self_next",
+						"count": 99,
+						"foresight": 1,
+						"echo": 0.5
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "This turn: spells cost 1 less, grant 1 Foresight, and are Echoed at half value."
+					"value": "This turn, each spell you cast costs 1 less, grants 1 Foresight, and resolves again on its target at half damage."
 				}
 			]
 		},
@@ -238,7 +260,8 @@
 								"turns": 1,
 								"do": {
 									"type": "skip_enemy_turn",
-									"turns": 1
+									"turns": 1,
+									"with_status": "temporal_drag"
 								}
 							}
 						]
@@ -247,7 +270,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "All enemies Slowed for 2 turns. Any still Slowed at end of round skip their next turn."
+					"value": "All enemies suffer Temporal Drag for 2 turns. Those still slowed by it when your next turn starts skip their next turn."
 				}
 			]
 		}

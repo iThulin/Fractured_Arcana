@@ -324,8 +324,8 @@ public sealed class ThornlashEffect : EffectBase
 				continue;
 
 			int stage = target.CurrentTile.GrowthStage;
-			int dmg = Damage + PerStage * stage;
-			target.ApplyDamage(dmg);
+			int dmg = SpellDamage(s, caster, snap, Damage + PerStage * stage);
+			target.ApplyDamage(dmg, FindCasterUnit(s, caster), targets.Delivery);
 			s.Log($"[Thornlash] {target.Name} takes {dmg} ({Damage} + {PerStage}x{stage} growth).");
 			if (stage > 0 && target.TeamId != 0)
 				CombatManager.NoteMoment("druid.thorn_grown");   // a checklist's thorn step

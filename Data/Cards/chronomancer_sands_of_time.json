@@ -8,7 +8,7 @@
 		"name": "Hasten the Hour",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Advance one of your scheduled spells. It resolves at the end of this turn.",
+		"rules_text": "Your soonest scheduled spell resolves 1 turn sooner.",
 		"tags": [
 			"temporal"
 		],
@@ -73,7 +73,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Advance a scheduled spell to end of turn. Gain 1 Foresight."
+					"value": "Your soonest scheduled spell resolves 1 turn sooner. Gain 1 Foresight."
 				},
 				{
 					"half": "bottom",

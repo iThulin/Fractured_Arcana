@@ -439,12 +439,12 @@ public partial class CardUi : Control
     /// </summary>
     private static Label MakeSpeedBadge(CardHalf half, bool onDark)
     {
-        bool reflex = half != null && half.Speed == PlaySpeed.Reflex;
+        bool reflex = IsReflex(half);
         var col = reflex ? UITheme.CardSpeedReflex : UITheme.CardSpeedStudied;
         var badge = new Label
         {
             Name = "SpeedBadge",
-            Text = half?.Speed.ToString() ?? "Studied",
+            Text = reflex ? "Reflex" : "Studied",
             Uppercase = true,
             CustomMinimumSize = new Vector2(0, 16),
             SizeFlagsHorizontal = SizeFlags.ShrinkEnd,
@@ -1104,8 +1104,15 @@ public partial class CardUi : Control
     }
 
     private bool HalfReactionLocked(CardHalf half)
-        => (_reactionWindow && half?.Speed != PlaySpeed.Reflex)
+        => (_reactionWindow && !IsReflex(half))
            || (HalfSpentProvider != null && half != null && HalfSpentProvider(half));
+
+    /// <summary>Set by CombatManager: true when the selected unit may cast this half as a
+    /// response, printed speed and granted speed both counted.</summary>
+    public static Func<CardHalf, bool> ReflexProvider;
+
+    private static bool IsReflex(CardHalf half) =>
+        half != null && (half.Speed == PlaySpeed.Reflex || (ReflexProvider?.Invoke(half) ?? false));
 
     /// <summary>Set by CombatManager: true for a once-per-fight half already cast this
     /// fight. Such a half reads as locked, exactly like a Studied half in a Reflex window.</summary>

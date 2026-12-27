@@ -927,7 +927,7 @@ void fragment() {
 			vec2 sp2 = v_world_pos.xz * sand_tint_scale * 2.0;
 			float hR = texture(stone_noise_tex, sp2 + vec2(eps, 0.0)).r - texture(stone_noise_tex, sp2 - vec2(eps, 0.0)).r;
 			float hU = texture(stone_noise_tex, sp2 + vec2(0.0, eps)).r - texture(stone_noise_tex, sp2 - vec2(0.0, eps)).r;
-			vec3 sn = normalize(vec3(-hR * sand_normal_strength * 8.0, 1.0, -hU * sand_normal_strength * 8.0));
+			vec3 sn = normalize(vec3(-hR * sand_normal_strength * 8.0, -hU * sand_normal_strength * 8.0, 1.0));
 			tn = normalize(mix(tn, sn, sand_mask));
 		}
 	}
@@ -1074,7 +1074,7 @@ void fragment() {
 
 		// FAKE UNDULATION: perturb the surface normal with the ripple gradient so
 		// toon lighting bands across the "waves". No geometry change, no seam risk.
-		vec3 wn = normalize(vec3(wave * water_normal_strength, 1.0, det * water_normal_strength));
+		vec3 wn = normalize(vec3(wave * water_normal_strength, det * water_normal_strength, 1.0));
 		tn = normalize(mix(tn, wn, water_weight * (1.0 - is_skirt)));
 
 		// Glint on crests — does NOT scroll with the flow, so it shimmers in place

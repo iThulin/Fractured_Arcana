@@ -15,7 +15,8 @@
 		"targeting": {
 			"type": "unit",
 			"range": 6,
-			"los": false
+			"los": false,
+			"friendlies_only": true
 		},
 		"effect": {
 			"type": "name_condition",

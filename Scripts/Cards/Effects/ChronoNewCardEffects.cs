@@ -359,9 +359,9 @@ public sealed class HastenDecayEffect : EffectBase
                 s.Log($"[HastenDecay] {u.Name} has no Burn or Bleed.");
                 continue;
             }
-            total += Bonus;
+            total = SpellDamage(s, caster, snap, total + Bonus);
             s.Log($"[HastenDecay] {u.Name}'s decay comes due: {total} damage.");
-            u.ApplyDamage(total);
+            u.ApplyDamage(total, FindCasterUnit(s, caster), targets.Delivery);
         }
     }
 }

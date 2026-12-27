@@ -60,7 +60,7 @@ public sealed class DamagePerGlyphEffect : EffectBase
 		var casterUnit = FindCasterUnit(s, caster);
 		int count = CountFriendlyGlyphs(s, casterUnit);
 
-		int dmg = Math.Max(Minimum, DamagePer * count);
+		int dmg = SpellDamage(s, caster, snap, Math.Max(Minimum, DamagePer * count));
 		int hits = 0;
 
 		if (targets != null)
@@ -70,7 +70,7 @@ public sealed class DamagePerGlyphEffect : EffectBase
 				var unit = ResolveTargetUnit(s, obj);
 				if (unit == null || !unit.Stats.IsAlive)
 					continue;
-				unit.ApplyDamage(dmg);
+				unit.ApplyDamage(dmg, casterUnit, targets.Delivery);
 				hits++;
 			}
 		}
@@ -313,7 +313,7 @@ public sealed class PrepareGlyphEffect : EffectBase
 		g.SpawnGlyphDamage = SpawnGlyphDamage;
 		if (Layers > 0)
 		{
-			g.Layers = Layers;
+			g.Layers = g.FullLayers = Layers;
 			g.Reusable = true;   // it stays between triggers; OnGlyphFired removes it at 0
 		}
 		g.PairId = _pairId;
@@ -346,7 +346,7 @@ public sealed class PrepareGlyphEffect : EffectBase
 		{
 			if (AtOrigin && owner?.CurrentTile != null)
 			{
-				if (s.Glyphs.Prepare(owner.CurrentTile, owner, Configure) != null)
+				if (s.Glyphs.Prepare(owner.CurrentTile, owner, Configure, coverOccupant: false) != null)
 					placed++;
 			}
 			else if (targets?.Items != null)
@@ -455,7 +455,7 @@ public sealed class SwapGlyphsEffect : EffectBase
 
 		int fired = 0;
 		if (TriggerAllAfter && owner != null)
-			fired = s.Glyphs.TriggerAll(s, owner.TeamId, Bonus, consume: true);
+			fired = s.Glyphs.TriggerAll(s, owner.TeamId, consume: true, flatBonus: Bonus);
 		else if (TriggerAfter)
 		{
 			fired += s.Glyphs.TriggerTile(s, tiles[0], Bonus) ? 1 : 0;
@@ -499,14 +499,15 @@ public sealed class TeleportToGlyphEffect : EffectBase
 			glyph.Fire(c, s);                 // caster is friendly: ally payload and payoffs
 			bool keep = s.Glyphs.OnGlyphFired(s, tile, c);
 			if (!keep && !Refresh)
-				s.Glyphs.Remove(tile);
+				s.Glyphs.Spend(tile);
 			else if (Refresh)
 				glyph.Consumed = false;
 		}
 	}
 }
 
-/// <summary>Permanent reusable ally-buff tiles (Sovereign Pillars). Enemy-adjacent aura is logged as pending. { "type":"enchant_pillar","count":n,"ally_all_stats":n,... }</summary>
+/// <summary>Permanent reusable ally-buff tiles (Sovereign Pillars) with an aura on adjacent
+/// enemies: the first on the target tile, the rest on the closest open tiles to it. { "type":"enchant_pillar","count":n,"ally_all_stats":n,... }</summary>
 public sealed class EnchantPillarEffect : EffectBase
 {
 	public int Count, AllyAll, EnemyDamageReduction, AuraDamage, WeavePerTurn; public string AuraStatus;
@@ -518,13 +519,16 @@ public sealed class EnchantPillarEffect : EffectBase
 		if (s?.Glyphs == null || owner == null || targets?.Items == null)
 			return;
 		int placed = 0;
-		foreach (var o in targets.Items)
+		var picked = targets.Items.Select(o => InterfaceHelpers.ResolveTile(s, o)).Where(t => t != null).Distinct().ToList();
+		if (picked.Count == 0)
+			return;
+		var open = s.Grid.Tiles.Values
+			.Where(t => !picked.Contains(t) && t.Glyph == null && !t.IsBlocked && t.IsWalkable && t.Occupant == null)
+			.OrderBy(t => s.Grid.Distance(picked[0].Axial, t.Axial)).ThenBy(t => t.Axial.X).ThenBy(t => t.Axial.Y);
+		foreach (var tile in picked.Concat(open.ToList()))
 		{
 			if (placed >= Count)
 				break;
-			var tile = InterfaceHelpers.ResolveTile(s, o);
-			if (tile == null)
-				continue;
 			bool first = placed == 0;
 			if (s.Glyphs.Prepare(tile, owner, g =>
 			{

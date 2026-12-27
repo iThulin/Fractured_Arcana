@@ -8,7 +8,7 @@
 		"name": "Forage",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Seed Sapling growth on target tile and its ring. Gain 1 Wilding.",
+		"rules_text": "Seed Saplings within 1 of the target. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -53,7 +53,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Sapling growth within 1. Gain 2 Wilding."
+					"value": "Seed Saplings within 1 of the target. Gain 2 Wilding."
 				},
 				{
 					"half": "bottom",
@@ -82,7 +82,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Sapling growth within 2. Gain 2 Wilding."
+					"value": "Seed Saplings within 2 of the target. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Cultivate"
@@ -112,7 +112,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Draw 3 cards and gain 1 Wilding."
+					"value": "Draw 3 cards. Gain 1 Wilding."
 				}
 			],
 			"bottom_name": "Store"
@@ -135,7 +135,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket growth within 2. Gain 2 Wilding."
+					"value": "Seed Thicket within 2 of the target. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Plant Deep"
@@ -165,7 +165,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Draw 4 cards and gain 1 Wilding."
+					"value": "Draw 4 cards. Gain 1 Wilding."
 				}
 			],
 			"bottom_name": "Stockpile"
@@ -193,7 +193,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket growth within 3. Gain 3 Wilding."
+					"value": "Seed Thicket within 3 of the target. Gain 3 Wilding."
 				}
 			],
 			"top_name": "Seedmother"
@@ -223,7 +223,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Draw 5 cards and gain 2 Wilding."
+					"value": "Draw 5 cards. Gain 2 Wilding."
 				}
 			],
 			"bottom_name": "Hoard"

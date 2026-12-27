@@ -8,7 +8,7 @@
 		"name": "Disintegrate",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Spend 3 Charge. Deal 14 damage. If this is lethal, exile the target (it cannot be resurrected).",
+		"rules_text": "Spend 3 Charge. Deal 14 damage. If this kills, the target leaves no memorial.",
 		"tags": [
 			"arcane"
 		],
@@ -62,7 +62,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spend 3 Charge. Deal 18 damage. If lethal, exile the target."
+					"value": "Spend 3 Charge. Deal 18 damage. If this kills, the target leaves no memorial."
 				},
 				{
 					"half": "bottom",
@@ -90,7 +90,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spend 2 Charge. Deal 18 damage. If lethal, exile the target."
+					"value": "Spend 2 Charge. Deal 18 damage. If this kills, the target leaves no memorial."
 				}
 			]
 		},
@@ -126,7 +126,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spend 2 Charge. Deal 18 damage. If lethal, exile the target and refund the Charge."
+					"value": "Spend 2 Charge. Deal 18 damage. If this kills, the target leaves no memorial and you get the Charge back."
 				}
 			]
 		},
@@ -190,7 +190,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Spend 2 Charge. Deal 22 damage. Exile on lethal and refund Charge. Deal 10 to adjacent enemies."
+					"value": "Spend 2 Charge. Deal 22 damage. If this kills, the target leaves no memorial and you get the Charge back. Deal 10 damage to other enemies within 1 of it."
 				}
 			]
 		},

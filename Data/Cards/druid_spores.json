@@ -46,7 +46,7 @@
 		"name": "Wither Touch",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Target enemy is Weakened for 2 turns.",
+		"rules_text": "The target is Weakened for 2 turns.",
 		"tags": [
 			"growth"
 		],
@@ -91,7 +91,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target enemy is Weakened for 3 turns."
+					"value": "The target is Weakened for 3 turns."
 				}
 			],
 			"top_name": "Spores+",
@@ -154,7 +154,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target enemy is Weakened for 3 turns. Adjacent enemies Weakened 2."
+					"value": "The target is Weakened for 3 turns. Enemies adjacent to it are Weakened for 2 turns."
 				}
 			],
 			"bottom_name": "Enfeeble"
@@ -240,7 +240,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target is Weakened for 4 turns. Enemies within 2 are Weakened for 3 turns."
+					"value": "The target is Weakened for 4 turns. Enemies within 2 of it are Weakened for 3 turns."
 				}
 			],
 			"bottom_name": "Sap the Strong"
@@ -326,7 +326,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target and all enemies within 3 are Weakened for 4 turns."
+					"value": "The target and all enemies within 3 of it are Weakened for 4 turns."
 				}
 			],
 			"bottom_name": "Atrophy"

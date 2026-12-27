@@ -8,7 +8,7 @@
 		"name": "Grand Design",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Schedule the next two spells you cast this turn to also re-resolve at the end of each of your next 2 turns.",
+		"rules_text": "The next 2 spells you cast this turn resolve again at the start of each of your next 2 turns.",
 		"tags": [
 			"temporal"
 		],
@@ -16,12 +16,9 @@
 			"type": "self"
 		},
 		"effect": {
-			"type": "schedule",
-			"turns": 2,
-			"do": {
-				"type": "echo_last",
-				"value_mult": 1.0
-			}
+			"type": "schedule_next",
+			"spells": 2,
+			"turns": 2
 		}
 	},
 	"bottom": {
@@ -51,13 +48,26 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.do.value_mult",
-					"value": 1.0
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "schedule_next",
+								"spells": 2,
+								"turns": 2
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Schedule the next two spells you cast to re-resolve at full value end of each of your next 2 turns. Gain 1 Foresight."
+					"value": "The next 2 spells you cast this turn resolve again at the start of each of your next 2 turns. Gain 1 Foresight."
 				},
 				{
 					"half": "bottom",
@@ -92,13 +102,26 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.turns",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "schedule_next",
+								"spells": 2,
+								"turns": 3
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The next two spells re-resolve end of each of your next 3 turns. Gain 1 Foresight."
+					"value": "The next 2 spells you cast this turn resolve again at the start of each of your next 3 turns. Gain 1 Foresight."
 				}
 			]
 		},
@@ -146,8 +169,27 @@
 			"changes": [
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "schedule_next",
+								"spells": 3,
+								"turns": 3,
+								"hurry_cost": 1
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Next three spells re-resolve end of your next 3 turns. You may Fast-Forward any of them for 1 Foresight. Gain 1 Foresight."
+					"value": "The next 3 spells you cast this turn resolve again at the start of each of your next 3 turns. You may spend 1 Foresight on the action bar to resolve the soonest one now. Gain 1 Foresight."
 				}
 			]
 		},
@@ -195,8 +237,26 @@
 			"changes": [
 				{
 					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "schedule_next",
+								"spells": 99,
+								"turns": 2
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
 					"field": "rules_text",
-					"value": "Every spell you cast this turn re-resolves at full value at the start of each of your next 2 turns. Gain 2 Foresight."
+					"value": "Every spell you cast this turn resolves again at the start of each of your next 2 turns. Gain 2 Foresight."
 				}
 			]
 		},

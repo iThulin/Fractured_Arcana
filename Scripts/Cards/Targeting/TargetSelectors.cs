@@ -165,6 +165,8 @@ public sealed class SelectUnitTarget : ITargetSelector
     public int range;
     public bool los;
     public bool friendlyOnly;
+    public bool constructsOnly;
+    public bool spiritsOnly;
 
     /// <summary>Arc by default: school magic goes over low walls. A card sets
     /// <c>"delivery": "bolt"</c> to fly straight and respect cover like an arrow.</summary>
@@ -202,6 +204,8 @@ public sealed class SelectUnitTarget : ITargetSelector
             if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null) continue;
             if (unit == casterUnit) continue;
             if (!TargetingHelpers.PassesTeamFilter(unit, casterUnit, enemyOnly, friendlyOnly)) continue;
+            if (constructsOnly && !unit.IsConstruct) continue;
+            if (spiritsOnly && !(unit.IsSpirit && unit.SummonerTeamId == casterUnit.TeamId)) continue;
 
             int dist = s.Grid.Distance(center, unit.CurrentTile.Axial);
             if (dist > range) continue;
@@ -288,13 +292,25 @@ public sealed class SelectSelfTarget : ITargetSelector
     }
 }
 
-/// <summary>Targets nothing in particular, returning an empty target set that's still considered a successful selection. Used by global effects (board-wipes) that operate on world state directly rather than a target list.</summary>
+/// <summary>Without a filter, an empty set that still counts as a successful selection, for
+/// board-wide effects that read world state themselves. With <see cref="EnemiesOnly"/>, every
+/// enemy standing on the board.</summary>
 public sealed class SelectGlobalTarget : ITargetSelector
 {
+    public bool EnemiesOnly;
+
     public bool Select(GameState s, Entity caster, out TargetSet targets)
     {
         targets = new TargetSet();
-        return true;
+        if (!EnemiesOnly)
+            return true;
+        var casterUnit = TargetingHelpers.FindCasterUnit(s, caster);
+        if (s?.UnitsInPlay != null)
+            foreach (var unit in s.UnitsInPlay)
+                if (unit != null && unit.Stats.IsAlive && unit.CurrentTile != null
+                    && TargetingHelpers.PassesTeamFilter(unit, casterUnit, true))
+                    targets.Items.Add(unit);
+        return targets.Items.Count > 0;
     }
 }
 
@@ -325,6 +341,13 @@ public sealed class SelectAreaTarget : ITargetSelector
 {
     public int Radius;
     public bool EnemiesOnly;
+    /// <summary>Above 0, the player picks the centre, up to this many tiles away. At 0 a card
+    /// whose main targeting is this burst centres it on the caster.</summary>
+    public int AimRange;
+    /// <summary>Only the caster's side, the caster included.</summary>
+    public bool FriendliesOnly;
+    /// <summary>Leaves the caster out, for "allies within N".</summary>
+    public bool ExcludeCaster;
     public bool IncludeTiles;
 
     public SelectAreaTarget(int r, bool enemiesOnly, bool includeTiles)
@@ -365,7 +388,8 @@ public sealed class SelectAreaTarget : ITargetSelector
         foreach (var unit in s.UnitsInPlay)
         {
             if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null) continue;
-            if (!TargetingHelpers.PassesTeamFilter(unit, casterUnit, EnemiesOnly)) continue;
+            if (!TargetingHelpers.PassesTeamFilter(unit, casterUnit, EnemiesOnly, FriendliesOnly)) continue;
+            if (ExcludeCaster && unit == casterUnit) continue;
             if (reach.Contains(unit.CurrentTile.Axial)) targets.Items.Add(unit);
         }
 
@@ -586,6 +610,8 @@ public sealed class SelectAdjacentToTarget : ITargetSelector
 {
     public bool IncludeTiles;
     public bool EnemiesOnly;
+    /// <summary>The most units it picks.</summary>
+    public int Count = 99;
 
     public SelectAdjacentToTarget(bool includeTiles = true, bool enemiesOnly = false)
     {
@@ -614,16 +640,20 @@ public sealed class SelectAdjacentToTarget : ITargetSelector
                      && (!EnemiesOnly
                          || TargetingHelpers.PassesTeamFilter(tile.Occupant, casterUnit, true)))
                 targets.Items.Add(tile.Occupant);
+            if (targets.Items.Count >= Count)
+                break;
         }
 
         return targets.Items.Count > 0;
     }
 }
 
-/// <summary>Picks the single nearest enemy to the previous target (used by chain-bounce patterns). Excludes the caster and any unit already hit earlier in the chain.</summary>
+/// <summary>Picks the single nearest enemy to the previous target (used by chain-bounce patterns). Excludes the caster and every unit this cast already picked (<see cref="GameState.RetargetStruck"/>).</summary>
 public sealed class SelectNearestToTarget : ITargetSelector
 {
     public int Range;
+    /// <summary>Picks the nearest of the caster's own side instead of the nearest enemy.</summary>
+    public bool FriendliesOnly;
 
     public SelectNearestToTarget(int range = 3) { Range = range; }
 
@@ -650,7 +680,8 @@ public sealed class SelectNearestToTarget : ITargetSelector
             }
             else
             {
-                origin = casterUnit.CurrentTile?.Axial ?? default;
+                // The previous target died to the hit before this jump: jump from where it stood.
+                origin = s.RetargetOriginCoord ?? casterUnit.CurrentTile?.Axial ?? default;
             }
 
             // Exclude all previously-hit units so chains don't repeat
@@ -666,13 +697,16 @@ public sealed class SelectNearestToTarget : ITargetSelector
             origin = casterUnit.CurrentTile.Axial;
         }
 
+        if (s.RetargetStruck != null)
+            excluded.UnionWith(s.RetargetStruck);
+
         Unit nearest = null;
         int nearestDist = int.MaxValue;
 
         foreach (var unit in s.UnitsInPlay)
         {
             if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null) continue;
-            if (unit.TeamId == casterUnit.TeamId) continue;
+            if ((unit.TeamId == casterUnit.TeamId) != FriendliesOnly) continue;
             if (excluded.Contains(unit)) continue;
 
             int dist = s.Grid.Distance(origin, unit.CurrentTile.Axial);
@@ -708,14 +742,7 @@ public sealed class SelectElementTileTarget : ITargetSelector
 
         var center = casterUnit.CurrentTile.Axial;
 
-        TileElementType needed = Element.ToLowerInvariant() switch
-        {
-            "fire" => TileElementType.Fire,
-            "ice" => TileElementType.Frost,
-            "storm" => TileElementType.Lightning,
-            "stone" => TileElementType.Earth,
-            _ => TileElementType.None
-        };
+        TileElementType needed = ElementReactions.ParseElement(Element);
 
         // Prefer the player's clicked tile if it matches the required element
         if (TargetingHelpers.TryGetAim(s, out var aim))

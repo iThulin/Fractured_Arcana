@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 
 // ============================================================
 // TinkerPersistentEffects.cs
@@ -101,7 +102,7 @@ public sealed class DisruptionFieldZone : PersistentEffect
 
         int ownerTeam = OwnerUnit?.TeamId ?? (Owner == s.PlayerA ? 0 : 1);
 
-        foreach (var u in s.UnitsInPlay)
+        foreach (var u in s.UnitsInPlay.ToList())
         {
             if (u == null || !u.Stats.IsAlive || u.CurrentTile == null)
                 continue;

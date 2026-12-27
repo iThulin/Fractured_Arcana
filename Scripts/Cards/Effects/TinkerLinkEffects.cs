@@ -101,7 +101,8 @@ public sealed class ArcDamageEffect : EffectBase
         }
 
         // Skip the primary's own link redistribution so the arc is the only spread.
-        primary.ApplyDamageSkippingLinks(_amount);
+        var casterUnit = FindCasterUnit(s, caster);
+        primary.ApplyDamageSkippingLinks(SpellDamage(s, caster, snap, _amount), casterUnit);
 
         if (_arc > 0)
         {
@@ -109,7 +110,7 @@ public sealed class ArcDamageEffect : EffectBase
             {
                 if (p.Stats.IsAlive)
                 {
-                    p.ApplyDamageSkippingLinks(_arc);
+                    p.ApplyDamageSkippingLinks(_arc, casterUnit);
                     s?.Log($"[Arc] Arcs {_arc} to {p.Name}.");
                 }
             }
@@ -152,9 +153,9 @@ public sealed class ConduitSingularityEffect : EffectBase
         }
 
         int linkCount = ConduitLinkSystem.CountLinksForTeam(team);
-        int dmg = _perLink * Math.Max(1, linkCount);
+        int dmg = SpellDamage(s, caster, snap, _perLink * Math.Max(1, linkCount));
 
-        focus.ApplyDamageSkippingLinks(dmg);
+        focus.ApplyDamageSkippingLinks(dmg, FindCasterUnit(s, caster));
         s.Log($"[Singularity] {linkCount} link(s) converge on {focus.Name} for {dmg} damage.");
 
         ConduitLinkSystem.ClearTeam(team);

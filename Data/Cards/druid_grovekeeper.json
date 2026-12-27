@@ -8,7 +8,7 @@
 		"name": "Grovekeeper",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Seed growth around you, heal 4 HP, and draw 1 card. Gain 1 Wilding.",
+		"rules_text": "Seed Saplings within 1 of you. Heal 4 HP. Draw 1 card. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -70,7 +70,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed growth around you, heal 6 HP, draw 1 card. Gain 1 Wilding."
+					"value": "Seed Saplings within 1 of you. Heal 6 HP. Draw 1 card. Gain 1 Wilding."
 				},
 				{
 					"half": "bottom",
@@ -99,7 +99,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed growth within 2, heal 6 HP, draw 1 card. Gain 1 Wilding."
+					"value": "Seed Saplings within 2 of you. Heal 6 HP. Draw 1 card. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Warden"
@@ -153,7 +153,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 2, heal 10 HP, draw 2 cards. Gain 1 Wilding."
+					"value": "Seed Thicket within 2 of you. Heal 10 HP. Draw 2 cards. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Lifebloom"
@@ -217,7 +217,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seed Thicket within 3, heal 16 HP, draw 3 cards. Gain 2 Wilding."
+					"value": "Seed Thicket within 3 of you. Heal 16 HP. Draw 3 cards. Gain 2 Wilding."
 				}
 			],
 			"top_name": "The Heartgrove"

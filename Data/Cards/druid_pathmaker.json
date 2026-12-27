@@ -8,7 +8,7 @@
 		"name": "Overgrow",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Advance all living tiles within 2 of the target by one stage.",
+		"rules_text": "Advance living tiles within 2 of the target by one stage.",
 		"tags": [
 			"growth"
 		],
@@ -28,7 +28,7 @@
 		"name": "Thrash",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Push target 2 tiles in a direction you choose, dealing 3 damage per tile moved.",
+		"rules_text": "Push the target 2 tiles in a direction you choose. It takes 3 damage per tile moved.",
 		"tags": [
 			"growth"
 		],
@@ -58,7 +58,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Advance all living tiles within 3 by one stage."
+					"value": "Advance living tiles within 3 of the target by one stage."
 				},
 				{
 					"half": "bottom",
@@ -68,7 +68,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 2 tiles, 4 damage per tile."
+					"value": "Push the target 2 tiles in a direction you choose. It takes 4 damage per tile moved."
 				}
 			],
 			"top_name": "Overgrow+",
@@ -99,7 +99,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Advance living tiles within 3. Gain 1 Wilding."
+					"value": "Advance living tiles within 3 of the target by one stage. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Flourish"
@@ -117,7 +117,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 3 tiles, 4 damage per tile."
+					"value": "Push the target 3 tiles in a direction you choose. It takes 4 damage per tile moved."
 				}
 			],
 			"bottom_name": "Hurl"
@@ -135,7 +135,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Advance living tiles within 4. Gain 1 Wilding."
+					"value": "Advance living tiles within 4 of the target by one stage. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Verdure"
@@ -153,7 +153,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 3 tiles, 6 damage per tile."
+					"value": "Push the target 3 tiles in a direction you choose. It takes 6 damage per tile moved."
 				}
 			],
 			"bottom_name": "Maul"
@@ -183,7 +183,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Advance all living tiles within 5. Gain 2 Wilding."
+					"value": "Advance living tiles within 5 of the target by one stage. Gain 2 Wilding."
 				}
 			],
 			"top_name": "Apotheosis of Growth"
@@ -206,7 +206,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push target 4 tiles, 6 damage per tile."
+					"value": "Push the target 4 tiles in a direction you choose. It takes 6 damage per tile moved."
 				}
 			],
 			"bottom_name": "Rampage"

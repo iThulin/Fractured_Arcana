@@ -52,11 +52,11 @@ public class GriefAttunement : ISchoolAttunement
             SetCharges(Charges - 1);
     }
 
-    // ── Called by CombatManager when a memorial is created ───────────
-    public void OnDeath(MemorialData memorial)
+    // ── Called by CombatManager.LeaveMemorials when a death leaves a memorial ──
+    public void OnDeath(MemorialData memorial, bool wasAlly)
     {
         // Ally deaths give more grief than enemy deaths
-        int gain = memorial.WasAlly ? 2 : 1;
+        int gain = wasAlly ? 2 : 1;
 
         // Stronger memorials (bosses, champions) give an extra charge
         if (memorial.Strength == MemorialStrength.Strong)
@@ -85,7 +85,7 @@ public class GriefAttunement : ISchoolAttunement
             TriggerFlood();
     }
 
-    // ── Called by GriefDischargeDamageEffect and set_grief ───────────
+    // ── Called by GriefDischargeDamageEffect ─────────────────────────
     public void SetChargesDirectly(int value)
     {
         SetCharges(Math.Clamp(value, 0, MaxCharges));

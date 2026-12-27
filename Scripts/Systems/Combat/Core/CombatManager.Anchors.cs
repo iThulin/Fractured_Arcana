@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 
 // ============================================================
 // CombatManager.Anchors.cs  (partial of CombatManager)
@@ -139,6 +140,34 @@ public partial class CombatManager
             : $"{unit.Name}'s anchor holds at 1 HP, but the anchor tile is taken.");
         GD.Print($"[Anchor] Lethal save for {unit.Name} (moved={moved}).");
         AfterChronoTeleport();
+    }
+
+    // ── Fast-Forward ────────────────────────────────────────────────────
+
+    /// <summary>The unit's soonest scheduled spell that may be hurried, or null.</summary>
+    private AlmanacEntry HurriableSpell(Unit unit) =>
+        State?.Almanac?.Where(e => e.HurryCost > 0 && !e.Hidden && e.CasterUnit == unit)
+            .OrderBy(e => e.TurnsRemaining).FirstOrDefault();
+
+    private static string WhyNoFastForward(Unit unit, AlmanacEntry entry) =>
+        unit?.Attunement is FateAttunement fate && fate.Charges >= entry.HurryCost ? null
+        : $"needs {entry.HurryCost} Foresight";
+
+    /// <summary>Fast-Forward button: pay the Foresight, resolve the scheduled spell now.</summary>
+    private bool TryFastForward(Unit unit)
+    {
+        var entry = HurriableSpell(unit);
+        if (entry == null || WhyNoFastForward(unit, entry) != null)
+            return false;
+        ((FateAttunement)unit.Attunement).SpendCharges(entry.HurryCost);
+        State.Almanac.Remove(entry);
+        combatUI?.AppendActionLog($"{unit.Name} spends {entry.HurryCost} Foresight. {entry.Label} resolves now.");
+        entry.Fire(State);
+        PruneDeadUnits();
+        RefreshEnemyRoster();
+        AfterChronoTeleport();
+        CheckCombatEnd();
+        return true;
     }
 
     // ── Phase Step ──────────────────────────────────────────────────────

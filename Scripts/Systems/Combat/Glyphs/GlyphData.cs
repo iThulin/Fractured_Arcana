@@ -124,6 +124,10 @@ public sealed class GlyphData
     /// <summary>Seven-Layer Ward (slice 13b): each trigger peels one; the glyph stays
     /// until the last is gone. 0 = not layered.</summary>
     public int Layers;
+    /// <summary>Layers it was prepared with, restored when it is rearmed.</summary>
+    public int FullLayers;
+    /// <summary>Extra damage until the owner's next turn (Rearm).</summary>
+    public int EmpowerDamage;
 
     /// <summary>Tripwire Sentence (slice 13b): glyphs prepared together. When one is
     /// triggered the others are spent with it (the wire snaps). 0 = unpaired.</summary>
@@ -207,9 +211,10 @@ public sealed class GlyphData
     /// </summary>
     public int EffectiveDamage(GameState s, int bonusDamage = 0)
     {
-        if (Damage + bonusDamage <= 0)
+        int own = Damage + EmpowerDamage + bonusDamage;
+        if (own <= 0)
             return 0;
-        int dmg = Damage + bonusDamage + (Owner?.BonusSpellDamage ?? 0);
+        int dmg = own + (Owner?.BonusSpellDamage ?? 0);
         if (s?.ActiveEffects != null && OwnerTeam >= 0)
         {
             var arch = GrandDesignPersistentEffect.For(s, OwnerTeam);

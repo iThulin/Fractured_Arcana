@@ -165,7 +165,7 @@ public sealed class RevisedEditionHook : PersistentEffect
             return;
         if (s.Grid.Distance(caster.CurrentTile.Axial, OwnerUnit.CurrentTile.Axial) > OwnerUnit.RevisedEditionRadius)
             return;
-        if (OwnerUnit.Attunement is not ArcaneAttunement arc || arc.Charge < 1)
+        if (OwnerUnit.Attunement is not ArcaneAttunement arc || !arc.CanSpend(1))
             return;
         // Copy the half that was cast: its targets were chosen for it. (A top-half copy at
         // a bottom half's targets could aim a bolt at the ally who cast a self spell.)

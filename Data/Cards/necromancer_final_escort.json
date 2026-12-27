@@ -31,7 +31,7 @@
 		"name": "Spirit Wall",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Summon a Spirit Wall on target memorial within 4 (HP 8, blocks movement).",
+		"rules_text": "Summon a Spirit Wall on target memorial within 4 (HP 8). It cannot move or attack.",
 		"tags": [
 			"spirit"
 		],
@@ -81,7 +81,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 4 (12 HP, blocks movement)."
+					"value": "Summon a Spirit Wall on target memorial within 4 (HP 12). It cannot move or attack."
 				}
 			]
 		},
@@ -93,13 +93,20 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.on_death_memorial",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit",
+						"unit": "Spirit",
+						"hp": 13,
+						"damage": 6,
+						"speed": 1,
+						"on_death_memorials": 1
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Spirit on target memorial within 4 (HP 13 / DMG 6 / SPD 1). Leaves a memorial when it falls."
+					"value": "Summon a Spirit on target memorial within 4 (HP 13 / DMG 6 / SPD 1). When it falls, it leaves a memorial."
 				}
 			]
 		},
@@ -111,18 +118,20 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.aura",
-					"value": "weaken_adjacent"
-				},
-				{
-					"half": "bottom",
-					"field": "effect.aura_amount",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit",
+						"unit": "Spirit_Wall",
+						"hp": 12,
+						"damage": 0,
+						"speed": 0,
+						"weaken_adjacent": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 4 (12 HP, blocks movement). Enemies adjacent deal 2 less damage."
+					"value": "Summon a Spirit Wall on target memorial within 4 (HP 12). It cannot move or attack. Enemies adjacent to it deal 2 less damage."
 				}
 			]
 		},
@@ -144,7 +153,7 @@
 								"hp": 13,
 								"damage": 6,
 								"speed": 1,
-								"on_death_memorial": true
+								"on_death_memorials": 1
 							},
 							{
 								"type": "retarget",
@@ -165,7 +174,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Spirit at target memorial (HP 13 / DMG 6). Summon a second Spirit at the nearest other memorial (HP 10 / DMG 5)."
+					"value": "Summon a Spirit on target memorial within 4 (HP 13 / DMG 6 / SPD 1). When it falls, it leaves a memorial. Summon a second Spirit on the memorial nearest to you (HP 10 / DMG 5 / SPD 1)."
 				}
 			]
 		},
@@ -177,18 +186,22 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.on_hit_retaliate",
-					"value": 4
-				},
-				{
-					"half": "bottom",
-					"field": "effect.on_hit_push",
-					"value": 1
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit",
+						"unit": "Spirit_Wall",
+						"hp": 12,
+						"damage": 0,
+						"speed": 0,
+						"weaken_adjacent": 2,
+						"on_hit_retaliate": 4,
+						"on_hit_push": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial (12 HP, blocks movement). Attackers take 4 damage and are pushed 1 tile."
+					"value": "Summon a Spirit Wall on target memorial within 4 (HP 12). It cannot move or attack. Enemies adjacent to it deal 2 less damage. An enemy that attacks it takes 4 damage and is pushed 1 tile."
 				}
 			]
 		},
@@ -224,7 +237,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Spirit from every memorial on the board (10 HP 5DMG 1SPD each)."
+					"value": "Summon a Spirit on every memorial (HP 10 / DMG 5 / SPD 1 each)."
 				}
 			]
 		},
@@ -236,23 +249,24 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.hp",
-					"value": 20
-				},
-				{
-					"half": "bottom",
-					"field": "effect.min_hp_per_hit",
-					"value": 1
-				},
-				{
-					"half": "bottom",
-					"field": "effect.regen",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "summon_spirit",
+						"unit": "Spirit_Wall",
+						"hp": 20,
+						"damage": 0,
+						"speed": 0,
+						"weaken_adjacent": 2,
+						"on_hit_retaliate": 4,
+						"on_hit_push": 1,
+						"one_hp_per_hit": true,
+						"regen": 3
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial (20 HP, blocks movement). Cannot be reduced below 1 HP in a single hit. Regenerates 3 HP per turn."
+					"value": "Summon a Spirit Wall on target memorial within 4 (HP 20). It cannot move or attack. Enemies adjacent to it deal 2 less damage. An enemy that attacks it takes 4 damage and is pushed 1 tile. It regains 3 HP at the start of your turn. No single hit can take it from above 1 HP to 0."
 				}
 			]
 		}

@@ -8,7 +8,7 @@
 		"name": "Grasping Loam",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Pull enemies within 3 toward you by 1, then Root those on your growth for 1 turn.",
+		"rules_text": "Pull enemies within 3 toward you by 1. Enemies on living ground within 3 of you are Rooted for 1 turn.",
 		"tags": [
 			"growth"
 		],
@@ -42,7 +42,7 @@
 		"name": "Green Surge",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Seed growth on target tile.",
+		"rules_text": "Seed Saplings on the target tile. Gain 1 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -65,13 +65,34 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].do.tiles",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "aoe",
+									"radius": 3,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "pull",
+									"tiles": 2
+								}
+							},
+							{
+								"type": "entangle",
+								"radius": 3,
+								"duration": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull enemies within 3 toward you by 2, then Root those on your growth for 1 turn."
+					"value": "Pull enemies within 3 toward you by 2. Enemies on living ground within 3 of you are Rooted for 1 turn."
 				},
 				{
 					"half": "bottom",
@@ -81,7 +102,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Seed a thicket on target tile."
+					"value": "Seed Thicket on the target tile. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Grasping Loam+",
@@ -94,13 +115,34 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[1].duration",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "aoe",
+									"radius": 3,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "pull",
+									"tiles": 2
+								}
+							},
+							{
+								"type": "entangle",
+								"radius": 3,
+								"duration": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull enemies within 3 toward you by 2, then Root those on your growth for 2 turns."
+					"value": "Pull enemies within 3 toward you by 2. Enemies on living ground within 3 of you are Rooted for 2 turns."
 				}
 			],
 			"top_name": "Snaring Loam"
@@ -118,7 +160,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Seed a thicket on target tile and the tiles around it."
+					"value": "Seed Thicket within 1 of the target. Gain 1 Wilding."
 				}
 			],
 			"bottom_name": "Verdant Surge"
@@ -130,18 +172,34 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].do.tiles",
-					"value": 3
-				},
-				{
-					"half": "top",
-					"field": "effect.steps[1].radius",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "aoe",
+									"radius": 4,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "pull",
+									"tiles": 3
+								}
+							},
+							{
+								"type": "entangle",
+								"radius": 4,
+								"duration": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull enemies within 4 toward you by 3, then Root those on your growth for 2 turns."
+					"value": "Pull enemies within 4 toward you by 3. Enemies on living ground within 4 of you are Rooted for 2 turns."
 				}
 			],
 			"top_name": "Bramble Maw"
@@ -169,7 +227,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Seed a spreading thicket on target tile and the tiles around it."
+					"value": "Seed Thicket within 1 of the target. Gain 2 Wilding."
 				}
 			],
 			"bottom_name": "Wildgrowth"
@@ -189,7 +247,7 @@
 								"type": "retarget",
 								"targeting": {
 									"type": "aoe",
-									"radius": 3,
+									"radius": 4,
 									"enemies_only": true
 								},
 								"do": {
@@ -206,7 +264,7 @@
 								"type": "retarget",
 								"targeting": {
 									"type": "aoe",
-									"radius": 3,
+									"radius": 4,
 									"enemies_only": true
 								},
 								"do": {
@@ -220,7 +278,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull enemies within 3 toward you by 3, Root those on your growth for 2 turns, and deal 3 to each."
+					"value": "Pull enemies within 4 toward you by 3. Enemies on living ground within 4 of you are Rooted for 2 turns. Enemies within 4 take 3 damage."
 				}
 			],
 			"top_name": "Strangleroot"
@@ -243,7 +301,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Seed old growth on target tile and the tiles around it."
+					"value": "Seed Old Growth within 1 of the target. Gain 2 Wilding."
 				}
 			],
 			"bottom_name": "Old Growth"
