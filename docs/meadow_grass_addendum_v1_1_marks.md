@@ -26,8 +26,8 @@ A new sign on a tile uses one of these. Look at it on a grassy board before call
 - The clearing around a form is 1.45 hexes in radius. It reaches past the tile on purpose: from the battle camera the blades of the tile in front cover a form too.
 - Frozen grass ignores the movement texture, so frost shortens its own grass instead. `snow_shorten` in the material went from 0.3 to 0.65. That leaves blades of 0.29, and the frost crystals are 0.44 high.
 - The element patterns shown while Alt is held were drawn half a unit up for each level of height. A level is 0.6 and the ground has bumps, so they lay under the ground on most tiles, with the old grass as well. They now ask for the height of the ground.
+- On forest maps the trees (`painted_terrain_v1.md`) open over units, highlighted tiles, zones and the tile under the cursor. Holding Alt opens them over every element and reaction as well, also the four elements that have no pattern. They do not open there all the time, because that would leave lasting holes in the woodland (ruled by Magos on 27 December).
 
 ## Open
 
 - Coloured blades stand as high as any others, so from the battle camera a marked tile also colours the front of the tile behind it. Shorter blades on marked tiles would cut that down, but the grass would then jump under the cursor. Not done.
-- On forest maps the trees (`painted_terrain_v1.md`) open over units, highlighted tiles, zones and the tile under the cursor. They do not open over elements, reactions or the Alt patterns, so those stay hidden until the player moves, aims or points there. Not changed here. Opening the trees over them only while Alt is held would show them without leaving lasting holes in the woodland.
