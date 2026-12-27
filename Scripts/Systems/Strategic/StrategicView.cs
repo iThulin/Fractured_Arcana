@@ -546,7 +546,7 @@ public partial class StrategicView : Node2D
         // without breaking the siege, or dying at the front, is a failed intervention.
         bool success = cameHome && cycle.WarfrontStrongholdCleared;
         KingdomTickSimulation.ApplyIntervention(
-            cycle, cycle.PendingWarfrontId, cycle.PendingWarfrontSide, success, FactionDisplay);
+            cycle, cycle.PendingWarfrontId, cycle.PendingWarfrontSide, success);
 
         cycle.PendingWarfrontId = "";
         cycle.PendingWarfrontProvinceId = "";
@@ -2670,7 +2670,7 @@ public partial class StrategicView : Node2D
         }
 
         string kingdomId = cycle.PendingCastleAssaultKingdomId;
-        string who = FactionDisplay(kingdomId);
+        string who = ProvinceControl.RulerName(cycle, kingdomId);
 
         var dialog = new ConfirmationDialog
         {
@@ -2712,7 +2712,7 @@ public partial class StrategicView : Node2D
         cycle.CastleRepairLunations = Mathf.Min(
             cycle.CastleRepairLunations + CastleThreats.WithdrawResupplySetbackDays, CastleThreats.MaxTotalResupplyDays);
         cycle.AddNews(
-            $"The camp is struck under fire and {FactionDisplay(kingdomId)} is left holding the ground. " +
+            $"The camp is struck under fire and {ProvinceControl.RulerName(cycle, kingdomId)} is left holding the ground. " +
             $"The resupply stands at {WorldClock.ResupplyDaysLeft(cycle)} day(s).");
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
@@ -2775,7 +2775,7 @@ public partial class StrategicView : Node2D
         router.BeginFight(def, StrategicScenePath);
         router.SavedCombatWasPatrolAmbush = true;   // the defence presentation
         router.EnterFight(GetTree(), "To Arms",
-            $"{FactionDisplay(kingdomId)} is in the camp.");
+            $"{ProvinceControl.RulerName(cycle, kingdomId)} is in the camp.");
     }
 
     /// <summary>Pick up a returning castle defence. Same discipline as the
@@ -2796,7 +2796,7 @@ public partial class StrategicView : Node2D
 
         bool won = router.CombatWon;
 
-        string who = FactionDisplay(cycle.PendingCastleAssaultKingdomId);
+        string who = ProvinceControl.RulerName(cycle, cycle.PendingCastleAssaultKingdomId);
         cycle.PendingCastleAssaultKingdomId = "";
         cycle.CastleDefenseLaunched = false;
 
@@ -2857,7 +2857,7 @@ public partial class StrategicView : Node2D
             ClearOwedPostingForce(cycle);
             return;
         }
-        string who = FactionDisplay(cycle.PendingPostingAssaultKingdomId);
+        string who = ProvinceControl.RulerName(cycle, cycle.PendingPostingAssaultKingdomId);
         var names = new System.Collections.Generic.List<string>();
         foreach (var id in force.MemberCompanionIds ?? new System.Collections.Generic.List<string>())
         {
@@ -2950,7 +2950,7 @@ public partial class StrategicView : Node2D
 
         router.BeginFight(def, StrategicScenePath);
         router.EnterFight(GetTree(), "To Arms",
-            $"{FactionDisplay(kid)} comes for {force.Name}.");
+            $"{ProvinceControl.RulerName(cycle, kid)} comes for {force.Name}.");
     }
 
     /// <summary>Pick up a returning posting defence. Keyed on the launched
@@ -2969,7 +2969,7 @@ public partial class StrategicView : Node2D
         bool won = router.CombatWon;
 
         var force = OwedPostingForce(cycle);
-        string who = FactionDisplay(cycle.PendingPostingAssaultKingdomId);
+        string who = ProvinceControl.RulerName(cycle, cycle.PendingPostingAssaultKingdomId);
         ClearOwedPostingFight(cycle);
         var save = SaveManager.ActiveSave;
 
@@ -5842,9 +5842,7 @@ public partial class StrategicView : Node2D
         var tile = _world.GetTile(sp.X, sp.Y);
         string kingdomLabel = string.IsNullOrEmpty(tile.KingdomId)
             ? "Wilderness"
-            : (_kingdoms.TryGetValue(tile.KingdomId, out var ks) && !string.IsNullOrEmpty(ks.ControllingFactionId)
-                ? FactionDisplay(ks.ControllingFactionId)
-                : tile.KingdomId);
+            : ProvinceControl.RealmName(cycle, tile.KingdomId);
         // Provinces (docs/provinces_v1.md, PV1): the province's name comes before the realm's.
         var placeProvince = _world.ProvinceAt(sp.X, sp.Y);
         if (placeProvince != null && !string.IsNullOrEmpty(placeProvince.Name))
@@ -6007,7 +6005,7 @@ public partial class StrategicView : Node2D
     /// here for an afternoon is retired into it: one screen for one question.</summary>
     private void OpenForcesScreen()
     {
-        string initial = CastleSelected || NothingSelected ? "castle" : _selectedPieceId;
+        string initial = row ?? (CastleSelected || NothingSelected ? "castle" : _selectedPieceId);
         ForcesScreen.Open(this,
             onChanged: RefreshPieceChrome,
             onClose: RefreshPieceChrome,
@@ -6817,7 +6815,7 @@ public partial class StrategicView : Node2D
             cycle.AddNews(fontLine);
         }
         // Provinces PV6: the Keeper wakes, or plays its card, and may fall on the castle.
-        foreach (var keeperLine in KeeperHunt.NewMoon(cycle, FactionDisplay))
+        foreach (var keeperLine in KeeperHunt.NewMoon(cycle))
         {
             cycle.AddNews(keeperLine);
         }
@@ -6832,10 +6830,10 @@ public partial class StrategicView : Node2D
         // supply access); the harvest runs AFTER it so a province that just
         // fell pays its new master. See docs/supply_cache_spec_v1.
         SupplyCacheSystem.TickPressure(cycle);
-        KingdomTickSimulation.Tick(cycle, FactionDisplay);
+        KingdomTickSimulation.Tick(cycle);
         // Rival archmages R1: each realm names its plan for the moon from what the tick did.
-        KingdomTickSimulation.ChoosePlans(cycle, FactionDisplay);
-        SupplyCacheSystem.Tick(cycle, FactionDisplay);
+        KingdomTickSimulation.ChoosePlans(cycle);
+        SupplyCacheSystem.Tick(cycle);
         CompanionInjurySystem.TickRecovery(SaveManager.ActiveSave);
         // Wands at home recharge with the moon, so a wand spent in a castle or
         // campus defense is not stranded until the next sortie ends (2026-09-29).
@@ -7153,17 +7151,6 @@ public partial class StrategicView : Node2D
             // defeat is another timeline with more permanent power (spec §3).
             vbox.AddChild(OutcomeButton("See What You Keep", true, ToCampus));
         }
-    }
-
-    private string FactionDisplay(string factionId)
-    {
-        if (factionId == KingdomTickSimulation.GuildFactionId)
-            return "the Guild";
-        var def = FactionRegistry.Get(factionId);
-        if (def != null)
-            return def.DisplayName;
-        // Callers also pass the kingdom an attack came from ("kingdom_3").
-        return ProvinceControl.RealmName(SaveManager.ActiveSave?.Cycle, factionId);
     }
 
     /// <summary>A simple filled ring (octagon approximation) for staging markers.</summary>

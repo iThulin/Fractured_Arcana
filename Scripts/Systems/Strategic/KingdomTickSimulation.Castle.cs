@@ -28,7 +28,7 @@ public static partial class KingdomTickSimulation
 {
     /// <summary>A front contesting the castle's province comes for its camp (PR72). Runs at
     /// the new moon, after the fronts advance.</summary>
-    internal static void CastleInTheWar(CycleState cycle, Func<string, string> fd = null)
+    internal static void CastleInTheWar(CycleState cycle)
     {
         if (!FrontsWalk(cycle) || !cycle.CastleParked || cycle.Warfronts == null
             || !string.IsNullOrEmpty(cycle.PendingCastleAssaultKingdomId))
@@ -46,7 +46,7 @@ public static partial class KingdomTickSimulation
             var stance = CouncilQueries.StanceFor(cycle, wf.AggressorKingdomId);
             if (stance == KingdomStance.Friendly || stance == KingdomStance.Allied)
                 continue;   // an army that likes the guild passes its camp by
-            string aggressor = AggressorName(cycle, wf, fd);
+            string aggressor = AggressorName(cycle, wf);
             if (CastleManeuvers.CampWarded(cycle))
             {
                 Report(cycle, $"The war reaches {ProvinceControl.Name(here)}, but the wards hold around the castle's camp.");

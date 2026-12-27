@@ -1231,14 +1231,7 @@ public static class CouncilTick
     }
 
     public static string CourtDisplayName(CycleState cycle, string kingdomId)
-    {
-        if (cycle.Kingdoms.TryGetValue(kingdomId, out var ks) &&
-            !string.IsNullOrEmpty(ks.TemplateRegionId))
-        {
-            return Prettify(ks.TemplateRegionId);
-        }
-        return Prettify(kingdomId);
-    }
+        => ProvinceControl.RealmName(cycle, kingdomId);
 
     /// <summary>Insert spaces into CamelCase office ids for display
     /// ("CourtWizard" -> "Court Wizard"). The id itself stays CamelCase.</summary>

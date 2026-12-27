@@ -209,10 +209,7 @@ public static class StrategicDebug
             GD.Print("[StrategicDebug] No active cycle. Load or start a game first.");
             return false;
         }
-        string line = KingdomTickSimulation.DebugPush(cycle, amount, factionId =>
-            factionId == KingdomTickSimulation.GuildFactionId
-                ? "the Guild"
-                : FactionRegistry.Get(factionId)?.DisplayName ?? factionId);
+        string line = KingdomTickSimulation.DebugPush(cycle, amount);
         if (line == null)
         {
             GD.Print("[StrategicDebug] No open war to push. Prime Warfront, owe a moon, then push.");
@@ -237,10 +234,7 @@ public static class StrategicDebug
             GD.Print("[StrategicDebug] No active cycle. Load or start a game first.");
             return false;
         }
-        string line = KingdomTickSimulation.DebugAnnex(cycle, amount, factionId =>
-            factionId == KingdomTickSimulation.GuildFactionId
-                ? "the Guild"
-                : FactionRegistry.Get(factionId)?.DisplayName ?? factionId);
+        string line = KingdomTickSimulation.DebugAnnex(cycle, amount);
         if (line == null)
         {
             GD.Print("[StrategicDebug] No land no one rules has a bidder. Fell a realm first "

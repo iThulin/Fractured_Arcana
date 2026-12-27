@@ -395,7 +395,7 @@ public static partial class KingdomTickSimulation
     /// front moves on, or the realm falls with its capital), thrown back or seized at 0,
     /// otherwise kept inside the bar. False for a cache siege or a front without a province,
     /// which the old rules settle.</summary>
-    private static bool ResolveProvinceFront(CycleState cycle, Warfront wf, KingdomState def, Func<string, string> fd)
+    private static bool ResolveProvinceFront(CycleState cycle, Warfront wf, KingdomState def)
     {
         if (wf.IsCacheSiege || string.IsNullOrEmpty(wf.ProvinceId) || !FrontsWalk(cycle))
             return false;
@@ -410,12 +410,12 @@ public static partial class KingdomTickSimulation
         }
         if (wf.Advance >= 100)
         {
-            TakeProvince(cycle, wf, def, at, fd);
+            TakeProvince(cycle, wf, def, at);
         }
         else if (wf.Advance <= 0)
         {
             if (wf.PlayerSeizing)
-                SeizeProvince(cycle, wf, def, at, fd);
+                SeizeProvince(cycle, wf, def, at);
             else
                 RepelFront(cycle, wf, def, at);
         }
@@ -431,13 +431,13 @@ public static partial class KingdomTickSimulation
     /// held pass to the aggressor. The defender's capital fells the realm (Collapse); any
     /// other province moves the front on to the next at 60, or ends the war when nothing more
     /// of the defender lies within reach.</summary>
-    private static void TakeProvince(CycleState cycle, Warfront wf, KingdomState def, int at, Func<string, string> fd)
+    private static void TakeProvince(CycleState cycle, Warfront wf, KingdomState def, int at)
     {
         var province = cycle.World.Provinces[at];
         string defName = RealmOf(def, wf.DefenderKingdomId);
         int mark = ReportCount(cycle);
         bool wasHeld = province.Held;
-        ProvinceControl.SetRuler(cycle, province, wf.AggressorKingdomId, fd);
+        ProvinceControl.SetRuler(cycle, province, wf.AggressorKingdomId);
         // The guild's influence goes with the province (PR54), silently: the line below says so.
         ProvinceInfluence.SetProvince(cycle, at, 0);
         string loss = wasHeld ? ProvinceControl.LossMark : "";
@@ -447,11 +447,11 @@ public static partial class KingdomTickSimulation
         {
             wf.Closed = true;
             wf.Resolution = "fell";
-            ReportAt(cycle, mark, loss + Collapse(cycle, wf, def, province, wf.AggressorKingdomId, fd, lost));
+            ReportAt(cycle, mark, loss + Collapse(cycle, wf, def, province, wf.AggressorKingdomId, lost));
             return;
         }
 
-        string line = $"{loss}{AggressorName(cycle, wf, fd)} takes {ProvinceControl.Name(province)} from {defName}.{lost}";
+        string line = $"{loss}{AggressorName(cycle, wf)} takes {ProvinceControl.Name(province)} from {defName}.{lost}";
         int next = ContestedProvince(cycle, wf.DefenderKingdomId, wf.AggressorKingdomId);
         if (next >= 0)
         {
@@ -480,21 +480,21 @@ public static partial class KingdomTickSimulation
     /// <summary>A won Seize driven to 0 (PR56): the guild rules the province (influence 100,
     /// held), the war ends, the archmage's sentiment -12 as before, and the defender's court
     /// turns Hostile (P2). A seized capital fells the realm, with the guild as the taker.</summary>
-    private static void SeizeProvince(CycleState cycle, Warfront wf, KingdomState def, int at, Func<string, string> fd)
+    private static void SeizeProvince(CycleState cycle, Warfront wf, KingdomState def, int at)
     {
         var province = cycle.World.Provinces[at];
         string name = ProvinceControl.Name(province);
         int mark = ReportCount(cycle);
         // Sentiment: seizing an archmage's land for the guild is a hostile act, as it was.
         ShiftDefenderSentiment(cycle, def, -12);
-        ProvinceControl.SetRuler(cycle, province, ProvinceControl.Guild, fd);
+        ProvinceControl.SetRuler(cycle, province, ProvinceControl.Guild);
         ProvinceInfluence.SetProvince(cycle, at, ProvinceInfluence.MaxInfluence);
         bool hostile = ProvinceControl.TurnHostile(cycle, wf.DefenderKingdomId, name);
         wf.Closed = true;
         wf.Resolution = "seized";
         string turned = hostile ? " Its court turns Hostile." : "";
         string line = province.IsCapital && province.KingdomId == wf.DefenderKingdomId
-            ? Collapse(cycle, wf, def, province, ProvinceControl.Guild, fd, turned)
+            ? Collapse(cycle, wf, def, province, ProvinceControl.Guild, turned)
             : $"{ProvinceControl.GainMark}The guild takes {name} from the war on {RealmOf(def, wf.DefenderKingdomId)}.{turned}";
         ReportAt(cycle, mark, line);
     }
@@ -519,7 +519,7 @@ public static partial class KingdomTickSimulation
     /// realm borders a province the guild gained lose one standing step; its other wars end.
     /// Returns the news.</summary>
     private static string Collapse(CycleState cycle, Warfront wf, KingdomState def, Province capital,
-                                   string taker, Func<string, string> fd, string capitalNote)
+                                   string taker, string capitalNote)
     {
         string fallenKid = wf.DefenderKingdomId;
         string fallen = RealmOf(def, fallenKid);
@@ -537,12 +537,12 @@ public static partial class KingdomTickSimulation
                 continue;
             if (province.Held)
             {
-                ProvinceControl.SetRuler(cycle, province, ProvinceControl.Guild, fd);
+                ProvinceControl.SetRuler(cycle, province, ProvinceControl.Guild);
                 gained.Add(i);
             }
             else
             {
-                ProvinceControl.SetRuler(cycle, province, ProvinceControl.Neutral, fd);
+                ProvinceControl.SetRuler(cycle, province, ProvinceControl.Neutral);
                 none++;
             }
         }
@@ -592,7 +592,7 @@ public static partial class KingdomTickSimulation
         {
             string keeps = kept == 1 ? "1 province" : kept + " provinces";
             sb.Append($"{fallen} falls with {ProvinceControl.Name(capital)}.{capitalNote} "
-                      + $"{AggressorName(cycle, wf, fd)} keeps {keeps}.");
+                      + $"{AggressorName(cycle, wf)} keeps {keeps}.");
         }
         if (gained.Count > 0)
             sb.Append($" The guild rules {NameList(gainedNames)}, which it held.");
@@ -662,8 +662,7 @@ public static partial class KingdomTickSimulation
 
     /// <summary>For the asserts: open a front of the aggressor against the defender now, by the
     /// rule the lunation uses when pressure boils over. Returns the front, or null.</summary>
-    internal static Warfront OpenFront(CycleState cycle, string defenderKid, string aggressorKid,
-                                       Func<string, string> fd = null)
+    internal static Warfront OpenFront(CycleState cycle, string defenderKid, string aggressorKid)
     {
         if (cycle?.Kingdoms == null || string.IsNullOrEmpty(defenderKid)
             || !cycle.Kingdoms.TryGetValue(defenderKid, out var def) || def == null)
@@ -671,19 +670,19 @@ public static partial class KingdomTickSimulation
         cycle.Warfronts ??= new List<Warfront>();
         string faction = !string.IsNullOrEmpty(aggressorKid) && cycle.Kingdoms.TryGetValue(aggressorKid, out var agg)
                          && agg != null ? agg.ControllingFactionId : "";
-        OpenWarfront(cycle, def, defenderKid, aggressorKid, faction, fd);
+        OpenWarfront(cycle, def, defenderKid, aggressorKid, faction);
         return cycle.Warfronts[cycle.Warfronts.Count - 1];
     }
 
     /// <summary>For the asserts and the debug lever: settle a front at its Advance by the rules
     /// a lunation applies, then drop it if it closed.</summary>
-    internal static void Settle(CycleState cycle, Warfront wf, Func<string, string> fd = null)
+    internal static void Settle(CycleState cycle, Warfront wf)
     {
         if (cycle?.Kingdoms == null || wf == null || string.IsNullOrEmpty(wf.DefenderKingdomId)
             || !cycle.Kingdoms.TryGetValue(wf.DefenderKingdomId, out var def) || def == null)
             return;
         cycle.Warfronts ??= new List<Warfront>();
-        ResolveWarfront(cycle, wf, def, fd);
+        ResolveWarfront(cycle, wf, def);
         cycle.Warfronts.RemoveAll(w => w.Closed);
     }
 
@@ -691,7 +690,7 @@ public static partial class KingdomTickSimulation
     /// siege) moves by <paramref name="amount"/> toward its aggressor and settles at once by the
     /// rules a lunation applies, so a gate need not wait out lunations. Returns a line for the
     /// log with the news it made, or null when no war is open.</summary>
-    public static string DebugPush(CycleState cycle, int amount, Func<string, string> fd = null)
+    public static string DebugPush(CycleState cycle, int amount)
     {
         if (cycle?.Warfronts == null || cycle.Kingdoms == null)
             return null;
@@ -712,7 +711,7 @@ public static partial class KingdomTickSimulation
         int from = front.Advance;
         string where = ProvinceControl.Name(ProvinceControl.ProvinceById(cycle.World, front.ProvinceId));
         front.Advance += amount;
-        Settle(cycle, front, fd);
+        Settle(cycle, front);
         var news = cycle.PendingSiegeReports.GetRange(before, cycle.PendingSiegeReports.Count - before);
         return $"Pushed the front {front.Id}{(where.Length > 0 ? " in " + where : "")} from {from} by {amount}."
                + (news.Count > 0 ? " " + string.Join(" ", news) : " It stands at " + front.Advance + ".");
@@ -751,14 +750,11 @@ public static partial class KingdomTickSimulation
             campaign.ShiftSentiment(archmage, delta);
     }
 
-    /// <summary>The aggressor's name, as the war's news names it: its kingdom's ruling faction.</summary>
-    private static string AggressorName(CycleState cycle, Warfront wf, Func<string, string> fd)
-    {
-        if (cycle.Kingdoms.TryGetValue(wf.AggressorKingdomId ?? "", out var kingdom) && kingdom != null
-            && !string.IsNullOrEmpty(kingdom.ControllingFactionId))
-            return ResolveName(fd, kingdom.ControllingFactionId);
-        return !string.IsNullOrEmpty(wf.AggressorName) ? wf.AggressorName : ResolveName(fd, wf.AggressorFactionId);
-    }
+    /// <summary>The aggressor's name in the war's news: its realm's own.</summary>
+    private static string AggressorName(CycleState cycle, Warfront wf)
+        => cycle.Kingdoms.ContainsKey(wf.AggressorKingdomId ?? "") || string.IsNullOrEmpty(wf.AggressorName)
+            ? ProvinceControl.RulerName(cycle, wf.AggressorKingdomId)
+            : wf.AggressorName;
 
     private static string RealmOf(KingdomState def, string kid)
         => def == null || string.IsNullOrEmpty(def.DisplayName) ? kid : def.DisplayName;
