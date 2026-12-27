@@ -25,23 +25,10 @@ public class CampusWorkshopPanel : CampusPanel
 
     protected override void OnBuild(ScrollContainer scroll)
     {
-        var margins = MakeMargins(32, 20);
-        scroll.AddChild(margins);
-        var layout = MakeVBox(10);
-        margins.AddChild(layout);
-
-        AddSectionHeader(layout, "Enchanter's Workshop");
-
-        var note = new Label
-        {
-            Text = "The guild's sole venue for item mutation: one enchant slot per item, " +
-                   "handcrafted scripts only. At tier 3 you choose one of two doctrines: the " +
-                   "Unbinding Floor cleanses blighted items, the Attunement Forge rebinds staves.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
-        note.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        note.Modulate = UITheme.CampusSubtleText;
-        layout.AddChild(note);
+        var layout = AddPanelLayout(scroll, "Enchanter's Workshop",
+            "The guild's sole venue for item mutation: one enchant slot per item, " +
+            "handcrafted scripts only. At tier 3 you choose one of two doctrines: the " +
+            "Unbinding Floor cleanses blighted items, the Attunement Forge rebinds staves.");
         layout.AddChild(new HSeparator());
 
         _container = MakeVBox(8);

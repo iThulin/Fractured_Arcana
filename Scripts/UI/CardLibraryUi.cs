@@ -734,29 +734,8 @@ public partial class CardLibraryUi : Control
         var card = CardUpgradeApplier.Apply(blueprintId, topTier, botTier);
         if (card == null) return wrapper;
 
-        var cardUi = CardUIScene.Instantiate<CardUi>();
-        wrapper.AddChild(cardUi);
-        cardUi.SetCard(card.TopHalf, card.BottomHalf);
-        cardUi.OffsetRight = UITheme.LibraryCardWidth;
-        cardUi.OffsetBottom = UITheme.LibraryCardHeight;
-        cardUi.Scale = new Vector2(scale, scale);
-        cardUi.PivotOffset = Vector2.Zero;
-        cardUi.Modulate = Colors.White;
-        cardUi.Position = Vector2.Zero;
-        cardUi.Rotation = 0f;
-        DisableMouseRecursive(cardUi);
-
-        var capturedCard = cardUi;
-        bool capTop = highlightTop;
-        bool capBot = highlightBot;
-        GetTree().CreateTimer(0.0).Timeout += () =>
-        {
-            if (IsInstanceValid(capturedCard))
-            {
-                capturedCard.SetStaticDisplay(scale);
-                capturedCard.SetHalfHighlight(capTop, capBot);
-            }
-        };
+        CardUi.AddPreview(wrapper, CardUIScene, card.TopHalf, card.BottomHalf, scale,
+                          litTop: highlightTop, litBottom: highlightBot);
 
         return wrapper;
     }
@@ -838,22 +817,7 @@ public partial class CardLibraryUi : Control
             };
             _cardGrid.AddChild(wrapper);
 
-            var cardUi = CardUIScene.Instantiate<CardUi>();
-            cardUi.SetCard(card);
-            cardUi.AnchorLeft = 0; cardUi.AnchorTop = 0;
-            cardUi.AnchorRight = 0; cardUi.AnchorBottom = 0;
-            cardUi.OffsetLeft = 0; cardUi.OffsetTop = 0;
-            cardUi.OffsetRight = UITheme.LibraryCardWidth;
-            cardUi.OffsetBottom = UITheme.LibraryCardHeight;
-            cardUi.Scale = new Vector2(s, s);
-            cardUi.PivotOffset = Vector2.Zero;
-            wrapper.AddChild(cardUi);
-
-            cardUi.Modulate = Colors.White;
-            cardUi.Position = Vector2.Zero;
-            cardUi.Rotation = 0f;
-            cardUi.SetProcess(false);
-            DisableMouseRecursive(cardUi);
+            CardUi.AddPreview(wrapper, CardUIScene, card, s);
 
             // Click area on top of everything
             var clickArea = new Button
@@ -910,14 +874,6 @@ public partial class CardLibraryUi : Control
 
         if (_scroll != null)
             _scroll.ScrollVertical = 0;
-    }
-
-    private static void DisableMouseRecursive(Control root)
-    {
-        root.MouseFilter = MouseFilterEnum.Ignore;
-        foreach (var child in root.GetChildren())
-            if (child is Control c)
-                DisableMouseRecursive(c);
     }
 
     // ═════════════════════════════════════════════════════════════════════

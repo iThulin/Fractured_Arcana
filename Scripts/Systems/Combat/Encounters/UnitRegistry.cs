@@ -31,13 +31,6 @@ public static class UnitRegistry
 {
     private const string UNITS_DIR = "res://Data/Units/";
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     // Legacy archetype name -> canonical unit id. Keeps every existing region
     // and archmage pool JSON ("archetype": "Soldier") working unmodified.
     private static readonly Dictionary<string, string> LegacyAliases = new(StringComparer.OrdinalIgnoreCase)
@@ -59,45 +52,16 @@ public static class UnitRegistry
         _loaded = true;
         _cache.Clear();
 
-        // Open res:// directly: GlobalizePath on res:// does not work in an exported build.
-        using var dir = DirAccess.Open(UNITS_DIR);
-        if (dir == null)
+        foreach (string filename in JsonData.Files(UNITS_DIR, "UnitRegistry"))
         {
-            GD.PrintErr($"UnitRegistry: No units directory at {UNITS_DIR}");
-            return;
-        }
-
-        dir.ListDirBegin();
-        string filename = dir.GetNext();
-        while (filename != "")
-        {
-            if (!dir.CurrentIsDir() && filename.EndsWith(".json"))
+            var def = JsonData.Read<UnitDefinition>($"{UNITS_DIR}{filename}", "UnitRegistry");
+            if (!string.IsNullOrEmpty(def?.Id))
             {
-                LoadFile($"{UNITS_DIR}{filename}");
+                _cache[def.Id] = def;
             }
-            filename = dir.GetNext();
         }
-        dir.ListDirEnd();
 
         GD.Print($"UnitRegistry: Loaded {_cache.Count} unit definition(s).");
-    }
-
-    private static void LoadFile(string path)
-    {
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null) return;
-
-            var def = JsonSerializer.Deserialize<UnitDefinition>(file.GetAsText(), JsonOptions);
-            if (def == null || string.IsNullOrEmpty(def.Id)) return;
-
-            _cache[def.Id] = def;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"UnitRegistry: Error loading {path}: {e.Message}");
-        }
     }
 
     /// <summary>Definition by id, or a logged non-null fallback if absent.</summary>
@@ -421,7 +385,7 @@ public static class UnitRegistry
             ColorR = 0.1f, ColorG = 0.6f, ColorB = 0.9f,
         };
         var rt = JsonSerializer.Deserialize<UnitDefinition>(
-            JsonSerializer.Serialize(probe, JsonOptions), JsonOptions);
+            JsonSerializer.Serialize(probe, JsonData.Options), JsonData.Options);
         bool rok = rt != null && rt.Id == probe.Id && rt.MaxHealth == probe.MaxHealth &&
                    rt.AttackDamage == probe.AttackDamage && rt.BehaviorKey == probe.BehaviorKey &&
                    rt.BehaviorTags.Count == 2 && rt.HasTag("pack") && rt.HasTag("scout") &&

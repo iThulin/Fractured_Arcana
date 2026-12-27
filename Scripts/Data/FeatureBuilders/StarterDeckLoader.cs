@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // StarterDeckLoader.cs
@@ -32,12 +31,6 @@ using System.Text.Json;
 public static class StarterDeckLoader
 {
     private const string STARTER_DIR = "res://Data/StarterDecks/";
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
 
     // ── Public API ──────────────────────────────────────────────────────
 
@@ -283,25 +276,7 @@ public static class StarterDeckLoader
     private static List<StarterEntry> LoadEntries(CardSchool school)
     {
         string path = $"{STARTER_DIR}{SchoolToFileName(school)}";
-        if (!FileAccess.FileExists(path))
-        {
-            GD.PrintErr($"[StarterDeckLoader] File not found: {path}");
-            return null;
-        }
-
-        try
-        {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null) return null;
-
-            var doc = JsonSerializer.Deserialize<StarterDeckDoc>(file.GetAsText(), JsonOptions);
-            return doc?.Cards;
-        }
-        catch (Exception e)
-        {
-            GD.PrintErr($"[StarterDeckLoader] Parse error in {path}: {e.Message}");
-            return null;
-        }
+        return JsonData.Read<StarterDeckDoc>(path, "StarterDeckLoader")?.Cards;
     }
 
     private static string SchoolToFileName(CardSchool school)

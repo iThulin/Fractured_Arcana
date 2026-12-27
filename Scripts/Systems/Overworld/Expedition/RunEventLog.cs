@@ -163,7 +163,7 @@ public static class RunEventLog
     private static void AppendCsvRow(string type, string detail,
                                      int gD, int sD, int hD, int stD,
                                      int g, int s, int hp, int st, string coord)
-        => AppendLine(_csvPath, CsvHeader, Csv(
+        => AppendLine(_csvPath, CsvHeader, CsvSink.Row(
             _runId, DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"), _seq.ToString(),
             type, detail ?? "",
             gD.ToString(), sD.ToString(), hD.ToString(), stD.ToString(),
@@ -172,42 +172,10 @@ public static class RunEventLog
 
     private static void AppendLine(string path, string header, string line)
     {
-        if (path == null) return;
-        if (!DirAccess.DirExistsAbsolute(Dir))
-            DirAccess.MakeDirRecursiveAbsolute(Dir);
-
-        bool existed = FileAccess.FileExists(path);
-        using var f = existed
-            ? FileAccess.Open(path, FileAccess.ModeFlags.ReadWrite)
-            : FileAccess.Open(path, FileAccess.ModeFlags.Write);
-        if (f == null)
-        {
-            GD.PrintErr($"[RunEventLog] Cannot open {path}: {FileAccess.GetOpenError()}");
-            return;
-        }
-        if (existed)
-            f.SeekEnd();
-        else if (header != null)
-            f.StoreLine(header);
-        f.StoreLine(line);
+        if (path != null)
+            CsvSink.AppendLine(path, header, line, "RunEventLog");
     }
 
     private static string Sign(int v) => v > 0 ? $"+{v}" : v.ToString();
 
-    /// <summary>Joins fields into a CSV line, quoting anything containing
-    /// a comma, quote, or newline.</summary>
-    private static string Csv(params string[] fields)
-    {
-        var sb = new StringBuilder();
-        for (int i = 0; i < fields.Length; i++)
-        {
-            if (i > 0) sb.Append(',');
-            string v = fields[i] ?? "";
-            if (v.IndexOfAny(new[] { ',', '"', '\n' }) >= 0)
-                sb.Append('"').Append(v.Replace("\"", "\"\"")).Append('"');
-            else
-                sb.Append(v);
-        }
-        return sb.ToString();
-    }
 }

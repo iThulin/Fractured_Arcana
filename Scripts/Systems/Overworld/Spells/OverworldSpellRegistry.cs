@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 // ============================================================
 // OverworldSpellRegistry.cs  (S1, 2026-07-15)
@@ -28,12 +27,6 @@ public static class OverworldSpellRegistry
 
     private static readonly Dictionary<string, OverworldSpellDefinition> _cache = new();
     private static bool _loaded = false;
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        IncludeFields = true,
-    };
 
     // ── Public API ────────────────────────────────────────────────────────
 
@@ -102,48 +95,23 @@ public static class OverworldSpellRegistry
     {
         _cache.Clear();
 
-        using var dir = DirAccess.Open(SPELLS_DIR);
-        if (dir == null)
+        foreach (string filename in JsonData.Files(SPELLS_DIR, "OverworldSpellRegistry", sorted: true))
         {
-            GD.PushWarning($"[OverworldSpellRegistry] Directory not found: {SPELLS_DIR}");
-            return;
-        }
-
-        foreach (var filename in dir.GetFiles())
-        {
-            if (!filename.EndsWith(".json"))
+            string path = SPELLS_DIR + filename;
+            var defs = JsonData.Read<List<OverworldSpellDefinition>>(path, "OverworldSpellRegistry");
+            if (defs == null)
                 continue;
 
-            string path = SPELLS_DIR + filename;
-            try
+            foreach (var def in defs)
             {
-                using var fa = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-                if (fa == null)
+                if (def == null || string.IsNullOrEmpty(def.Id))
                 {
-                    GD.PushWarning($"[OverworldSpellRegistry] Could not open {path}");
+                    GD.PushWarning($"[OverworldSpellRegistry] {path}: entry with no 'id'; skipped.");
                     continue;
                 }
-
-                var defs = JsonSerializer.Deserialize<List<OverworldSpellDefinition>>(
-                    fa.GetAsText(), JsonOptions);
-                if (defs == null)
-                    continue;
-
-                foreach (var def in defs)
-                {
-                    if (def == null || string.IsNullOrEmpty(def.Id))
-                    {
-                        GD.PushWarning($"[OverworldSpellRegistry] {path}: entry with no 'id'; skipped.");
-                        continue;
-                    }
-                    if (_cache.ContainsKey(def.Id))
-                        GD.PushWarning($"[OverworldSpellRegistry] Duplicate id '{def.Id}' ({path}). Last wins.");
-                    _cache[def.Id] = def;
-                }
-            }
-            catch (Exception ex)
-            {
-                GD.PushError($"[OverworldSpellRegistry] Failed to load {path}: {ex.Message}");
+                if (_cache.ContainsKey(def.Id))
+                    GD.PushWarning($"[OverworldSpellRegistry] Duplicate id '{def.Id}' ({path}). Last wins.");
+                _cache[def.Id] = def;
             }
         }
 
