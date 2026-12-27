@@ -903,13 +903,6 @@ public partial class NegotiationManager : Control
         if (!anyOpen) _termsCol.AddChild(MakeTinyLabel("Nothing on the table.", UITheme.NegotiationHiddenTerm));
     }
 
-    private static Color ToneColor(ParleyTone t) => t switch
-    {
-        ParleyTone.Warm => UITheme.TensionCordial,
-        ParleyTone.Hard => UITheme.TensionHostile,
-        _ => UITheme.Violet,
-    };
-
     private void RefreshHand()
     {
         foreach (var child in _handRow.GetChildren()) child.QueueFree();
@@ -1113,7 +1106,6 @@ public partial class NegotiationManager : Control
 
         if (done) _hintLabel.Text = "The table is closed.";
         else if (_state.PendingCounter != null) _hintLabel.Text = "They've made a counter-offer.";
-        else if (_state.BundleArmed) _hintLabel.Text = "Bundle armed: your next Claim takes contested terms too.";
         else if (_state.ForceArmed) _hintLabel.Text = "Your next Claim goes through whether they like it or not.";
         else if (_state.IsWaiting) _hintLabel.Text = "Clock held. Your next card won't cost patience.";
 
@@ -1186,7 +1178,6 @@ public partial class NegotiationManager : Control
     private static readonly Color ColInfo = UITheme.Violet;
 
     private static readonly Color Parchment = new Color(0.905f, 0.85f, 0.73f);
-    private static readonly Color ParchmentAgreed = new Color(0.94f, 0.90f, 0.80f);
     private static readonly Color Ink = new Color(0.165f, 0.13f, 0.094f);
     private static readonly Color InkSoft = new Color(0.36f, 0.30f, 0.23f);
     private static readonly Color SealGold = new Color(0.72f, 0.57f, 0.23f);

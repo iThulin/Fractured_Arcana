@@ -28,7 +28,7 @@ using System.Collections.Generic;
 //                 CouncilState (PinnacleStanding), CardRewardScreen (the
 //                 Athenaeum), ExpeditionManager (the Hearth), SaveManager
 //                 (the Foundry's purse in BeginNewCycle)
-// See:            docs/shardfall_v1.md section 3, docs/shardfall_h6_rewards_audit.md
+// See:            docs/shardfall_v1.md section 3, docs/archive/shardfall_h6_rewards_audit.md
 // ============================================================
 
 /// <summary>The six pinnacles, by the fragment key of the shard that raises each.</summary>

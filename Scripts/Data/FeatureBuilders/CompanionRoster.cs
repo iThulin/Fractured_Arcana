@@ -243,18 +243,6 @@ public static class CompanionRoster
             .ToList();
     }
 
-    /// <summary>
-    /// Get companions available for recruitment but not yet recruited.
-    /// </summary>
-    public static List<Companion> GetRecruitable()
-    {
-        var save = SaveManager.ActiveSave;
-        if (save == null) return new List<Companion>();
-        return save.Companions
-            .Where(c => c.IsAvailable && !c.IsRecruited && !c.IsPermadead)
-            .ToList();
-    }
-
     /// <summary>[Exploration reward] Make a companion available AND recruited
     /// for this timeline, free of the gold cost. They were *found*, not bought.
     /// No-op (returns null) if unknown, dead, or already recruited. Returns the

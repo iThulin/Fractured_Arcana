@@ -49,7 +49,7 @@ using System.Collections.Generic;
 //                 ScryInbox, PendingCastleAssaultKingdomId),
 //                 CouncilQueries.StanceFor, ExpeditionAnchors.Crew,
 //                 StrategicView.RunLunationTick (the caller)
-// See:            docs/session_log_2026-09-21_expedition_v2_step1_data_layer.md
+// See:            claude/session_log_2026-09-21_expedition_v2_step1_data_layer.md
 // ============================================================
 
 /// <summary>Rolls and resolves what happens to frozen sorties on the tick.</summary>

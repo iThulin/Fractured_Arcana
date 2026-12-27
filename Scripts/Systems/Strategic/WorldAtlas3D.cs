@@ -4,40 +4,25 @@ using System.Collections.Generic;
 // ============================================================
 // WorldAtlas3D.cs
 //
-// Purpose:        The 3D translation of the strategic view: a
-//                 side-by-side PROTOTYPE for evaluating a Civ-style
-//                 terrain read of the world against StrategicView's
-//                 2D quad paint. Renders the SAME WorldData: one hex
-//                 prism per tile via two MultiMeshes, land (tapered
-//                 rim, matte) and water (seamless, glinting), with
-//                 per-instance transform carrying terraced elevation
-//                 as height and per-instance color carrying the
-//                 active lens (graded + jittered), river/road edges as
-//                 a second MultiMesh, discovered POIs / settlements /
-//                 staging points / shard zones as marker meshes, and
-//                 settlement names as Label3Ds. Read-only: it renders
-//                 the world, it does not deploy expeditions. The
-//                 strategic scene stays the functional map while the
-//                 two renderers are compared.
-// Layer:          UI (strategic view, 3D prototype)
+// Purpose:        The strategic map the player sees. Renders WorldData
+//                 as low-relief 3D hexes: one prism per tile through
+//                 two MultiMeshes (land and water), terraced elevation
+//                 as height, the active lens as per-instance colour,
+//                 rivers and roads as a second MultiMesh, marker meshes
+//                 for POIs, settlements, staging points and shard
+//                 zones, and settlement names as Label3Ds. It holds the
+//                 camera, the picking and the city view; StrategicView
+//                 hosts it and owns every rule and order.
+// Layer:          UI (strategic view)
 // Collaborators:  WorldData.cs (the data it renders),
-//                 UITheme.cs (all colors), HexCoord.cs (layout math),
-//                 StrategicView.cs (the 2D renderer it mirrors),
-//                 CampusAtlasPanel.cs (its host tab)
-// See:            single_world_refactor_v2.docx §4.2 (the strategic
-//                 renderer's cost contract: no per-tile nodes; a
-//                 MultiMesh of prisms is one draw call, same as the
-//                 quad version)
+//                 StrategicView.cs (its host), UITheme.cs and
+//                 Hex3DPalette.cs (colours), HexCoord.cs (layout math)
+// See:            docs/single_world_refactor_v2.docx §4.2 (the
+//                 renderer's cost contract: no per-tile nodes)
 //
-// COLOR PARITY NOTE: the lens color logic below is a deliberate,
-// marked COPY of StrategicView's private color methods (TileColor,
-// PoliticalLensColor, TerrainColor, KingdomColor, ...). Two renderers
-// answering the same questions must not drift. If the 3D atlas is
-// adopted past the comparison stage, extract that logic from
-// StrategicView into a shared static TileColors class and delete the
-// copy here (the QuestLogView precedent: one renderer, many hosts).
-// Kept as a copy FOR NOW so the comparison leaves StrategicView
-// byte-identical.
+// The lens colours below are a copy of StrategicView's own methods, from
+// when the 2D map was the live one. Keep the two in step until the 2D
+// renderer is removed.
 // ============================================================
 
 using TT = OverworldHex.TerrainType;
@@ -1067,8 +1052,6 @@ public partial class WorldAtlas3D : Node3D
         }
     }
 
-    public StrategicLens Lens => _lens;
-
     /// <summary>Switch lens. Color-only: heights don't change, so this is a recolor
     /// pass over the existing instances, not a rebuild.</summary>
     public void SetLens(StrategicLens lens)
@@ -1076,8 +1059,6 @@ public partial class WorldAtlas3D : Node3D
         _lens = lens;
         RecolorTiles();
     }
-
-    public bool RevealAll => _revealAll;
 
     /// <summary>Toggle the debug full-map reveal (display-only, like StrategicView's
     /// _debugReveal; saved discovery state is never touched). Heights depend on
@@ -1087,32 +1068,6 @@ public partial class WorldAtlas3D : Node3D
         _revealAll = reveal;
         if (_world != null && IsInsideTree())
             Rebuild();
-    }
-
-    /// <summary>Human-readable report for a picked tile, the panel's info line.</summary>
-    public string DescribeTile(int col, int row)
-    {
-        if (_world == null || !_world.InBounds(col, row))
-            return "";
-        var t = _world.GetTile(col, row);
-        var discovery = _revealAll ? TileDiscovery.Explored : t.Discovery;
-        if (discovery == TileDiscovery.Unseen)
-            return $"({col},{row})  Unpainted. No expedition has come this far.";
-
-        var parts = new List<string> { $"({col},{row})  {t.Terrain}" };
-        if (t.IsOcean) parts.Add($"depth {t.OceanDepth}");
-        if (!string.IsNullOrEmpty(t.KingdomId)) parts.Add(t.KingdomId);
-        if (t.Corruption > 0) parts.Add($"corruption {t.Corruption}");
-        if (discovery == TileDiscovery.Charted) parts.Add("charted");
-
-        var settlement = _world.SettlementAt(col, row);
-        if (settlement != null) parts.Add($"{settlement.Tier}: {settlement.Name}");
-        var zone = _world.ShardZoneAt(col, row);
-        if (zone != null) parts.Add($"shard zone: {zone.Name}");
-        var poi = _world.PoiAt(col, row);
-        if (poi != null && (poi.Discovered || _revealAll)) parts.Add($"POI: {poi.Kind}");
-        if (t.IsStagingPoint) parts.Add("staging point");
-        return string.Join("  ·  ", parts);
     }
 
     // ── Environment + camera ────────────────────────────────────────────────
@@ -1241,20 +1196,6 @@ public partial class WorldAtlas3D : Node3D
         UpdateInkWidths();     // provinces 7d: every ink keeps a least width on screen
         UpdateProvinceNameFade(zoom01);   // provinces 7d: names show only when the camera is close
         UpdateSettlementMarks();          // provinces 7e (PR32): the marks keep their width and fade close in
-        UpdateSeaByZoom(zoom01);          // provinces 7f (PR36): the sea's glints only close in
-    }
-
-    /// <summary>True when showing the orthographic strategic map (uniform tile scale,
-    /// whole-world legibility). False = the perspective "cinematic model" diorama.</summary>
-    public bool IsOrthographic => _orthographic;
-
-    /// <summary>Flip between the orthographic strategic map and the perspective diorama.
-    /// Re-places the camera immediately (and re-fires ZoomChanged so the host can retune
-    /// the post pass; the miniature tilt-shift belongs to the cinematic view, not the map).</summary>
-    public void SetProjection(bool orthographic)
-    {
-        _orthographic = orthographic;
-        if (_camera != null) PlaceCamera();
     }
 
     // ── Input: pan / zoom / pick ────────────────────────────────────────────
@@ -1440,17 +1381,6 @@ public partial class WorldAtlas3D : Node3D
         if (_world == null) return;
         _camTarget.X = Mathf.Clamp(_camTarget.X, 0f, _world.Width * ColSpacing);
         _camTarget.Z = Mathf.Clamp(_camTarget.Z, 0f, _world.Height * RowSpacing);
-    }
-
-    /// <summary>Center the camera on a tile. The strategic view calls this when it opens
-    /// the deploy side-panel, so the chosen staging point sits in view beside the panel
-    /// rather than wherever it happened to be (possibly behind it).</summary>
-    public void FocusTile(int col, int row)
-    {
-        if (_camera == null || _world == null) return;
-        _camTarget = TileOrigin(col, row);
-        ClampTarget();
-        PlaceCamera();
     }
 
     /// <summary>Cinematic fly-in: animate the camera FROM wherever it is (usually the

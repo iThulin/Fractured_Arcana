@@ -368,10 +368,6 @@ public partial class CombatManager
             // ── Enemy roster keys (U3) ──
             case "requiem":
                 return new RequiemEffect(t.Carrier, t.Def.GetIntParam("amount", 2), this);
-            // U3b VERIFICATION SCAFFOLD. Remove with debug_trigger_probe before ship.
-            case "debug_echo":
-                return new DebugEchoEffect(t.Def?.Trigger ?? "?", t.SourceName,
-                                           t.TargetUnit, roundNumber, this);
             // ── U3c defensive shapes ──
             // chitin / veil are AURAS: states, not events (units doc §5). They are
             // cached on Unit at spawn and read inline in the damage path; they never
@@ -1706,33 +1702,6 @@ public sealed class OverdrawWardEffect : IEffect
         _carrier.ExtraActivationPending = true;
         string msg = UIContent.FormatLogLine(_carrier.Name, "Overdraw Ward",
             "you spent too much time, so it acts twice next round", $"{cast}/{_n} cards");
-        GD.Print(msg);
-        _cm?.AppendCombatLog(msg);
-    }
-}
-
-/// <summary>U3b VERIFICATION SCAFFOLD. Remove with the debug_trigger_probe unit.
-/// Announces that a trigger fired, with its round and victim. This is the phase's
-/// exit criterion made executable: author one echo per trigger, play one fight, read
-/// the log. A trigger that fires twice, at the wrong moment, or not at all is visible
-/// immediately instead of surfacing as a mystery in some later ability.</summary>
-public sealed class DebugEchoEffect : IEffect
-{
-    private readonly string _trigger, _sourceName;
-    private readonly Unit _target;
-    private readonly int _round;
-    private readonly CombatManager _cm;
-    public DebugEchoEffect(string trigger, string sourceName, Unit target, int round, CombatManager cm)
-    { _trigger = trigger; _sourceName = sourceName; _target = target; _round = round; _cm = cm; }
-
-    public string[] Tags { get; private set; } = { "Ability", "Debug" };
-    public IEffect WithTag(string tag) { Tags = new[] { tag }; return this; }
-    public IEnumerable<IEffect> Children => Array.Empty<IEffect>();
-
-    public void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        string tgt = _target != null && GodotObject.IsInstanceValid(_target) ? $" -> {_target.Name}" : "";
-        string msg = UIContent.FormatLogLine(_sourceName, "Echo", $"{_trigger} fired{tgt}", $"round {_round}");
         GD.Print(msg);
         _cm?.AppendCombatLog(msg);
     }

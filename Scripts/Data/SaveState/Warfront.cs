@@ -53,8 +53,6 @@ public class Warfront
     /// <summary>Aggressor's progress, 0–100. ≥100 → defender falls; ≤0 → repelled.</summary>
     public int Advance = 0;
 
-    public int OpenedLunation = 0;
-
     /// <summary>Border tile the front sits on: the deploy target for intervention
     /// (a defender tile bordering the aggressor; the party lands here).</summary>
     public int FocusCol = -1;

@@ -283,18 +283,6 @@ public static class SupplyCacheSystem
         return controllerId;
     }
 
-    /// <summary>Caches currently harvested by <paramref name="controllerId"/>.</summary>
-    public static int CountControlledBy(CycleState cycle, string controllerId)
-    {
-        int n = 0;
-        var world = cycle?.World;
-        if (world == null) return 0;
-        foreach (var p in world.Pois)
-            if (p.Kind == PoiKind.SupplyCache && ControllerOf(p) == controllerId)
-                n++;
-        return n;
-    }
-
     /// <summary>Materials this cache sends the guild per lunation: 0 unless the
     /// guild holds it; an overseer adds the bonus.</summary>
     public static int MaterialsYieldOf(WorldPoi p)
@@ -600,7 +588,6 @@ public static class SupplyCacheSystem
             AggressorName = aggName,
             DefenderName = $"the supply cache in {HostName(cycle, poi)}",
             Advance = CacheSiegeOpenAdvance,
-            OpenedLunation = cycle.Calendar?.CurrentLunation ?? 0,
             FocusCol = poi.X,
             FocusRow = poi.Y,
             StrongholdCol = sc,
@@ -645,7 +632,6 @@ public static class SupplyCacheSystem
             AggressorName = "the Guild",
             DefenderName = $"the supply cache in {HostName(cycle, poi)}",
             Advance = 50,
-            OpenedLunation = cycle.Calendar?.CurrentLunation ?? 0,
             FocusCol = poi.X,
             FocusRow = poi.Y,
             StrongholdCol = sc,
@@ -814,61 +800,6 @@ public static class SupplyCacheSystem
     // ══════════════════════════════════════════════════════════════════════
     // Overseers
     // ══════════════════════════════════════════════════════════════════════
-
-    /// <summary>Post a companion to a guild-controlled cache (+50% yield, injured
-    /// if it falls). Fails (false) if the cache isn't the guild's, already has an
-    /// overseer, or the companion is unavailable.</summary>
-    public static bool AssignOverseer(GuildSaveData save, int poiIndex, string companionId)
-    {
-        var cycle = save?.Cycle;
-        var world = cycle?.World;
-        if (world == null || poiIndex < 0 || poiIndex >= world.Pois.Count)
-            return false;
-        var poi = world.Pois[poiIndex];
-        if (poi.Kind != PoiKind.SupplyCache || ControllerOf(poi) != GuildId ||
-            !string.IsNullOrEmpty(poi.OverseerCompanionId))
-            return false;
-
-        var c = cycle.Companions?.Find(x => x.Id == companionId);
-        if (c == null || !OverseerEligible(save, c))
-            return false;
-
-        poi.OverseerCompanionId = companionId;
-        SaveManager.MarkDirty();
-        SaveManager.Save();
-        GD.Print($"[SupplyCache] {c.Name} posted as overseer of cache {poiIndex}.");
-        return true;
-    }
-
-    /// <summary>Recall the overseer from a cache (no cost, they walk home).</summary>
-    public static bool RecallOverseer(GuildSaveData save, int poiIndex)
-    {
-        var world = save?.Cycle?.World;
-        if (world == null || poiIndex < 0 || poiIndex >= world.Pois.Count)
-            return false;
-        var poi = world.Pois[poiIndex];
-        if (string.IsNullOrEmpty(poi.OverseerCompanionId))
-            return false;
-        poi.OverseerCompanionId = "";
-        SaveManager.MarkDirty();
-        SaveManager.Save();
-        return true;
-    }
-
-    /// <summary>Recruited, alive, healthy, home, and not otherwise committed:
-    /// the same bar envoy missions set, plus "not in the active party".</summary>
-    public static bool OverseerEligible(GuildSaveData save, Companion c)
-    {
-        if (c == null || !c.IsRecruited || c.IsPermadead || c.IsInjured)
-            return false;
-        if (save.ActivePartyCompanionIds.Contains(c.Id) || c.Posting == CompanionPosting.Field)
-            return false;
-        if (CouncilQueries.IsOnMission(c.Id) || CouncilQueries.IsImprisoned(c.Id))
-            return false;
-        if (IsOverseer(c.Id))
-            return false;
-        return true;
-    }
 
     // ══════════════════════════════════════════════════════════════════════
     // Helpers

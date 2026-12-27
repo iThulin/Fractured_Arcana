@@ -44,9 +44,6 @@ public partial class CombatUI : CanvasLayer
 	[Signal] public delegate void PriorityPassPressedEventHandler();
 	/// <summary>§7c: explicit Respond affordance. Pulls the responder's hand up.</summary>
 	[Signal] public delegate void PriorityRespondPressedEventHandler();
-	/// <summary>(2026-07-29) Stance switcher: the player clicked a stance button
-	/// for the selected martial unit. CombatManager routes to TrySwitchStance.</summary>
-	[Signal] public delegate void StanceSwitchRequestedEventHandler(string stanceId);
 	/// <summary>Action bar (2026-09-08): a button for a non-card action was pressed;
 	/// the int is a UnitAction. CombatManager arms it for the next target click.</summary>
 	[Signal] public delegate void UnitActionRequestedEventHandler(int action);
@@ -88,7 +85,6 @@ public partial class CombatUI : CanvasLayer
 	private Label _mpText;
 	private Label _statLine;
 	private Label _stanceLine;
-	private HBoxContainer _stanceRow;   // 2026-07-29: clickable stance switcher
 	private HBoxContainer _actionRow;   // 2026-09-08: strike / shove / fire station
 	private HFlowContainer _statusIconRow;
 	private VBoxContainer _logBox;
@@ -100,7 +96,6 @@ public partial class CombatUI : CanvasLayer
 	private Button _endTurnButton;
 	private Button _scrollsButton;           // consumables (2026-08-13)
 	private PanelContainer _consumablePopup; // built on demand, freed on close
-	private Button _confirmDeploymentButton;
 
 	// Pending selected unit state for when ShowSelectedUnit arrives before BuildUI
 	private Unit _pendingUnit = null;
@@ -116,10 +111,6 @@ public partial class CombatUI : CanvasLayer
 	private VBoxContainer _enemyRosterBox;
 
 	// ── Popups ───────────────────────────────────────────────────────────
-	private PopupPanel _gravePopup;
-	private ItemList _graveList;
-	private PopupPanel _deckPopup;
-	private ItemList _deckList;
 
 	// ── Log ring buffer ──────────────────────────────────────────────────
 	private readonly Queue<string> _logQueue = new Queue<string>();
@@ -164,7 +155,7 @@ public partial class CombatUI : CanvasLayer
 			return;
 		if (StackWindowInteractive)
 			return;
-		if (PileViewer.IsOpen || (_deckPopup?.Visible ?? false) || (_gravePopup?.Visible ?? false) || (_logPopup?.Visible ?? false))
+		if (PileViewer.IsOpen || (_logPopup?.Visible ?? false))
 			return;
 
 		if (_endTurnButton.Text == "Confirm Deployment")
@@ -285,13 +276,6 @@ public partial class CombatUI : CanvasLayer
 		_stanceLine.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		_stanceLine.Visible = false;
 		vbox.AddChild(_stanceLine);
-
-		// Stance switcher (2026-07-29): one button per trained stance for the
-		// selected martial unit, the control TrySwitchStance never had.
-		_stanceRow = new HBoxContainer { Name = "StanceRow", Visible = false };
-		_stanceRow.AddThemeConstantOverride("separation", 6);
-		_stanceRow.Alignment = BoxContainer.AlignmentMode.Center;
-		vbox.AddChild(_stanceRow);
 
 		// Action bar: the unit's non-card verbs with their AP cost. A pressed button
 		// arms the action; the next click on a target performs it.
@@ -493,19 +477,6 @@ public partial class CombatUI : CanvasLayer
 		block.AddThemeConstantOverride("separation", 6);
 		AddChild(block);
 
-		// Confirm Deployment (hidden by default; End Turn also morphs as today)
-		_confirmDeploymentButton = new Button
-		{
-			Name = "ConfirmDeployBtn",
-			Text = "Confirm Deployment",
-			Visible = false,
-			CustomMinimumSize = new Vector2(EndTurnWidth, 40),
-		};
-		UITheme.ApplyGlassButtonStyle(_confirmDeploymentButton, isPrimary: true);
-		_confirmDeploymentButton.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
-		_confirmDeploymentButton.Pressed += () => EmitSignal(SignalName.ConfirmDeploymentPressed);
-		block.AddChild(_confirmDeploymentButton);
-
 		// Consumables (2026-08-13): the scroll satchel, beside End Turn.
 		// Combat is the only place actives fire (v1: "actives are scrolls").
 		_scrollsButton = new Button
@@ -658,20 +629,6 @@ public partial class CombatUI : CanvasLayer
 
 	private void BuildPopups()
 	{
-		_deckPopup = new PopupPanel { Name = "DeckPopup" };
-		_deckList = new ItemList { Name = "DeckList" };
-		_deckList.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-		_deckList.CustomMinimumSize = new Vector2(220, 300);
-		_deckPopup.AddChild(_deckList);
-		AddChild(_deckPopup);
-
-		_gravePopup = new PopupPanel { Name = "GravePopup" };
-		_graveList = new ItemList { Name = "GraveList" };
-		_graveList.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-		_graveList.CustomMinimumSize = new Vector2(220, 300);
-		_gravePopup.AddChild(_graveList);
-		AddChild(_gravePopup);
-
 		// V1: full combat-log history (ticker click).
 		_logPopup = new PopupPanel { Name = "LogPopup" };
 		_logHistoryList = new ItemList { Name = "LogHistoryList" };
@@ -1168,8 +1125,6 @@ public partial class CombatUI : CanvasLayer
 				_statLine.Text = "";
 			if (_stanceLine != null)
 				_stanceLine.Visible = false;
-			if (_stanceRow != null)
-				_stanceRow.Visible = false;
 			ClearStatusIcons();
 			RefreshInspectBlock(null, false);   // V2: hide enemy blocks
 			return;
@@ -1254,32 +1209,10 @@ public partial class CombatUI : CanvasLayer
 			}
 		}
 
-		RefreshStanceRow(unit, isEnemy);
 		RefreshActionRow(unit, isEnemy);
 
 		RefreshStatusIcons(unit);
 		RefreshInspectBlock(unit, isEnemy);
-	}
-
-	/// <summary>Rebuilds the stance-switch buttons for the selected unit.
-	/// (2026-07-29) The stance system was fully implemented end to end
-	/// (registry, per-unit trained lists, TrySwitchStance with its 1-AP
-	/// once-per-turn cost, passive/attack hooks), but no control ever CALLED
-	/// TrySwitchStance, so martials were locked into their first stance for
-	/// life. This row is that control: one button per trained stance; the
-	/// active one is highlighted and disabled; the rest emit
-	/// StanceSwitchRequested, which CombatManager routes to TrySwitchStance.
-	/// Hidden for enemies, non-martials, and single-stance units.</summary>
-	private void RefreshStanceRow(Unit unit, bool isEnemy)
-	{
-		// 2026-09-28: the stance buttons moved to the technique tray on the bottom
-		// bar (TechniqueTray stance row, fed by CombatManager.StanceViewsFor). The
-		// unit panel keeps the stance line with Edge; this row stays hidden.
-		if (_stanceRow == null)
-			return;
-		foreach (Node child in _stanceRow.GetChildren())
-			child.QueueFree();
-		_stanceRow.Visible = false;
 	}
 
 	/// <summary>Rebuilds the action bar for the selected unit from ActionProvider.
@@ -1458,17 +1391,6 @@ public partial class CombatUI : CanvasLayer
 			_logHistory.RemoveAt(0);
 
 		RedrawLog();
-	}
-
-	public void ClearActionLog()
-	{
-		_logQueue.Clear();
-		_logHistory.Clear();
-		if (_logLines == null)
-			return;
-		foreach (var lbl in _logLines)
-			if (lbl != null)
-				lbl.Text = "";
 	}
 
 	/// <summary>V1: ticker click opens the full scrollable history (§5).</summary>
@@ -2015,21 +1937,6 @@ public partial class CombatUI : CanvasLayer
 
 		_drawPileShown = drawPile != null ? new List<Card>(drawPile) : new List<Card>();
 		_discardPileShown = discardPile != null ? new List<Card>(discardPile) : new List<Card>();
-
-		if (_deckList != null)
-		{
-			_deckList.Clear();
-			if (drawPile != null)
-				foreach (var c in drawPile)
-					_deckList.AddItem(c.CardName);
-		}
-		if (_graveList != null)
-		{
-			_graveList.Clear();
-			if (discardPile != null)
-				foreach (var c in discardPile)
-					_graveList.AddItem(c.CardName);
-		}
 	}
 
 	// ════════════════════════════════════════════════════════════════════

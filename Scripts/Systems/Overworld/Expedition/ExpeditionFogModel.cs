@@ -16,7 +16,7 @@ using System.Collections.Generic;
 // Collaborators:  FogOfWarManager.cs (owns one; keeps the node
 //                 mirror in sync), ExpeditionManager.cs (reads it
 //                 for gates + WriteVisibleToWorld)
-// See:            docs/atlas_expedition_convergence_v1.md §Step 1
+// See:            docs/archive/atlas_expedition_convergence_v1.md §Step 1
 //
 // Scope contract: entries mirror the LOADED window (the streaming
 // disc), exactly the set the old node-scraping code iterated. An

@@ -138,8 +138,6 @@ public static class BuildingDatabase
                     Id = template.Id,
                     Name = template.Name,
                     Tier = 0,
-                    Category = template.Category,
-                    SchoolAffinity = template.SchoolAffinity,
                     MaxIntegrity = 20,       // flat baseline for now; see BuildingSaveData
                     CurrentIntegrity = 20,   // and campus_siege_and_defense_v1 §4
                 };

@@ -543,11 +543,8 @@ public static class FieldPostings
                 if (poi != null && SupplyCacheSystem.ControllerOf(poi) == SupplyCacheSystem.GuildId
                     && string.IsNullOrEmpty(poi.OverseerCompanionId))
                 {
-                    // Written directly rather than through AssignOverseer: that
-                    // path requires "not in the active party", which a crew
-                    // member taken into the field still fails, and it performs
-                    // a full save mid-verb. The guild-control check above is
-                    // the one that matters.
+                    // The guild-control check above is the one that matters: a
+                    // crew member in the field counts as "in the active party".
                     string first = FirstAble(cycle, force);
                     if (!string.IsNullOrEmpty(first))
                     {

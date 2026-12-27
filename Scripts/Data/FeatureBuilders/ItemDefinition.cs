@@ -42,17 +42,6 @@ public enum WeaponClass
 }
 
 /// <summary>
-/// Which unit class this item is designed for.
-/// "Any" means it can be equipped by either.
-/// </summary>
-public enum ItemUnitClass
-{
-    Any,
-    Wizard,
-    Martial,
-}
-
-/// <summary>
 /// Data-driven passive behaviours. CombatManager and Unit check these at the
 /// appropriate moment. Add new values here as needed; no other code changes
 /// required until you want to implement the behaviour itself.

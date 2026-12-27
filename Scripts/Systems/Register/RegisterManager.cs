@@ -147,9 +147,6 @@ public partial class RegisterManager : Node
         Instance._rateToken = $"combat:{Instance._lastSceneId}:{round}";
     }
 
-    /// <summary>True when the explanation behind <paramref name="key"/> has already been shown.</summary>
-    public static bool HasSeen(string key) => Instance != null && Instance.IsSeen(key);
-
     /// <summary>A screen gives the Register a region of its own (provinces 7f, PR42), in the UI's
     /// pixels: the slip and the margin notes open only inside it, from its top (or, with
     /// <paramref name="growUp"/>, from its foot). The newest claim wins. It ends with
@@ -459,7 +456,7 @@ public partial class RegisterManager : Node
         var current = GetTree().CurrentScene;
         string lower = (current?.SceneFilePath ?? "").ToLowerInvariant();
         // Same rule as HudManager: pre-game menus only.
-        return current == null || lower.Contains("mainmenu") || lower.Contains("newgame") || lower.Contains("titlescreen");
+        return current == null || lower.Contains("newgame") || lower.Contains("titlescreen");
     }
 
     // ════════════════════════════════════════════════════════════════════════

@@ -54,7 +54,7 @@ public partial class OverworldSpellManager : Node2D
     /// <summary>Base per-expedition Essence pool (§5 Group D starting value).</summary>
     public const int BaseEssencePool = 10;
 
-    private enum CastState { Idle, Targeting, PathTargeting }
+    private enum CastState { Idle, Targeting }
 
     private ExpeditionManager _expedition;
     private OverworldHexGrid _grid;
@@ -95,11 +95,7 @@ public partial class OverworldSpellManager : Node2D
     /// player using the 3D view could arm a tile-targeted spell and see no range
     /// at all. Another injected hook rather than a second painter, matching
     /// TileQuery / FogQuery / StrideLockQuery above.</para></summary>
-    public System.Action<List<Vector2I>, List<Vector2I>> TargetTilesChanged;
-
-    // ── S3: path targeting (Bone Scout, Beast Envoy) ─────────────────────
-    private readonly List<Vector2I> _path = new();
-    private int _pathMax;
+    public System.Action<List<Vector2I>> TargetTilesChanged;
 
     /// <summary>S3 (Emulate): cost override consumed at the next resolve.</summary>
     private int? _costOverride = null;
@@ -148,8 +144,6 @@ public partial class OverworldSpellManager : Node2D
     private bool _warnedUnbuiltAttunement = false;
 
     private bool IsAdept => _school == "Adept";
-
-    public bool IsTargeting => _state == CastState.Targeting;
 
     // ════════════════════════════════════════════════════════════════════
     // Lifecycle
@@ -559,8 +553,6 @@ public partial class OverworldSpellManager : Node2D
     {
         if (def.TargetingType == "Tile")
             BeginTargeting(def);
-        else if (def.TargetingType == "Path")
-            BeginPathTargeting(def);
         else
             ResolveCast(def, _expedition.PartyLocal);
     }
@@ -621,7 +613,7 @@ public partial class OverworldSpellManager : Node2D
             _highlighted.Add(hex);
         }
 
-        TargetTilesChanged?.Invoke(new List<Vector2I>(_validTargets), new List<Vector2I>());
+        TargetTilesChanged?.Invoke(new List<Vector2I>(_validTargets));
 
         _expedition.SpellInfo($"{def.Name}: choose a target (right-click or Esc to cancel).");
     }
@@ -820,107 +812,11 @@ public partial class OverworldSpellManager : Node2D
         }
     }
 
-    // ── S3: path targeting (Bone Scout, Beast Envoy) ──────────────────────
-
-    /// <summary>Begin drawing a scout path from the party's tile: click a
-    /// hex adjacent to the path's end to extend, click the end again to send
-    /// the scout, Esc/right-click to cancel. Live count in the info line.</summary>
-    private void BeginPathTargeting(OverworldSpellDefinition def)
-    {
-        _targetingSpell = def;
-        _pathMax = def.Range > 0 ? def.Range : 5;
-        _path.Clear();
-        _path.Add(_expedition.PartyLocal);
-        _state = CastState.PathTargeting;
-        RefreshPathHighlights();
-        _expedition.SpellInfo($"{def.Name}: draw a path (0/{_pathMax}). Click the last hex to send, right-click to cancel.");
-    }
-
-    private void RefreshPathHighlights()
-    {
-        foreach (var hex in _highlighted)
-        {
-            hex.GetNodeOrNull("SpellTargetHighlight")?.QueueFree();
-            hex.GetNodeOrNull("SpellPathHighlight")?.QueueFree();
-        }
-        _highlighted.Clear();
-
-        // The drawn path (solid) …
-        for (int i = 1; i < _path.Count; i++)
-            if (_grid.Hexes.TryGetValue(_path[i], out var hex))
-            {
-                hex.AddChild(new Polygon2D
-                {
-                    Polygon = OverworldHex.MakeHexPoints(OverworldHex.GetHexSize()),
-                    Color = new Color(UITheme.SpellTargetHighlight, 0.55f),
-                    ZIndex = 4,
-                    Name = "SpellPathHighlight",
-                });
-                _highlighted.Add(hex);
-            }
-
-        // … and, if it can still grow, the candidate next steps (faint).
-        if (_path.Count - 1 < _pathMax)
-            foreach (var n in _grid.GetNeighbors(_path[^1]))
-            {
-                if (_path.Contains(n) || !_grid.Hexes.TryGetValue(n, out var hex))
-                    continue;
-                hex.AddChild(new Polygon2D
-                {
-                    Polygon = OverworldHex.MakeHexPoints(OverworldHex.GetHexSize()),
-                    Color = UITheme.SpellTargetHighlight,
-                    ZIndex = 4,
-                    Name = "SpellTargetHighlight",
-                });
-                _highlighted.Add(hex);
-            }
-
-        // The 3D view has no hex nodes to paint, so it is told the same two sets:
-        // the candidate next steps as the range, and the drawn path itself.
-        var candidates = new List<Vector2I>();
-        if (_path.Count - 1 < _pathMax)
-            foreach (var n in _grid.GetNeighbors(_path[^1]))
-                if (!_path.Contains(n) && _grid.Hexes.ContainsKey(n))
-                    candidates.Add(n);
-        TargetTilesChanged?.Invoke(candidates, new List<Vector2I>(_path));
-    }
-
-    private bool HandlePathClick(Vector2I axial)
-    {
-        // Click the path's end again → send the scout.
-        if (axial == _path[^1] && _path.Count > 1)
-        {
-            var def = _targetingSpell;
-            var path = new List<Vector2I>(_path);
-            CancelTargeting(null);
-            ResolveCast(def, path[^1], path);
-            return true;
-        }
-
-        // Extend: adjacent to the end, unvisited, loaded, within length.
-        if (_path.Count - 1 < _pathMax &&
-            !_path.Contains(axial) &&
-            _grid.Hexes.ContainsKey(axial) &&
-            _grid.GetNeighbors(_path[^1]).Contains(axial))
-        {
-            _path.Add(axial);
-            RefreshPathHighlights();
-            _expedition.SpellInfo($"{_targetingSpell.Name}: path {_path.Count - 1}/{_pathMax}. " +
-                                  "Click the last hex to send, right-click to cancel.");
-            return true;
-        }
-
-        _expedition.SpellInfo("The scout can't reach that. Extend from the path's end.");
-        return true;
-    }
-
     /// <summary>Grid click while targeting. Returns true when the click was
     /// consumed (valid or not) so ExpeditionManager doesn't route it to
     /// movement; false when Idle.</summary>
     public bool HandleHexClicked(Vector2I axial)
     {
-        if (_state == CastState.PathTargeting)
-            return HandlePathClick(axial);
         if (_state != CastState.Targeting)
             return false;
 
@@ -955,14 +851,12 @@ public partial class OverworldSpellManager : Node2D
         foreach (var hex in _highlighted)
         {
             hex.GetNodeOrNull("SpellTargetHighlight")?.QueueFree();
-            hex.GetNodeOrNull("SpellPathHighlight")?.QueueFree();
         }
         _highlighted.Clear();
         _validTargets.Clear();
-        _path.Clear();
         _targetingSpell = null;
         _state = CastState.Idle;
-        TargetTilesChanged?.Invoke(new List<Vector2I>(), new List<Vector2I>());
+        TargetTilesChanged?.Invoke(new List<Vector2I>());
         if (message != null)
         {
             _costOverride = null;  // an aborted Emulate charges nothing
@@ -975,8 +869,7 @@ public partial class OverworldSpellManager : Node2D
     // Resolution + dispatch
     // ════════════════════════════════════════════════════════════════════
 
-    private void ResolveCast(OverworldSpellDefinition def, Vector2I target,
-                             List<Vector2I> path = null)
+    private void ResolveCast(OverworldSpellDefinition def, Vector2I target)
     {
         bool scroll = IsScrollCast(def);
 
@@ -1003,7 +896,7 @@ public partial class OverworldSpellManager : Node2D
             return;
         }
 
-        string result = Dispatch(def, target, path);
+        string result = Dispatch(def, target);
         if (result == null)
         {
             // Effect refused (validation raced): no Essence spent, no
@@ -1076,8 +969,7 @@ public partial class OverworldSpellManager : Node2D
 
     /// <summary>The dispatcher, with a bespoke key per spell. Returns a short result
     /// string for the info line, or null if the effect refused (no charge).</summary>
-    private string Dispatch(OverworldSpellDefinition def, Vector2I target,
-                            List<Vector2I> path = null)
+    private string Dispatch(OverworldSpellDefinition def, Vector2I target)
     {
         var world = _expedition.WorldRef;
         var window = _expedition.WindowRef;
@@ -1172,20 +1064,6 @@ public partial class OverworldSpellManager : Node2D
 
                 return $"the dead speak: {exposed} patrol(s) betrayed" +
                        (bearing == "" ? "" : $"; {bearing}") + taught;
-            }
-
-            case "bone_scout":
-            case "beast_envoy":
-            {
-                if (path == null || path.Count < 2)
-                    return null;
-                int charted = 0;
-                for (int i = 1; i < path.Count; i++)
-                    if (window.TryLocalToWorld(path[i], out int sc, out int sr))
-                        charted += _expedition.SpellChartHexRadius(sc, sr,
-                            (int)def.Param("chartRadius", 0));
-                string who = def.EffectKey == "bone_scout" ? "the bones walk" : "the beast runs";
-                return $"{who}: {charted} tile(s) charted along the path";
             }
 
             case "pallid_bargain":

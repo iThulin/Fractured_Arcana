@@ -641,23 +641,6 @@ public partial class HexGridManager : Node3D
         }
     }
 
-    /// <summary>Terrain for a far-field point: the world-adjacency bias for its side when
-    /// one is set (the vista's outer ring already leans 90% that way), otherwise the same
-    /// classification the arena and vista use.</summary>
-    private TileTerrainType FarFieldTerrainAt(MapField field, Vector2 worldXZ, List<PaletteRule> palette)
-    {
-        Vector2I coord = NearestAxial(worldXZ);
-
-        if (VistaTerrainBias.Count > 0 && VistaTerrainBias.TryGetValue(DominantDirection(coord), out var biased))
-            return biased;
-
-        float elevation = field.SampleElevation01(coord);
-        float moisture = field.SampleMoisture01(coord);
-        return palette != null
-            ? field.ClassifyByPalette(palette, elevation, moisture)
-            : field.ClassifyTerrain(Theme, elevation, moisture);
-    }
-
     /// <summary>World XZ to the nearest axial coord (cube rounding).</summary>
     private Vector2I NearestAxial(Vector2 worldXZ)
     {

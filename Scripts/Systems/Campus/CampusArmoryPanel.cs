@@ -10,7 +10,7 @@ using static CampusUi;
 // Collaborators:  CampusPanel.cs (base), CampusContext.cs,
 //                 EquipmentLoadout.cs (save.Armory does all mutation),
 //                 ItemDatabase.cs, UITheme.RarityColor
-// See:            docs/campus_tab_extraction_v1.md (Phase 2)
+// See:            docs/archive/campus_tab_extraction_v1.md (Phase 2)
 // ============================================================
 
 /// <summary>Armory. Every mutation goes through <c>save.Armory</c>

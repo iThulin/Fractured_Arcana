@@ -54,8 +54,6 @@ public class CompanionArcStatus
     /// reprise encounter exists. The one-beat shorthand replaces the ladder.</summary>
     public bool HasReprise = false;
 
-    /// <summary>Whether the companion has been anchored in the Hall.</summary>
-    public bool IsAnchored = false;
 }
 
 /// <summary>Companion arc tracker: a stateless query layer over save flags
@@ -173,7 +171,6 @@ public static class CompanionArcTracker
         if (!string.IsNullOrEmpty(arc.HallAnchorFlag))
         {
             var metaFlags = save.Ledger?.MetaNarrativeFlags;
-            status.IsAnchored = metaFlags != null && metaFlags.Contains(arc.HallAnchorFlag);
         }
 
         return status;

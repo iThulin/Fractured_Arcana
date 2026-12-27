@@ -12,7 +12,7 @@ using static CampusUi;
 //                 CampusUi.cs, DealRecord.cs (EternalLedger
 //                 .DealRecords), UITheme.cs
 // See:            negotiation doc §7b;
-//                 docs/campus_tab_extraction_v1.md, Phase 2
+//                 docs/archive/campus_tab_extraction_v1.md, Phase 2
 // ============================================================
 
 /// <summary>Hall of Records. Reads <c>EternalLedger.DealRecords</c>, which is permanent,

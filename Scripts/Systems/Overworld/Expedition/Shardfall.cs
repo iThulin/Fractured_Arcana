@@ -66,8 +66,6 @@ public static class Shardfall
     public static bool GroveAwake(GuildSaveData save, ShardZone zone)
         => HasGrove(save, zone) && !zone.GroveAsleep;
 
-    public static int GroveCount(GuildSaveData save) => save?.Ledger?.GroveKeys?.Count ?? 0;
-
     /// <summary>Record a grove. Returns the line for the player.</summary>
     public static string RaiseGrove(GuildSaveData save, ShardZone zone)
     {
@@ -106,9 +104,6 @@ public static class Shardfall
     public const int DigPerPostedMoon = 15;
     /// <summary>Every gain is multiplied by this while the castle stands in reach of the vault.</summary>
     public const float CastleDigMult = 1.5f;
-
-    /// <summary>Is the vault dug out? Its gate can be entered.</summary>
-    public static bool DugOut(ShardZone zone) => zone != null && zone.Excavation >= 100;
 
     /// <summary>Dig toward a vault. Returns what was gained, after the castle's help and the cap.</summary>
     public static int Dig(CycleState cycle, ShardZone zone, int amount)

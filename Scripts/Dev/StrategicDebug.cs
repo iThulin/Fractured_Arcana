@@ -45,7 +45,7 @@ using Godot;
 //                 (ProcessPendingStraggle / RunLunationTick /
 //                 ShowConjunction consume all three),
 //                 KingdomTickSimulation.cs (WarfrontOpenThreshold)
-// See:            docs/build_order_v4.md §3 item 2 (the strategic
+// See:            docs/archive/build_order_v4.md §3 item 2 (the strategic
 //                 smoke tests, built 2026-07-21 and never run),
 //                 §7 (SCAFFOLDING, remove before any external
 //                 build), docs/convergence_finale_spec_v1.md §13

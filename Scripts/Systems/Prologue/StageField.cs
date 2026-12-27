@@ -33,7 +33,7 @@ public sealed class StageField
 
     /// <summary>The fight's nodes, taken out of its scene before it enters the tree: the fight itself,
     /// its HUD, the hand and the cards.</summary>
-    private static readonly string[] FightNodes = { "GameRunner", "CombatUI", "DeckUI", "Player", "CardData", "CardDropHandler" };
+    private static readonly string[] FightNodes = { "GameRunner", "CombatUI", "DeckUI", "Player", "CardDropHandler" };
 
     /// <summary>The battlefield scene, read once and held for the session (D23). A scene only a C# wrapper
     /// holds can be collected while Instantiate reads it, and reading the same path again while its last

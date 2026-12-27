@@ -3,22 +3,18 @@ using System.Collections.Generic;
 // ============================================================
 // RegionDefinition.cs
 //
-// Purpose:        Overworld region data: grid dimensions, POI
-//                 counts, a field-based base-terrain palette
-//                 (elevation/moisture rules), feature toggles
-//                 (rivers, mountains, roads), difficulty tier,
-//                 and gold/reward multipliers. The region defines
-//                 STRUCTURE; the run seed drives randomisation.
+// Purpose:        Overworld region data: names, difficulty tier and
+//                 multiplier, settlement density, and where the
+//                 region wants to sit on the world.
 // Layer:          Data
 // Collaborators:  RegionLoader.cs (JSON parser),
-//                 OverworldHexGrid.cs (consumes grid + palette),
-//                 OverworldField.cs (consumes base terrain),
-//                 POIGenerator.cs (consumes POI counts),
-//                 OverworldRunManager.cs (consumes difficulty)
+//                 RegionMatcher.cs (consumes affinity),
+//                 WorldGenerator.cs (consumes tier, density and
+//                 OverworldPaletteRule)
 // See:            README §4.2 (Adding a Region)
 // ============================================================
 
-/// <summary>All parameters defining one overworld region.</summary>
+/// <summary>One overworld region.</summary>
 public class RegionDefinition
 {
     // ── Identity ────────────────────────────────────────────────────────
@@ -44,47 +40,17 @@ public class RegionDefinition
     /// </summary>
     public string DisplayTier = "The Borderlands";
 
-    // ── Grid dimensions ─────────────────────────────────────────────────
-    public int GridWidth = 15;
-    public int GridHeight = 15;
-    public int StepBudget = 22;
-
-    // ── POI distribution ────────────────────────────────────────────────
-    public int CombatPOICount = 10;
-    public int RestPOICount = 4;
-    public int OutpostPOICount = 0;
-    public int NarrativePOICount = 3;
-    public int NegotiationPOICount = 0;
-
-    // ── Feature toggles ──────────────────────────────────────────────────
-    public bool HasRiver = true;
-    public bool HasMountainRange = false;
-    public bool HasRoads = true;
-    public int RiverCrossingCount = 2;
-
-    // ── Base terrain palette ─────────────────────────────────────────────
-    public OverworldBaseTerrain BaseTerrain = new();
+    // ── Placement on the world ───────────────────────────────────────────
     public RegionAffinity Affinity = new();
 
     // ── Difficulty multipliers ────────────────────────────────────────────
     public float EnemyDifficultyMult = 1.0f;
-    public float GoldRewardMult = 1.0f;
 
     /// <summary>Multiplier on how many cities/towns this region grows when it owns a
     /// territory. 1.0 = baseline; >1 = denser/more urban (the Tinker city-states),
     /// <1 = emptier wilds. Read by Settlements.Generate. Default 1.0 leaves every
     /// existing region unchanged.</summary>
     public float SettlementDensity = 1.0f;
-}
-
-/// <summary>Field tuning + terrain palette for a region.</summary>
-public class OverworldBaseTerrain
-{
-    public float ElevationFrequency = 0f;
-    public float MoistureFrequency = 0f;
-    public float DetailWeight = -1f;
-    public List<OverworldPaletteRule> Palette = new();
-    public bool HasPalette => Palette != null && Palette.Count > 0;
 }
 
 /// <summary>One elevation/moisture classification rule. First matching rule wins.</summary>

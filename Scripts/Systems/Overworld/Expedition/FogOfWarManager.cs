@@ -23,7 +23,7 @@ using System.Collections.Generic;
 //                 OverworldHex.cs (display mirror),
 //                 ExpeditionManager.cs (gates + world write-back)
 // See:            README §6 (Fog of War);
-//                 docs/atlas_expedition_convergence_v1.md §Step 1
+//                 docs/archive/atlas_expedition_convergence_v1.md §Step 1
 // ============================================================
 
 /// <summary>Manages fog-of-war state for the overworld hex grid. Phase 1 implementation is a simple radius reveal: vision range + 1 row of silhouettes. Phase 2+ will add intel-based long-range reveals and per-school abilities.</summary>

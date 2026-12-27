@@ -73,7 +73,6 @@ public static class TeleportSigil
 {
     public const string Id = "teleport_sigil";
     public const string GateNetwork = "gate_network";
-    public const string SallyPort = "sally_port";
 
     // ── Portal strike tuning (starting values) ───────────────────────────
     public const int KnowledgeToStrike = 4;

@@ -208,7 +208,6 @@ public class TileData
     /// Convenience accessor: true when a memorial is present and has not been consumed by a card effect this turn. Note that a memorial may be present but "consumed" (flagged for removal at end of turn) if a card effect has interacted with it, so this accessor checks both conditions.
     /// </summary>
     public bool HasMemorial => Memorial != null && !Memorial.ConsumedThisTurn;
-    public bool IsHallowed => HasMemorial && Memorial.State == MemorialState.Hallowed;
 
     public int SummonDiscount = 0;
     public int SummonDiscountTurns = 0;

@@ -19,8 +19,6 @@ public static class MapRecipeRegistry
     private static readonly Dictionary<string, MapRecipe> _recipes = new();
     private static bool _loaded;
 
-    public static IReadOnlyDictionary<string, MapRecipe> All => _recipes;
-
     public static void EnsureLoaded(string dir = "res://Data/Maps")
     {
         if (_loaded)

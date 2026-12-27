@@ -17,8 +17,8 @@ using static CampusUi;
 // Collaborators:  CampusPanel.cs (base), CampusContext.cs,
 //                 DeclarationService.cs, DisciplineExam.cs,
 //                 ChronicleScheduler (the conferral)
-// See:            docs/guild_screen_retirement_v1.md (part B),
-//                 docs/campus_tab_extraction_v1.md (Phase 2)
+// See:            docs/archive/guild_screen_retirement_v1.md (part B),
+//                 docs/archive/campus_tab_extraction_v1.md (Phase 2)
 // ============================================================
 
 /// <summary>The Disciplines panel, the room the Grand Hall opens. Its id stays

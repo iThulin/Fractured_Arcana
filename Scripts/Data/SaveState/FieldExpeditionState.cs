@@ -33,7 +33,7 @@ using System.Text.Json.Serialization;
 //                 WorldData.cs (StagingPoint, ShardZone, WorldPoi),
 //                 FieldExpeditionSaveAssert.cs (round-trip proof)
 // See:            docs/expedition_bastion_and_field_party_handoff_v1.md,
-//                 docs/expedition_bastion_pressure_test_2026-09-21.md,
+//                 docs/archive/expedition_bastion_pressure_test_2026-09-21.md,
 //                 docs/mobile_fortress_expedition_spec_v1.md (the crew
 //                 stations this splits away from)
 // ============================================================

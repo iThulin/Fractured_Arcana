@@ -27,7 +27,6 @@ public partial class CardUpgradeScreen : Control
     [Export] public PackedScene CardUIScene;
     [Export] public string ReturnScenePath = "res://Scenes/Overworld/StrategicScene.tscn";
 
-    private const int MAX_TIER = 4;
     private bool _bypassCastRequirement = false;
 
     public static class CardUpgradeCosts

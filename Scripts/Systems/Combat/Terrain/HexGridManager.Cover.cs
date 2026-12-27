@@ -108,12 +108,6 @@ public partial class HexGridManager
         return best;
     }
 
-    /// <summary>True when <paramref name="attacker"/> has a shot at the defender
-    /// that no facing neighbour on the defender's side can flank-protect, i.e.
-    /// <see cref="CoverBetween"/> is None. Used by AI scoring and UI markers.</summary>
-    public bool IsFlanked(Vector2I defender, Vector2I attacker)
-        => CoverBetween(defender, attacker) == CoverKind.None;
-
     /// <summary>Best cover a unit standing on <paramref name="coord"/> would have
     /// against ANY of <paramref name="threats"/>. Worst case across threats matters
     /// more for AI tile choice than the average, so this returns the minimum.</summary>

@@ -8,14 +8,12 @@ using System.Collections.Generic;
 //                 generation. The structural twin of MapField (combat),
 //                 sampling per-axial elevation and moisture from layered
 //                 FastNoiseLite, then classifying (elevation, moisture)
-//                 into an OverworldHex.TerrainType via a region palette.
-//                 This replaces the hardcoded-biome-centre generator in
-//                 OverworldHexGrid with coherent, seed-reproducible
-//                 terrain at any map size.
+//                 into an OverworldHex.TerrainType via a palette:
+//                 coherent, seed-reproducible terrain at any map size.
 // Layer:          System (generation helper)
-// Collaborators:  OverworldHexGrid (samples this per hex),
-//                 OverworldHex (TerrainType), RegionDefinition
-//                 (OverworldBaseTerrain + OverworldPaletteRule)
+// Collaborators:  WorldGenerator (samples this per tile),
+//                 OverworldHex (TerrainType), RegionDefinition.cs
+//                 (OverworldPaletteRule)
 // Notes:          Pure / deterministic. No GD.Randf calls, so the same seed
 //                 always yields the same field. Mirrors MapField's
 //                 AxialToPlane deskew and Norm01 remap so the overworld
@@ -23,11 +21,10 @@ using System.Collections.Generic;
 // ============================================================
 
 /// <summary>
-/// Deterministic elevation + moisture field for one overworld region. Given a seed,
+/// Deterministic elevation + moisture field for the overworld. Given a seed,
 /// produces coherent terrain: water pools in lows, mountains/volcanic cap ridges,
 /// forest fills the wet mid-band, etc. <see cref="ClassifyByPalette"/> turns the two
-/// scalars into an <see cref="OverworldHex.TerrainType"/> using region-authored rules;
-/// <see cref="SampleElevation01"/> additionally drives the gradient-traced river.
+/// scalars into an <see cref="OverworldHex.TerrainType"/> using an ordered rule list.
 /// </summary>
 public sealed class OverworldField
 {
@@ -35,7 +32,7 @@ public sealed class OverworldField
     private readonly FastNoiseLite _moisture;
     private readonly FastNoiseLite _detail;
 
-    // ── Tuning (override after construction; region values applied by the grid) ──
+    // ── Tuning (override after construction; WorldGenerator sets its own) ──
 
     /// <summary>Lower = broader regions; higher = busier terrain.</summary>
     public float ElevationFrequency = 0.11f;

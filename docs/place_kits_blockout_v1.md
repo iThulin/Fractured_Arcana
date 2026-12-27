@@ -1,5 +1,7 @@
 # Place kits, blockout (v1.1, 2026-12-08)
 
+**Status, 2026-12-27:** superseded. The village, the pass and the siege lines are now built as places (`docs/place_first_maps_v1.md`), and the recipe features below were removed with the last map that used them. The building shapes and the scale ruling (one tile is about 2 metres) still stand.
+
 **Status:** written to the Mac checkout (`combat/c3-posts`, on top of the uncommitted PC1 work). v1 compiled and ran; **v1.1 is not compiled or played.** Blockout shapes only; finished art replaces them later without changing footprints or rules.
 
 ## Why

@@ -5,12 +5,8 @@ using System;
 // CityServicesHost.cs
 //
 // Purpose:        Floats a visited enemy CAPITAL's services menu over
-//                 the live strategic/city view, the Phase 3 "services"
-//                 verb (shops / recruit / quests). A shell for now: the
-//                 sections are placeholders, wired to nothing, so the
-//                 interaction loop (enter capital → services panel →
-//                 close back to the city) exists before the individual
-//                 services are built out (P3.2+).
+//                 the live strategic/city view, with its market, hiring hall
+//                 and contracts board.
 // Layer:          UI (strategic view)
 // Collaborators:  StrategicView.cs (opens one when a capital is
 //                 entered, closes it on leave), WorldAtlas3D.cs
@@ -23,7 +19,7 @@ using System;
 /// over the live city view. Mirrors <see cref="HomeBuildingPanelHost"/>, but for an NPC city the
 /// content is a fixed set of service sections (Market / Recruit / Quests) rather than a hosted
 /// campus panel. The guild's campus panels are bound to the guild's own save data and do not apply
-/// to someone else's city. This is the SHELL: sections are placeholders until each service is built.</summary>
+/// to someone else's city.</summary>
 public sealed partial class CityServicesHost : CanvasLayer
 {
     private const int CardWidth = 520;
@@ -180,7 +176,6 @@ public sealed partial class CityServicesHost : CanvasLayer
         var cycle = SaveManager.ActiveSave?.Cycle;
         if (_city == null || cycle == null)
         {
-            AddService(parent, "Quests", "Take contracts posted on the capital's board.");
             return;
         }
 
@@ -302,7 +297,6 @@ public sealed partial class CityServicesHost : CanvasLayer
         var cycle = SaveManager.ActiveSave?.Cycle;
         if (_city == null || cycle == null)
         {
-            AddService(parent, "Market", "Buy items and cards from the city's traders.");
             return;
         }
 
@@ -404,7 +398,6 @@ public sealed partial class CityServicesHost : CanvasLayer
         var cycle = SaveManager.ActiveSave?.Cycle;
         if (_city == null || cycle == null)
         {
-            AddService(parent, "Recruit", "Hire mercenaries and sell-swords garrisoned here.");
             return;
         }
 
@@ -472,38 +465,6 @@ public sealed partial class CityServicesHost : CanvasLayer
                 });
             _recruitBox.AddChild(card);
         }
-    }
-
-    /// <summary>One service row: a header + a one-line description + a disabled "Coming soon" button.
-    /// A placeholder until the service is implemented (P3.2+); it establishes the menu layout.</summary>
-    private static void AddService(VBoxContainer parent, string title, string desc)
-    {
-        var panel = new PanelContainer();
-        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = UITheme.BgCard,
-            ContentMarginLeft = 12, ContentMarginRight = 12,
-            ContentMarginTop = 10, ContentMarginBottom = 10,
-        });
-        parent.AddChild(panel);
-
-        var row = new VBoxContainer();
-        row.AddThemeConstantOverride("separation", 4);
-        panel.AddChild(row);
-
-        var head = new Label { Text = title };
-        head.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
-        row.AddChild(head);
-
-        var body = new Label { Text = desc };
-        body.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        row.AddChild(body);
-
-        var btn = new Button { Text = "Coming soon", Disabled = true };
-        btn.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
-        UITheme.ApplyButtonStyle(btn, isPrimary: false);
-        row.AddChild(btn);
     }
 
     /// <summary>Close the services menu and hand control back to the city view via

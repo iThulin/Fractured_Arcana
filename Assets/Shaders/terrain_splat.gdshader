@@ -293,10 +293,6 @@ uniform bool  use_cliff_treatment = true;
 uniform vec3  cliff_tint : source_color = vec3(0.44, 0.45, 0.48);
 /** How strongly the cliff tint replaces the face albedo. */
 uniform float cliff_tint_strength : hint_range(0.0, 1.0) = 0.5;
-/** PRIMARY CUE: darken faces toward their base, where rocks stack (contact shadow). */
-uniform float cliff_contact_strength : hint_range(0.0, 1.0) = 0.45;
-/** World-Y height above a face's foot over which the contact shadow fades out. */
-uniform float cliff_contact_height : hint_range(0.1, 4.0) = 1.2;
 /** Seamless noise (reuse stone_noise_tex) for irregular crevices. */
 uniform sampler2D cliff_crack_tex : hint_default_white, repeat_enable, filter_linear;
 /** World-space scale of cracks. Higher = finer. */
@@ -364,10 +360,6 @@ uniform int   water_layer = 3;
 uniform vec3  water_shallow : source_color = vec3(0.30, 0.62, 0.78);
 /** Deep water colour (low ground). Reads as the impassable barrier body. */
 uniform vec3  water_deep : source_color = vec3(0.10, 0.26, 0.52);
-/** World Y at/below which water is fully deep. */
-uniform float water_deep_at : hint_range(-4.0, 2.0) = -1.0;
-/** World Y at/above which water is fully shallow. */
-uniform float water_shallow_at : hint_range(-2.0, 4.0) = 0.5;
 /** Ripple flow direction (x, z). */
 uniform vec2  water_flow = vec2(1.0, 0.35);
 /** Big swell spatial size. Lower = broader. */

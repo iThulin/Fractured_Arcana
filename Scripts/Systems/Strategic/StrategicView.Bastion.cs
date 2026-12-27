@@ -30,25 +30,6 @@ public partial class StrategicView
     // The march's words
     // ══════════════════════════════════════════════════════════════════════
 
-    /// <summary>The notice when March is armed for the castle.</summary>
-    private string MarchModeNotice(CycleState cycle)
-    {
-        if (cycle == null || CastleHops.CastleProvince(cycle) < 0)
-        {
-            int range = cycle != null ? CastleMarch.RangeInTiles(cycle) : 0;
-            return $"Click charted ground to send the fortress there. Range {range} tile(s) "
-                   + $"on the fuel in the furnace, at {CastleMarch.FuelPerTile} per tile.";
-        }
-        string armed = CastleManeuvers.ArmedText(cycle);
-        return "Click charted ground to send the fortress there. It marches province by province along "
-               + $"the cheapest route: {CastleHops.HopBase} fuel a hop, more to enter rough ground, "
-               + $"{CastleHops.FordCost} more where it must ford a river and {CastleHops.RidgeCost} more where it "
-               + $"must climb a ridge, {CastleHops.RoadDiscount} less where a road crosses; "
-               + $"{CastleHops.InProvinceCost} within its own province. The furnace holds {cycle.CastleFuel} fuel. "
-               + "The readout shows each province's cost as you point at it."
-               + (armed.Length > 0 ? $"\n\nArmed for this march: {armed}." : "");
-    }
-
     /// <summary>The readout's line in march mode: what a march to this province costs.</summary>
     private string MarchHint(CycleState cycle, Province province)
     {

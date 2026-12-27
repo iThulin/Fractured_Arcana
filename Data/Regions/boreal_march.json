@@ -6,48 +6,8 @@
 	"atmosphere": "Hostile",
 	"baseDifficultyTier": 3,
 	"displayTier": "The Reaches",
-	"gridWidth": 23,
-	"gridHeight": 23,
-	"stepBudget": 48,
-	"combatPOICount": 18,
-	"restPOICount": 4,
-	"outpostPOICount": 4,
-	"narrativePOICount": 5,
-	"negotiationPOICount": 1,
-	"hasRiver": false,
-	"hasMountainRange": false,
-	"hasRoads": false,
-	"riverCrossingCount": 0,
 	"enemyDifficultyMult": 1.6,
-	"goldRewardMult": 1.4,
 	"settlementDensity": 0.5,
-	"baseTerrain": {
-		"elevationFrequency": 0.10,
-		"moistureFrequency": 0.06,
-		"detailWeight": 0.20,
-		"palette": [
-			{
-				"terrainName": "Mountain",
-				"minElevation": 0.85
-			},
-			{
-				"terrainName": "Snow",
-				"minElevation": 0.78
-			},
-			{
-				"terrainName": "Tundra",
-				"maxMoisture": 0.55
-			},
-			{
-				"terrainName": "Forest",
-				"minMoisture": 0.62,
-				"maxElevation": 0.60
-			},
-			{
-				"terrainName": "Grassland"
-			}
-		]
-	},
 	"affinity": {
 		"temperature": "cold",
 		"moisture": "dry",

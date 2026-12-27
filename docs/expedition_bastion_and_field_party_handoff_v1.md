@@ -2,7 +2,7 @@
 
 **Handoff, 2026-09-21.** Written for the next build session (Opus). Status: **design brief with rulings, not a spec.** Sections marked *[Magos]* are his stated intent. Sections marked *[proposed]* are Claude's translation into systems; the numbers in them are placeholders. **§6 holds the rulings Magos made on 2026-09-21 — those are decided; build to them.**
 
-Read first: `single_world_refactor_v2.docx` (world data layer, staging points, envelope), `claude/expedition_window_sliding_v1.md` (current sliding-window expedition), `docs/campus_building_audit_2026-09-21.md` (campus state on `main`), `guild_campus_v2.docx` (campus design reference), `docs/phase2_campus_world_merge_spec_v1.md`.
+Read first: `single_world_refactor_v2.docx` (world data layer, staging points, envelope), `claude/expedition_window_sliding_v1.md` (current sliding-window expedition), `docs/archive/campus_building_audit_2026-09-21.md` (campus state on `main`), `guild_campus_v2.docx` (campus design reference), `docs/archive/phase2_campus_world_merge_spec_v1.md`.
 
 ---
 

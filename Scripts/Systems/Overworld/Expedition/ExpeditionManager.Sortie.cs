@@ -207,7 +207,6 @@ public partial class ExpeditionManager
         {
             router.SavedPatrolPositions = _factionManager.GetPatrolPositions();
             router.SavedPatrolCooldowns = _factionManager.GetPatrolCooldowns();
-            router.SavedPatrolArchmageId = _factionManager.GetArchmageId();
         }
 
         CaptureSortie();

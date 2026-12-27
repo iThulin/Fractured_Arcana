@@ -6,46 +6,8 @@
 	"atmosphere": "Neutral",
 	"baseDifficultyTier": 2,
 	"displayTier": "The Interior",
-	"gridWidth": 21,
-	"gridHeight": 21,
-	"stepBudget": 40,
-	"combatPOICount": 14,
-	"restPOICount": 6,
-	"outpostPOICount": 4,
-	"narrativePOICount": 5,
-	"negotiationPOICount": 6,
-	"hasRiver": true,
-	"hasMountainRange": false,
-	"hasRoads": true,
-	"riverCrossingCount": 4,
 	"enemyDifficultyMult": 1.1,
-	"goldRewardMult": 1.35,
 	"settlementDensity": 2.0,
-	"baseTerrain": {
-		"elevationFrequency": 0.09,
-		"moistureFrequency": 0.08,
-		"detailWeight": 0.14,
-		"palette": [
-			{
-				"terrainName": "Mountain",
-				"minElevation": 0.86
-			},
-			{
-				"terrainName": "Forest",
-				"minMoisture": 0.60,
-				"maxElevation": 0.58
-			},
-			{
-				"terrainName": "Ruins",
-				"minElevation": 0.50,
-				"maxElevation": 0.74,
-				"maxMoisture": 0.40
-			},
-			{
-				"terrainName": "Grassland"
-			}
-		]
-	},
 	"affinity": {
 		"temperature": "temperate",
 		"moisture": "temperate",

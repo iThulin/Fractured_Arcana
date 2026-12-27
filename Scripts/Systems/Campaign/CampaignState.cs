@@ -16,7 +16,6 @@ using System.Linq;
 // Layer:          Data
 // Collaborators:  CampaignGenerator.cs (creates from seed),
 //                 ArchmageRegistry.cs (looks up definitions),
-//                 OverworldRunManager.cs (ticks GlobalStepCount),
 //                 CampusMentorPanel.cs (mentor dialogue),
 //                 FinalBattleManager.cs (reads dispositions)
 // See:            README §5 (Campaign Layer)
@@ -163,20 +162,6 @@ public class CampaignState
     public Dictionary<string, int> UniteLunations = new();
 
     // ── Chronomancer's clock ──────────────────────────────────────────────
-    /// <summary>
-    /// Total player steps taken across ALL runs in this campaign.
-    /// Every CorruptionTickInterval steps, corruption advances in one region.
-    /// </summary>
-    public int GlobalStepCount = 0;
-
-    /// <summary>
-    /// Steps between corruption ticks. Default 60 (~2 full regions worth of
-    /// steps). Tune downward to increase pressure; upward to give more breathing room.
-    /// </summary>
-    public int CorruptionTickInterval = 60;
-
-    /// <summary>Step count at which the last corruption tick fired. Used to detect tick boundaries.</summary>
-    public int LastCorruptionTickAt = 0;
 
     // ── Mentor state ──────────────────────────────────────────────────────
     /// <summary>Ids of mentor hint types already delivered, so they don't repeat.</summary>
@@ -187,10 +172,6 @@ public class CampaignState
     // ── Final battle ─────────────────────────────────────────────────────
     /// <summary>True when all regions have been resolved (any disposition except Unknown/Neutral) and The Convergence is accessible.</summary>
     public bool FinalBattleUnlocked = false;
-    /// <summary>True after the final battle has been completed (win or lose).</summary>
-    public bool CampaignComplete = false;
-    /// <summary>"Victory", "Defeat", or "" if not yet completed.</summary>
-    public string CampaignOutcome = "";
 
     // ═══════════════════════════════════════════════════════════════════════
     // Convenience accessors (not serialized; computed from above state)

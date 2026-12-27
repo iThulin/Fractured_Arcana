@@ -23,7 +23,6 @@ public enum MapShape
     Parallelogram, // the original rhombus (kept for compatibility)
     Rectangle,     // true rectangular silhouette via offset rows
     Hexagon,       // symmetric hex arena, centred on origin
-    Triangle,      // wedge
     Blob           // organic / irregular coastline
 }
 
@@ -43,7 +42,6 @@ public static class MapShapeBuilder
             MapShape.Parallelogram => Parallelogram(width, height),
             MapShape.Rectangle => Rectangle(width, height),
             MapShape.Hexagon => Hexagon(radius),
-            MapShape.Triangle => Triangle(radius),
             MapShape.Blob => Blob(radius, erosion, rng),
             _ => Rectangle(width, height)
         };
@@ -89,16 +87,6 @@ public static class MapShapeBuilder
             for (int r = r1; r <= r2; r++)
                 coords.Add(new Vector2I(q, r));
         }
-        return coords;
-    }
-
-    private static List<Vector2I> Triangle(int size)
-    {
-        size = Mathf.Max(1, size);
-        var coords = new List<Vector2I>();
-        for (int q = 0; q <= size; q++)
-            for (int r = 0; r <= size - q; r++)
-                coords.Add(new Vector2I(q, r));
         return coords;
     }
 

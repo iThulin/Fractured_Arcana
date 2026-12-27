@@ -46,7 +46,6 @@ public sealed class ContinentShape
     /// (an enclosed basin). Becomes a Lake instead of sea.</summary>
     public bool[] IsEnclosed;
 
-    public ContinentStyle Style;
     public float LandFraction;
 }
 
@@ -200,7 +199,6 @@ public static class ContinentShaper
             Elevation = outE,
             IsOcean = isOcean,
             IsEnclosed = isEnclosed,
-            Style = style,
             LandFraction = (float)land / n,
         };
     }

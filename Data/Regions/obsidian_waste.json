@@ -6,55 +6,8 @@
 	"atmosphere": "Hostile",
 	"baseDifficultyTier": 3,
 	"displayTier": "The Reaches",
-	"gridWidth": 23,
-	"gridHeight": 23,
-	"stepBudget": 50,
-	"combatPOICount": 20,
-	"restPOICount": 4,
-	"outpostPOICount": 4,
-	"narrativePOICount": 5,
-	"negotiationPOICount": 1,
-	"hasRiver": false,
-	"hasMountainRange": true,
-	"hasRoads": false,
-	"riverCrossingCount": 0,
 	"enemyDifficultyMult": 1.7,
-	"goldRewardMult": 1.5,
 	"settlementDensity": 1.0,
-	"baseTerrain": {
-		"elevationFrequency": 0.13,
-		"moistureFrequency": 0.06,
-		"detailWeight": 0.24,
-		"palette": [
-			{
-				"terrainName": "Volcanic",
-				"maxElevation": 0.28
-			},
-			{
-				"terrainName": "Volcanic",
-				"minElevation": 0.82,
-				"maxMoisture": 0.35
-			},
-			{
-				"terrainName": "Mountain",
-				"minElevation": 0.76
-			},
-			{
-				"terrainName": "Ruins",
-				"minElevation": 0.42,
-				"maxElevation": 0.76,
-				"maxMoisture": 0.30
-			},
-			{
-				"terrainName": "ArcaneGround",
-				"minElevation": 0.55,
-				"minMoisture": 0.60
-			},
-			{
-				"terrainName": "Grassland"
-			}
-		]
-	},
 	"affinity": {
 		"temperature": "warm",
 		"moisture": "arid",

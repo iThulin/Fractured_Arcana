@@ -58,8 +58,6 @@ public static class CastleModules
     /// lets the player change it. Two slots by ruling; Tinker gets three.</summary>
     public static readonly string[] DefaultLoadout = { "ballista_nest", "ward_lantern" };
 
-    public static IReadOnlyDictionary<string, CastleModuleDef> All { get { EnsureLoaded(); return _defs; } }
-
     public static CastleModuleDef Get(string id)
     {
         EnsureLoaded();

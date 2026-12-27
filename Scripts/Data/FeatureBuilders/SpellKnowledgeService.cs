@@ -124,8 +124,4 @@ public static class SpellKnowledgeService
         return seeded;
     }
 
-    /// <summary>Does the guild know this spell, permanently? Read for UI and gating.</summary>
-    public static bool Knows(GuildSaveData save, string spellId) =>
-        !string.IsNullOrWhiteSpace(spellId) &&
-        (save?.Ledger?.KnownSpellIds?.Contains(spellId) ?? false);
 }

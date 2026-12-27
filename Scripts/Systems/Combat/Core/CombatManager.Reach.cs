@@ -174,7 +174,6 @@ public partial class CombatManager
             spots.Sort((a, b) => grid.Distance(a.Axial, gateAt).CompareTo(grid.Distance(b.Axial, gateAt)));
             for (int i = 0; i < spots.Count && _reachWinch == null; i++)
                 _reachWinch = SpawnMapObject(WinchKind, spots[i]);
-            _reachBarricadeHasWinch = _reachWinch != null;
             if (_reachWinch == null)
                 GD.Print("[Objective] reach: no free tile for the Gate Winch.");
         }
@@ -186,7 +185,6 @@ public partial class CombatManager
     /// <summary>Pieces the barricade was built with. Announced when the enemies
     /// are placed (CombatManager.Posts.cs), once the log is in use.</summary>
     private int _reachBarricadePieces;
-    private bool _reachBarricadeHasWinch;
 
     /// <summary>The barricade's gateway tiles, its winch and the centre of the far
     /// exit. The gateway starts open (CombatManager.GateKeeper.cs).</summary>

@@ -121,7 +121,6 @@ public sealed class PenEffect : EffectBase
             Prompt = pick == 1
                 ? "Pen a card onto your leaf. Cast it later for its mana plus 1 Charge."
                 : $"Pen {(UpTo ? "up to " : "")}{pick} cards onto your leaf. Cast them later for their mana plus 1 Charge.",
-            Owner = owner,
             Candidates = new List<Card>(deck.Hand),
             PickCount = pick,
             AllowFewer = UpTo,
@@ -153,7 +152,6 @@ public sealed class PenEffect : EffectBase
             Prompt = room > 0
                 ? $"Pen 1 of the top {look} onto your leaf. The rest go to the bottom."
                 : $"Your leaf is full: keep 1 of the top {look} in your hand. The rest go to the bottom.",
-            Owner = owner,
             Candidates = new List<Card>(revealed),
             PickCount = 1,
             Source = "Pen",
@@ -226,7 +224,6 @@ public sealed class MemorizeEffect : EffectBase
         {
             Title = "Memorize",
             Prompt = "Memorize a spell onto your leaf's fourth page. At the end of each of your turns it recites its top half at the nearest enemy for 1 Charge.",
-            Owner = owner,
             Candidates = new List<Card>(deck.Hand),
             PickCount = 1,
             Source = "Memorize",

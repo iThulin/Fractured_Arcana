@@ -60,7 +60,6 @@ public partial class HexGridManager
         switch (Shape)
         {
             case MapShape.Hexagon:
-            case MapShape.Triangle:
                 MapRadius += BoardGrow;
                 break;
             case MapShape.Blob:

@@ -37,7 +37,6 @@ public static class UITheme
     // ── World backgrounds (3D battlefield, overworld map) ────────
     public static readonly Color WorldDeep = new Color(0.063f, 0.055f, 0.059f, 1f); // #100E0F warm black
     public static readonly Color WorldBase = new Color(0.094f, 0.084f, 0.086f, 1f); // #181516
-    public static readonly Color WorldOverlay = new Color(0.00f, 0.00f, 0.00f, 0.65f);
 
     // ── Ink UI chrome ─────────────────────────────────────────────
     public static readonly Color BgDeep = new Color(0.063f, 0.059f, 0.055f, 1f); // #100F0E the deepest ink
@@ -59,18 +58,13 @@ public static class UITheme
     // ── Button fills ──────────────────────────────────────────────
     public static readonly Color ButtonPrimary = new Color(0.361f, 0.271f, 0.110f, 1f); // #5C451C selected or active fill, under light text
     public static readonly Color ButtonPrimaryHover = new Color(0.451f, 0.341f, 0.141f, 1f); // #735724
-    public static readonly Color ButtonSecondary = new Color(0.137f, 0.127f, 0.118f, 1f); // #23201E
-    public static readonly Color ButtonDanger = new Color(0.55f, 0.14f, 0.14f, 1f); // #8C2424
 
     // ── Gold ──────────────────────────────────────────────────────
     public static readonly Color Gold = new Color(0.88f, 0.72f, 0.20f, 1f); // #E0B833
     public static readonly Color GoldDim = new Color(0.60f, 0.48f, 0.12f, 1f); // #997A1F
-    public static readonly Color GoldDark = new Color(0.35f, 0.28f, 0.06f, 1f); // #59470F
 
     // ── Magic blue ────────────────────────────────────────────────
     public static readonly Color ArcaneBlue = new Color(0.28f, 0.55f, 0.92f, 1f); // #478CEB
-    public static readonly Color ArcaneBlueDim = new Color(0.18f, 0.36f, 0.62f, 1f); // #2E5C9E
-    public static readonly Color ArcaneBlueDark = new Color(0.10f, 0.20f, 0.38f, 1f); // #1A3361
 
     // ── Semantic ──────────────────────────────────────────────────
     public static readonly Color Success = new Color(0.22f, 0.72f, 0.38f, 1f); // #38B861
@@ -78,13 +72,11 @@ public static class UITheme
     public static readonly Color Danger = new Color(0.85f, 0.25f, 0.25f, 1f); // #D94040
     public static readonly Color DangerDim = new Color(0.60f, 0.18f, 0.18f, 1f); // #992E2E
     public static readonly Color Warning = new Color(0.90f, 0.60f, 0.12f, 1f); // #E6991F
-    public static readonly Color WarningDim = new Color(0.60f, 0.40f, 0.08f, 1f); // #996614
 
     // ── Text on ink surfaces ──────────────────────────────────────
     public static readonly Color TextPrimary = new Color(0.965f, 0.925f, 0.863f, 1f); // #F6ECDC warm near-white
     public static readonly Color TextSecondary = new Color(0.812f, 0.780f, 0.722f, 1f); // #CFC7B8 warm grey
     public static readonly Color TextDim = new Color(0.639f, 0.608f, 0.553f, 1f); // #A39B8D muted, still readable on ink
-    public static readonly Color TextOnDark = new Color(0.965f, 0.925f, 0.863f, 1f); // same as primary
     public static readonly Color TextOnLight = new Color(0.12f, 0.10f, 0.18f, 1f); // for card faces
 
     // ── Neutral ───────────────────────────────────────────────────
@@ -96,9 +88,6 @@ public static class UITheme
     // ════════════════════════════════════════════════════════════
     // SurfaceLight is reserved for card faces only.
     public static readonly Color SurfaceLight = new Color(0.96f, 0.94f, 0.88f, 1f); // #F5F0E0
-    public static readonly Color SurfaceMid = BgBase;
-    public static readonly Color SurfaceDark = BgDeep;
-    public static readonly Color SurfaceOverlay = BgOverlay;
 
     // ════════════════════════════════════════════════════════════
     // CARD UI
@@ -135,8 +124,6 @@ public static class UITheme
         _ => RarityCommon,
     };
 
-    public const int CardBorderWidth = 4;
-    public const int CardCornerRadius = 10;
 
     // ── Card face typography (CardUI.tscn + CardUi.cs) ────────────
     // Ink is the one dark on the parchment face. Keywords get a plum ink so a
@@ -193,19 +180,12 @@ public static class UITheme
     // the rough frame edge: 190 - 24 - 3, rounded down.
     public const float CardNameMaxWidth = 160f;
     public const int CardSpeedFontSize = 10;
-    public const int CardRulesFontSize = 13;
     public const int CardChipFontSize = 11;
 
     // ════════════════════════════════════════════════════════════
     // HEALTH BAR / UNIT STATS
     // ════════════════════════════════════════════════════════════
     public static readonly Color HealthGreen = new Color(0.18f, 0.72f, 0.35f, 1f);
-    public static readonly Color ManaBlue = ArcaneBlue;
-    public static readonly Color ArmorGrey = new Color(0.55f, 0.55f, 0.62f, 1f);
-    public static readonly Color ShieldPurple = new Color(0.50f, 0.25f, 0.85f, 0.80f);
-    public const float HealthBarWidth = 1.6f;
-    public static readonly Color APPipFull = new Color(0.9f, 0.8f, 0.2f);
-    public static readonly Color APPipEmpty = new Color(0.25f, 0.25f, 0.25f);
 
     // ════════════════════════════════════════════════════════════
     // TILE HIGHLIGHTS
@@ -256,8 +236,6 @@ public static class UITheme
     // per-node screen-fraction exports (the DeckUiManager trap).
     // ════════════════════════════════════════════════════════════
 
-    public const int DesignWidth = 1920;
-    public const int DesignHeight = 1080;
     public const int MinWindowWidth = 1280;
     public const int MinWindowHeight = 720;
 
@@ -399,11 +377,7 @@ public static class UITheme
     // ════════════════════════════════════════════════════════════
     // COMBAT UI
     // ════════════════════════════════════════════════════════════
-    public static readonly Color EnemyHealthBar = Danger;
-    public static readonly Color UnitBarSelected = new Color(0.878f, 0.706f, 0.361f, 0.22f); // the gold line at 22%
-    public static readonly Color UnitBarBorder = GlassLine;
     public static readonly Color StatBarHealth = HealthGreen;
-    public static readonly Color StatBarMove = Gold;
     public static readonly Color StatBarMana = ArcaneBlue;
     // V2.2 (combat_ui §8): withered-max span, on the 2D HP bar and the unit nameplate.
     public static readonly Color WitherFill = new Color(0.48f, 0.22f, 0.55f, 1f);
@@ -423,13 +397,6 @@ public static class UITheme
     // factionless monsters (spec-ruled hex #1A3A5C).
     public static readonly Color ValenceBlight = new Color("#1A3A5C");
 
-    public const int CombatStatLabelFontSize = 10;
-    public const int EnemyRosterButtonWidth = 90;
-    public const int EnemyRosterBarWidth = 80;
-    public const int EnemyRosterBarHeight = 14;
-    public const int UnitBarStatBarWidth = 80;
-    public const int UnitBarStatBarHeight = 8;
-    public const int MaxActionLogLines = 6;
 
     // Unit nameplates (UnitNameplate.cs, screen-space, one per unit).
     // Condition families: the chip colour says what KIND of condition it is
@@ -520,7 +487,6 @@ public static class UITheme
     public static readonly Color MoveHighlightCheap = new Color(0.38f, 0.90f, 0.45f, 0.30f);
     public static readonly Color MoveHighlightModerate = new Color(0.90f, 0.80f, 0.25f, 0.30f);
     public static readonly Color MoveHighlightExpensive = new Color(0.90f, 0.40f, 0.25f, 0.30f);
-    public static readonly Color MoveHighlightDefault = new Color(0.70f, 0.55f, 0.90f, 0.30f);
 
     public static readonly Color OverworldHudBg = new Color(0.090f, 0.084f, 0.078f, 0.88f); // ink at 88%
     public static readonly Color OverworldHudBorder = new Color(0.878f, 0.706f, 0.361f, 0.8f); // the gold line at 80%
@@ -555,7 +521,6 @@ public static class UITheme
     public static readonly Color FurnaceEmber = new Color(0.95f, 0.55f, 0.15f, 1f);
     public static readonly Color ElsewhereHeader = TextDim;
     public static readonly Color ElsewhereStatus = TextSecondary;
-    public static readonly Color MagnitudeSubtle = TextSecondary;
     public static readonly Color MagnitudeOvert = Warning;
     public static readonly Color MagnitudeGrand = Gold;
     public static readonly Color BeaconMark = Gold;
@@ -647,14 +612,6 @@ public static class UITheme
     // ════════════════════════════════════════════════════════════
     // UNIT VISUALS
     // ════════════════════════════════════════════════════════════
-    public static readonly Color[] EnemyUnitColors =
-    {
-        new Color(0.90f, 0.22f, 0.22f),
-        new Color(0.95f, 0.52f, 0.08f),
-        new Color(0.75f, 0.18f, 0.88f),
-        new Color(0.18f, 0.75f, 0.88f),
-        new Color(0.88f, 0.88f, 0.08f),
-    };
 
     public static readonly Color SummonColorPillar = new Color(0.48f, 0.42f, 0.32f, 1f);
     public static readonly Color SummonColorFriendly = new Color(0.25f, 0.55f, 0.90f, 1f);
@@ -692,12 +649,10 @@ public static class UITheme
 
     public static readonly Color TensionEmpty = NeutralDim;
     public static readonly Color TensionCordial = Success;
-    public static readonly Color TensionStrained = Warning;
     public static readonly Color TensionHostile = Danger;
 
     public static readonly Color ZoneCordialLabel = Success;
     public static readonly Color ZoneStrainedLabel = Warning;
-    public static readonly Color ZoneHostileLabel = Danger;
 
     public static readonly Color TermFavorPlayer = Success;
     public static readonly Color TermAgainstPlayer = Danger;
@@ -711,7 +666,6 @@ public static class UITheme
     public const int NegotiationTinyFontSize = 11;
     public const int NegotiationResultFontSize = 18;
     public const int NegotiationActionFontSize = 16;
-    public const int NegotiationTensionFontSize = 14;
 
     // ════════════════════════════════════════════════════════════
     // CAMPUS SCREEN: slate panels, near-white text
@@ -724,11 +678,6 @@ public static class UITheme
     public static readonly Color CampusSectionColor = Gold;
     public static readonly Color CampusSubtleText = TextSecondary;
     public static readonly Color CampusStubText = TextDim;
-    public static readonly Color CampusSchoolDescText = TextSecondary;
-    public static readonly Color CampusNoRunText = TextDim;
-    public static readonly Color CampusRunSuccess = Success;
-    public static readonly Color CampusRunFail = Danger;
-    public static readonly Color CampusSlotSelected = new Color(0.22f, 0.32f, 0.22f, 1f);
 
     public static readonly Color DebugPanelBg = new Color(0.22f, 0.12f, 0.12f, 1f);
     public static readonly Color DebugPanelBorder = Danger;
@@ -746,25 +695,6 @@ public static class UITheme
     public static readonly Color BuildingNextText = TextSecondary;
     public static readonly Color BuildingMaxText = Gold;
 
-    // ── Armory ────────────────────────────────────────────────────
-    public static readonly Color ArmoryCardBg = BgCard;
-    public static readonly Color ArmoryCardBorderEmpty = Neutral;
-    public static readonly Color ArmorySlotLabel = TextDim;
-    public static readonly Color ArmoryEmptySlot = TextDim;
-    public static readonly Color ArmoryStatText = TextSecondary;
-    public static readonly Color ArmoryDescText = TextDim;
-    public static readonly Color ArmoryPendingBg = new Color(0.14f, 0.22f, 0.14f, 1f);
-    public static readonly Color ArmoryPendingBorder = Success;
-
-    // ── Intel / deployment ────────────────────────────────────────
-    public static readonly Color IntelHeader = Gold;
-    public static readonly Color IntelMuted = TextDim;
-
-    // ── Combat phase ──────────────────────────────────────────────
-    public static readonly Color PhasePlayer = Success;
-    public static readonly Color PhaseEnemy = Danger;
-    public static readonly Color PhaseNeutral = TextSecondary;
-
     // ── Font sizes ────────────────────────────────────────────────
     public const int CampusTitleFontSize = 30;
     public const int CampusTabFontSize = 16;
@@ -773,7 +703,6 @@ public static class UITheme
     public const int CampusSmallFontSize = 13;
     public const int CampusTinyFontSize = 12;
     public const int CampusStubFontSize = 14;
-    public const int CampusSchoolFontSize = 13;
     public const int CampusNameFontSize = 15;
     public const int CampusBuildFontSize = 16;
     public const int CampusBuildSmallFontSize = 13;
@@ -799,9 +728,7 @@ public static class UITheme
     public const int FontSizeLarge = 26;
     public const int FontSizeTitle = 32;
 
-    public const int Label3DUnit = 18;
     public const int Label3DSmall = 24;
-    public const int Label3DHealth = 28;
     public const int Label3DGlyph = 64;
 
     /// <summary>Billboarded point-of-interest label on a hex (HexTile.SetPoiLabel).
@@ -846,8 +773,6 @@ public static class UITheme
     public const int AttunementBarHeight = 12;
     public const int AttunementBarMax = 4;
 
-    public const int FontSizePauseButton = 18;
-
     // ════════════════════════════════════════════════════════════
     // SPACING / LAYOUT
     // ════════════════════════════════════════════════════════════
@@ -864,17 +789,10 @@ public static class UITheme
     // ════════════════════════════════════════════════════════════
     public const float AnimFast = 0.12f;
     public const float AnimNormal = 0.20f;
-    public const float AnimSlow = 0.35f;
-    public const float AnimPulse = 0.50f;
 
     // ════════════════════════════════════════════════════════════
     // HAND / CARD LAYOUT
     // ════════════════════════════════════════════════════════════
-    public const float HandArcRadiusScale = 2.3f;
-    public const float HandArcCenterYScale = 0.6f;
-    public const float HandArcMaxSpanDeg = 30f;
-    public const float HandArcMinSpanDeg = 1f;
-    public const float HandArcStepPerCard = 5f;
     public const float HandNeighborPushPx = 18f;
 
     public const float DiscardAnimDropScale = 0.3f;
@@ -951,13 +869,6 @@ public static class UITheme
             s.CornerRadiusBottomLeft = GlassCornerRadius;
             s.CornerRadiusBottomRight = GlassCornerRadius;
         }
-        return s;
-    }
-
-    public static StyleBoxFlat MakeBadgeStyle(Color bg)
-    {
-        var s = new StyleBoxFlat { BgColor = bg };
-        s.SetCornerRadiusAll(CornerRadiusLg);
         return s;
     }
 

@@ -654,11 +654,6 @@ public static class SaveManager
         // The new year ends in its own finale. A kept victory would win it unfought, and
         // would archive the timeline as a Victory even if the player then gave it up.
         cycle.Convergence = new ConvergenceState();
-        if (cycle.Campaign != null)
-        {
-            cycle.Campaign.CampaignComplete = false;
-            cycle.Campaign.CampaignOutcome = "";
-        }
         Pinnacles.ApplyToFreshCalendar(ActiveSave, cycle.Calendar);   // shardfall H6c: the Stilled Hour
         cycle.PendingStraggleLunations = 0;     // a new year owes no straggle debt
 

@@ -39,9 +39,6 @@ public readonly struct MarchHop
     /// <summary>Fuel for the hop, never below 1.</summary>
     public readonly int Cost;
 
-    /// <summary>The ground's part of the cost (negative for the chassis's cheap ground).</summary>
-    public readonly int Entry;
-
     /// <summary>The border's part: a ford, a ridge, a road (negative).</summary>
     public readonly int Crossing;
 
@@ -52,7 +49,6 @@ public readonly struct MarchHop
     {
         Province = province;
         Cost = cost;
-        Entry = entry;
         Crossing = crossing;
         Why = why ?? "";
     }
@@ -62,7 +58,6 @@ public readonly struct MarchHop
 /// castle is seen to pass (its tile, the seats between, the destination).</summary>
 public sealed class MarchPlan
 {
-    public int FromProvince = -1;
     public int ToProvince = -1;
 
     /// <summary>False when no land route of provinces reaches the destination.</summary>
@@ -298,7 +293,7 @@ public static class CastleHops
         int to = world.ProvinceIndexAt(toX, toY);
         if (from < 0 || to < 0)
             return null;
-        var plan = new MarchPlan { FromProvince = from, ToProvince = to };
+        var plan = new MarchPlan { ToProvince = to };
         plan.Waypoints.Add((fromX, fromY));
         if (from == to)
         {

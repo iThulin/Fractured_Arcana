@@ -43,7 +43,6 @@ public sealed class CastleWindowResult
     public (int q, int r) EnemyAnchor;
     public List<(int q, int r)> GateGap = new();
     public List<(int q, int r)> WallTiles = new();
-    public List<(int q, int r)> RampartTiles = new();
     public List<(int q, int r)> Courtyard = new();
     public List<((int q, int r) at, string module)> Stations = new();
 }
@@ -134,7 +133,6 @@ public static class CastleDefenseCompiler
         // The bulwark: every edge tile but the gangway top.
         var bulwark = edge.Where(t => t != gangTop).ToList();
         result.WallTiles = bulwark;
-        result.RampartTiles = outerRing;
         result.Courtyard = deck;
 
         // Anchors: the crew musters on the deck by the gangway; the enemy comes

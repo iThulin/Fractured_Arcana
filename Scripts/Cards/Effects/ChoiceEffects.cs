@@ -120,7 +120,6 @@ public sealed class SeekEffect : EffectBase
 		{
 			Title = "Seek",
 			Prompt = $"Keep {keep} of the {matching.Count} matching {what}. Everything else goes to the bottom.",
-			Owner = casterUnit,
 			Candidates = matching,
 			PickCount = keep,
 			Source = "Seek",
@@ -203,7 +202,6 @@ public sealed class ForetellEffect : EffectBase
 			Title = "Foretell",
 			Prompt = $"Set {setAside} aside. Next turn they arrive in hand" +
 					 (Discount > 0 ? $", each costing {Discount} less." : "."),
-			Owner = casterUnit,
 			Candidates = revealed,
 			PickCount = setAside,
 			Source = "Foretell",
@@ -274,7 +272,6 @@ public sealed class ExileDiscardForMemorialEffect : EffectBase
 		{
 			Title = "Remembrance",
 			Prompt = $"Exile {pick} card(s) from your discard. Each leaves a memorial on your tile.",
-			Owner = casterUnit,
 			Candidates = candidates,
 			PickCount = pick,
 			Source = "Remembrance",

@@ -32,7 +32,6 @@ public sealed class Stats
     public int Mana;
 
     public int BaseSpeed;
-    public int MovePoints;          // legacy pool, no longer read for gating; see EffectiveMovement
     public int BonusMoveRange;      // movespeed currency: per-turn move-range grant, reset in StartTurn
     // (2026-08-05) `HasMoved` was DELETED here. It was declared, read twice (it was the
     // Aimed stance's "requires no movement this turn" gate) and assigned true by nothing,
@@ -733,7 +732,6 @@ public partial class Unit : Node3D
     private bool _isSelected = false;
     private MeshInstance3D _hoverRing;
     private StandardMaterial3D _hoverMat;
-    private bool _isHovered = false;
 
     // ── Map object fields (battlefield E3: neutral "field" objects, TeamId 2) ──
     /// <summary>True for neutral battlefield objects (pillars, braziers, boulders…).
@@ -849,7 +847,6 @@ public partial class Unit : Node3D
         Stats.Shield = StartShield;
 
         Stats.BaseSpeed = StartBaseSpeed;
-        Stats.MovePoints = StartBaseSpeed;
 
         Stats.MaxMana = StartMaxMana;
         Stats.Mana = Mathf.Clamp(StartMana, 0, StartMaxMana);
@@ -890,7 +887,6 @@ public partial class Unit : Node3D
         HasUsedConsumableThisTurn = false;     // consumables: one per unit per turn
         TilesMovedThisTurn = 0;
         MovementInterrupted = false;   // Edge M4: also cleared per activation in ExecuteIntent
-        Stats.MovePoints = Stats.BaseSpeed;
         Stats.BonusMoveRange = 0;   // movespeed grants last one turn
         RefreshCoverArmor();        // cover is re-read each turn: walls fall, rubble forms
 
@@ -907,7 +903,6 @@ public partial class Unit : Node3D
         if (HasStatus("frozen") || HasStatus("stunned") || HasStatus("bound"))
         {
             CurrentActionPoints = 0;
-            Stats.MovePoints = 0;
         }
 
         RefreshHealthBar();
@@ -1659,8 +1654,7 @@ public partial class Unit : Node3D
         }
         else if (status == "temporal_drag")
         {
-            // Half movement, enforced read-side in EffectiveMovement (no MovePoints
-            // write). The spells-cost+1 half still awaits enemy casting (R3 follow-on).
+            // Half movement, enforced read-side in EffectiveMovement. The spells-cost+1 half still awaits enemy casting (R3 follow-on).
         }
 
         GD.Print($"{Name} gains {status} for {duration} turn(s).");
@@ -1743,16 +1737,6 @@ public partial class Unit : Node3D
     }
 
     /// <summary>
-    /// Applies poison, reducing max HP by <paramref name="drainPerTurn"/> each turn,
-    /// clamping current HP to the new max. Stacks by taking the highest drain rate.
-    /// Permanent until combat ends; does not tick down via TickStatuses.
-    /// </summary>
-    public void ApplyPoison(int drainPerTurn)
-    {
-        ApplyStatus("poisoned", drainPerTurn);
-    }
-
-    /// <summary>
     /// Clears the poison status and resets the drain rate.
     /// Call this at combat end to avoid carrying poison state into the next fight.
     /// </summary>
@@ -1781,12 +1765,6 @@ public partial class Unit : Node3D
     /// caller-supplied base budget. Every movement path (reachable-tile highlight,
     /// cost map, and the TryMoveTo commit) must route its base budget through here
     /// so movement-affecting statuses are honored consistently.
-    ///
-    /// Historically these statuses only wrote Stats.MovePoints, which no movement
-    /// code read, so rooted/slowed/temporal_drag were inert. This centralizes the
-    /// rule on the read side instead. NOTE: non-status movement modifiers (Dash /
-    /// TempBuff / spirit grants) still write the dead MovePoints field and are NOT
-    /// yet folded in here; that needs the per-turn-pool decision.
     /// </summary>
     public int EffectiveMovement(int baseBudget)
     {
@@ -1896,7 +1874,6 @@ public partial class Unit : Node3D
 
     public void SetHovered(bool hovered)
     {
-        _isHovered = hovered;
         if (_hoverRing != null)
             _hoverRing.Visible = hovered && !_isSelected;
     }
@@ -2069,8 +2046,6 @@ public partial class Unit : Node3D
         };
     }
 
-    // For predicates that need to check the caster's current tile properties, this tracks the element of the last cast spell for use in those checks.
-    public ElementTag LastCastElement = ElementTag.Fire;
     public ElementTag HighestAttunementElement
     {
         get

@@ -96,18 +96,6 @@ public static class CardDatabase
         };
     }
 
-    /// <summary>Prints per-school blueprint counts plus the total to the Godot console. Diagnostic.</summary>
-    public static void LogCounts()
-    {
-        var counts = Blueprints
-            .GroupBy(b => b.School)
-            .Select(g => $"{g.Key}:{g.Count()}")
-            .ToList();
-
-        GD.Print("Blueprint counts => " + string.Join(", ", counts));
-        GD.Print($"CardDatabase now holds {Blueprints.Count} blueprints");
-    }
-
     /// <summary>
     /// Find a blueprint by blueprint id (e.g. "enchanter_snare_glyph") or by
     /// display card name (case-insensitive). Companion contributedCardIds are
@@ -182,45 +170,6 @@ public static class CardDatabase
         var result = new List<Card>();
         for (int i = 0; i < count; i++)
             result.Add(Instantiate(pool[rng.Next(pool.Count)]));
-        return result;
-    }
-
-    /// <summary>Picks one random blueprint from the database (optionally filtered) and returns a fresh instance. Returns null when no blueprint passes the filter.</summary>
-    public static Card RandomCard(Random rng, Func<CardBlueprint, bool> filter = null)
-    {
-        var pool = (filter == null) ? Blueprints : Blueprints.Where(filter).ToList();
-        if (pool.Count == 0) return null;
-
-        return Instantiate(pool[rng.Next(pool.Count)]);
-    }
-
-    /// <summary>Builds a rarity-weighted deck (common 4x, uncommon 3x, rare 2x). Legendaries are excluded (see <see cref="BuildRandomDeck"/>). Useful when the pool is large enough to span the rarity ladder.</summary>
-    public static List<Card> BuildWeightedDeck(CardSchool school, int count, int? seed = null)
-    {
-        var rng = seed.HasValue ? new Random(seed.Value) : new Random();
-        var pool = Blueprints
-            .Where(b => b.School == school && b.Rarity != CardRarity.Legendary)
-            .ToList();
-
-        if (pool.Count == 0) return new List<Card>();
-
-        var weighted = new List<CardBlueprint>();
-        foreach (var bp in pool)
-        {
-            int weight = bp.Rarity switch
-            {
-                CardRarity.Common => 4,
-                CardRarity.Uncommon => 3,
-                CardRarity.Rare => 2,
-                CardRarity.Legendary => 0,
-                _ => 4
-            };
-            for (int i = 0; i < weight; i++) weighted.Add(bp);
-        }
-
-        var result = new List<Card>();
-        for (int i = 0; i < count; i++)
-            result.Add(Instantiate(weighted[rng.Next(weighted.Count)]));
         return result;
     }
 

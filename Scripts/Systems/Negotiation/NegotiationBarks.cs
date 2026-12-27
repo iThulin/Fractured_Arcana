@@ -212,17 +212,6 @@ public static class NegotiationBarks
         _                            => "“…I suppose that's so.”",
     };
 
-    public static string StrikeBark(NpcArchetypeType a) => a switch
-    {
-        NpcArchetypeType.Merchant    => "“Fine. Strike it. Sharp eyes.”",
-        NpcArchetypeType.Commander   => "“Struck. It was a formality.”",
-        NpcArchetypeType.Scholar     => "“An erratum. Consider it withdrawn.”",
-        NpcArchetypeType.Opportunist => "“Worth a try. Struck.”",
-        NpcArchetypeType.Idealist    => "“You are right; it was not fair. Struck.”",
-        NpcArchetypeType.Survivor    => "“…Fine. Gone.”",
-        _                            => "“Struck.”",
-    };
-
     public static string PressBark(NpcArchetypeType a) => a switch
     {
         NpcArchetypeType.Merchant    => "“…As you say. The Combine will remember this.”",
@@ -288,19 +277,6 @@ public static class NegotiationBarks
     public static string PlayerConcede(string clause) => $"You put the {clause} on the table.";
     public static string PlayerAcceptCounter(string ask, string demand) => $"“Done. The {ask} for the {demand}.”";
     public static string PlayerDeclineCounter() => "“No. Not for that.”";
-    public static string PlayerProbe(string clause) => $"You watch them while you mention the {clause}.";
-    public static string PlayerArgue(string clause) => $"You argue what the {clause} is really worth.";
-    public static string PlayerStrikeRider(string clause) => $"“And the {clause} comes out. It never belonged in this.”";
-    public static string PlayerCharm(NpcArchetypeType a) => a switch
-    {
-        NpcArchetypeType.Merchant    => "“A stall like this, in a port like this… you've done well for yourself.”",
-        NpcArchetypeType.Commander   => "“Your people hold this ground well. I've noticed.”",
-        NpcArchetypeType.Scholar     => "“I've read your work. It deserved a wider hearing.”",
-        NpcArchetypeType.Opportunist => "“I heard you were the one to talk to. Now I see why.”",
-        NpcArchetypeType.Idealist    => "“What you do here matters. I mean that.”",
-        NpcArchetypeType.Survivor    => "“You kept them alive this far. That's not nothing.”",
-        _                            => "You find something true and kind to say.",
-    };
     public static string PlayerPress(string clause) => $"You lean in. “The {clause}. Now.”";
     public static string PlayerOffer() => "You set a purse on the table between you.";
     public static string PlayerDemonstrate(CardSchool s) => s switch
@@ -314,7 +290,6 @@ public static class NegotiationBarks
         CardSchool.Druid        => "Something green and patient enters the room with your breath.",
         _                       => "You show them a little of what you can do.",
     };
-    public static string PlayerCallIn() => "You mention a name you both know.";
     public static string PlayerWait() => "You let the silence stretch, unhurried.";
 
     private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s[1..];

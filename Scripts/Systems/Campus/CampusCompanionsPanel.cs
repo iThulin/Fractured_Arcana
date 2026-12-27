@@ -11,7 +11,7 @@ using static CampusUi;
 //                 CampusUi.cs, CompanionRoster.cs (all mutation),
 //                 UITheme.cs
 // See:            guild_campus_v2.docx §5b (the visible infirmary);
-//                 docs/campus_tab_extraction_v1.md (Phase 2)
+//                 docs/archive/campus_tab_extraction_v1.md (Phase 2)
 // ============================================================
 
 /// <summary>Companion roster. All mutation goes through <see cref="CompanionRoster"/>;

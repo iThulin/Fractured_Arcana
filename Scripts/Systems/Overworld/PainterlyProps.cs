@@ -75,66 +75,6 @@ public static class PainterlyProps
         return _peak;
     }
 
-    private static ArrayMesh _hexTile;
-
-    /// <summary>A hex tile prism with a SUBDIVIDED top (centre + mid ring + rim)
-    /// so the prism shader's <c>top_undulation</c> can roll the ground surface.
-    /// This is stage 1 of the expedition window's terrain break-up. Matches CylinderMesh
-    /// conventions exactly (unit height ±0.5, x = sin/z = cos corner phase, no
-    /// bottom cap) so it drops into the same per-instance transforms; flat
-    /// outward wall normals keep the carved-facet read. Windings follow the
-    /// project's CW-front rule (verified by the RH-normal sign test).
-    /// NOTE: cached, so the taper argument is honoured on first call only.</summary>
-    public static ArrayMesh HexTileMesh(float taper)
-    {
-        if (_hexTile != null) return _hexTile;
-
-        var corner = new Vector3[7];
-        var rim = new Vector3[7];
-        var mid = new Vector3[7];
-        var bottom = new Vector3[7];
-        for (int i = 0; i < 7; i++)
-        {
-            float ang = (i % 6) * Mathf.Tau / 6f;
-            var dir = new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang));
-            corner[i] = dir;
-            rim[i] = dir * taper + Vector3.Up * 0.5f;
-            mid[i] = dir * (taper * 0.5f) + Vector3.Up * 0.5f;
-            bottom[i] = dir - Vector3.Up * 0.5f;
-        }
-        var centre = Vector3.Up * 0.5f;
-
-        var st = new SurfaceTool();
-        st.Begin(Mesh.PrimitiveType.Triangles);
-        for (int i = 0; i < 6; i++)
-        {
-            // Top: centre fan + mid→rim band, smooth up normals.
-            TopTri(st, centre, mid[i + 1], mid[i]);
-            TopTri(st, mid[i], mid[i + 1], rim[i + 1]);
-            TopTri(st, mid[i], rim[i + 1], rim[i]);
-            // Wall: flat outward normal.
-            Vector3 n = (corner[i] + corner[i + 1]).Normalized();
-            WallTri(st, n, rim[i], rim[i + 1], bottom[i + 1]);
-            WallTri(st, n, rim[i], bottom[i + 1], bottom[i]);
-        }
-        _hexTile = st.Commit();
-        return _hexTile;
-    }
-
-    private static void TopTri(SurfaceTool st, Vector3 a, Vector3 b, Vector3 c)
-    {
-        st.SetNormal(Vector3.Up); st.AddVertex(a);
-        st.SetNormal(Vector3.Up); st.AddVertex(b);
-        st.SetNormal(Vector3.Up); st.AddVertex(c);
-    }
-
-    private static void WallTri(SurfaceTool st, Vector3 n, Vector3 a, Vector3 b, Vector3 c)
-    {
-        st.SetNormal(n); st.AddVertex(a);
-        st.SetNormal(n); st.AddVertex(b);
-        st.SetNormal(n); st.AddVertex(c);
-    }
-
     /// <summary>Surface index of the banner's pennant. Recolour a planted banner
     /// via <c>MeshInstance3D.SetSurfaceOverrideMaterial(BannerFlagSurface, mat)</c>;
     /// the pole material is baked on surface 0.</summary>

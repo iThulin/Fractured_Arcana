@@ -12,7 +12,6 @@
       "description": "A modest collection. +1 Insight card in every parley deck.",
       "goldCost": 100,
       "requiredBuildings": [],
-      "unlocksCardLibrary": true,
       "unlocksFeatures": ["card_library"],
       "bonusNegotiationTokens": 1,
       "bonusTokenType": "Insight"
@@ -23,7 +22,6 @@
       "description": "Research opens: commission an undiscovered card from the Card Library (2 at once, 3 moons each). Still 1 Insight card in every parley deck.",
       "goldCost": 200,
       "requiredBuildings": [],
-      "unlocksCardLibrary": true,
       "unlocksFeatures": ["card_library"],
       "bonusNegotiationTokens": 1,
       "bonusTokenType": "Insight"
@@ -34,7 +32,6 @@
       "description": "3 commissions at once, and 2 Insight cards per parley. And you choose one of two doctrines. The Forbidden Archives: research takes 2 moons. Or the Chancery: every parley opens with your school's card in hand and every Lore term's valuation already read.",
       "goldCost": 400,
       "requiredBuildings": [],
-      "unlocksCardLibrary": true,
       "unlocksFeatures": ["card_library"],
       "bonusNegotiationTokens": 2,
       "bonusTokenType": "Insight",

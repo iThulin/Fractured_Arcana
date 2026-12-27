@@ -95,9 +95,6 @@ public class GriefAttunement : ISchoolAttunement
     /// <summary>Forces the Flood immediately, regardless of current charges. Fires OnFloodTriggered and resets to 0.</summary>
     public void ForceFlood() => TriggerFlood();
 
-    // ── Current tier for UI and effect queries ───────────────────────
-    public GriefTier CurrentTier => ChargeToTier(Charges);
-
     // ── Private helpers ──────────────────────────────────────────────
     private void SetCharges(int value)
     {

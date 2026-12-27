@@ -262,8 +262,6 @@ public sealed class StageDirection
         /// <summary>True when the shots came from the direction's scene; false for the built-in ones.</summary>
         public bool FromScene { get; }
 
-        public bool Has(string name) => _shots.ContainsKey(name ?? "");
-
         /// <summary>Frames <paramref name="camera"/> on the shot <paramref name="name"/>: at once
         /// (<paramref name="instant"/>), or swung to, taking the shot's center or not
         /// (<paramref name="moveCenter"/>). Where the rig cannot match the shot, the log says what it did instead,

@@ -67,10 +67,7 @@ public static class NegotiationEncounterLoader
                 file.GetAsText(), JsonOptions);
 
             if (data != null)
-            {
-                MigrateLegacy(data);
                 _cache[id] = data;
-            }
             GD.Print($"NegotiationEncounterLoader: Loaded '{id}'");
             return data;
         }
@@ -79,103 +76,6 @@ public static class NegotiationEncounterLoader
             GD.PrintErr($"NegotiationEncounterLoader: Error loading {id}: {e.Message}");
             return null;
         }
-    }
-
-    // ── v2 → v3 shim (spec §10) ──────────────────────────────────────────
-
-    /// <summary>Turn a pre-v3 "terms" array into clauses. favorPlayer → side;
-    /// value from the payload magnitude; hidden penalties become riders on
-    /// the most valuable theirs clause; hidden bonuses become Warm-only
-    /// extras. Positions, weights and NPC pools are dropped. Logs a warning
-    /// per shimmed file so it gets rewritten by hand.</summary>
-    public static void MigrateLegacy(NegotiationEncounterData data)
-    {
-        if (data.Terms == null || data.Terms.Count == 0)
-            return;
-        if (data.Clauses != null && data.Clauses.Count > 0)
-        {
-            // Both present: clauses win; the terms are stale copy.
-            data.Terms.Clear();
-            return;
-        }
-
-        data.Clauses = new List<Clause>();
-        var hiddenPenalties = new List<Clause>();
-        foreach (var t in data.Terms)
-        {
-            var c = new Clause
-            {
-                Id = t.Id,
-                Text = t.Description,
-                ShortName = t.ShortName,
-                Side = t.FavorPlayer ? ClauseSide.Theirs : ClauseSide.Yours,
-                Kind = GuessKind(t),
-                Value = DeriveValue(t),
-                GoldDelta = t.GoldDelta,
-                ReputationDelta = t.ReputationDelta,
-                FactionId = t.FactionId,
-                LoreUnlock = t.LoreUnlock,
-                FuelDelta = t.StepsDelta,
-                SuppliesDelta = t.SuppliesDelta,
-                RevealsSupplyCaches = t.RevealsSupplyCaches,
-                SpellId = t.SpellId,
-            };
-            if (t.IsHidden && !t.FavorPlayer)
-            {
-                // A buried penalty: becomes a rider (a yours-side clause the
-                // headline item drags in), surfaced the moment you Ask.
-                hiddenPenalties.Add(c);
-            }
-            else if (t.IsHidden && t.FavorPlayer)
-            {
-                c.RequiresWarm = true;   // "they were holding more than they let on"
-            }
-            data.Clauses.Add(c);
-        }
-
-        // Attach each hidden penalty to the most valuable un-ridered theirs
-        // clause, in descending value order.
-        var carriers = data.Clauses
-            .Where(c => c.Side == ClauseSide.Theirs && !c.RequiresWarm)
-            .OrderByDescending(c => c.Value)
-            .ToList();
-        int ci = 0;
-        foreach (var penalty in hiddenPenalties)
-        {
-            while (ci < carriers.Count && carriers[ci].HasRider) ci++;
-            if (ci >= carriers.Count) break;
-            carriers[ci].Rider = penalty.Id;
-            ci++;
-        }
-
-        data.Terms.Clear();
-        GD.PushWarning($"NegotiationEncounterLoader: '{data.Id}' used the v2 'terms' schema; " +
-                       $"migrated {data.Clauses.Count} clause(s) at load. Rewrite the file in v3 form " +
-                       "(docs/negotiation_ledger_spec_v1.md §8).");
-    }
-
-    private static ClauseKind GuessKind(LegacyDealTerm t)
-    {
-        if (!string.IsNullOrEmpty(t.SpellId)) return ClauseKind.Spell;
-        if (!string.IsNullOrEmpty(t.LoreUnlock) || t.RevealsSupplyCaches) return ClauseKind.Lore;
-        if (t.SuppliesDelta != 0) return ClauseKind.Goods;
-        if (t.StepsDelta != 0) return t.FavorPlayer ? ClauseKind.Passage : ClauseKind.Service;
-        if (t.GoldDelta != 0) return ClauseKind.Gold;
-        if (t.ReputationDelta != 0) return ClauseKind.Honor;
-        return t.FavorPlayer ? ClauseKind.Service : ClauseKind.Favor;
-    }
-
-    /// <summary>spec §10: clamp(round(|gold|/20) + 2·|rep| + (lore?2) + |fuel|, 1, 6).</summary>
-    private static int DeriveValue(LegacyDealTerm t)
-    {
-        int v = Mathf.RoundToInt(Mathf.Abs(t.GoldDelta) / 20f)
-              + 2 * Mathf.Abs(t.ReputationDelta)
-              + (string.IsNullOrEmpty(t.LoreUnlock) ? 0 : 2)
-              + Mathf.Abs(t.StepsDelta)
-              + Mathf.RoundToInt(Mathf.Abs(t.SuppliesDelta) / 10f)
-              + (string.IsNullOrEmpty(t.SpellId) ? 0 : 3)
-              + (t.RevealsSupplyCaches ? 2 : 0);
-        return Mathf.Clamp(v, 1, 6);
     }
 
     // ── Pooling ──────────────────────────────────────────────────────────

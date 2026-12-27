@@ -987,16 +987,6 @@ public partial class DeckEditorUi : Control
             (zoneH - cardH * scale) * 0.5f);
     }
 
-    private void HidePreview()
-    {
-        if (_previewCard != null && IsInstanceValid(_previewCard))
-        {
-            _previewCard.QueueFree();
-            _previewCard = null;
-        }
-        if (_previewHint != null) _previewHint.Visible = true;
-    }
-
     // ─────────────────────────────────────────────────────────────────────
     // Drag
     // ─────────────────────────────────────────────────────────────────────

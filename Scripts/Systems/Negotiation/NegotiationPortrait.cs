@@ -44,8 +44,6 @@ using System;
 /// mood, a mouth, a blink, and a voice.</summary>
 public partial class NegotiationPortrait : Control
 {
-    private const string ART_DIR = "res://Assets/Portraits/Negotiation/";
-
     private NpcArchetypeType _archetype = NpcArchetypeType.Merchant;
     private NpcExpression _expression = NpcExpression.Neutral;
     private NegotiationMood _mood = NegotiationMood.Even;
@@ -65,7 +63,6 @@ public partial class NegotiationPortrait : Control
 
     // Blink
     private Timer _blinkTimer;
-    private bool _eyesClosed = false;
 
     // Voice (sample bank; see Voice contract in the header)
     private const string VOICE_DIR = "res://Assets/Audio/Voice/Negotiation/";
@@ -242,13 +239,11 @@ public partial class NegotiationPortrait : Control
 
     private void OnBlink()
     {
-        _eyesClosed = true;
         _rig.EyesClosed = true;
         _rig.QueueRedraw();
         var t = GetTree().CreateTimer(0.12);
         t.Timeout += () =>
         {
-            _eyesClosed = false;
             if (_rig != null) { _rig.EyesClosed = false; _rig.QueueRedraw(); }
             _blinkTimer.WaitTime = 2.6 + GD.Randf() * 2.2;
             _blinkTimer.Start();

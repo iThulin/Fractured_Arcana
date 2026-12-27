@@ -6,59 +6,8 @@
 	"atmosphere": "Hostile",
 	"baseDifficultyTier": 2,
 	"displayTier": "The Interior",
-	"gridWidth": 21,
-	"gridHeight": 21,
-	"stepBudget": 42,
-	"combatPOICount": 15,
-	"restPOICount": 5,
-	"outpostPOICount": 3,
-	"narrativePOICount": 6,
-	"negotiationPOICount": 2,
-	"hasRiver": true,
-	"hasMountainRange": false,
-	"hasRoads": false,
-	"riverCrossingCount": 3,
 	"enemyDifficultyMult": 1.35,
-	"goldRewardMult": 1.15,
 	"settlementDensity": 1.0,
-	"baseTerrain": {
-		"elevationFrequency": 0.09,
-		"moistureFrequency": 0.065,
-		"detailWeight": 0.15,
-		"palette": [
-			{
-				"terrainName": "Water",
-				"maxElevation": 0.16
-			},
-			{
-				"terrainName": "Swamp",
-				"maxElevation": 0.32,
-				"minMoisture": 0.65
-			},
-			{
-				"terrainName": "ArcaneGround",
-				"minElevation": 0.60,
-				"minMoisture": 0.72
-			},
-			{
-				"terrainName": "Mountain",
-				"minElevation": 0.84
-			},
-			{
-				"terrainName": "Ruins",
-				"minElevation": 0.52,
-				"maxElevation": 0.75,
-				"maxMoisture": 0.40
-			},
-			{
-				"terrainName": "Forest",
-				"minMoisture": 0.42
-			},
-			{
-				"terrainName": "Grassland"
-			}
-		]
-	},
 	"affinity": {
 		"temperature": "temperate",
 		"moisture": "wet",

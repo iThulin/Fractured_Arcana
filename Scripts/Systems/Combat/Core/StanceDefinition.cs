@@ -101,7 +101,6 @@ public class StanceDefinition
     // ── Passive modifiers (applied at turn start while stance is active) ─
     public int PassiveArmorBonus = 0;   // + to unit's effective armor
     public int PassiveSpeedBonus = 0;   // + to move points this turn
-    public int PassiveDamageBonus = 0;   // + to all attacks this turn
     public int PassiveArmorPenalty = 0;  // - to armor (Reckless, Aggressive)
 
     // ── Attack modifiers ─────────────────────────────────────────────────

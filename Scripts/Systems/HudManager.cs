@@ -780,7 +780,7 @@ public partial class HudManager : Node
     {
         var current = GetTree().CurrentScene;
         string lower = (current?.SceneFilePath ?? "").ToLower();
-        if (lower.Contains("mainmenu") || lower.Contains("newgame") || lower.Contains("titlescreen")
+        if (lower.Contains("newgame") || lower.Contains("titlescreen")
             || lower.Contains("timelineend"))
         {
             return true; // pre-game menus only, since the bar spans all gameplay, combat included

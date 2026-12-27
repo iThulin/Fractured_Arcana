@@ -193,8 +193,6 @@ public static class WeatherSystem
         return best;
     }
 
-    public static WeatherDef DefAt(Vector2I localCoord) => WeatherCatalog.Def(WeatherAt(localCoord));
-
     // ── helpers ──────────────────────────────────────────────────────────
 
     /// <summary>Render position of a window tile, which is AXIAL: each column stands half a

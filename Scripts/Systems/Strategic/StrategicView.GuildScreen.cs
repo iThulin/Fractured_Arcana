@@ -17,7 +17,7 @@ using System.Collections.Generic;
 //                 RunResultData (the result), DeclarationService (who is
 //                 declarable), Charters and BuildingDatabase (doctrines and
 //                 tiers), HomeBuildingPanelHost (the card and its Enter)
-// See:            docs/guild_screen_retirement_v1.md
+// See:            docs/archive/guild_screen_retirement_v1.md
 // ============================================================
 public partial class StrategicView
 {

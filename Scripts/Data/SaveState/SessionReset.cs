@@ -27,7 +27,6 @@ public static class SessionReset
         PlayerSession.IsOnExpedition = false;
         PlayerSession.WizardExpeditionHP = -1;
         PlayerSession.ScryingPortentSpentThisSortie = false;
-        PlayerSession.ChronoFlatMovesLeft = 0;
         PlayerSession.AmbushWizardDelayReduction = 0;
         PlayerSession.ExpeditionStagingCol = -1;
         PlayerSession.ExpeditionStagingRow = -1;
