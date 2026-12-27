@@ -146,6 +146,11 @@ public partial class CombatManager
                 throw new InvalidOperationException("Expedition HP did not carry into deployment.");
             if (PlayStyle == "close")
                 PlayCloseStart(party);
+            if (test.Drill == "necromancer")
+            {
+                await WaitForPlayStack();
+                await RunNecromancerDrill();
+            }
 
             while (!PlayFinished && roundNumber <= test.RoundLimit)
             {

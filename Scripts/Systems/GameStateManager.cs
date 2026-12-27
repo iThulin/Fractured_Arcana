@@ -115,6 +115,25 @@ public sealed class GameState
     /// <summary>Tiles where friendly spirits have fallen this combat. Appended by HandleUnitDeath; read by summon_spirit_from_all_memorials_and_death_sites.</summary>
     public List<Vector2I> SpiritDeathTiles = new();
 
+    /// <summary>A unit that fell, kept as plain values because its node is freed soon after.</summary>
+    public sealed record FallenRecord(string DefinitionId, string Name, int TeamId, int MaxHealth, TileData Tile)
+    {
+        /// <summary>It has already come back, so nothing can raise it again. It still died.</summary>
+        public bool Rose { get; set; }
+    }
+
+    /// <summary>Units that fell since the current side's turn began, dismissed spirits left out.
+    /// Appended by CombatManager.LeaveMemorials; cleared as each side's turn starts.</summary>
+    public readonly List<FallenRecord> FallenThisTurn = new();
+
+    /// <summary>Spirits dismissed this fight. With MemorialManager.SpentCount it is what
+    /// NecroEffectUtil.PayCardLoss compares to learn that a card cost a loss.</summary>
+    public int SpiritsDismissed;
+
+    /// <summary>The card resolving now has paid the Grief its own text names, so its losses
+    /// pay nothing on top. Reset by Resolver.ResolveTop.</summary>
+    public bool CardPaidGrief;
+
     // ── Chronomancer systems ─────────────────────────────────────────────────
 
     /// <summary>
@@ -194,6 +213,9 @@ public sealed class GameState
     public Unit EnemyUnit;
     public List<Unit> UnitsInPlay = new();
     public Func<string, TileData, int, Unit> OnSummonRequested;
+    /// <summary>Raises a fallen enemy for the player: its record, its HP (0 is half its own) and
+    /// its turns (0 is the rest of the fight). Null when it cannot rise.</summary>
+    public Func<FallenRecord, int, int, Unit> RaiseFallen;
     /// <summary>Maze of Mirrors: copies of this unit were just summoned. CombatManager
     /// re-plans the intents of enemies that had chosen it.</summary>
     public Action<Unit> OnIllusionsSummoned;

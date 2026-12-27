@@ -62,7 +62,7 @@ public partial class CombatManager
             return intent;
 
         var mark = intent.TargetUnit;
-        if (!IsValidActor(mark) || mark.CurrentTile == null || mark.IsStructure || !playerUnits.Contains(mark))
+        if (!IsValidActor(mark) || mark.CurrentTile == null || mark.IsStructure || !FoesOf(enemy).Contains(mark))
             return intent;
         if (mark.CurrentTile.Axial != intent.TargetTile.Value)
             return intent;   // aimed at ground beside the mark, not at the mark

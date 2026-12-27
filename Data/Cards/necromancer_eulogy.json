@@ -1,0 +1,283 @@
+{
+	"id": "necromancer_eulogy",
+	"status": "ready",
+	"name": "Eulogy",
+	"school": "Necromancer",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Eulogy",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Exile up to 3 cards from your discard pile. Deal 4 damage per different name exiled. Gain 1 Grief.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 6,
+			"los": true,
+			"enemies_only": true
+		},
+		"requires": [
+			"discard_pile"
+		],
+		"effect": {
+			"type": "exile_discard_for_memorial",
+			"count": 3,
+			"memorial": false,
+			"damage_per_name": 4,
+			"grief": 1
+		}
+	},
+	"bottom": {
+		"name": "A Few Words",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Exile a card from your discard pile. Leave a memorial on target tile within 2.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "tile",
+			"range": 2
+		},
+		"requires": [
+			"discard_pile"
+		],
+		"effect": {
+			"type": "exile_discard_for_memorial",
+			"count": 1,
+			"strength": "solid",
+			"at_target": true
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Eulogy+",
+			"bottom_name": "A Few Words+",
+			"description": "Eulogy deals 5 damage per name. The memorial is Strong.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "exile_discard_for_memorial",
+						"count": 3,
+						"memorial": false,
+						"damage_per_name": 5,
+						"grief": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Exile up to 3 cards from your discard pile. Deal 5 damage per different name exiled. Gain 1 Grief."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "exile_discard_for_memorial",
+						"count": 1,
+						"strength": "strong",
+						"at_target": true
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on target tile within 2."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "The Long Version",
+			"description": "The Long Version: Exiles up to 4 cards.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "exile_discard_for_memorial",
+						"count": 4,
+						"memorial": false,
+						"damage_per_name": 5,
+						"grief": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Exile up to 4 cards from your discard pile. Deal 5 damage per different name exiled. Gain 1 Grief."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Heard at the Back",
+			"description": "Heard at the Back: Reaches a tile within 4.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "exile_discard_for_memorial",
+						"count": 1,
+						"strength": "strong",
+						"at_target": true
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "targeting",
+					"value": {
+						"type": "tile",
+						"range": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on target tile within 4."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Not a Dry Eye",
+			"description": "Not a Dry Eye: Gains 2 Grief.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "exile_discard_for_memorial",
+						"count": 4,
+						"memorial": false,
+						"damage_per_name": 5,
+						"grief": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Exile up to 4 cards from your discard pile. Deal 5 damage per different name exiled. Gain 2 Grief."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "And One More Thing",
+			"description": "And One More Thing: Also draws a card.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "exile_discard_for_memorial",
+								"count": 1,
+								"strength": "strong",
+								"at_target": true
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "targeting",
+					"value": {
+						"type": "tile",
+						"range": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on target tile within 4. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Everything They Were",
+			"description": "Everything They Were: Exiles up to 5 cards for 6 damage per name and gains 3 Grief.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "exile_discard_for_memorial",
+						"count": 5,
+						"memorial": false,
+						"damage_per_name": 6,
+						"grief": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Exile up to 5 cards from your discard pile. Deal 6 damage per different name exiled. Gain 3 Grief."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Said Plainly",
+			"description": "Said Plainly: Also gives you 4 shield.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "exile_discard_for_memorial",
+								"count": 1,
+								"strength": "strong",
+								"at_target": true
+							},
+							{
+								"type": "draw",
+								"count": 1
+							},
+							{
+								"type": "shield",
+								"amount": 4
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "targeting",
+					"value": {
+						"type": "tile",
+						"range": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on target tile within 4. Draw 1 card. Gain 4 shield."
+				}
+			]
+		}
+	]
+}

@@ -264,7 +264,7 @@ public partial class HealthBarRoot : Node3D
         if (_unit != null)
         {
             name = !string.IsNullOrEmpty(_unit.DisplayName) ? _unit.DisplayName : _unit.Name.ToString();
-            if (_unit.IsSpirit && _nameLabel != null && !string.IsNullOrEmpty(_nameLabel.Text)
+            if ((_unit.IsSpirit || _unit.IsRisen) && _nameLabel != null && !string.IsNullOrEmpty(_nameLabel.Text)
                 && _nameLabel.Text != "Unit")
                 name = _nameLabel.Text;
         }
@@ -273,7 +273,7 @@ public partial class HealthBarRoot : Node3D
             name = _nameLabel != null ? _nameLabel.Text : host.Name.ToString();
         }
         d.Name = name ?? "";
-        if (_unit != null && _unit.IsSpirit && _nameLabel != null)
+        if (_unit != null && (_unit.IsSpirit || _unit.IsRisen) && _nameLabel != null)
             d.NameColor = _nameLabel.Modulate with { A = 1f };   // ghost tint from the death record
         else
             d.NameColor = d.Side == 0 ? UITheme.PlateNameAlly : (d.Side == 1 ? UITheme.PlateNameEnemy : UITheme.TextSecondary);

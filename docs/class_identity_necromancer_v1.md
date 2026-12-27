@@ -6,6 +6,8 @@
 - Raised enemies keep their own attack and intent pattern (the Tally).
 - The rewording is accepted.
 
+**Ruled 2026-12-27 (Magos):** build it now, and what the Grief tiers give (section 2d). **Built 2026-12-27:** section 6 is the as-built record.
+
 Extends the verb ownership table in `docs/class_identity_elementalist_v1.md` §0.
 
 ## 1. Identity
@@ -61,6 +63,16 @@ No card grants Grief unconditionally.
 
 ### 2c. Discard-pile reads
 Count cards and distinct names in the discard pile; allow exiling from it. Small.
+
+### 2d. What each Grief tier gives (ruled 2026-12-27)
+The tiers add up.
+
+| Grief | Gives |
+|---|---|
+| 1 | Spirits you raise get +2 HP |
+| 2 | Your spirits also deal +1 damage |
+| 3 | Cards that heal by spending the dead also heal 2 more |
+| 4 | The Flood, unchanged |
 
 ## 3. Archetypes and new cards (13; pool 23 → 36)
 
@@ -127,3 +139,35 @@ The other 15 cards stay as they are. **Starter deck:** unchanged; Unfinished Bus
 4. The Tally: spawning raised enemies, intent planning against enemies, the spirit tint.
 5. Long Table cards; Procession cards; the legendary.
 6. Register triggers: first memorial, first Grief from a loss, first risen enemy.
+
+## 6. As built (2026-12-27)
+
+Sections 2 to 5 are built. Where the text above left a gap, this is what the code does. These are working choices, not rulings.
+
+**Grief**
+- A card that costs a loss (a memorial consumed, a spirit dismissed, a card exiled from the discard pile) pays 1 Grief once, however many it spends. A card whose text names its own Grief pays that instead.
+- A spirit that falls pays 1. Memorials spent by something other than a card pay nothing, except Chip In's bottom half, which pays 1 when a memorial takes the death.
+- At 3 Grief, Pour One Out heals its extra 2 once, when it is cast.
+
+**Who counts as an ally:** a person on your side, you included. Spirits, risen enemies, constructs and structures do not.
+
+**Risen enemies** (`CombatManager.Tally.cs`)
+- They plan and act through the enemy AI with the two sides swapped, after your units and constructs. They act on the turn they rise.
+- They keep their attack and intents and lose their abilities. Where the card names no HP they rise with half, rounded up.
+- Constructs, objects and enemies with no attack cannot rise. Nothing rises twice.
+- The death still leaves its memorial and still counts as a death that turn. A risen enemy that falls is not added to the Honored Dead.
+- A risen caster aims its charged spell again as it lands, because the enemies are not warned to step away.
+
+**"This turn"** starts over when each side's turn begins. **"This round"** (Tell Me About It) counts damage since the round began, so it is mostly a card for the enemy's turn.
+
+**Cards**
+- Pallbearers moves the target and the strongest spirit adjacent to it. Borrow the Body raises the largest enemy that died. Last Call and The Long Table heal the nearest wounded ally, not one at full HP.
+- The upgrade steps of the 13 new cards had no ruling and are Claude's.
+
+**Checking it:** `python3 tools/combat_playtest/run.py necromancer --godot <path>`. Its first case casts both halves of all 13 cards on a staged board, checks the results, then plays the fight out with risen enemies in it.
+
+**Still against section 1, not in the ruled list, and left alone:**
+- Heals without spending the dead: Communion (top), Necrotic Surge (Call to Purpose, bottom).
+- Pushes, all on upgrades: The Great Wave (The Honored Dead), Dirge (Unrest, tier 4), Last Line (Final Escort), The Departure at tiers 2 to 4, The Procession's bottom half at tiers 3 and 4, The Reckoning at tiers 3 and 4.
+- Roots, on upgrades: One Last Act (Last Rite), Mass Grave (Disturbed Rest).
+- Grief without a loss, on upgrades: The Soul Well (The Ossuary), Deep Mantle (Hollow Mantle), Grief Drain (Call to Purpose).

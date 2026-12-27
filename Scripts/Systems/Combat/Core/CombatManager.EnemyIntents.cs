@@ -435,6 +435,9 @@ public partial class CombatManager
         // here. PlanAllEnemyIntents runs at the tail of every enemy phase and would
         // otherwise burn a beat per planning pass rather than per action.
         string key = CycleKeyFor(enemy);
+        // The Tally: a risen enemy has no ward of the player's to hunt and no siege to teleport for.
+        if (enemy.IsRisen && key is "hunt_ward" or "warp_channeler")
+            key = "melee_advance";
 
         if (!_behaviorPlanners.TryGetValue(key ?? "", out var planner))
         {
@@ -815,7 +818,7 @@ public partial class CombatManager
         {
             int worstHp = int.MaxValue;
             List<Unit> gate = GateTargets(enemy);   // null unless a gate stands (CombatManager.SiegeDoors.cs)
-            foreach (var player in playerUnits)
+            foreach (var player in FoesOf(enemy))
             {
                 if (player == null || !IsInstanceValid(player))
                     continue;
@@ -881,7 +884,7 @@ public partial class CombatManager
         if (isStrike && enemy.HasBehaviorTag("scout") && enemy.CurrentTile != null)
         {
             int crowding = 0;
-            foreach (var player in playerUnits)
+            foreach (var player in FoesOf(enemy))
             {
                 if (player == null || !IsInstanceValid(player) || !player.Stats.IsAlive || player.CurrentTile == null)
                     continue;
@@ -893,7 +896,7 @@ public partial class CombatManager
             {
                 Unit flankTarget = null;
                 int bestDist = int.MaxValue;
-                foreach (var player in playerUnits)
+                foreach (var player in FoesOf(enemy))
                 {
                     if (player == null || !IsInstanceValid(player) || !player.Stats.IsAlive || player.CurrentTile == null)
                         continue;
@@ -976,7 +979,7 @@ public partial class CombatManager
         Unit target = null;
         int bestHp = -1;
         List<Unit> gate = GateTargets(enemy);   // null unless a gate stands (CombatManager.SiegeDoors.cs)
-        foreach (var u in playerUnits)
+        foreach (var u in FoesOf(enemy))
         {
             if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive || u.CurrentTile == null)
                 continue;
@@ -1117,7 +1120,7 @@ public partial class CombatManager
             int bestD = int.MaxValue;
             Unit bestDoor = null;
             int bestDoorD = int.MaxValue;
-            foreach (var u in playerUnits)
+            foreach (var u in FoesOf(enemy))
             {
                 if (!Viable(u))
                     continue;
@@ -1134,8 +1137,8 @@ public partial class CombatManager
 
         if (enemy.FieldProfile == "generic_ranger" && !target.IsTaunting &&
             !HasTargetOverride(enemy) && GateTargets(enemy) == null)
-            target = playerUnits.Where(FieldTarget).Where(Viable)
-                .OrderByDescending(p => enemyUnits.Any(a => a != enemy && IsValidActor(a) &&
+            target = FoesOf(enemy).Where(FieldTarget).Where(Viable)
+                .OrderByDescending(p => SideOf(enemy).Any(a => a != enemy && IsValidActor(a) &&
                     a.AttackRange == 1 && grid.Distance(a.CurrentTile, p.CurrentTile) <= 2))
                 .ThenBy(p => grid.Distance(p.CurrentTile, enemy.CurrentTile)).FirstOrDefault() ?? target;
         var tile = target.CurrentTile.Axial;
@@ -1224,7 +1227,7 @@ public partial class CombatManager
         if (IsFieldCaster(enemy) && !BlastCanReach(enemy, tile))
             return PlanCasterMove(enemy, tile);
         if (enemy.FieldProfile == "caster_hourglass_magus" && target.HasStatus("slowed") &&
-            !playerUnits.Any(p => FieldTarget(p) && !p.HasStatus("slowed")))
+            !FoesOf(enemy).Any(p => FieldTarget(p) && !p.HasStatus("slowed")))
             return PlanCasterMove(enemy, tile, wait: true);
         int dmg = ChannelDamage(enemy);
         return new EnemyIntent
@@ -1731,7 +1734,7 @@ public partial class CombatManager
         // is a STABLE sort, so equal-speed units keep their spawn order. For a
         // fight with no reinforcements this produces the identical sequence to
         // before the change, which is what makes it safe to land mid-playtest.
-        ClearWardGuards();   // last round's braces come down (CombatManager.Protection.cs)
+        ClearWardGuards(enemyUnits);   // last round's braces come down (CombatManager.Protection.cs)
         var snapshot = EnemiesInActionOrder();   // readiness, highest first (CombatManager.ActionOrder.cs)
 
         foreach (var enemy in snapshot)
@@ -2505,7 +2508,7 @@ public partial class CombatManager
 
         // Cover against the players who could plausibly shoot this tile.
         var threats = new List<Vector2I>();
-        foreach (var p in playerUnits)
+        foreach (var p in FoesOf(enemy))
         {
             if (p == null || !IsInstanceValid(p) || !p.Stats.IsAlive || p.CurrentTile == null)
                 continue;
@@ -2790,7 +2793,8 @@ public partial class CombatManager
             foreach (var coord in grid.BurstReach(at, 1))
             {
                 var occ = grid.GetTile(coord)?.Occupant;
-                if (occ != null && occ != obj && occ.Stats.IsAlive && occ.IsPlayerControlled && !occ.IsMapObject)
+                if (occ != null && occ != obj && occ.Stats.IsAlive && !occ.IsMapObject
+                    && (enemy.IsRisen ? occ.TeamId != 0 : occ.IsPlayerControlled))
                     victims++;
             }
             if (victims == 0)
@@ -3074,7 +3078,7 @@ public partial class CombatManager
     {
         Unit best = null;
         float worst = -1f;
-        foreach (var u in enemyUnits)
+        foreach (var u in SideOf(caster))
         {
             if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive)
                 continue;
@@ -3095,7 +3099,7 @@ public partial class CombatManager
     {
         if (enemy?.CurrentTile == null)
             return false;
-        foreach (var p in playerUnits)
+        foreach (var p in FoesOf(enemy))
         {
             if (p == null || !IsInstanceValid(p) || !p.Stats.IsAlive || p.CurrentTile == null)
                 continue;
@@ -3180,7 +3184,7 @@ public partial class CombatManager
         // attack removed, so Guard does exactly what it telegraphed and nothing else).
         Unit nearestAlly = null;
         int nearestAllyDist = int.MaxValue;
-        foreach (var u in enemyUnits)
+        foreach (var u in SideOf(enemy))
         {
             if (u == null || u == enemy || !IsInstanceValid(u) || !u.Stats.IsAlive || u.CurrentTile == null)
                 continue;
@@ -3260,7 +3264,7 @@ public partial class CombatManager
         // R3 follow-on (2026-07-10): when anyone can actually respond, the strike
         // enters the stack as a respondable object: dodge by vacating the tile,
         // shield up, or redirect it. Otherwise resolve directly (pacing unchanged).
-        if (!_triggerDrainRunning
+        if (!_triggerDrainRunning && attacker?.IsRisen != true
             && (PlayerHoldsCastableReaction() || PlayerSession.DebugStopOnTriggers))
         {
             // A blow you may answer is shown in full: its tile is marked and its number read

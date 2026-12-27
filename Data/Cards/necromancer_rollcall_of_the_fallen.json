@@ -1,0 +1,270 @@
+{
+	"id": "necromancer_rollcall_of_the_fallen",
+	"status": "ready",
+	"name": "Rollcall of the Fallen",
+	"school": "Necromancer",
+	"rarity": "Common",
+	"top": {
+		"name": "Rollcall of the Fallen",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Draw 1 card per 4 cards in your discard pile (max 3).",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"requires": [
+			"discard_pile"
+		],
+		"effect": {
+			"type": "draw_per_discard",
+			"per": 4,
+			"max": 3
+		}
+	},
+	"bottom": {
+		"name": "Present",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Put a card from your discard pile on top of your deck.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"requires": [
+			"discard_pile"
+		],
+		"effect": {
+			"type": "return_from_discard",
+			"count": 1,
+			"to_deck": true
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Rollcall of the Fallen+",
+			"bottom_name": "Present+",
+			"description": "Rollcall draws up to 4 cards. Present also gives 3 shield.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "draw_per_discard",
+						"per": 4,
+						"max": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Draw 1 card per 4 cards in your discard pile (max 4)."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "return_from_discard",
+								"count": 1,
+								"to_deck": true
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Put a card from your discard pile on top of your deck. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Every Name",
+			"description": "Every Name: 1 card per 3 in your discard pile.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "draw_per_discard",
+						"per": 3,
+						"max": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Draw 1 card per 3 cards in your discard pile (max 4)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Two by Two",
+			"description": "Two by Two: Puts back 2 cards.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "return_from_discard",
+								"count": 2,
+								"to_deck": true
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Put 2 cards from your discard pile on top of your deck. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "All Accounted For",
+			"description": "All Accounted For: Also gives 1 mana.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "draw_per_discard",
+								"per": 3,
+								"max": 4
+							},
+							{
+								"type": "gain_mana",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Draw 1 card per 3 cards in your discard pile (max 4). Gain 1 mana."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Here, Sir",
+			"description": "Here, Sir: The card goes to your hand.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "return_from_discard",
+								"count": 1
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Return a card from your discard pile to your hand. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "No One Missing",
+			"description": "No One Missing: 1 card per 2 in your discard pile, up to 5.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "draw_per_discard",
+								"per": 2,
+								"max": 5
+							},
+							{
+								"type": "gain_mana",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Draw 1 card per 2 cards in your discard pile (max 5). Gain 1 mana."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Still Here",
+			"description": "Still Here: Returns 2 cards to your hand.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "return_from_discard",
+								"count": 2
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Return 2 cards from your discard pile to your hand. Gain 3 shield."
+				}
+			]
+		}
+	]
+}

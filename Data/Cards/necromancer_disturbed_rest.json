@@ -36,26 +36,30 @@
 		"name": "Shoulder to Shoulder",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Push the target 2 tiles in a direction you choose (collision 3).",
+		"rules_text": "Every memorial within 2 of the target stirs against it for 3 damage.",
 		"tags": [
 			"spirit"
 		],
 		"targeting": {
-			"type": "unit_then_direction",
-			"range": 3,
+			"type": "unit",
+			"range": 4,
+			"los": false,
 			"enemies_only": true
 		},
+		"requires": [
+			"memorial_near_target"
+		],
 		"effect": {
-			"type": "push_aimed",
-			"tiles": 2,
-			"collision_damage": 3
+			"type": "memorials_stir",
+			"damage": 3,
+			"range": 2
 		}
 	},
 	"upgrades": [
 		{
 			"tier": 1,
 			"half": "both",
-			"description": "A harder pull and a harder shove.",
+			"description": "A harder pull, and the dead strike harder.",
 			"changes": [
 				{
 					"half": "top",
@@ -69,13 +73,17 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.collision_damage",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "memorials_stir",
+						"damage": 4,
+						"range": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 2 tiles in a direction you choose (collision 4)."
+					"value": "Every memorial within 2 of the target stirs against it for 4 damage."
 				}
 			],
 			"top_name": "Disturbed Rest+",
@@ -102,20 +110,24 @@
 		{
 			"tier": 2,
 			"half": "bottom",
-			"description": "A longer, heavier push.",
+			"description": "More of them, closer together.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.tiles",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "memorials_stir",
+						"damage": 5,
+						"range": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 3 tiles in a direction you choose (collision 4)."
+					"value": "Every memorial within 2 of the target stirs against it for 5 damage."
 				}
 			],
-			"bottom_name": "Pallbearer's Shove"
+			"bottom_name": "Close Company"
 		},
 		{
 			"tier": 3,
@@ -143,30 +155,34 @@
 		{
 			"tier": 3,
 			"half": "bottom",
-			"description": "A shove with weight behind it.",
+			"description": "It leaves with one of them on its back.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.tiles",
-					"value": 3
-				},
-				{
-					"half": "bottom",
-					"field": "effect.collision_damage",
-					"value": 5
-				},
-				{
-					"half": "bottom",
-					"field": "effect.damage",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "memorials_stir",
+								"damage": 5,
+								"range": 2
+							},
+							{
+								"type": "apply_status",
+								"status": "haunted",
+								"duration": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 3 tiles in a direction you choose (collision 5). Deal 3 damage."
+					"value": "Every memorial within 2 of the target stirs against it for 5 damage. The target is Haunted for 1 turn."
 				}
 			],
-			"bottom_name": "Crushing Advance"
+			"bottom_name": "Not Alone"
 		},
 		{
 			"tier": 4,
@@ -206,25 +222,39 @@
 		{
 			"tier": 4,
 			"half": "bottom",
-			"description": "An advance nothing wants to be in front of.",
+			"description": "Every grave on the field at once.",
 			"changes": [
 				{
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "push_aimed",
-						"tiles": 3,
-						"collision_damage": 5,
-						"damage": 4
+						"type": "memorials_stir",
+						"damage": 5,
+						"range": 2,
+						"all_enemies": true
 					}
 				},
 				{
 					"half": "bottom",
+					"field": "targeting",
+					"value": {
+						"type": "none"
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "requires",
+					"value": [
+						"any_memorial"
+					]
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 3 tiles in a direction you choose (collision 5). Deal 4 damage."
+					"value": "Every memorial within 2 of an enemy stirs against it for 5 damage. This hits every enemy."
 				}
 			],
-			"bottom_name": "Funeral March"
+			"bottom_name": "The Whole Yard"
 		}
 	]
 }

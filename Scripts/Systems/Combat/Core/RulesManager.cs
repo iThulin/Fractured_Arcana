@@ -204,6 +204,9 @@ public sealed class Resolver
         s.ResolvingAbilityName = item.Ability?.Name;   // Almanac labels (schedule)
         var prevGlyphHalf = GlyphManager.ResolvingHalf;
         GlyphManager.ResolvingHalf = item.Ability as CardHalf;   // glyph tooltip source
+        bool prevPaidGrief = s.CardPaidGrief;
+        s.CardPaidGrief = false;
+        int lossesBefore = NecroEffectUtil.LossCount(s);
         try
         {
             foreach (var eff in item.Ability.Effects)
@@ -218,6 +221,9 @@ public sealed class Resolver
                         eff.Resolve(s, item.Caster, item.Targets, item.Snapshot);
                 s.Glyphs?.SpendAnchor(glyphCaster, anchor, s);
             }
+
+            if (item.Ability is CardHalf)
+                NecroEffectUtil.PayCardLoss(s, item.CasterUnit, lossesBefore);
 
             // Fate Weaver: a card cast near a SpellCastNear glyph sets it off. Measured
             // from the caster's tile and from where the spell landed.
@@ -239,6 +245,7 @@ public sealed class Resolver
         finally
         {
             s.ResolutionDepth--;
+            s.CardPaidGrief = prevPaidGrief;
             if (perfectedBonus > 0 && item.CasterUnit != null
                 && GodotObject.IsInstanceValid(item.CasterUnit))
                 item.CasterUnit.BonusSpellDamage -= perfectedBonus;

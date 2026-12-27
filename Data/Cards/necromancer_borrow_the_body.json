@@ -1,0 +1,303 @@
+{
+	"id": "necromancer_borrow_the_body",
+	"status": "ready",
+	"name": "Borrow the Body",
+	"school": "Necromancer",
+	"rarity": "Rare",
+	"top": {
+		"name": "Borrow the Body",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "The largest enemy that died this turn rises and fights for you for 2 turns, at half its HP, with its own attack and its own intents. It acts by itself after your turn.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"requires": [
+			"enemy_died_this_turn"
+		],
+		"effect": {
+			"type": "raise_fallen",
+			"turns": 2
+		}
+	},
+	"bottom": {
+		"name": "Empty the Pockets",
+		"mana": 2,
+		"speed": "Reflex",
+		"rules_text": "Consume target memorial within 4. Gain 2 mana.",
+		"tags": [
+			"spirit"
+		],
+		"targeting": {
+			"type": "tile",
+			"range": 4
+		},
+		"requires": [
+			"memorial_tile"
+		],
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "consume_memorial"
+				},
+				{
+					"type": "gain_mana",
+					"amount": 2
+				}
+			]
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Borrow the Body+",
+			"bottom_name": "Empty the Pockets+",
+			"description": "The body stays for 3 turns. Empty the Pockets gives 3 mana.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "raise_fallen",
+						"turns": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The largest enemy that died this turn rises and fights for you for 3 turns, at half its HP, with its own attack and its own intents. It acts by itself after your turn."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "consume_memorial"
+							},
+							{
+								"type": "gain_mana",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Consume target memorial within 4. Gain 3 mana."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "A Good Fit",
+			"description": "A Good Fit: Your risen enemies also gain 3 armor.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "raise_fallen",
+								"turns": 3
+							},
+							{
+								"type": "buff_risen",
+								"damage": 0,
+								"armor": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The largest enemy that died this turn rises and fights for you for 3 turns, at half its HP, with its own attack and its own intents. It acts by itself after your turn. Your risen enemies gain 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Check the Lining",
+			"description": "Check the Lining: Also draws a card.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "consume_memorial"
+							},
+							{
+								"type": "gain_mana",
+								"amount": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Consume target memorial within 4. Gain 3 mana. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Not Giving It Back",
+			"description": "Not Giving It Back: The body stays for the rest of the fight.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "raise_fallen",
+								"turns": 0
+							},
+							{
+								"type": "buff_risen",
+								"damage": 0,
+								"armor": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The largest enemy that died this turn rises and fights for you for the rest of the fight, at half its HP, with its own attack and its own intents. It acts by itself after your turn. Your risen enemies gain 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Forgive Me",
+			"description": "Forgive Me: Gains 2 Grief.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "consume_memorial"
+							},
+							{
+								"type": "gain_mana",
+								"amount": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							},
+							{
+								"type": "gain_grief",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Consume target memorial within 4. Gain 3 mana. Draw 1 card. Gain 2 Grief."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Standing Army",
+			"description": "Standing Army: The 2 largest enemies that died this turn rise.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "raise_fallen",
+								"turns": 0
+							},
+							{
+								"type": "raise_fallen",
+								"turns": 0
+							},
+							{
+								"type": "buff_risen",
+								"damage": 0,
+								"armor": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The 2 largest enemies that died this turn rise and fight for you for the rest of the fight, at half their HP, with their own attacks and their own intents. They act by themselves after your turn. Your risen enemies gain 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Nothing Wasted",
+			"description": "Nothing Wasted: 4 mana and 2 cards.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "consume_memorial"
+							},
+							{
+								"type": "gain_mana",
+								"amount": 4
+							},
+							{
+								"type": "draw",
+								"count": 2
+							},
+							{
+								"type": "gain_grief",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Consume target memorial within 4. Gain 4 mana. Draw 2 cards. Gain 2 Grief."
+				}
+			]
+		}
+	]
+}

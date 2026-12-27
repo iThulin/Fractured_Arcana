@@ -137,7 +137,7 @@ public partial class CombatManager
         string best = "no_target";
         int bestRank = int.MaxValue;
         int bestDist = int.MaxValue;
-        foreach (var player in playerUnits)
+        foreach (var player in FoesOf(rider))
         {
             if (player == null || !IsInstanceValid(player) || !player.Stats.IsAlive
                 || player.CurrentTile == null || player.HasStatus("untargetable"))
@@ -221,7 +221,7 @@ public partial class CombatManager
         Unit mark = null;
         int bestRun = int.MaxValue;
         Vector2I bestDir = Vector2I.Zero;
-        foreach (var player in playerUnits)
+        foreach (var player in FoesOf(enemy))
         {
             if (player == null || !IsInstanceValid(player) || !player.Stats.IsAlive
                 || player.CurrentTile == null || player.HasStatus("untargetable"))
@@ -319,7 +319,7 @@ public partial class CombatManager
                 continue;
             int walk = grid.Distance(here, coord);
             // Positioning (2026-12-17): fewest player units close by first, then the longest run.
-            int crowd = SpecialistPositioning ? PlayersWithin(coord, LineUpCrowdRadius) : 0;
+            int crowd = SpecialistPositioning ? FoesWithin(enemy, coord, LineUpCrowdRadius) : 0;
             if (crowd < bestCrowd
                 || (crowd == bestCrowd && (run > bestRun || (run == bestRun && walk < bestWalk))))
             {

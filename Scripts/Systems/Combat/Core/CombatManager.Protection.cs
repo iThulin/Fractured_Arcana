@@ -86,7 +86,7 @@ public partial class CombatManager
         Unit best = null;
         int bestRank = int.MaxValue;
         int bestDist = int.MaxValue;
-        foreach (var ally in enemyUnits)
+        foreach (var ally in SideOf(defender))
         {
             if (ally == null || ally == defender || !IsInstanceValid(ally) || !ally.Stats.IsAlive
                 || ally.CurrentTile == null || ally.TeamId != defender.TeamId
@@ -138,7 +138,7 @@ public partial class CombatManager
                 break;
             var threat = grid.GetTile(coord)?.Occupant;
             if (threat == null || !IsInstanceValid(threat) || !threat.Stats.IsAlive
-                || !playerUnits.Contains(threat) || threat.IsStructure || threat.HasStatus("untargetable"))
+                || !FoesOf(enemy).Contains(threat) || threat.IsStructure || threat.HasStatus("untargetable"))
                 continue;
             if (grid.Distance(here, coord) != 1)
                 continue;
@@ -239,7 +239,7 @@ public partial class CombatManager
             if (tile == null || !tile.CanEnter(enemy))
                 continue;
             int toParty = int.MaxValue;
-            foreach (var player in playerUnits)
+            foreach (var player in FoesOf(enemy))
             {
                 if (player == null || !IsInstanceValid(player) || !player.Stats.IsAlive
                     || player.CurrentTile == null || player.IsStructure)
@@ -260,11 +260,11 @@ public partial class CombatManager
         return best;
     }
 
-    /// <summary>From the top of RunEnemyTurn: last round's braces come down. Each defender
+    /// <summary>From the top of RunEnemyTurn and RunRisenPhase: last round's braces come down. Each defender
     /// sets its own again when it acts.</summary>
-    private void ClearWardGuards()
+    private void ClearWardGuards(List<Unit> side)
     {
-        foreach (var unit in enemyUnits)
+        foreach (var unit in side)
         {
             if (unit == null || !IsInstanceValid(unit))
                 continue;

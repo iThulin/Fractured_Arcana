@@ -65,6 +65,8 @@ public static partial class CardScriptRegistry
                 BonusDamagePerStrength = Int(n, "bonus_damage_per_strength", 0),
                 NewOnly = Flag(n, "new_only"),
                 DeathSites = Flag(n, "death_sites"),
+                Range = Int(n, "range", 99),
+                HealOnArrive = Int(n, "heal_on_arrive", 0),
             }.WithTag("Summon"));
 
         RegisterEffect("create_memorial", n =>
@@ -246,10 +248,13 @@ public static partial class CardScriptRegistry
             new MarkSpiritsDrawOnKillEffect(
                 n.TryGetProperty("count", out var c) ? c.GetInt32() : 1).WithTag("Spirit"));
 
-        // Shield per memorial: { "type": "shield_per_memorial", "amount_per": 1 }
+        // { "type": "shield_per_memorial", "amount_per": 1, "range": from the caster, "max": n }
         RegisterEffect("shield_per_memorial", n =>
-            new ShieldPerMemorialEffect(
-                n.TryGetProperty("amount_per", out var a) ? a.GetInt32() : 1).WithTag("Defense"));
+            new ShieldPerMemorialEffect(Int(n, "amount_per", 1))
+            {
+                Range = Int(n, "range", 99),
+                Max = Int(n, "max", 99),
+            }.WithTag("Defense"));
 
         // Trigger the Flood immediately: { "type": "trigger_flood" }
         RegisterEffect("trigger_flood", _ =>
@@ -445,9 +450,114 @@ public static partial class CardScriptRegistry
                 n.TryGetProperty("amount_per", out var a) ? a.GetInt32() : 2,
                 grantArmor: true).WithTag("Defense"));
 
+        RegisterTableEffects();
+        RegisterTallyEffects();
+
         // Targeter: nearest memorial tile to the caster.
         // { "type": "nearest_memorial" }
         RegisterTargeter("nearest_memorial", _ => new SelectNearestMemorialTarget());
+    }
+
+    /// <summary>The Procession, the Long Table and the Eulogist (NecromancerTableEffects.cs).</summary>
+    private static void RegisterTableEffects()
+    {
+        // Every memorial within "range" of the target deals it "damage". "all_enemies": each of them.
+        RegisterEffect("memorials_stir", n =>
+            new MemorialsStirEffect
+            {
+                Damage = Int(n, "damage", 3),
+                Range = Int(n, "range", 2),
+                AllEnemies = Flag(n, "all_enemies"),
+            }.WithTag("Damage"));
+
+        RegisterEffect("tether", n => new TetherEffect(Int(n, "duration", 1)).WithTag("Status"));
+
+        RegisterEffect("pallbearers", n =>
+            new PallbearersEffect { Tiles = Int(n, "tiles", 2), Bonus = Int(n, "bonus", 4) }.WithTag("Movement"));
+
+        RegisterEffect("pour_one_out", n =>
+            new PourOneOutEffect
+            {
+                Turns = Int(n, "turns", 3),
+                Heal = Int(n, "heal", 2),
+                Range = Int(n, "range", 1),
+            }.WithTag("Heal"));
+
+        // "strength" is the memorial the spirit leaves. "all": every ally beside it gains the shield.
+        RegisterEffect("chip_in", n =>
+            new ChipInEffect
+            {
+                Strength = ParseStrength(n, "strength", MemorialStrength.Solid),
+                BonusShield = Int(n, "bonus_shield", 0),
+                All = Flag(n, "all"),
+            }.WithTag("Defense"));
+
+        RegisterEffect("memorial_stand_in", n =>
+            new StandInLeafEffect { Range = Int(n, "range", 3) }.WithTag("Defense"));
+
+        // "strong_heal" is what a Strong memorial heals.
+        RegisterEffect("seat_at_table", n =>
+            new SeatAtTableEffect
+            {
+                Heal = Int(n, "heal", 3),
+                StrongHeal = Int(n, "strong_heal", 6),
+                Range = Int(n, "range", 3),
+            }.WithTag("Heal"));
+
+        RegisterEffect("last_call", n =>
+            new LastCallEffect
+            {
+                GriefPer = Int(n, "grief_per", 1),
+                BonusHeal = Int(n, "bonus_heal", 0),
+                LeaveMemorials = Flag(n, "leave_memorials"),
+            }.WithTag("Heal"));
+
+        RegisterEffect("memorials_heal_adjacent", n =>
+            new MemorialsHealAdjacentEffect
+            {
+                Heal = Int(n, "heal", 3),
+                Range = Int(n, "range", 2),
+                Draw = Int(n, "draw", 0),
+            }.WithTag("Heal"));
+
+        // Draws 1 card per "per" cards in the discard pile, at most "max".
+        RegisterEffect("draw_per_discard", n =>
+            new DrawPerDiscardEffect { Per = Int(n, "per", 4), Max = Int(n, "max", 3) }.WithTag("CardDraw"));
+
+        RegisterEffect("shuffle_discard", n =>
+            new ShuffleDiscardEffect { CardsPerGrief = Int(n, "cards_per_grief", 5), Draw = Int(n, "draw", 0) }.WithTag("CardDraw"));
+
+        RegisterEffect("read_the_names", n =>
+            new ReadTheNamesLeafEffect { Damage = Int(n, "damage", 2), Range = Int(n, "range", 1) }.WithTag("Persistent"));
+
+        RegisterEffect("long_table", n =>
+            new LongTableLeafEffect { Heal = Int(n, "heal", 1), RisePerRound = Int(n, "rise_per_round", 1) }.WithTag("Persistent"));
+
+        RegisterPredicate("unit_died_this_turn", n => new UnitDiedThisTurnPredicate { EnemyOnly = Flag(n, "enemy_only") });
+        RegisterPredicate("ally_hurt_this_round", _ => new AllyHurtThisRoundPredicate());
+        RegisterPredicate("target_below_half_hp", _ => new TargetBelowHalfHpPredicate());
+    }
+
+    /// <summary>The Tally: enemies that rise for you (NecromancerTallyEffects.cs).</summary>
+    private static void RegisterTallyEffects()
+    {
+        // "hp" is what it rises with.
+        RegisterEffect("mark_owed", n =>
+            new MarkOwedEffect { Duration = Int(n, "duration", 2), Hp = Int(n, "hp", 8) }.WithTag("Status"));
+
+        RegisterEffect("settle_accounts", n =>
+            new SettleAccountsEffect
+            {
+                BonusDamage = Int(n, "bonus_damage", 0),
+                LeaveMemorials = Flag(n, "leave_memorials"),
+            }.WithTag("Damage"));
+
+        RegisterEffect("buff_risen", n =>
+            new BuffRisenEffect { Damage = Int(n, "damage", 2), Armor = Int(n, "armor", 0) }.WithTag("Buff"));
+
+        // "hp" 0 is half the body's own. "turns" 0 is the rest of the fight.
+        RegisterEffect("raise_fallen", n =>
+            new RaiseFallenEffect { Hp = Int(n, "hp", 0), Turns = Int(n, "turns", 2) }.WithTag("Summon"));
     }
 
     private static int Int(JsonElement n, string key, int fallback) =>

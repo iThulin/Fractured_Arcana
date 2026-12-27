@@ -249,11 +249,13 @@ public sealed class StealManaEffect : EffectBase
 /// the pile; it now publishes a CardChoiceRequest over the discard's contents. The
 /// discard is public information, so nothing is revealed. The request goes straight
 /// to the pile. Then optionally draw.
-/// JSON: { "type":"return_from_discard","count":n,"draw":m }
+/// JSON: { "type":"return_from_discard","count":n,"draw":m,"to_deck":true for the top of the deck }
 /// </summary>
 public sealed class ReturnFromDiscardEffect : EffectBase
 {
 	public int Count, DrawN;
+	/// <summary>The cards go on top of the deck, not to the hand.</summary>
+	public bool ToDeck;
 	public ReturnFromDiscardEffect(int count, int draw) { Count = count; DrawN = draw; }
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
@@ -281,8 +283,10 @@ public sealed class ReturnFromDiscardEffect : EffectBase
 
 		var req = new CardChoiceRequest
 		{
-			Title = "Arcane Recall",
-			Prompt = $"Return {pick} card(s) from your discard to your hand.",
+			Title = s.ResolvingAbilityName ?? "Arcane Recall",
+			Prompt = ToDeck
+				? $"Put {pick} card(s) from your discard pile on top of your deck."
+				: $"Return {pick} card(s) from your discard to your hand.",
 			Candidates = candidates,
 			PickCount = pick,
 			Source = "ReturnFromDiscard",
@@ -292,7 +296,13 @@ public sealed class ReturnFromDiscardEffect : EffectBase
 				if (chosen != null)
 					foreach (var c in chosen)
 						if (c != null && d.DiscardPile.Remove(c))
-						{ d.Hand.Add(c); returned++; }
+						{
+							if (ToDeck)
+								d.DrawPile.Insert(0, c);
+							else
+								d.Hand.Add(c);
+							returned++;
+						}
 				if (DrawN > 0)
 					d.Draw(DrawN);
 				s.OnDrawCards?.Invoke(unit);

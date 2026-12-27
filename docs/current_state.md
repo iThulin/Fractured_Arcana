@@ -33,6 +33,9 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   It and the advancing fights spec each end with a "to verify" list. Work
   through those lists before building on top of either.
 
+- The Necromancer redesign is built (2026-12-27). Record and open rulings:
+  `claude/session_log_2026-12-27_necromancer_redesign.md`.
+
 ## Standing rulings that have no spec of their own
 
 - Order of work (2026-12-08): finish the gameplay workstreams above in order,

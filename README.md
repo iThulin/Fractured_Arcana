@@ -501,6 +501,9 @@ Used inside `conditional` effects.
 | `caster_on_terrain` | `terrain` | True if the caster is on a tile of the given terrain type |
 | `target_adjacent_to_tile` | `tile` | True if the target is adjacent to a tile of the given element |
 | `has_elements_near_caster` | `elements: string[]`, `range` | True if tiles of all listed elements exist within range of the caster |
+| `unit_died_this_turn` | `enemy_only` | True if a unit (or an enemy, with `enemy_only`) died since this side's turn began. Dismissed spirits do not count |
+| `ally_hurt_this_round` | - | True if the caster or a person on their side took damage this round |
+| `target_below_half_hp` | - | True if the target is below half its HP |
 
 ---
 

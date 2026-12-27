@@ -82,13 +82,13 @@
 						"type": "exile_discard_for_memorial",
 						"count": 1,
 						"strength": "strong",
-						"grief": 1
+						"grief": 2
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Exile a card from your discard pile. Leave a Strong memorial on your tile. Gain 1 Grief."
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on your tile. Gain 2 Grief."
 				}
 			],
 			"top_name": "Remembrance"
@@ -140,7 +140,7 @@
 								"type": "exile_discard_for_memorial",
 								"count": 1,
 								"strength": "strong",
-								"grief": 1
+								"grief": 2
 							},
 							{
 								"type": "draw",
@@ -152,7 +152,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Exile a card from your discard pile. Leave a Strong memorial on your tile. Gain 1 Grief. Draw 1 card."
+					"value": "Exile a card from your discard pile. Leave a Strong memorial on your tile. Gain 2 Grief. Draw 1 card."
 				}
 			],
 			"top_name": "Remembrance"
@@ -208,7 +208,7 @@
 								"type": "exile_discard_for_memorial",
 								"count": 2,
 								"strength": "strong",
-								"grief": 1
+								"grief": 2
 							},
 							{
 								"type": "draw",
@@ -220,7 +220,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Exile 2 cards from your discard pile. Leave a Strong memorial on your tile. Gain 1 Grief. Draw 2 cards."
+					"value": "Exile 2 cards from your discard pile. Leave a Strong memorial on your tile. Gain 2 Grief. Draw 2 cards."
 				}
 			],
 			"top_name": "Remembrance"
