@@ -1839,6 +1839,18 @@ public partial class StrategicView : Node2D
             else
                 ShowCampusOverlay(dest.Panel.Value);   // lifecycle-heavy panel: full overlay for now
         }
+        else if (dest.ForcesKey != null)
+        {
+            // The Armory and the Dormitory: the card for tiers and doctrines, then the Forces screen.
+            void EnterForces() => OpenForcesScreen(dest.ForcesKey);
+            if (BuildingCardHasBusiness(buildingId))
+            {
+                ShowFloatingPanel(null, buildingId, enter: EnterForces);
+                _atlas3D?.FocusHomeBuilding(coord);
+            }
+            else
+                EnterForces();
+        }
         else if (!string.IsNullOrEmpty(dest.ScenePath))
         {
             // Entered from the city, so the utility screen's return warp should land
@@ -6003,7 +6015,10 @@ public partial class StrategicView : Node2D
     /// their stats and equipment, and the moves between campus, crew and a
     /// free party. Opens on the selected piece. The muster drawer that stood
     /// here for an afternoon is retired into it: one screen for one question.</summary>
-    private void OpenForcesScreen()
+    private void OpenForcesScreen() => OpenForcesScreen(null);
+
+    /// <summary>Open it on one row (ForcesScreen.WizardKey, CampusKey), or on the selected piece.</summary>
+    private void OpenForcesScreen(string row)
     {
         string initial = row ?? (CastleSelected || NothingSelected ? "castle" : _selectedPieceId);
         ForcesScreen.Open(this,

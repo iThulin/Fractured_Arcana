@@ -9,7 +9,7 @@ using System.Collections.Generic;
 //                 the spell they cast. The Armory and the Forces screen
 //                 both print it, so neither can fall back to a raw key.
 // Layer:          Data (pure string building, no nodes)
-// Collaborators:  ItemDefinition.cs, CampusArmoryPanel.cs,
+// Collaborators:  ItemDefinition.cs, ForcesScreen.cs,
 //                 ForcesScreen.cs
 // See:            docs/voice_and_terms_v1.md (instruction text)
 // ============================================================

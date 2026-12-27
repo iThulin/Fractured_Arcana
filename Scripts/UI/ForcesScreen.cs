@@ -7,7 +7,7 @@ using System.Collections.Generic;
 //
 // Purpose:        Asked for: "a place you can see all members assigned to a
 //                 party, their equipment, their stats". Three columns. Left,
-//                 every force (castle crew, each party, each detachment, the
+//                 the wizard, then every force (castle crew, each party, each detachment, the
 //                 campus bench, and the people who are elsewhere: at court,
 //                 overseeing, in the gaol). Middle, the members of the chosen
 //                 force. Right, the chosen member: a turning figure, stats,
@@ -61,16 +61,18 @@ public partial class ForcesScreen : Control
     private Action _onChanged;
     private Action _onClose;
 
-    /// <summary>Which force is shown: "castle", a FieldParty.Id, "campus",
-    /// or "elsewhere".</summary>
+    /// <summary>Which force is shown: "wizard", "castle", a FieldParty.Id,
+    /// "campus", or "elsewhere".</summary>
     private string _forceKey;
     private string _memberId;
 
     private HBoxContainer _columns;
     private Node3D _figureRoot;
 
+    /// <summary>The wizard's row. Also their unit id in the armory.</summary>
+    public const string WizardKey = "wizard";
+    public const string CampusKey = "campus";
     private const string CastleKey = "castle";
-    private const string CampusKey = "campus";
     private const string ElsewhereKey = "elsewhere";
 
     public override void _Process(double delta)
@@ -157,7 +159,7 @@ public partial class ForcesScreen : Control
         {
             _forceKey = forces.Count > 0 ? forces[0].key : CampusKey;
         }
-        var members = _forceKey == OffersKey ? new List<Whereabout>() : MembersOf(cycle, _forceKey);
+        var members = _forceKey is OffersKey or WizardKey ? new List<Whereabout>() : MembersOf(cycle, _forceKey);
         if (string.IsNullOrEmpty(_memberId) || !members.Exists(w => w.Companion.Id == _memberId))
         {
             _memberId = members.Count > 0 ? members[0].Companion.Id : null;
@@ -167,6 +169,12 @@ public partial class ForcesScreen : Control
         if (_forceKey == OffersKey)
         {
             _columns.AddChild(Column(0, "OFFERS", BuildOffersColumn(cycle), expand: true));
+            return;
+        }
+        if (_forceKey == WizardKey)
+        {
+            _columns.AddChild(Column(0, forces.Find(f => f.key == WizardKey).name.ToUpperInvariant(),
+                                     BuildWizardColumn(cycle), expand: true));
             return;
         }
         _columns.AddChild(Column(360, ForceTitle(cycle, _forceKey).ToUpperInvariant(), BuildMembersColumn(cycle, members)));
@@ -253,6 +261,9 @@ public partial class ForcesScreen : Control
     private List<(string key, string name, string status, Color accent)> ForceList(CycleState cycle)
     {
         var list = new List<(string, string, string, Color)>();
+        var wizardParty = WizardParty(cycle);
+        list.Add((WizardKey, string.IsNullOrEmpty(cycle.WizardName) ? "Wizard" : cycle.WizardName,
+                  wizardParty != null ? $"the wizard  ·  with {wizardParty.Name}" : "the wizard", UITheme.Violet));
         var all = CompanionWhereabouts.Resolve(cycle);
         int crew = all.FindAll(w => w.Station == Station.Crew).Count;
         string castleState = cycle.CastleSortie != null && cycle.CastleSortie.IsLive() ? "in the field"
@@ -404,7 +415,6 @@ public partial class ForcesScreen : Control
             none.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
             none.AddThemeColorOverride("font_color", UITheme.TextDim);
             col.AddChild(none);
-            return col;
         }
         foreach (var w in members)
         {
@@ -429,6 +439,17 @@ public partial class ForcesScreen : Control
                 _memberId = id;
                 Rebuild();
             }));
+        }
+        if (_forceKey == CampusKey)
+        {
+            var abroad = cycle.Companions?.FindAll(c => c != null && c.IsAvailable && !c.IsRecruited && !c.IsPermadead
+                && !(c.UnlockCondition ?? "").StartsWith(FieldPostings.OfferPrefix));
+            if (abroad != null && abroad.Count > 0)
+            {
+                AddLine(col, "", UITheme.TextDim);
+                AddLine(col, $"Not in the guild yet: {string.Join(", ", abroad.ConvertAll(c => c.Name))}. "
+                    + "Look for them in city hiring halls, in rescues and at the courts.", UITheme.TextDim);
+            }
         }
         return col;
     }
@@ -492,7 +513,7 @@ public partial class ForcesScreen : Control
         var top = new HBoxContainer();
         top.AddThemeConstantOverride("separation", 14);
         col.AddChild(top);
-        top.AddChild(BuildFigureView(c));
+        top.AddChild(BuildFigureView(CompanionWhereabouts.TintFor(c), c.IsInjured));
 
         var summary = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         summary.AddThemeConstantOverride("separation", 4);
@@ -535,10 +556,31 @@ public partial class ForcesScreen : Control
             AddStat(summary, "Cards", $"{c.ContributedCardIds.Count} contributed to the deck");
         }
 
+        BuildEquipmentSection(col, cycle, save, c.Id, c.UnitClass, c);
+
+        // Signature spells (design §16): arcane companions only.
+        if (c.UnitClass == "Arcane" && save?.Cycle != null)
+        {
+            col.AddChild(new HSeparator());
+            BuildSignatureSection(col, save, c);
+        }
+
+        // Moves.
+        col.AddChild(new HSeparator());
+        AddLine(col, "ASSIGN", UITheme.TextDim);
+        col.AddChild(BuildMoveRow(cycle, save, w));
+        return col;
+    }
+
+    /// <summary>What a unit wears and carries, and what in the armory it could take. The wizard comes
+    /// through here too, with no Companion record (<paramref name="c"/> null).</summary>
+    private void BuildEquipmentSection(VBoxContainer col, CycleState cycle, GuildSaveData save, string unitId,
+                                       string unitClass, Companion c)
+    {
         // Equipment. Locked while the person is away (EquipRules.LockReason).
         col.AddChild(new HSeparator());
         AddLine(col, "EQUIPMENT", UITheme.TextDim);
-        _gearLock = EquipRules.LockReason(cycle, c.Id);
+        _gearLock = EquipRules.LockReason(cycle, unitId);
         if (_gearLock != null)
         {
             AddLine(col, _gearLock, UITheme.Warning);
@@ -553,7 +595,7 @@ public partial class ForcesScreen : Control
             var slots = new HBoxContainer();
             slots.AddThemeConstantOverride("separation", 8);
             col.AddChild(slots);
-            var equipped = armory.GetEquipped(c.Id);
+            var equipped = armory.GetEquipped(unitId);
             foreach (EquipmentSlot slot in Enum.GetValues(typeof(EquipmentSlot)))
             {
                 ItemInstance item = null;
@@ -565,20 +607,20 @@ public partial class ForcesScreen : Control
                         break;
                     }
                 }
-                slots.AddChild(BuildSlotCard(c, slot, item, armory));
+                slots.AddChild(BuildSlotCard(unitId, slot, item, armory));
             }
 
             // Proving Grounds (Training Grounds doctrine, design §12): a second
             // weapon to change to mid-fight. Shown while the doctrine is in force,
             // and while anything is still carried, so it can always be put down.
-            var carried = armory.GetSecondWeapon(c.Id);
-            bool martial = c.UnitClass == "Fighter" || c.UnitClass == "Ranger";
+            var carried = armory.GetSecondWeapon(unitId);
+            bool martial = unitClass == "Fighter" || unitClass == "Ranger";
             if (carried != null || (martial && TrainingGrounds.ProvingGroundsActive(save)))
             {
                 var carryRow = new HBoxContainer();
                 carryRow.AddThemeConstantOverride("separation", 8);
                 col.AddChild(carryRow);
-                carryRow.AddChild(BuildCarriedWeaponCard(c, carried, armory,
+                carryRow.AddChild(BuildCarriedWeaponCard(unitId, carried, armory,
                     TrainingGrounds.ProvingGroundsActive(save)));
             }
 
@@ -586,16 +628,26 @@ public partial class ForcesScreen : Control
             var beltRow = new HBoxContainer();
             beltRow.AddThemeConstantOverride("separation", 8);
             col.AddChild(beltRow);
-            var belt = armory.GetBelt(c.Id);
+            var belt = armory.GetBelt(unitId);
             for (int i = 0; i < UnitLoadout.BeltSlots; i++)
-                beltRow.AddChild(BuildBeltCard(c, i, i < belt.Count ? belt[i] : null, armory));
+                beltRow.AddChild(BuildBeltCard(unitId, i, i < belt.Count ? belt[i] : null, armory));
 
             // What could be equipped: unequipped items that fit the class.
             var fits = new List<ItemInstance>();
+            var forOthers = new List<string>();
             foreach (var it in armory.GetUnequipped())
             {
                 var def = ItemDatabase.Get(it.DefinitionId);
-                if (def == null || def.IsBeltItem || !EquipRules.Fits(c.UnitClass, def))
+                if (def == null)
+                {
+                    continue;
+                }
+                if (!EquipRules.Fits(unitClass, def))
+                {
+                    forOthers.Add(it.Name);
+                    continue;
+                }
+                if (def.IsBeltItem)
                 {
                     continue;   // belt items (potions, scrolls, spellglass) list below
                 }
@@ -606,7 +658,7 @@ public partial class ForcesScreen : Control
                 AddLine(col, "In the armory:", UITheme.TextSecondary);
                 foreach (var it in fits)
                 {
-                    col.AddChild(BuildArmoryRow(c, it, armory));
+                    col.AddChild(BuildArmoryRow(unitId, c, it, armory));
                 }
             }
             else
@@ -619,7 +671,7 @@ public partial class ForcesScreen : Control
             foreach (var it in armory.GetUnequipped())
             {
                 var def = ItemDatabase.Get(it.DefinitionId);
-                if (def == null || !def.IsBeltItem || !EquipRules.Fits(c.UnitClass, def))
+                if (def == null || !def.IsBeltItem || !EquipRules.Fits(unitClass, def))
                     continue;
                 beltFits.Add(it);
             }
@@ -627,21 +679,39 @@ public partial class ForcesScreen : Control
             {
                 AddLine(col, belt.Count >= UnitLoadout.BeltSlots ? "Belt full. In stores:" : "For the belt:", UITheme.TextSecondary);
                 foreach (var it in beltFits)
-                    col.AddChild(BuildBeltCandidateRow(c, it, armory, belt.Count < UnitLoadout.BeltSlots));
+                    col.AddChild(BuildBeltCandidateRow(unitId, it, armory, belt.Count < UnitLoadout.BeltSlots));
+            }
+            if (forOthers.Count > 0)
+            {
+                AddLine(col, $"In the armory for others ({forOthers.Count}): {string.Join(", ", forOthers)}.", UITheme.TextDim);
             }
         }
+    }
 
-        // Signature spells (design §16): arcane companions only.
-        if (c.UnitClass == "Arcane" && save?.Cycle != null)
-        {
-            col.AddChild(new HSeparator());
-            BuildSignatureSection(col, save, c);
-        }
+    // ── The wizard ─────────────────────────────────────────────────────────
 
-        // Moves.
-        col.AddChild(new HSeparator());
-        AddLine(col, "ASSIGN", UITheme.TextDim);
-        col.AddChild(BuildMoveRow(cycle, save, w));
+    /// <summary>The party the wizard is with, or null while there is none.</summary>
+    private static FieldParty WizardParty(CycleState cycle)
+        => cycle.FieldParties?.Find(p => p != null && p.CarriesWizard);
+
+    /// <summary>The wizard's own page: the figure, where they are, and their gear. They are not a
+    /// Companion, so there is no loyalty, vocation or move to show.</summary>
+    private Control BuildWizardColumn(CycleState cycle)
+    {
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 10);
+        var top = new HBoxContainer();
+        top.AddThemeConstantOverride("separation", 14);
+        col.AddChild(top);
+        top.AddChild(BuildFigureView(UITheme.Violet, injured: false));
+        var summary = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        summary.AddThemeConstantOverride("separation", 4);
+        top.AddChild(summary);
+        AddLine(summary, "You. The guild's wizard, who plays the cards in every fight you lead.", UITheme.TextSecondary);
+        var party = WizardParty(cycle);
+        AddLine(summary, party != null ? $"Where: with {party.Name}  ·  {PartyState(cycle, party)}" : "Where: at the guild",
+                UITheme.TextSecondary);
+        BuildEquipmentSection(col, cycle, SaveManager.ActiveSave, WizardKey, EquipRules.WizardClass, null);
         return col;
     }
 
@@ -740,7 +810,7 @@ public partial class ForcesScreen : Control
     /// <summary>A small 3D view of the person: the shared rig when it exists,
     /// the stand-in until then, turning slowly. Its own world, so the map's
     /// lighting and fog do not reach into the panel.</summary>
-    private Control BuildFigureView(Companion c)
+    private Control BuildFigureView(Color tint, bool injured)
     {
         var container = new SubViewportContainer
         {
@@ -776,7 +846,7 @@ public partial class ForcesScreen : Control
 
         _figureRoot = new Node3D();
         world.AddChild(_figureRoot);
-        var fig = CompanionFigure.Build(CompanionWhereabouts.TintFor(c), c.IsInjured, scale: 1f);
+        var fig = CompanionFigure.Build(tint, injured, scale: 1f);
         _figureRoot.AddChild(fig);
 
         var cam = new Camera3D { Fov = 32f, Current = true };
@@ -794,89 +864,29 @@ public partial class ForcesScreen : Control
     /// where the equipment section is built; every gear button reads it.</summary>
     private string _gearLock;
 
-    private Control BuildSlotCard(Companion c, EquipmentSlot slot, ItemInstance item, ArmoryData armory)
-    {
-        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 96) };
-        var def = item != null ? ItemDatabase.Get(item.DefinitionId) : null;
-        Color edge = item != null ? UITheme.RarityColor(item.Rarity) : UITheme.NeutralDim;
-        panel.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgRaised, edge));
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 8);
-        margin.AddThemeConstantOverride("margin_right", 8);
-        margin.AddThemeConstantOverride("margin_top", 6);
-        margin.AddThemeConstantOverride("margin_bottom", 6);
-        panel.AddChild(margin);
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 2);
-        margin.AddChild(box);
-        AddLine(box, slot.ToString().ToUpperInvariant(), UITheme.TextDim);
-        if (item == null)
-        {
-            AddLine(box, "empty", UITheme.TextDim);
-            return panel;
-        }
-        AddLine(box, item.Name, edge);
-        AddLine(box, def != null ? ItemText.Summary(def) : "", UITheme.TextSecondary);
-        var un = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 30), Disabled = _gearLock != null };
-        UITheme.ApplyButtonStyle(un, isPrimary: false);
-        string cid = c.Id;
-        un.Pressed += () =>
-        {
-            armory.Unequip(cid, slot);
-            Changed();
-        };
-        box.AddChild(un);
-        return panel;
-    }
+    private Control BuildSlotCard(string unitId, EquipmentSlot slot, ItemInstance item, ArmoryData armory)
+        => GearCard(slot.ToString().ToUpperInvariant(), item, "empty", ItemText.Summary, "Unequip", 96,
+                    () => armory.Unequip(unitId, slot));
 
     /// <summary>Proving Grounds: the carried second weapon, with what it is.</summary>
-    private Control BuildCarriedWeaponCard(Companion c, ItemInstance item, ArmoryData armory, bool doctrineActive)
-    {
-        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 72) };
-        var def = item != null ? ItemDatabase.Get(item.DefinitionId) : null;
-        Color edge = item != null ? UITheme.RarityColor(item.Rarity) : UITheme.NeutralDim;
-        panel.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgRaised, edge));
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 8);
-        margin.AddThemeConstantOverride("margin_right", 8);
-        margin.AddThemeConstantOverride("margin_top", 6);
-        margin.AddThemeConstantOverride("margin_bottom", 6);
-        panel.AddChild(margin);
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 2);
-        margin.AddChild(box);
-        AddLine(box, "CARRIED WEAPON  (Proving Grounds)", UITheme.TextDim);
-        if (item == null)
-        {
-            AddLine(box, "empty: Carry a weapon from the armory below. Changing to it in a fight costs 1 AP.",
-                UITheme.TextDim);
-            return panel;
-        }
-        AddLine(box, item.Name, edge);
-        AddLine(box, def != null
-            ? $"{CombatManager.WeaponClassLabel(def.WeaponClassValue)}  ·  {ItemText.Summary(def)}"
-            : "", UITheme.TextSecondary);
-        if (!doctrineActive)
-        {
-            AddLine(box, "The Proving Grounds is not in force: it stays in the armory's keeping until then.",
-                UITheme.Warning);
-        }
-        var un = new Button { Text = "Put down", CustomMinimumSize = new Vector2(0, 30), Disabled = _gearLock != null };
-        UITheme.ApplyButtonStyle(un, isPrimary: false);
-        string cid = c.Id;
-        un.Pressed += () =>
-        {
-            armory.UnequipSecondWeapon(cid);
-            Changed();
-        };
-        box.AddChild(un);
-        return panel;
-    }
+    private Control BuildCarriedWeaponCard(string unitId, ItemInstance item, ArmoryData armory, bool doctrineActive)
+        => GearCard("CARRIED WEAPON  (Proving Grounds)", item,
+                    "empty: Carry a weapon from the armory below. Changing to it in a fight costs 1 AP.",
+                    def => $"{CombatManager.WeaponClassLabel(def.WeaponClassValue)}  ·  {ItemText.Summary(def)}",
+                    "Put down", 72, () => armory.UnequipSecondWeapon(unitId),
+                    doctrineActive ? null
+                        : "The Proving Grounds is not in force: it stays in the armory's keeping until then.");
 
     /// <summary>Edge M6: one of the two belt slots, with what it carries.</summary>
-    private Control BuildBeltCard(Companion c, int index, ItemInstance item, ArmoryData armory)
+    private Control BuildBeltCard(string unitId, int index, ItemInstance item, ArmoryData armory)
+        => GearCard($"BELT {index + 1}", item, "empty", def => def.Description, "Unequip", 96,
+                    () => armory.UnequipBelt(unitId, item.InstanceId));
+
+    /// <summary>One place gear can sit: what is in it, and the button that takes it out.</summary>
+    private Control GearCard(string heading, ItemInstance item, string emptyText, Func<ItemDefinition, string> describe,
+                             string removeText, int height, Action remove, string warning = null)
     {
-        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 96) };
+        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, height) };
         var def = item != null ? ItemDatabase.Get(item.DefinitionId) : null;
         Color edge = item != null ? UITheme.RarityColor(item.Rarity) : UITheme.NeutralDim;
         panel.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgRaised, edge));
@@ -889,28 +899,30 @@ public partial class ForcesScreen : Control
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 2);
         margin.AddChild(box);
-        AddLine(box, $"BELT {index + 1}", UITheme.TextDim);
+        AddLine(box, heading, UITheme.TextDim);
         if (item == null)
         {
-            AddLine(box, "empty", UITheme.TextDim);
+            AddLine(box, emptyText, UITheme.TextDim);
             return panel;
         }
         AddLine(box, item.Name, edge);
-        AddLine(box, def != null ? def.Description : "", UITheme.TextSecondary);
-        var un = new Button { Text = "Unequip", CustomMinimumSize = new Vector2(0, 30), Disabled = _gearLock != null };
+        AddLine(box, def != null ? describe(def) : "", UITheme.TextSecondary);
+        if (warning != null)
+        {
+            AddLine(box, warning, UITheme.Warning);
+        }
+        var un = new Button { Text = removeText, CustomMinimumSize = new Vector2(0, 30), Disabled = _gearLock != null };
         UITheme.ApplyButtonStyle(un, isPrimary: false);
-        string cid = c.Id;
-        string iid = item.InstanceId;
         un.Pressed += () =>
         {
-            armory.UnequipBelt(cid, iid);
+            remove();
             Changed();
         };
         box.AddChild(un);
         return panel;
     }
 
-    private Control BuildBeltCandidateRow(Companion c, ItemInstance item, ArmoryData armory, bool roomOnBelt)
+    private Control BuildBeltCandidateRow(string cid, ItemInstance item, ArmoryData armory, bool roomOnBelt)
     {
         var def = ItemDatabase.Get(item.DefinitionId);
         var row = new HBoxContainer();
@@ -922,7 +934,6 @@ public partial class ForcesScreen : Control
         AddLine(text, def != null ? def.Description : "", UITheme.TextSecondary);
         var eq = new Button { Text = "Belt", CustomMinimumSize = new Vector2(96, 30), Disabled = !roomOnBelt || _gearLock != null };
         UITheme.ApplyButtonStyle(eq, isPrimary: true);
-        string cid = c.Id;
         string iid = item.InstanceId;
         eq.Pressed += () =>
         {
@@ -933,7 +944,9 @@ public partial class ForcesScreen : Control
         return row;
     }
 
-    private Control BuildArmoryRow(Companion c, ItemInstance item, ArmoryData armory)
+    /// <summary>One item in stores that fits the unit. <paramref name="c"/> is null for the wizard,
+    /// who has no Companion record and carries no second weapon.</summary>
+    private Control BuildArmoryRow(string cid, Companion c, ItemInstance item, ArmoryData armory)
     {
         var def = ItemDatabase.Get(item.DefinitionId);
         var row = new HBoxContainer();
@@ -947,11 +960,10 @@ public partial class ForcesScreen : Control
         bool occupied = false;
         if (Enum.TryParse<EquipmentSlot>(item.Slot, out var slot))
         {
-            occupied = !string.IsNullOrEmpty(armory.GetLoadout(c.Id).GetSlot(slot));
+            occupied = !string.IsNullOrEmpty(armory.GetLoadout(cid).GetSlot(slot));
         }
         var eq = new Button { Text = occupied ? "Swap in" : "Equip", CustomMinimumSize = new Vector2(96, 30), Disabled = _gearLock != null };
         UITheme.ApplyButtonStyle(eq, isPrimary: true);
-        string cid = c.Id;
         string iid = item.InstanceId;
         eq.Pressed += () =>
         {
@@ -966,7 +978,7 @@ public partial class ForcesScreen : Control
         row.AddChild(eq);
 
         // Proving Grounds: a weapon may be carried as the second instead.
-        if (item.Slot == "Weapon"
+        if (c != null && item.Slot == "Weapon"
             && TrainingGrounds.CannotCarryReason(SaveManager.ActiveSave, c, item) == null)
         {
             var carry = new Button { Text = "Carry", CustomMinimumSize = new Vector2(80, 30),
