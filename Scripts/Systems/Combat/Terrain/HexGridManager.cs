@@ -31,10 +31,9 @@ using System.Collections.Generic;
 //   - Removed AddTerrainHeightVariation (salt-and-pepper noise) and
 //     SmoothTileHeights (it averaged hand-placed features back to
 //     flat). The field is already smooth by construction.
-//   - Layout skeletons + theme accents now layer ADDITIVELY on the
-//     field instead of flood-filling over it.
-//   - Theme landmark: the previously-unused Generate*Feature methods
-//     are now wired as a central set-piece per theme.
+//   - Every map comes from a recipe (HexGridManager.Recipes.cs). Its
+//     features layer ADDITIVELY on the field. A grid given no recipe
+//     takes its terrain's from Data/Maps/terrain_map.json.
 //   - ApplyVisualToTile now assigns the exported terrain Material
 //     when one is set (was dead code); falls back to flat colour
 //     exactly as before when materials are unassigned.
@@ -44,8 +43,6 @@ using System.Collections.Generic;
 /// <summary>3D combat hex grid manager. Generates the grid procedurally, exposes axial-coord helpers (GetTile, GetNeighbors, Distance), and drives the highlight state machine across every <see cref="HexTile"/>. Each Tile is paired 1:1 with a <see cref="TileData"/> that holds the game-state side of the grid.</summary>
 public partial class HexGridManager : Node3D
 {
-
-
     [ExportGroup("Grid Generation")]
     [Export] public int GridWidth = 7;
     [Export] public int GridHeight = 6;
@@ -74,28 +71,17 @@ public partial class HexGridManager : Node3D
 
     // Map generation parameters
     [ExportGroup("Map Generation")]
-    [Export] public MapLayoutType LayoutType = MapLayoutType.CentralClash;
     /// <summary>The overworld terrain this fight is located in (battlefield_naming_v1
     /// R2). CombatManager sets it from the encounter's SourceTerrain; the inspector
-    /// value only matters for grid-only scenes (staging preview, F6). Drives the
-    /// no-recipe fallbacks: field classification, accent set-pieces, atmosphere,
-    /// and the default water profile.</summary>
+    /// value only matters when a battlefield is opened without an encounter. Picks the
+    /// recipe when none is named, the atmosphere when the recipe has none, and the
+    /// default water profile.</summary>
     [Export] public OverworldHex.TerrainType Theme = OverworldHex.TerrainType.Grassland;
-    [Export] public bool RandomizeLayout = false;
 
     // Density controls
 
     [ExportSubgroup("Map Presets")]
-    [Export] public DensityMode DensityControlMode = DensityMode.Preset;
     [Export] public MapDensityPreset DensityPreset = MapDensityPreset.Standard;
-
-    // Manual density controls (used if DensityControlMode is set to Manual)
-
-    [ExportSubgroup("Manual Terrain Settings")]
-    [Export(PropertyHint.Range, "0,1,0.05")] public float TerrainDensity = 0.5f;
-    [Export(PropertyHint.Range, "0,1,0.05")] public float TerrainRoughness = 0.5f;
-    [Export(PropertyHint.Range, "0,1,0.05")] public float ObstacleDensity = 0.4f;
-    [Export(PropertyHint.Range, "0,1,0.05")] public float HeightVariation = 0.5f;
 
     [ExportGroup("Tile Settings")]
     [Export] public PackedScene HexTileScene3D;
@@ -205,7 +191,6 @@ public partial class HexGridManager : Node3D
     [ExportGroup("Theme Atmosphere")]
     [Export] public DirectionalLight3D ThemeSun;
     [Export] public WorldEnvironment ThemeWorldEnvironment;
-    [Export] public PackedScene LandmarkScene;
 
     // Runtime data structures
     public List<SpawnZone> SpawnZones { get; private set; } = new();
@@ -229,17 +214,6 @@ public partial class HexGridManager : Node3D
 
     // Enums
 
-    public enum MapLayoutType
-    {
-        CentralClash,
-        SplitLanes,
-        RingCourtyard,
-        OpenField,
-        Chokepoint,
-        HighGround,
-        ScatteredCover
-    }
-
     public enum SpawnSide
     {
         Player,
@@ -260,12 +234,6 @@ public partial class HexGridManager : Node3D
         public int TeamId;
         public Vector2I Anchor;
         public List<Vector2I> Tiles = new();
-    }
-
-    public enum DensityMode
-    {
-        Preset,
-        Manual
     }
 
     public enum MapDensityPreset
@@ -378,22 +346,6 @@ public partial class HexGridManager : Node3D
         return keys[_rng.RandiRange(0, keys.Count - 1)];
     }
 
-    private Vector2I GetRandomNearbyCoord(Vector2I center, int radius)
-    {
-        var candidates = new List<Vector2I>();
-
-        foreach (var coord in Tiles.Keys)
-        {
-            if (Distance(center, coord) <= radius && !IsReserved(coord))
-                candidates.Add(coord);
-        }
-
-        if (candidates.Count == 0)
-            return center;
-
-        return candidates[_rng.RandiRange(0, candidates.Count - 1)];
-    }
-
     private Vector2I GetMidpoint(Vector2I a, Vector2I b)
     {
         // A place's fight may name the ground between its two sides (a junction the
@@ -448,45 +400,27 @@ public partial class HexGridManager : Node3D
     internal MapField GenerateBoard()
     {
         InitRng();
-        ResolveRecipe();          // may override Shape/size from the recipe; null = enum path
+        ResolveRecipe();          // may override Shape/size from the recipe
         PrepareInteriorGeneration(); // hand back the splat template; an interior flattens the tile tops (Interior partial)
         GenerateBaseGrid();
         ClearReservedTiles();
 
-        if (RandomizeLayout && _activeRecipe == null)
-        {
-            var values = Enum.GetValues<MapLayoutType>();
-            LayoutType = values[_rng.RandiRange(0, values.Length - 1)];
-        }
-
-        ApplyDensityPreset();
         ResolveDeployment();      // battlefield_variety_spec_v1 §3: rolls the axis + variant; no-op without a deployments block
         DetermineLayoutAnchors();
         ApplyPlaceAnchors();      // a place's fight names its own two ends (HexGridManager.Places.cs)
 
-        MapField field = _activeRecipe != null ? BuildFieldFromRecipe(_activeRecipe) : BuildField();
+        MapField field = BuildFieldFromRecipe(_activeRecipe);
         ApplyFieldTerrainAndHeight(field);
 
-        // Skeleton phase (pre-spawn): recipe skeleton features, or the enum layout.
-        if (_activeRecipe != null)
-            RunRecipeFeatures(_activeRecipe, "skeleton");
-        else
-            GenerateLayoutSkeleton();
+        // Skeleton phase (pre-spawn).
+        RunRecipeFeatures(_activeRecipe, "skeleton");
 
         PaintActivePlace();       // the place's ground, buildings, walls and props, before anyone is seated
 
         GenerateSpawnPlan();
 
-        // Accent phase (post-spawn): recipe accent features, or enum theme + landmark.
-        if (_activeRecipe != null)
-        {
-            RunRecipeFeatures(_activeRecipe, "accent");
-        }
-        else
-        {
-            ApplyThemeToLayout();
-            PlaceThemeLandmark();
-        }
+        // Accent phase (post-spawn).
+        RunRecipeFeatures(_activeRecipe, "accent");
 
         ApplyObstruction();   // C8: a wall across the board with a gate (HexGridManager.Obstruction.cs)
 
@@ -648,22 +582,6 @@ public partial class HexGridManager : Node3D
         }
 
         return best;
-    }
-
-    private Vector2I GetRandomCentralCoord()
-    {
-        var candidates = new List<Vector2I>();
-
-        foreach (var coord in Tiles.Keys)
-        {
-            if (Distance(coord, _centerCoord) <= 3)
-                candidates.Add(coord);
-        }
-
-        if (candidates.Count == 0)
-            return GetRandomCoord();
-
-        return candidates[_rng.RandiRange(0, candidates.Count - 1)];
     }
 
     // Terrain helpers

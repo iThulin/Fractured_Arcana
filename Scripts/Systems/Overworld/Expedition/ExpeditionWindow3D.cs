@@ -16,11 +16,6 @@ using System.Collections.Generic;
 //                 this view can drive an actual run's logic without
 //                 the 2D OverworldHexGrid scene.
 //
-//                 Standalone: with no data injected, _Ready generates
-//                 a world (StrategicView's seed), fakes a fog reveal
-//                 around a start tile, and lets you walk the window,
-//                 so the LOOK and FEEL can be judged before wiring
-//                 deploy. SetWindow(...) injects the live run's data.
 // Layer:          UI (expedition view, 3D prototype)
 // Collaborators:  WorldData / ExpeditionFogModel / WindowOverlayModel
 //                 (the data it renders, the run's authorities),
@@ -62,11 +57,7 @@ public partial class ExpeditionWindow3D : Node3D
     private const float TerraceSteps = 5f;
 
     // ── Config ──────────────────────────────────────────────────────────────
-    [Export] public bool Standalone = true;
-    [Export] public int StandaloneSeed = 12345;
-    [Export] public string StandaloneSchool = "Elementalist";
     [Export] public int WindowRadius = 12;
-    [Export] public int VisionRadius = 2;   // reveal radius as the party moves
 
     // ── Data (the run's authorities) ────────────────────────────────────────
     private WorldData _world;
@@ -78,20 +69,9 @@ public partial class ExpeditionWindow3D : Node3D
 
     public bool AcceptInput = false;
 
-    /// <summary>Standalone self-drives its own party on click (the harness). When a
-    /// LIVE run hosts this, the host sets SelfDrive=false and listens to
-    /// <see cref="MoveRequested"/> so the REAL ExpeditionManager.TryMoveTo advances
-    /// the run (charging cost, revealing fog, triggering POIs). Then the host
-    /// re-feeds the updated models via SetWindow.</summary>
-    public bool SelfDrive = true;
-
-    /// <summary>Fired when the party moves, with the new coord, so the host updates
-    /// its readout. A plain event (the host may not be a Node).</summary>
-    public event System.Action<Vector2I> PartyMoved;
-
-    /// <summary>Fired (live mode only) when the player clicks a legal adjacent tile;
+    /// <summary>Fired when the player clicks a legal adjacent tile;
     /// the host translates it to a run move. The coord is in the renderer's space
-    /// (world-offset for standalone; the host feeds/reads the same space).</summary>
+    /// (world offset; the host feeds and reads the same space).</summary>
     public event System.Action<Vector2I> MoveRequested;
 
     /// <summary>Fired as the mouse moves over a tile (world-offset coord), so the host can drive the
@@ -102,15 +82,15 @@ public partial class ExpeditionWindow3D : Node3D
 
     /// <summary>The words a frontier lure carries (world-offset coord in). The live
     /// host supplies the signal its tooltip gives, so label and tooltip never
-    /// disagree. Null in the standalone harness, which falls back to the POI kind.</summary>
+    /// disagree. When null, the label falls back to the POI kind.</summary>
     public System.Func<Vector2I, string> LureLabel;
 
     /// <summary>The field, P4 (world-offset coord in): 1 a guard stands here, 2 a guard holds
-    /// this ground, 3 the edge of the outing's province, 0 nothing. Null in the harness.</summary>
+    /// this ground, 3 the edge of the outing's province, 0 nothing.</summary>
     public System.Func<Vector2I, int> FieldMark;
 
     /// <summary>SP1 (world-offset coord in): true when the site on this tile is not yet known.
-    /// It draws as a grey mark that does not show its kind. Null in the harness.</summary>
+    /// It draws as a grey mark that does not show its kind.</summary>
     public System.Func<Vector2I, bool> SiteHidden;
     /// <summary>WG2: the weather over a tile of the table. The table is in world coordinates and
     /// the weather in the window's local ones, so the manager answers.</summary>
@@ -119,12 +99,11 @@ public partial class ExpeditionWindow3D : Node3D
     public System.Func<Vector2I, bool> SeepTile;
 
     /// <summary>Knowledge ladder L4b1 (D220): the standing rumors' rings, world-offset coords
-    /// in: each ring's center, its radius in tiles and its label. The live host supplies them;
-    /// null in the standalone harness, which draws none.</summary>
+    /// in: each ring's center, its radius in tiles and its label. The live host supplies them.</summary>
     public System.Func<List<(Vector2I center, int radius, string label)>> LeadRings;
 
     /// <summary>What spells and deals left on the ground, world-offset coords in: a tint for the
-    /// tile and a word over it ("" for none). Null in the standalone harness.</summary>
+    /// tile and a word over it ("" for none).</summary>
     public System.Func<List<(Vector2I tile, Color tint, string label)>> SpellMarks;
 
     // ── Scene ───────────────────────────────────────────────────────────────
@@ -172,14 +151,8 @@ public partial class ExpeditionWindow3D : Node3D
         _camera = new Camera3D { Name = "WindowCamera", Far = 400f };
         AddChild(_camera);
 
-        if (_world == null && Standalone)
-            GenerateStandalone();
         if (_world != null)
             RebuildAll(frameCamera: true);
-        // Standalone preview (F6 in the editor): drive the camera so the scene
-        // can be inspected/tuned. In-game the host sets AcceptInput on hover.
-        if (Standalone)
-            AcceptInput = true;
     }
 
     /// <summary>Inject the live run's data and render. The thesis in one call: the same
@@ -205,84 +178,6 @@ public partial class ExpeditionWindow3D : Node3D
         _windowTiles = new List<Vector2I>();
         foreach (var (c, r) in _world.Disc(_center.X, _center.Y, WindowRadius))
             _windowTiles.Add(new Vector2I(c, r));
-    }
-
-    // ── Standalone harness ──────────────────────────────────────────────────
-
-    private void GenerateStandalone()
-    {
-        var gen = WorldGenerator.Generate(StandaloneSeed, StandaloneSchool);
-        _world = gen.World;
-
-        // Start at a staging point if the world has one, else the first land tile
-        // near the middle, a plausible deploy origin for the feel test.
-        _center = PickStart();
-        _party = _center;
-
-        _fog = new ExpeditionFogModel();
-        _overlay = new WindowOverlayModel();
-        ComputeWindowTiles();
-
-        // Seed overlay POIs from the world's POI table for tiles in the disc.
-        foreach (var c in _windowTiles)
-        {
-            var poi = _world.PoiAt(c.X, c.Y);
-            if (poi != null)
-                _overlay.Set(c, new TileOverlay { Poi = MapKind(poi.Kind), Consumed = poi.Consumed });
-        }
-        // All window tiles start Hidden; the opening vision reveal fills the core.
-        foreach (var c in _windowTiles) _fog.Set(c, Fog.Hidden);
-        UpdateVision();
-    }
-
-    private Vector2I PickStart()
-    {
-        if (_world.StagingPoints != null)
-            foreach (var sp in _world.StagingPoints)
-                if (_world.InBounds(sp.X, sp.Y) && _world.GetTile(sp.X, sp.Y).IsLand)
-                    return new Vector2I(sp.X, sp.Y);
-        // Fallback: spiral out from the world centre for the first land tile.
-        int cx = _world.Width / 2, cy = _world.Height / 2;
-        for (int r = 0; r < Mathf.Max(_world.Width, _world.Height); r++)
-            foreach (var (c, rr) in HexCoord.Disc(cx, cy, r, _world.Width, _world.Height))
-                if (_world.GetTile(c, rr).IsLand)
-                    return new Vector2I(c, rr);
-        return new Vector2I(cx, cy);
-    }
-
-    /// <summary>PoiKind → the window POIType the overlay carries, mirroring the
-    /// live StampCivicPois/window mapping closely enough for the harness.</summary>
-    private static OverworldHex.POIType MapKind(PoiKind k) => k switch
-    {
-        PoiKind.Combat => OverworldHex.POIType.Combat,
-        PoiKind.Rest => OverworldHex.POIType.Rest,
-        PoiKind.Narrative => OverworldHex.POIType.Narrative,
-        PoiKind.Negotiation => OverworldHex.POIType.Negotiation,
-        PoiKind.Outpost => OverworldHex.POIType.Outpost,
-        PoiKind.Seat => OverworldHex.POIType.Seat,
-        PoiKind.Settlement => OverworldHex.POIType.Settlement,
-        PoiKind.SupplyCache => OverworldHex.POIType.SupplyCache,
-        PoiKind.Stash => OverworldHex.POIType.Stash,
-        PoiKind.Shrine => OverworldHex.POIType.Shrine,
-        PoiKind.Companion => OverworldHex.POIType.Narrative, // K3 rescue sites
-        _ => OverworldHex.POIType.Combat,
-    };
-
-    /// <summary>Radius reveal around the party (mirrors FogOfWarManager.UpdateVision):
-    /// within VisionRadius → Revealed, one ring beyond & still Hidden → Silhouette.</summary>
-    private void UpdateVision()
-    {
-        // Shared scry modifier (weather penalty, Arcanist/Lens/Farseeing bonuses),
-        // floored at 1 so the adjacent ring the castle can step into is always
-        // scried. Weather blinds the far lens, never the immediate one.
-        int vr = Mathf.Max(1, VisionRadius + VisionModifiers.ScryBonus);
-        foreach (var c in _windowTiles)
-        {
-            int d = HexCoord.OffsetDistance(c.X, c.Y, _party.X, _party.Y);
-            var cur = _fog.FogAt(c);
-            if (d <= vr) _fog.Set(c, Fog.Revealed);
-            else if (d <= vr + 1 && cur == Fog.Hidden) _fog.Set(c, Fog.Silhouette);
-        }
     }
 
     // ── Environment + camera ────────────────────────────────────────────────
@@ -499,7 +394,7 @@ public partial class ExpeditionWindow3D : Node3D
     // WeatherOrigin first. TileOrigin scales the same grid by ColSpacing/RowSpacing.
 
     /// <summary>Render position (unit spacing) of the window's local origin on the world's
-    /// grid, from the host. Zero in the standalone harness.</summary>
+    /// grid, from the host.</summary>
     public Vector2 WeatherOrigin = Vector2.Zero;
 
     private Vector3 FrontToWorld(Vector2 center, float height)
@@ -1177,14 +1072,7 @@ public partial class ExpeditionWindow3D : Node3D
             return;
         if (_world.GetTile(best.X, best.Y).IsWater) return;   // water always blocks
 
-        bool adjacent = HexCoord.OffsetDistance(best.X, best.Y, _party.X, _party.Y) == 1;
-        if (SelfDrive)
-        {
-            // Harness self-move is single-step only (no host to plan a stride).
-            if (adjacent) MoveParty(best);
-            return;
-        }
-        // Live: report the clicked tile to the host. Adjacent is a single step,
+        // Report the clicked tile to the host. Adjacent is a single step,
         // a distant tile is a stride order (§3.4). The host validates reach/fog.
         MoveRequested?.Invoke(best);
     }
@@ -1220,31 +1108,6 @@ public partial class ExpeditionWindow3D : Node3D
         return found;
     }
 
-    private void MoveParty(Vector2I coord)
-    {
-        _party = coord;
-        UpdateVision();
-        // Recolor + re-decorate + re-mark for the new fog, then re-hint moves.
-        RebuildTiles();
-        RebuildEdges();
-        RebuildDecorations();
-        RebuildMarkers();
-        RebuildMoveHints();
-        var dest = TileOrigin(coord.X, coord.Y);
-        dest.Y = TileHeight(coord);
-        if (_pawn != null)
-        {
-            var tw = CreateTween();
-            tw.TweenProperty(_pawn, "position", dest, 0.18)
-              .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        }
-        // No hard recenter (that was the treadmill), just a lazy leash: the camera
-        // eases only if this step carried the party past the deadzone, keeping the
-        // pawn from wandering out of frame while the world otherwise holds still.
-        LeashCameraToParty();
-        PartyMoved?.Invoke(coord);
-    }
-
     // ── Build ────────────────────────────────────────────────────────────────
 
     private void RebuildAll(bool frameCamera)
@@ -1256,7 +1119,7 @@ public partial class ExpeditionWindow3D : Node3D
         RebuildMarkers();
         // First feed (frameCamera) snaps the pawn into place; a refresh (the live
         // host re-feeding after a run move) glides it, so a driven run walks across
-        // the world exactly like the standalone harness does. No teleport.
+        // the world. No teleport.
         BuildPawn(animate: !frameCamera);
         RebuildMoveHints();
         // Frame hard on the FIRST feed; on a refresh (a host-driven run move) apply
@@ -3631,7 +3494,7 @@ void fragment() {
     {
         // Refresh path (animate): the pawn already exists, so glide it to the new
         // party tile instead of freeing and re-spawning it, so a host-driven run
-        // reads as a walk, not a blink. Matches MoveParty's standalone tween.
+        // reads as a walk, not a blink.
         if (animate && _pawn != null)
         {
             var target = TileOrigin(_party.X, _party.Y);

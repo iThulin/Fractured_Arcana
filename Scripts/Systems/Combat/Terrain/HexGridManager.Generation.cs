@@ -2,27 +2,10 @@ using Godot;
 using System;
 using System.Collections.Generic;
 
-// HexGridManager.Generation.cs: field-driven terrain, base grid, layout skeletons, paint/make helpers, density math
+// HexGridManager.Generation.cs: field-driven terrain, base grid, paint helpers
 // Partial of HexGridManager. Split out for navigability; behaviour-neutral.
 public partial class HexGridManager
 {
-    /// <summary>Builds a seeded terrain/height field, tuned by the current density knobs.</summary>
-    private MapField BuildField()
-    {
-        int fieldSeed = (int)_rng.Randi();
-
-        var field = new MapField(fieldSeed)
-        {
-            ElevationFrequency = Mathf.Lerp(0.10f, 0.22f, TerrainRoughness),
-            MoistureFrequency = Mathf.Lerp(0.08f, 0.16f, TerrainRoughness),
-            DetailWeight = Mathf.Lerp(0.08f, 0.30f, TerrainRoughness),
-            MaxHeightStep = Mathf.RoundToInt(Mathf.Lerp(2, 5, HeightVariation)),
-            MinHeightStep = -Mathf.Max(1, Mathf.RoundToInt(Mathf.Lerp(1, 3, HeightVariation)))
-        };
-
-        return field;
-    }
-
     /// <summary>Derives terrain type and integer height for every tile from the field.</summary>
     private void ApplyFieldTerrainAndHeight(MapField field)
     {
@@ -165,39 +148,6 @@ public partial class HexGridManager
         GridBoundsMax = max;
     }
 
-    private void GenerateLayoutSkeleton()
-    {
-        switch (LayoutType)
-        {
-            case MapLayoutType.CentralClash:
-                GenerateCentralClashLayout();
-                break;
-
-            case MapLayoutType.SplitLanes:
-                GenerateSplitLanesLayout();
-                break;
-
-            case MapLayoutType.RingCourtyard:
-                GenerateRingCourtyardLayout();
-                break;
-            case MapLayoutType.OpenField:
-                GenerateOpenFieldLayout();
-                break;
-
-            case MapLayoutType.Chokepoint:
-                GenerateChokepointLayout();
-                break;
-
-            case MapLayoutType.HighGround:
-                GenerateHighGroundLayout();
-                break;
-
-            case MapLayoutType.ScatteredCover:
-                GenerateScatteredCoverLayout();
-                break;
-        }
-    }
-
     private void ApplyTileHeights()
     {
         if (Tiles.Count == 0)
@@ -225,84 +175,6 @@ public partial class HexGridManager
 
 
     // Paint Terrain and Features
-
-    private void PaintTerrainPatch(Vector2I center, TileTerrainType terrain, int radius, float edgeChance = 0.75f)
-    {
-        foreach (var kvp in Tiles)
-        {
-            Vector2I coord = kvp.Key;
-            TileData tile = kvp.Value;
-
-            if (IsReserved(coord))
-                continue;
-
-            int dist = Distance(center, coord);
-            if (dist > radius)
-                continue;
-
-            bool apply = true;
-
-            if (dist == radius)
-                apply = _rng.Randf() < edgeChance;
-
-            if (!apply)
-                continue;
-
-            tile.TerrainType = terrain;
-
-            switch (terrain)
-            {
-                case TileTerrainType.Water:
-                    tile.IsWalkable = false;
-                    tile.IsBlocked = false;
-                    tile.MoveCost = 999;
-                    break;
-
-                case TileTerrainType.Forest:
-                    tile.IsWalkable = true;
-                    tile.IsBlocked = false;
-                    tile.MoveCost = 2;
-                    break;
-
-                case TileTerrainType.Stone:
-                    tile.IsWalkable = true;
-                    tile.IsBlocked = false;
-                    tile.MoveCost = 1;
-                    break;
-
-                case TileTerrainType.Ice:
-                    tile.IsWalkable = true;
-                    tile.IsBlocked = false;
-                    tile.MoveCost = 1;
-                    break;
-
-                case TileTerrainType.Lava:
-                    tile.IsWalkable = true;
-                    tile.IsBlocked = false;
-                    tile.MoveCost = 2;
-                    tile.IsHazardous = true;
-                    break;
-
-                case TileTerrainType.Arcane:
-                    tile.IsWalkable = true;
-                    tile.IsBlocked = false;
-                    tile.MoveCost = 1;
-                    break;
-
-                case TileTerrainType.Sand:
-                    tile.IsWalkable = true;
-                    tile.IsBlocked = false;
-                    tile.MoveCost = 1;
-                    break;
-
-                default:
-                    tile.IsWalkable = true;
-                    tile.IsBlocked = false;
-                    tile.MoveCost = 1;
-                    break;
-            }
-        }
-    }
 
     private void PaintElementPatch(Vector2I center, TileElementType element, int radius, float strength = 1.0f, float edgeChance = 0.75f)
     {
@@ -681,45 +553,14 @@ public partial class HexGridManager
         }
     }
 
-    private int GetTerrainPatchCount(int minCount, int maxCount)
-    {
-        return Mathf.RoundToInt(Mathf.Lerp(minCount, maxCount, TerrainDensity));
-    }
-
-    private float GetEdgeChance()
-    {
-        // Low roughness = smoother edge fill
-        // High roughness = more broken edges
-        return Mathf.Lerp(0.95f, 0.55f, TerrainRoughness);
-    }
-
-    private int GetObstacleClusterCount(int minCount, int maxCount)
-    {
-        return Mathf.RoundToInt(Mathf.Lerp(minCount, maxCount, ObstacleDensity));
-    }
-
-    private int GetObstacleClusterSize(int minSize, int maxSize)
-    {
-        return Mathf.RoundToInt(Mathf.Lerp(minSize, maxSize, ObstacleDensity));
-    }
-
-    private int GetPatchRadius(int minRadius, int maxRadius)
-    {
-        // Low roughness = larger patches
-        // High roughness = smaller patches
-        return Mathf.RoundToInt(Mathf.Lerp(maxRadius, minRadius, TerrainRoughness));
-    }
-
     /// <summary>Guarantee pass (battlefield E2.1 #4), hazard-cap half: connectivity and
     /// spawn playability are already guaranteed by EnsureConnectivityBetweenSpawns /
     /// EnsureReservedTilesArePlayable; this caps INITIAL hazard tiles at
     /// <paramref name="maxFraction"/> of walkable so a recipe (or a dense element ring)
     /// can't hand the player a map that is mostly lava. Clears the hazards FURTHEST from
-    /// centre first, keeping the contested middle threatening. Recipe maps only.</summary>
+    /// centre first, keeping the contested middle threatening.</summary>
     private void EnforceHazardCap(float maxFraction = 0.35f)
     {
-        if (_activeRecipe == null)
-            return;
         if (PlayerSession.DebugDisableHazardCap)
             return;
         int walkable = 0, hazardCount = 0;
@@ -845,161 +686,11 @@ public partial class HexGridManager
         }
     }
 
-    // Map Skeletons
-
-    private void GenerateCentralClashLayout()
-    {
-        Vector2I center = GetMidpoint(PlayerLayoutAnchor, EnemyLayoutAnchor);
-
-        // Raised central hill / contest point
-        PaintHeightHill(center, 2, 2);
-
-        // Main open route
-        CarveLane(PlayerLayoutAnchor, center, 1);
-        CarveLane(EnemyLayoutAnchor, center, 1);
-
-        // Cover near the center, but not full wall
-        PaintObstacleCluster(GetRandomNearbyCoord(center, 2), "rock", 3);
-        PaintObstacleCluster(GetRandomNearbyCoord(center, 2), "rock", 2);
-
-        // Flank patches
-        PaintTerrainPatch(GetRandomCoord(), TileTerrainType.Forest, 1, 0.8f);
-        PaintTerrainPatch(GetRandomCoord(), TileTerrainType.Stone, 1, 0.8f);
-    }
-
-    private void GenerateSplitLanesLayout()
-    {
-        Vector2I center = GetMidpoint(PlayerLayoutAnchor, EnemyLayoutAnchor);
-
-        // Create a central blocker band to split traffic
-        Vector2I dir = HexDirs[2];
-        PaintObstacleBand(center, dir, 4, "rock", 0.8f);
-
-        // Carve left and right lanes around it
-        CarveLane(PlayerLayoutAnchor, new Vector2I(center.X - 1, center.Y - 1), 1);
-        CarveLane(new Vector2I(center.X - 1, center.Y - 1), EnemyLayoutAnchor, 1);
-
-        CarveLane(PlayerLayoutAnchor, new Vector2I(center.X + 1, center.Y + 1), 1);
-        CarveLane(new Vector2I(center.X + 1, center.Y + 1), EnemyLayoutAnchor, 1);
-
-        // Add some height on the band
-        PaintHeightRidge(center, dir, 4, 2);
-    }
-
-    private void GenerateRingCourtyardLayout()
-    {
-        Vector2I center = GetMidpoint(PlayerLayoutAnchor, EnemyLayoutAnchor);
-
-        // Central raised courtyard
-        PaintFilledRadius(center, 1, tile =>
-        {
-            tile.TerrainType = TileTerrainType.Grass;
-            tile.Height = Math.Max(tile.Height, 1);
-            tile.IsWalkable = true;
-            tile.IsBlocked = false;
-            tile.MoveCost = 1;
-        });
-
-        // Outer ring with broken walls
-        PaintRingFeature(center, 2, tile =>
-        {
-            tile.TerrainType = TileTerrainType.Stone;
-            tile.Height = Math.Max(tile.Height, 2);
-
-            if (_rng.Randf() < 0.65f)
-            {
-                tile.IsBlocked = true;
-                tile.IsWalkable = false;
-                tile.BlocksLineOfSight = true;
-                tile.ObstacleKind = "rock";
-            }
-        }, 0.85f);
-
-        // Ensure entrances
-        CarveLane(PlayerLayoutAnchor, center, 1);
-        CarveLane(EnemyLayoutAnchor, center, 1);
-    }
-
-    private void ApplyDensityPreset()
-    {
-        if (DensityControlMode != DensityMode.Preset)
-            return;
-
-        switch (DensityPreset)
-        {
-            case MapDensityPreset.Sparse:
-                TerrainDensity = 0.25f;
-                TerrainRoughness = 0.25f;
-                ObstacleDensity = 0.2f;
-                break;
-
-            case MapDensityPreset.Standard:
-                TerrainDensity = 0.5f;
-                TerrainRoughness = 0.5f;
-                ObstacleDensity = 0.4f;
-                break;
-
-            case MapDensityPreset.Dense:
-                TerrainDensity = 0.75f;
-                TerrainRoughness = 0.6f;
-                ObstacleDensity = 0.65f;
-                break;
-
-            case MapDensityPreset.Wild:
-                TerrainDensity = 0.9f;
-                TerrainRoughness = 0.9f;
-                ObstacleDensity = 0.75f;
-                break;
-        }
-    }
-
-    private void MakeLava(TileData tile)
-    {
-        ClearTileObstacleState(tile);
-        tile.TerrainType = TileTerrainType.Lava;
-        tile.IsWalkable = true;
-        tile.IsBlocked = false;
-        tile.MoveCost = 2;
-        tile.IsHazardous = true;
-        tile.ElementType = TileElementType.Fire;
-        tile.ElementStrength = 1.0f;
-    }
-
-    private void MakeArcaneGround(TileData tile)
-    {
-        ClearTileObstacleState(tile);
-        tile.TerrainType = TileTerrainType.Arcane;
-        tile.IsWalkable = true;
-        tile.IsBlocked = false;
-        tile.MoveCost = 1;
-        tile.ElementType = TileElementType.Arcane;
-        tile.ElementStrength = 1.0f;
-    }
-
-    private void MakeIce(TileData tile)
-    {
-        ClearTileObstacleState(tile);
-        tile.TerrainType = TileTerrainType.Ice;
-        tile.IsWalkable = true;
-        tile.IsBlocked = false;
-        tile.MoveCost = 1;
-        tile.ElementType = TileElementType.Frost;
-        tile.ElementStrength = 1.0f;
-    }
-
     private void MakeRockObstacle(TileData tile)
     {
         tile.IsBlocked = true;
         tile.IsWalkable = false;
         tile.BlocksLineOfSight = true;
         tile.ObstacleKind = "rock";
-    }
-
-    private void MakeCrystalObstacle(TileData tile)
-    {
-        tile.IsBlocked = true;
-        tile.IsWalkable = false;
-        tile.BlocksLineOfSight = true;
-        tile.ObstacleKind = "crystal";
     }
 }

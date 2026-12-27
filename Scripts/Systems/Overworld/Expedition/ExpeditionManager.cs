@@ -1329,12 +1329,9 @@ public partial class ExpeditionManager : Node2D
 
         // Instance the ExpeditionWindow3D SCENE (not `new`) so its Inspector-tuned
         // export values (chamber, table, companions, camera) drive the live view;
-        // the same scene is F6-previewable. Force run-mode flags after instancing.
-        // Falls back to a code-built node if the scene can't be loaded.
+        // falls back to a code-built node if the scene can't be loaded.
         var winScene = GD.Load<PackedScene>("res://Scenes/Overworld/ExpeditionWindow3D.tscn");
         _window3D = winScene != null ? winScene.Instantiate<ExpeditionWindow3D>() : new ExpeditionWindow3D();
-        _window3D.Standalone = false;
-        _window3D.SelfDrive = false;
         // Set BEFORE the view is added and builds its first pawn, or the field
         // party spends a frame as a castle and then pops.
         _window3D.FieldParty = true;

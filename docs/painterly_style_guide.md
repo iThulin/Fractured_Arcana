@@ -281,7 +281,6 @@ void light()
 - `HexGridManager.Flowers.cs` — flower scatter: weighted mesh-variant pool, shared clump noise, palette → custom data, `UseMeshSurfaceMaterials` toggle for per-surface materials.
 - `terrain_splat.gdshader` — terrain: per-theme atmosphere, persistent hex grid lines (SDF), hover/move emission highlights, triplanar normals.
 - `HexMeshBuilder.cs` — terrain mesh: per-terrain noise amplitude/frequency, barycentric subdivision, seam-safe blending, cliff system, `GenerateTangents()`.
-- `PainterlyGrassTuner.cs` — live in-editor grass tuner panel.
 
 ---
 
