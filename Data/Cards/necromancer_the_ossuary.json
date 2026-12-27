@@ -40,7 +40,7 @@
 		"name": "Seance",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Choose a memorial within 3. Draw 2 cards. Gain 1 Grief.",
+		"rules_text": "Consume target memorial within 3. Draw 2 cards. Gain 1 Grief.",
 		"tags": [
 			"spirit"
 		],
@@ -54,6 +54,9 @@
 		"effect": {
 			"type": "sequence",
 			"steps": [
+				{
+					"type": "consume_memorial"
+				},
 				{
 					"type": "draw",
 					"count": 2
@@ -102,13 +105,28 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].count",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "consume_memorial"
+							},
+							{
+								"type": "draw",
+								"count": 3
+							},
+							{
+								"type": "gain_grief",
+								"amount": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Choose a memorial within 3. Draw 3 cards. Gain 1 Grief."
+					"value": "Consume target memorial within 3. Draw 3 cards. Gain 1 Grief."
 				}
 			]
 		},
@@ -152,7 +170,7 @@
 			"tier": 2,
 			"half": "bottom",
 			"bottom_name": "Deep Listening",
-			"description": "Deep Listening: Consumes the memorial after communing. Gains 2 mana.",
+			"description": "Deep Listening: Also gains 2 mana.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -161,15 +179,15 @@
 						"type": "sequence",
 						"steps": [
 							{
+								"type": "consume_memorial"
+							},
+							{
 								"type": "draw",
 								"count": 3
 							},
 							{
 								"type": "gain_grief",
 								"amount": 1
-							},
-							{
-								"type": "consume_memorial"
 							},
 							{
 								"type": "gain_mana",
@@ -293,7 +311,7 @@
 			"tier": 4,
 			"half": "bottom",
 			"bottom_name": "The Grand Seance",
-			"description": "The Grand Seance: Communes with every memorial on the board. Per memorial: draw 1, gain 1 Grief, summon 1 Spirit. Memorials remain.",
+			"description": "The Grand Seance: Communes with every memorial on the board. Per memorial: draw 1 and summon 1 Spirit. Memorials remain, so nothing is lost and it gains no Grief.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -302,7 +320,7 @@
 						"type": "commune_all_memorials",
 						"range": 99,
 						"draw_per": 1,
-						"grief_per": 1,
+						"grief_per": 0,
 						"summon_per": {
 							"unit": "Spirit",
 							"hp": 8,
@@ -327,7 +345,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For each memorial on the board, draw 1 card, gain 1 Grief and summon a Spirit beside it (HP 8 / DMG 4 / SPD 1). The memorials remain."
+					"value": "For each memorial on the board, draw 1 card and summon a Spirit beside it (HP 8 / DMG 4 / SPD 1). The memorials remain."
 				}
 			]
 		}

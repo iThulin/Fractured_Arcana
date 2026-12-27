@@ -8,7 +8,7 @@
 		"name": "Final Service",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 4 damage. Leave a memorial on the target's tile.",
+		"rules_text": "Deal 4 damage. If the target is below half HP, mark it: when it dies, it leaves a Strong memorial.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
@@ -24,8 +24,14 @@
 					"amount": 4
 				},
 				{
-					"type": "create_memorial",
-					"strength": "solid"
+					"type": "conditional",
+					"if": {
+						"type": "target_below_half_hp"
+					},
+					"then": {
+						"type": "mark_on_death_memorial",
+						"strength": "strong"
+					}
 				}
 			]
 		}
@@ -58,11 +64,17 @@
 						"steps": [
 							{
 								"type": "damage",
-								"amount": 5
+								"amount": 6
 							},
 							{
-								"type": "create_memorial",
-								"strength": "solid"
+								"type": "conditional",
+								"if": {
+									"type": "target_below_half_hp"
+								},
+								"then": {
+									"type": "mark_on_death_memorial",
+									"strength": "strong"
+								}
 							}
 						]
 					}
@@ -70,7 +82,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage. Leave a memorial on the target's tile."
+					"value": "Deal 6 damage. If the target is below half HP, mark it: when it dies, it leaves a Strong memorial."
 				},
 				{
 					"half": "bottom",
@@ -92,7 +104,7 @@
 		{
 			"tier": 2,
 			"half": "top",
-			"description": "The service is heard further off",
+			"description": "The Long Service: Also draws a card.",
 			"changes": [
 				{
 					"half": "top",
@@ -102,11 +114,21 @@
 						"steps": [
 							{
 								"type": "damage",
-								"amount": 5
+								"amount": 6
 							},
 							{
-								"type": "create_memorial",
-								"strength": "strong"
+								"type": "conditional",
+								"if": {
+									"type": "target_below_half_hp"
+								},
+								"then": {
+									"type": "mark_on_death_memorial",
+									"strength": "strong"
+								}
+							},
+							{
+								"type": "draw",
+								"count": 1
 							}
 						]
 					}
@@ -114,7 +136,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage. Leave a Strong memorial on the target's tile."
+					"value": "Deal 6 damage. If the target is below half HP, mark it: when it dies, it leaves a Strong memorial. Draw 1 card."
 				}
 			],
 			"top_name": "The Long Service"
@@ -152,7 +174,7 @@
 		{
 			"tier": 3,
 			"half": "top",
-			"description": "The target hears its own name read",
+			"description": "The Long Service: Deals 8 damage.",
 			"changes": [
 				{
 					"half": "top",
@@ -162,16 +184,21 @@
 						"steps": [
 							{
 								"type": "damage",
-								"amount": 5
+								"amount": 8
 							},
 							{
-								"type": "create_memorial",
-								"strength": "strong"
+								"type": "conditional",
+								"if": {
+									"type": "target_below_half_hp"
+								},
+								"then": {
+									"type": "mark_on_death_memorial",
+									"strength": "strong"
+								}
 							},
 							{
-								"type": "apply_status",
-								"status": "haunted",
-								"duration": 1
+								"type": "draw",
+								"count": 1
 							}
 						]
 					}
@@ -179,7 +206,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 5 damage. Leave a Strong memorial on the target's tile. The target is Haunted for 1 turn."
+					"value": "Deal 8 damage. If the target is below half HP, mark it: when it dies, it leaves a Strong memorial. Draw 1 card."
 				}
 			],
 			"top_name": "The Long Service"
@@ -221,7 +248,7 @@
 		{
 			"tier": 4,
 			"half": "top",
-			"description": "Nobody leaves early",
+			"description": "The Last Service: Deals 12 damage.",
 			"changes": [
 				{
 					"half": "top",
@@ -231,16 +258,21 @@
 						"steps": [
 							{
 								"type": "damage",
-								"amount": 8
+								"amount": 12
 							},
 							{
-								"type": "create_memorial",
-								"strength": "strong"
+								"type": "conditional",
+								"if": {
+									"type": "target_below_half_hp"
+								},
+								"then": {
+									"type": "mark_on_death_memorial",
+									"strength": "strong"
+								}
 							},
 							{
-								"type": "apply_status",
-								"status": "haunted",
-								"duration": 2
+								"type": "draw",
+								"count": 1
 							}
 						]
 					}
@@ -248,7 +280,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 8 damage. Leave a Strong memorial on the target's tile. The target is Haunted for 2 turns."
+					"value": "Deal 12 damage. If the target is below half HP, mark it: when it dies, it leaves a Strong memorial. Draw 1 card."
 				}
 			],
 			"top_name": "The Last Service"

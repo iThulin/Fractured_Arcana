@@ -6,8 +6,9 @@ using System.Collections.Generic;
 // GriefAttunement.cs
 //
 // Purpose:        The Necromancer school mechanic: a single
-//                 Grief counter (0-4) that builds when units
-//                 die nearby and decays each turn. Tiered
+//                 Grief counter (0-4) that builds only from loss (a
+//                 death, a memorial consumed, a card exiled from the
+//                 discard pile) and decays each turn. Tiered
 //                 thresholds unlock passive bonuses; at 4 a
 //                 Flood triggers, refreshing all active spirits
 //                 then resetting to 0.
@@ -17,15 +18,16 @@ using System.Collections.Generic;
 //                 SchoolAttunementUI.cs (renders the lantern),
 //                 CombatManager.cs (wires memorial events),
 //                 NecromancerEffects.cs (GainGriefEffect etc.)
-// See:            README §6, School Mechanics
+// See:            README §6, School Mechanics;
+//                 docs/class_identity_necromancer_v1.md §2a
 // ============================================================
 
 public enum GriefTier
 {
     Dim,      // 0: no bonus
-    Kindled,  // 1: raised spirits gain +1 HP
-    Burning,  // 2: raised spirits act immediately on arrival
-    Flooding, // 3: communion spells enhanced
+    Kindled,  // 1: spirits you raise have 2 more HP
+    Burning,  // 2: your spirits also deal 1 more damage
+    Flooding, // 3: cards that heal by spending the dead also heal 2 more
     Flood     // 4: burst, refresh all spirits, reset to 0
 }
 
@@ -37,6 +39,15 @@ public class GriefAttunement : ISchoolAttunement
     public int Charges { get; private set; } = 0;
     public const int MaxCharges = 4;
     public const int FloodThreshold = 4;
+
+    /// <summary>What the tiers give (ruled 2026-12-27). They add up: 3 Grief gives all three.</summary>
+    public const int KindledSpiritHp = 2;
+    public const int BurningSpiritDamage = 1;
+    public const int FloodingHeal = 2;
+
+    public int RaisedSpiritHp => Charges >= (int)GriefTier.Kindled ? KindledSpiritHp : 0;
+    public int SpiritDamage => Charges >= (int)GriefTier.Burning ? BurningSpiritDamage : 0;
+    public int SpendingHeal => Charges >= (int)GriefTier.Flooding ? FloodingHeal : 0;
 
     // ── Events for UI and card effects ──────────────────────────────
     public event Action<int> OnChargeChanged;       // new charge value
@@ -68,6 +79,8 @@ public class GriefAttunement : ISchoolAttunement
     // ── Add grief charges, fire tier events, trigger Flood at max ────
     public void GainCharges(int amount)
     {
+        if (amount > 0 && !CombatSim.Active)
+            RegisterManager.Fire("necro.first_grief");   // every Grief comes from a loss
         int previous = Charges;
         int next = Math.Min(MaxCharges, Charges + amount);
 

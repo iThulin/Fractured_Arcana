@@ -30,12 +30,15 @@ public partial class CombatManager
     {
         UninstallSpiritHooks();
         Unit.AttackShift = AttackShiftFor;
+        State.RaiseFallen = RaiseFallen;
+        Unit.LethalStandIn = unit => State != null && StandInEffect.TrySave(State, unit);
         Unit.OnUnitEnteredTile += EnterHallowedGround;
     }
 
     private void UninstallSpiritHooks()
     {
         Unit.AttackShift = null;
+        Unit.LethalStandIn = null;
         Unit.OnUnitEnteredTile -= EnterHallowedGround;
     }
 
@@ -61,6 +64,7 @@ public partial class CombatManager
                     shift += bonus;
             }
             shift += elder;
+            shift += NecroEffectUtil.GriefOf(State, unit.SummonerTeamId)?.SpiritDamage ?? 0;
         }
 
         if (unit.CurrentTile.HasMemorial && unit.CurrentTile.Memorial.Hallowing is { } hallow
@@ -81,6 +85,9 @@ public partial class CombatManager
         var tile = unit.CurrentTile;
         if (State?.Memorials == null || tile == null)
             return;
+        if (!unit.IsDismissed && !unit.IsStructure)
+            State.FallenThisTurn.Add(new GameState.FallenRecord(CanRise(unit) ? unit.DefinitionId : "",
+                unit.DisplayName?.Length > 0 ? unit.DisplayName : unit.Name, unit.TeamId, unit.Stats.MaxHealth, tile));
         if (unit.HasStatus("exiled"))
         {
             State.Log($"[Exile] {unit.Name} leaves nothing behind. No memorial.");
@@ -119,8 +126,9 @@ public partial class CombatManager
             left = true;
         }
 
-        // Grief comes from loss: a death that leaves a memorial moves every Necromancer.
-        if (left && tile.HasMemorial)
+        // Grief comes from loss: a death that leaves a memorial moves every Necromancer. A
+        // spirit's fall pays its own Necromancer instead (SettleFallen).
+        if (left && tile.HasMemorial && !unit.IsSpirit)
             foreach (var u in playerUnits)
                 if (u?.Attunement is GriefAttunement grief && u.Stats.IsAlive)
                     grief.OnDeath(tile.Memorial, wasAlly: unit.TeamId == u.TeamId);
@@ -154,10 +162,17 @@ public partial class CombatManager
 
         foreach (var (unit, tile) in batch)
         {
-            if (unit.Traits is { DeathGrief: > 0 } traits)
+            int mourned = !unit.IsSpirit ? 0
+                : unit.Traits is { DeathGrief: > 0 } traits ? traits.DeathGrief : unit.IsDismissed ? 0 : 1;
+            if (mourned > 0)
                 foreach (var u in playerUnits)
                     if (u?.Attunement is GriefAttunement grief && u.TeamId == unit.SummonerTeamId && u.Stats.IsAlive)
-                        grief.GainCharges(traits.DeathGrief);
+                        grief.GainCharges(mourned);
+
+            // He Still Owes Me: a marked enemy rises for the player.
+            if (unit.HasStatus("owed") && CanRise(unit)
+                && State.FallenThisTurn.LastOrDefault(f => f.Tile == tile && f.DefinitionId == unit.DefinitionId) is { } owed)
+                RaiseFallen(owed, unit.OwedHp, 0);
 
             foreach (var effect in State.ActiveEffects.ToList())
                 if (!effect.IsExpired)
@@ -170,6 +185,7 @@ public partial class CombatManager
                     OwnerUnit = playerUnits.FirstOrDefault(u => u?.Attunement is GriefAttunement && u.TeamId == unit.SummonerTeamId)
                 });
         }
+        ReplanRisenWithoutMark();
         RefreshPlayerUnitBar();
         RefreshEnemyRoster();
     }

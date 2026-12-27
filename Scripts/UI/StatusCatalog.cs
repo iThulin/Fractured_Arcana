@@ -109,6 +109,7 @@ public static class StatusCatalog
         { "frozen",        new("Frozen",       "FRZ",  StatusTone.Debuff, "Cannot act or move.") },
         { "stunned",       new("Stunned",      "STN",  StatusTone.Debuff, "Loses its actions and movement.") },
         { "bound",         new("Bound",        "BND",  StatusTone.Debuff, "Cannot act or move, and cannot be freed by cleansing.") },
+        { "tethered",      new("Tethered",     "TETH", StatusTone.Debuff, "Cannot walk away from the memorial or spirit it is tied to. Can still act.") },
         { "rooted",        new("Rooted",       "ROOT", StatusTone.Debuff, "Cannot move. Can still act.") },
         { "anchored",      new("Anchored",     "ANCH", StatusTone.Trait,  "Forced movement can't move it: no push, pull or slide.") },
         { "slowed",        new("Slowed",       "SLOW", StatusTone.Debuff, "Movement is halved.") },
@@ -140,6 +141,7 @@ public static class StatusCatalog
         { "vulnerable",    new("Vulnerable",   "VULN", StatusTone.Mark,   "Each enemy hit on it deals +2 damage.") },
         { "arcane_mark",   new("Arcane Mark",  "ARC",  StatusTone.Mark,   "The next damage spell to hit it deals +3 damage and spends the mark.") },
         { "haunted",       new("Haunted",      "HNT",  StatusTone.Mark,   "If it dies, it leaves a Strong memorial.") },
+        { "owed",          new("Owed",         "OWED", StatusTone.Mark,   "If it dies, it rises and fights for the Necromancer who marked it.") },
         { "wizard_charging", new("Channeling", "CHAN", StatusTone.Mark,   "Channeling. Its intent shows what the release will hit.") },
         // ── Buffs ──────────────────────────────────────────────────────
         { "hasted",        new("Hasted",       "HST",  StatusTone.Buff,   "Gained an extra action.") },

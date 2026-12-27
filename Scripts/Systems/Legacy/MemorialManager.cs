@@ -18,6 +18,10 @@ public class MemorialManager
     /// Read by summon_spirit_from_new_memorials; cleared each Tick.</summary>
     public readonly List<TileData> CreatedSinceLastTick = new();
 
+    /// <summary>Memorials consumed this fight. A card that raises it has cost its caster a
+    /// loss, which pays Grief (NecroEffectUtil.PayCardLoss).</summary>
+    public int SpentCount { get; private set; }
+
     public MemorialManager(HexGridManager grid)
     {
         _grid = grid;
@@ -83,6 +87,7 @@ public class MemorialManager
         if (!tile.HasMemorial) return false;
 
         tile.Memorial.ConsumedThisTurn = true;
+        SpentCount++;
         var hallow = tile.Memorial.Hallowing;
         if (hallow is { ConsumeDamage: > 0 })
             foreach (var near in _grid.Tiles.Values.Where(t => _grid.Distance(tile.Axial, t.Axial) <= 1).ToList())
@@ -115,6 +120,7 @@ public class MemorialManager
         if (tile?.Memorial == null)
             return false;
         tile.Memorial = null;
+        SpentCount++;
         OnMemorialRemoved?.Invoke(tile);
         return true;
     }

@@ -239,6 +239,8 @@ public sealed class ForetellEffect : EffectBase
 /// revealed; the request goes straight to the pile's contents.
 ///
 /// JSON: { "type": "exile_discard_for_memorial", "count": n, "strength": "solid" }
+/// Eulogy adds "damage_per_name", dealt to the target for each different name exiled, and
+/// "at_target", which leaves the memorial on the target tile.
 /// </summary>
 public sealed class ExileDiscardForMemorialEffect : EffectBase
 {
@@ -246,8 +248,13 @@ public sealed class ExileDiscardForMemorialEffect : EffectBase
 	public MemorialStrength Strength;
 	/// <summary>False exiles without leaving a memorial.</summary>
 	public bool LeaveMemorial = true;
-	/// <summary>Grief gained when at least one card is exiled.</summary>
-	public int Grief;
+	/// <summary>Grief gained when at least one card is exiled. An exile is a loss, so it is
+	/// never less than 1.</summary>
+	public int Grief = 1;
+	/// <summary>Damage to the target per different name among the exiled cards.</summary>
+	public int DamagePerName;
+	/// <summary>The memorial goes on the target tile instead of the caster's.</summary>
+	public bool AtTarget;
 
 	public ExileDiscardForMemorialEffect(int count, MemorialStrength strength)
 	{
@@ -260,28 +267,34 @@ public sealed class ExileDiscardForMemorialEffect : EffectBase
 		var casterUnit = s.ActiveCasterUnit;
 		var deck = casterUnit?.DeckData;
 		if (deck == null)
-		{ s.Log("[Remembrance] No caster deck; no-op."); return; }
+		{ s.Log("[Exile] No caster deck; no-op."); return; }
 
 		if (CombatSim.Active)
 			return;
 
 		if (deck.DiscardPile.Count == 0)
-		{ s.Log($"[Remembrance] {casterUnit.Name}'s discard is empty; nothing to release."); return; }
+		{ s.Log($"[Exile] {casterUnit.Name}'s discard is empty; nothing to release."); return; }
 
 		// Most recent first: that is how a player thinks about their discard.
 		var candidates = Enumerable.Reverse(deck.DiscardPile).ToList();
 		int pick = Math.Min(Count, candidates.Count);
+		string title = s.ResolvingAbilityName ?? "Remembrance";
+		var victim = DamagePerName > 0 && targets?.Items.Count > 0 ? ResolveTargetUnit(s, targets.Items[0]) : null;
+		var grave = AtTarget && targets?.Items.Count > 0 ? NecroEffectUtil.TileOf(targets.Items[0]) : casterUnit.CurrentTile;
 
 		var req = new CardChoiceRequest
 		{
-			Title = "Remembrance",
-			Prompt = $"Exile {pick} card(s) from your discard pile." + (LeaveMemorial ? " Each leaves a memorial on your tile." : ""),
+			Title = title,
+			Prompt = $"Exile {pick} card(s) from your discard pile."
+				+ (LeaveMemorial ? $" Each leaves a memorial on {(AtTarget ? "the target" : "your")} tile." : "")
+				+ (victim != null ? $" {victim.DisplayName} takes {DamagePerName} damage per different name." : ""),
 			Candidates = candidates,
 			PickCount = pick,
-			Source = "Remembrance",
+			Source = title,
 			OnChosen = chosen =>
 			{
 				int released = 0;
+				var names = new HashSet<string>();
 				if (chosen != null)
 					foreach (var c in chosen)
 					{
@@ -289,15 +302,21 @@ public sealed class ExileDiscardForMemorialEffect : EffectBase
 							continue;
 						deck.ExilePile.Add(c);
 						released++;
-						var tile = casterUnit.CurrentTile;
-						if (tile != null && LeaveMemorial)
-							s.Memorials?.CreateMemorial(tile, c.CardName ?? "a memory",
+						names.Add(c.CardName ?? "");
+						if (grave != null && LeaveMemorial)
+							s.Memorials?.CreateMemorial(grave, c.CardName ?? "a memory",
 								wasAlly: true, Strength, casterUnit.TeamId);
 					}
-				if (released > 0 && Grief > 0 && casterUnit.Attunement is GriefAttunement grief)
-					grief.GainCharges(Grief);
+				if (released > 0 && casterUnit.Attunement is GriefAttunement grief)
+					grief.GainCharges(Math.Max(1, Grief));
+				if (victim != null && names.Count > 0 && victim.Stats.IsAlive)
+					victim.ApplyDamage(DamagePerName * names.Count, casterUnit);
+				if (released > 0)
+					foreach (var effect in s.ActiveEffects.OfType<NecromancyEffect>().ToList())
+						if (!effect.IsExpired && effect.OwnerUnit == casterUnit)
+							effect.OnDiscardExiled(s, released);
 				s.OnDrawCards?.Invoke(casterUnit);
-				s.Log($"[Remembrance] {casterUnit.Name} exiled {released} card(s) from the discard pile.");
+				s.Log($"[Exile] {casterUnit.Name} exiled {released} card(s) from the discard pile.");
 			},
 		};
 		s.RequestCardChoice(req);

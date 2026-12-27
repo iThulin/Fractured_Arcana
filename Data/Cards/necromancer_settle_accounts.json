@@ -1,0 +1,221 @@
+{
+	"id": "necromancer_settle_accounts",
+	"status": "ready",
+	"name": "Settle Accounts",
+	"school": "Necromancer",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Settle Accounts",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Dismiss every risen enemy you control. As it goes, each deals its attack damage to the enemy nearest to it.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"requires": [
+			"any_risen"
+		],
+		"effect": {
+			"type": "settle_accounts"
+		}
+	},
+	"bottom": {
+		"name": "Work It Off",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Your risen enemies gain +2 damage until your next turn.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"requires": [
+			"any_risen"
+		],
+		"effect": {
+			"type": "buff_risen",
+			"damage": 2
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Settle Accounts+",
+			"bottom_name": "Work It Off+",
+			"description": "Settle Accounts deals 2 more damage each. Work It Off gives +3 damage.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "settle_accounts",
+						"bonus_damage": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss every risen enemy you control. As it goes, each deals its attack damage plus 2 to the enemy nearest to it."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "buff_risen",
+						"damage": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your risen enemies gain +3 damage until your next turn."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "With Penalties",
+			"description": "With Penalties: Deals 4 more damage each.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "settle_accounts",
+						"bonus_damage": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss every risen enemy you control. As it goes, each deals its attack damage plus 4 to the enemy nearest to it."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Overtime",
+			"description": "Overtime: Also gives them 2 armor.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "buff_risen",
+						"damage": 3,
+						"armor": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your risen enemies gain +3 damage until your next turn and 2 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Signed and Buried",
+			"description": "Signed and Buried: Each leaves a memorial.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "settle_accounts",
+						"bonus_damage": 4,
+						"leave_memorials": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss every risen enemy you control. As it goes, each deals its attack damage plus 4 to the enemy nearest to it and leaves a memorial."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Double Shift",
+			"description": "Double Shift: +4 damage and 3 armor.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "buff_risen",
+						"damage": 4,
+						"armor": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your risen enemies gain +4 damage until your next turn and 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Final Sum",
+			"description": "The Final Sum: Deals 7 more damage each and gives 2 mana.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "settle_accounts",
+								"bonus_damage": 7,
+								"leave_memorials": true
+							},
+							{
+								"type": "gain_mana",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Dismiss every risen enemy you control. As it goes, each deals its attack damage plus 7 to the enemy nearest to it and leaves a memorial. Gain 2 mana."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Company Property",
+			"description": "Company Property: +6 damage and 5 armor.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "buff_risen",
+						"damage": 6,
+						"armor": 5
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your risen enemies gain +6 damage until your next turn and 5 armor."
+				}
+			]
+		}
+	]
+}

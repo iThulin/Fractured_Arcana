@@ -1188,7 +1188,7 @@ public partial class CombatManager : Node3D
                 {
                     // The armed bar action, a modifier shortcut, or the default strike,
                     // never at one of the guild's own troop lines (provinces PV7).
-                    if (!IsFieldedLine(unit) && TryArmedOrDefaultAction(unit))
+                    if (!IsFieldedLine(unit) && !unit.IsRisen && TryArmedOrDefaultAction(unit))
                         return;
                     InspectEnemy(unit);
                 }
@@ -1743,7 +1743,7 @@ public partial class CombatManager : Node3D
     private Unit FirstFieldedPlayerUnit()
     {
         foreach (var u in playerUnits)
-            if (u != null && IsInstanceValid(u) && !u.IsStructure && !u.IsObjectiveWard && !u.IsAwaitingArrival)
+            if (u != null && IsInstanceValid(u) && !u.IsStructure && !u.IsRisen && !u.IsObjectiveWard && !u.IsAwaitingArrival)
                 return u;
         return playerUnits.Count > 0 ? playerUnits[0] : null;
     }
@@ -1752,7 +1752,7 @@ public partial class CombatManager : Node3D
     /// caller never lands on one it would refuse.</summary>
     private List<Unit> FieldedPlayerUnits() =>
         playerUnits.Where(u => u != null && IsInstanceValid(u) && u.Stats.IsAlive
-                               && !u.IsStructure && !u.IsObjectiveWard && !u.IsAwaitingArrival).ToList();
+                               && !u.IsStructure && !u.IsRisen && !u.IsObjectiveWard && !u.IsAwaitingArrival).ToList();
 
     private void SelectUnit(Unit unit)
     {
@@ -2731,6 +2731,7 @@ public partial class CombatManager : Node3D
 
         currentPhase = CombatPhase.PlayerTurn;
         enemyPhaseRunning = false;
+        State.FallenThisTurn.Clear();
         _endTurnConfirmPending = false;   // a new turn never inherits last turn's warning
 
         // The Register (the_register_v1 §4-5): a new round opens the remark budget,
@@ -2888,6 +2889,7 @@ public partial class CombatManager : Node3D
         ApplyStationBonuses();   // castle_defense_v1: manned stations at turn start
         ApplyArrivalShock();     // castle_defense_v1: the wizard's arrival turn has no AP
         PlanTroopIntents();      // provinces PV7: the lines show what they will do
+        PlanRisenIntents();      // the Tally: so do the enemies risen for you (CombatManager.Tally.cs)
 
 
         // ── Board-wide upkeep: ONCE per round, not once per party member ──────────
@@ -3169,6 +3171,9 @@ public partial class CombatManager : Node3D
         await RunConstructPhase();
         if (currentPhase != CombatPhase.PlayerTurn)
             return;
+        await RunRisenPhase();   // the Tally (CombatManager.Tally.cs)
+        if (currentPhase != CombatPhase.PlayerTurn)
+            return;
         await RunTroopPhase();
         if (currentPhase != CombatPhase.PlayerTurn)
             return;
@@ -3220,7 +3225,7 @@ public partial class CombatManager : Node3D
             // warning that a construct hasn't acted nags about a condition they cannot
             // mechanically control (exactly the click-through trap this gate's own doc
             // above warns against).
-            if (unit.IsConstruct || unit.IsStructure || unit.IsObjectiveWard || unit.IsAwaitingArrival)
+            if (unit.IsConstruct || unit.IsRisen || unit.IsStructure || unit.IsObjectiveWard || unit.IsAwaitingArrival)
                 continue;
             if (!unit.Stats.HasActed && IsReadyToAct(unit))
                 idle.Add(unit);
@@ -3728,6 +3733,7 @@ public partial class CombatManager : Node3D
         }
 
         enemyPhaseRunning = true;
+        State.FallenThisTurn.Clear();
 
         _zoneRenderer?.Clear();
 
@@ -4431,9 +4437,10 @@ public partial class CombatManager : Node3D
             { allEnemiesDead = false; break; }
 
         foreach (var u in playerUnits)
-            if (u != null && !u.IsStructure && !u.IsObjectiveWard && u.Stats.IsAlive)
+            if (u != null && !u.IsStructure && !u.IsRisen && !u.IsObjectiveWard && u.Stats.IsAlive)
             { allPlayersDead = false; break; }   // a standing door is not a survivor,
                                                  // and neither is the ward (O-ruling 5)
+                                                 // or an enemy risen for you
 
         // O-track ruling 4: an empty board is only a victory once every
         // authored wave has actually arrived. Inert on every encounter that
@@ -6076,6 +6083,9 @@ public partial class CombatManager : Node3D
         if (enemy.HasStatus("taunted") && IsValidActor(enemy.TauntedBy) && enemy.TauntedBy.CurrentTile != null)
             return enemy.TauntedBy;
 
+        if (enemy.IsRisen)
+            return null;   // the two below turn the enemies aside, not the player's own
+
         // ── RedirectAll: enemy attacks another random enemy ───────────────────
         if (State.RedirectAllTurnsRemaining > 0)
         {
@@ -6118,7 +6128,7 @@ public partial class CombatManager : Node3D
         int bestDist = int.MaxValue;
         Unit bestTaunter = null;
         int bestTauntDist = int.MaxValue;
-        foreach (var player in playerUnits)
+        foreach (var player in FoesOf(enemy))
         {
             if (player == null || !IsInstanceValid(player))
                 continue;
@@ -6134,6 +6144,8 @@ public partial class CombatManager : Node3D
             { bestTauntDist = dist; bestTaunter = player; }
         }
 
+        if (enemy.IsRisen)
+            return best;
         if (bestTaunter != null && bestTauntDist <= bestDist + 1)
             return MirrorPick(bestTaunter);
         // A gate door is a target only while it bars the way (CombatManager.SiegeDoors.cs).
@@ -6465,7 +6477,7 @@ public partial class CombatManager : Node3D
     /// difficulty mult applies at encounter spawn, not to mid-fight summons
     /// (they're an ability's output, not an encounter slot; ruling logged).</summary>
     private Unit SpawnRegistryUnit(string unitId, TileData tile, int teamId,
-        float difficultyMult = 1.0f, bool isMidFightSummon = true)
+        float difficultyMult = 1.0f, bool isMidFightSummon = true, bool risen = false)
     {
         var def = UnitRegistry.Get(unitId);
 
@@ -6525,6 +6537,12 @@ public partial class CombatManager : Node3D
         unit.IntentCycle = new List<string>(def.IntentCycle);
         unit.CycleLoops = def.CycleLoops;
         SetEnemyAbilities(unit, def, initial: false);
+        if (risen)
+        {
+            // The Tally keeps its attack and intent pattern. Its abilities stay buried.
+            unit.IsRisen = true;
+            unit.Abilities = new List<UnitAbilityDef>();
+        }
         unit.Role = def.Role;
         unit.MaxPoise = unit.Poise = def.ResolvedPoise;   // spec §2a (R5)
         unit.FactionId = def.FactionId;
@@ -6936,6 +6954,74 @@ public partial class CombatManager : Node3D
                     }
                     break;
                 }
+
+                case "memorial_within_1":
+                case "memorial_within_2":
+                {
+                    // Counted from the caster, for halves that spend or read what is around them.
+                    int within = req == "memorial_within_1" ? 1 : 2;
+                    if (selectedUnit?.CurrentTile == null || State.Memorials == null
+                        || State.Memorials.GetMemorialsInRange(selectedUnit.CurrentTile.Axial, within).Count == 0)
+                    {
+                        failReason = $"Requires a memorial within {within} of you!";
+                        return false;
+                    }
+                    break;
+                }
+
+                case "memorial_near_target":
+                case "memorial_by_target":
+                {
+                    int reach = req == "memorial_near_target" ? 2 : 3;
+                    if (State.Memorials == null || FirstTargetTile(targets) is not { } seat
+                        || State.Memorials.GetMemorialsInRange(seat.Axial, reach).Count == 0)
+                    {
+                        failReason = $"Requires a memorial within {reach} of the target!";
+                        return false;
+                    }
+                    break;
+                }
+
+                case "spirit_pair":
+                    if (PallbearersEffect.Partner(State, FirstTargetTile(targets)?.Occupant) == null)
+                    {
+                        failReason = "Requires two of your spirits next to each other!";
+                        return false;
+                    }
+                    break;
+
+                case "spirit_by_ally":
+                    if (selectedUnit == null || FirstTargetTile(targets)?.Occupant is not { IsSpirit: true } lender
+                        || ChipInEffect.Beside(State, selectedUnit, lender).Count == 0)
+                    {
+                        failReason = "Requires one of your spirits with an ally next to it!";
+                        return false;
+                    }
+                    break;
+
+                case "discard_pile":
+                    if (selectedUnit?.DeckData == null || selectedUnit.DeckData.DiscardPile.Count == 0)
+                    {
+                        failReason = "Your discard pile is empty!";
+                        return false;
+                    }
+                    break;
+
+                case "enemy_died_this_turn":
+                    if (RaiseFallenEffect.Body(State, selectedUnit?.TeamId ?? 0) == null)
+                    {
+                        failReason = "No enemy that can rise has died this turn!";
+                        return false;
+                    }
+                    break;
+
+                case "any_risen":
+                    if (selectedUnit == null || NecroEffectUtil.Risen(State, selectedUnit).Count == 0)
+                    {
+                        failReason = "Requires a risen enemy on your side!";
+                        return false;
+                    }
+                    break;
 
                 case "any_spirit":
                     // Board-state check: at least one friendly spirit must be in play.
@@ -7986,8 +8072,11 @@ public partial class CombatManager : Node3D
             case ImbueTileEffect:
             case ImbueAreaEffect:   // writes go through ElementReactions, which is sim-safe
             case ApplyStatusEffect:
+            case MemorialsStirEffect:
                 effect.Resolve(ctx.Game, ctx.Caster, ctx.Targets, ctx.Snapshot);
                 return true;
+            case MarkOnDeathMemorialEffect:
+                return true;   // a mark deals nothing: the damage beside it still previews
             case SequenceEffect seq:
                 if (seq.Steps != null)
                     foreach (var step in seq.Steps)

@@ -79,7 +79,7 @@ public sealed class SummonSpiritEffect : EffectBase
 	public Unit RaiseAt(GameState s, Unit casterUnit, TileData tile)
 	{
 		var spirit = NecroEffectUtil.SpawnSpirit(s, UnitKind, tile, casterUnit?.TeamId ?? 0,
-			HP, Damage, Speed, Anywhere ? null : tile.Memorial?.SourceName);
+			HP, Damage, Speed, Anywhere ? null : tile.Memorial?.SourceName, built: Anywhere);
 		if (spirit == null)
 			return null;
 		spirit.Traits = Traits;
@@ -109,6 +109,10 @@ public sealed class SummonSpiritFromAllMemorialsEffect : EffectBase
 	public int AdvanceOnArrive;
 	public int BonusDamagePerStrength;
 	public bool NewOnly, DeathSites;
+	/// <summary>Only memorials this close to the caster.</summary>
+	public int Range = 99;
+	/// <summary>HP the wounded ally nearest to each spirit regains as it arrives.</summary>
+	public int HealOnArrive;
 
 	public SummonSpiritFromAllMemorialsEffect(string kind, int baseHp, int damage, int speed)
 	{
@@ -125,6 +129,8 @@ public sealed class SummonSpiritFromAllMemorialsEffect : EffectBase
 			return;
 
 		var tiles = NewOnly ? s.Memorials.CreatedSinceLastTick.ToList() : s.Memorials.GetAllMemorials();
+		if (Range < 99 && casterUnit.CurrentTile != null)
+			tiles.RemoveAll(t => s.Grid.Distance(casterUnit.CurrentTile.Axial, t.Axial) > Range);
 		if (DeathSites)
 			tiles.AddRange(s.SpiritDeathTiles.Distinct().Select(c => s.Grid.GetTile(c))
 				.Where(t => t != null && !t.HasMemorial));
@@ -151,6 +157,10 @@ public sealed class SummonSpiritFromAllMemorialsEffect : EffectBase
 		if (AdvanceOnArrive > 0)
 			foreach (var spirit in risen)
 				NecroEffectUtil.Advance(s, spirit, AdvanceOnArrive);
+		if (HealOnArrive > 0)
+			foreach (var spirit in risen)
+				if (NecroEffectUtil.NearestWoundedAlly(s, casterUnit, spirit.CurrentTile) is { } ally)
+					NecroEffectUtil.HealBySpending(s, ally, HealOnArrive, casterUnit.TeamId);
 		s.Log($"[SummonFromMemorials] {risen.Count} spirit(s) rise.");
 	}
 }
@@ -249,7 +259,7 @@ public sealed class ConsumeMemorialOrDismissSpiritEffect : EffectBase
 			// Prefer spirit dismissal if a spirit occupies the tile
 			if (tile.Occupant is Unit occupant && occupant.IsSpirit)
 			{
-				occupant.KillFromEffect();
+				NecroEffectUtil.Dismiss(s, occupant);
 				s.Log($"[DismissSpirit] {occupant.Name} dismissed from {tile.Axial}.");
 				continue;
 			}
@@ -277,6 +287,7 @@ public sealed class GainGriefEffect : EffectBase
 		if (casterUnit?.Attunement is not GriefAttunement grief)
 			return;
 		bool floods = grief.Charges + Amount >= GriefAttunement.FloodThreshold;
+		s.CardPaidGrief = true;
 		grief.GainCharges(Amount);
 		if (floods && FloodHealsSpirits)
 			foreach (var spirit in NecroEffectUtil.FriendlySpirits(s, casterUnit))
@@ -822,7 +833,10 @@ public sealed class ConsumeAllMemorialsEffect : EffectBase
 			s.OnDrawCards?.Invoke(casterUnit);
 		}
 		if (GriefPer > 0 && casterUnit.Attunement is GriefAttunement grief)
+		{
+			s.CardPaidGrief = true;
 			grief.GainCharges(consumed * GriefPer);
+		}
 		s.Log($"[ConsumeAllMemorials] Released {consumed} memorial(s): +{consumed * ManaPer} mana, " +
 			  $"{consumed * DrawPer} card(s), +{consumed * GriefPer} Grief.");
 	}
@@ -1017,6 +1031,9 @@ public abstract class NecromancyEffect : PersistentEffect
 
 	/// <summary>Armor this effect lends the spirit each turn.</summary>
 	public virtual int ArmorBonus(GameState s, Unit spirit) => 0;
+
+	/// <summary>The owner exiled this many cards from their discard pile.</summary>
+	public virtual void OnDiscardExiled(GameState s, int count) { }
 
 	/// <summary>Lent armor leaves with the turn (Unit.SpiritArmorBuff), so it is lent again each turn.</summary>
 	public void LendArmor(GameState s)
@@ -1358,6 +1375,9 @@ public sealed class MarkSpiritsDrawOnKillEffect : EffectBase
 public sealed class ShieldPerMemorialEffect : EffectBase
 {
 	public int AmountPer;
+	/// <summary>Only memorials this close to the caster count.</summary>
+	public int Range = 99;
+	public int Max = 99;
 	public ShieldPerMemorialEffect(int amountPer) { AmountPer = amountPer; }
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
@@ -1368,8 +1388,9 @@ public sealed class ShieldPerMemorialEffect : EffectBase
 		if (casterUnit == null)
 			return;
 
-		int count = s.Memorials.CountMemorials();
-		int shield = count * AmountPer;
+		int count = Range >= 99 || casterUnit.CurrentTile == null ? s.Memorials.CountMemorials()
+			: s.Memorials.GetMemorialsInRange(casterUnit.CurrentTile.Axial, Range).Count;
+		int shield = Math.Min(Max, count * AmountPer);
 		if (shield > 0)
 		{
 			casterUnit.Stats.Shield += shield;
@@ -1488,8 +1509,11 @@ internal static class NecroEffectUtil
 	}
 
 	/// <summary>A free spirit attack. True when it destroys the enemy.</summary>
-	public static bool SpiritAttack(GameState s, Unit spirit, Unit enemy)
+	public static bool SpiritAttack(GameState s, Unit spirit, Unit enemy) => SpiritAttack(s, spirit, enemy, out _);
+
+	public static bool SpiritAttack(GameState s, Unit spirit, Unit enemy, out bool hit)
 	{
+		hit = false;
 		if (spirit.AttackDamage <= 0)
 			return false;
 		int dmg = spirit.ModifyOutgoingAttackDamage(spirit.AttackDamage);
@@ -1498,6 +1522,7 @@ internal static class NecroEffectUtil
 			s.Log($"[AdvanceSpirits] {spirit.Name}'s attack misses {enemy.Name}.");
 			return false;
 		}
+		hit = true;
 		enemy.ApplyDamage(dmg, spirit);
 		s.Log($"[AdvanceSpirits] {spirit.Name} attacks {enemy.Name} for {dmg}.");
 		if (spirit.TeamId == 0 && enemy.TeamId != 0)
@@ -1506,9 +1531,10 @@ internal static class NecroEffectUtil
 	}
 
 	/// <summary>Shared spirit spawn: raises the kind at <paramref name="tile"/>, or on a free
-	/// tile beside it when it is occupied, with the given stats.</summary>
+	/// tile beside it when it is occupied, with the given stats. A structure that is
+	/// <paramref name="built"/> gains no HP from Grief.</summary>
 	public static Unit SpawnSpirit(GameState s, string kind, TileData tile, int team,
-		int hp, int damage, int speed, string sourceName = null)
+		int hp, int damage, int speed, string sourceName = null, bool built = false)
 	{
 		if (s?.OnSummonRequested == null || tile == null)
 			return null;
@@ -1532,6 +1558,8 @@ internal static class NecroEffectUtil
 		if (team == 0 && !CombatSim.Active)
 			RegisterManager.Fire("necro.first_spirit");   // C4
 		spirit.SummonerTeamId = team;
+		if (!built)
+			hp += GriefOf(s, team)?.RaisedSpiritHp ?? 0;
 		spirit.Stats.MaxHealth = hp;
 		spirit.Stats.Health = hp;
 		spirit.Stats.BaseSpeed = speed;
@@ -1570,6 +1598,51 @@ internal static class NecroEffectUtil
 		return unit.Stats.Health - before;
 	}
 
+	/// <summary>A heal a card pays for by consuming a memorial or dismissing a spirit. At 3
+	/// Grief it heals more.</summary>
+	public static int HealBySpending(GameState s, Unit unit, int amount, int team) =>
+		Heal(s, unit, amount + (GriefOf(s, team)?.SpendingHeal ?? 0), team);
+
+	/// <summary>The Grief of this team's Necromancer: the one casting now, else the one who
+	/// has the most. Null when the team has none.</summary>
+	public static GriefAttunement GriefOf(GameState s, int team)
+	{
+		if (s?.ActiveCasterUnit is { Attunement: GriefAttunement own } caster && caster.TeamId == team)
+			return own;
+		return s?.UnitsInPlay?.Where(u => u != null && u.TeamId == team && u.Stats.IsAlive)
+			.Select(u => u.Attunement as GriefAttunement).Where(g => g != null)
+			.OrderByDescending(g => g.Charges).FirstOrDefault();
+	}
+
+	/// <summary>The fallen enemies now fighting for the caster's side.</summary>
+	public static List<Unit> Risen(GameState s, Unit casterUnit) => s.UnitsInPlay
+		.Where(u => u != null && u.IsRisen && u.Stats.IsAlive && u.CurrentTile != null && u.TeamId == casterUnit.TeamId).ToList();
+
+	/// <summary>Sends a spirit or a risen enemy away. It is spent, not slain.</summary>
+	public static void Dismiss(GameState s, Unit unit)
+	{
+		if (unit == null || !unit.Stats.IsAlive)
+			return;
+		unit.IsDismissed = true;
+		if (unit.IsSpirit)
+			s.SpiritsDismissed++;
+		unit.KillFromEffect();
+	}
+
+	public static int LossCount(GameState s) => (s?.Memorials?.SpentCount ?? 0) + (s?.SpiritsDismissed ?? 0);
+
+	/// <summary>Grief comes from loss: a card that consumed a memorial or dismissed a spirit pays
+	/// its caster 1 Grief, once however many it spent. A card whose text names its own Grief has
+	/// already paid that instead.</summary>
+	public static void PayCardLoss(GameState s, Unit casterUnit, int lossesBefore)
+	{
+		if (casterUnit?.Attunement is not GriefAttunement grief || !casterUnit.Stats.IsAlive
+			|| s.CardPaidGrief || LossCount(s) <= lossesBefore)
+			return;
+		grief.GainCharges(1);
+		s.Log($"[Grief] The card cost a loss: +1 Grief (now {grief.Charges}).");
+	}
+
 	public static int HealingFactor(GameState s, int team) =>
 		s?.ActiveEffects?.OfType<MemorialSeatAuraEffect>()
 			.Any(a => !a.IsExpired && a.Anchor != null && a.Anchor.Stats.IsAlive && (a.OwnerUnit?.TeamId ?? 0) == team) == true ? 2 : 1;
@@ -1577,6 +1650,16 @@ internal static class NecroEffectUtil
 	public static List<Unit> LivingEnemies(GameState s, Unit casterUnit)
 		=> s.UnitsInPlay.Where(u => u != null && u.Stats.IsAlive && !u.IsMapObject
 			&& u.CurrentTile != null && u.TeamId != casterUnit.TeamId).ToList();
+
+	/// <summary>The living people on the caster's side, the caster included. Spirits, risen
+	/// enemies, constructs and structures are not among them.</summary>
+	public static List<Unit> Allies(GameState s, Unit casterUnit)
+		=> s.UnitsInPlay.Where(u => u != null && u.Stats.IsAlive && u.CurrentTile != null
+			&& u.IsPerson && u.TeamId == casterUnit.TeamId).ToList();
+
+	public static Unit NearestWoundedAlly(GameState s, Unit casterUnit, TileData from) => from == null ? null
+		: Allies(s, casterUnit).Where(u => u.Stats.Health < u.Stats.MaxHealth)
+			.OrderBy(u => s.Grid.Distance(from.Axial, u.CurrentTile.Axial)).FirstOrDefault();
 
 	public static List<Unit> FriendlySpirits(GameState s, Unit casterUnit)
 		=> s.UnitsInPlay.Where(u => u != null && u.IsSpirit && u.Stats.IsAlive
@@ -1721,6 +1804,18 @@ public sealed class MarkOnDeathMemorialEffect : EffectBase
 			var victim = ResolveTargetUnit(s, obj);
 			if (victim == null)
 				continue;
+			if (!victim.Stats.IsAlive)
+			{
+				// The same card already killed it: its memorial is the marked one.
+				if (victim.FellOn is { } grave && !victim.HasStatus("exiled") && s.Memorials != null)
+				{
+					if (!grave.HasMemorial)
+						s.Memorials.CreateMemorial(grave, victim.DisplayName, false, Strength, s.ActiveCasterUnit?.TeamId ?? 0);
+					while (grave.Memorial.Strength < Strength)
+						s.Memorials.StrengthenMemorial(grave);
+				}
+				continue;
+			}
 			victim.LeaveMemorialOnDeath = Strength;
 			s.Log($"[LastWords] {victim.Name} is marked. Death will leave a {Strength} memorial.");
 		}
@@ -1774,7 +1869,10 @@ public sealed class CommuneAllMemorialsEffect : EffectBase
 				s.OnDrawCards?.Invoke(casterUnit);
 			}
 			if (GriefPer > 0 && casterUnit.Attunement is GriefAttunement grief)
+			{
+				s.CardPaidGrief = true;
 				grief.GainCharges(GriefPer);
+			}
 			if (!string.IsNullOrEmpty(SummonUnit))
 				NecroEffectUtil.SpawnSpirit(s, SummonUnit, tile, casterUnit.TeamId,
 					SummonHp, SummonDamage, SummonSpeed, tile.Memorial?.SourceName);
@@ -1827,7 +1925,10 @@ public sealed class GriefPerDamageEffect : EffectBase
 			return;
 		int gained = s.LastDamageDealt / DamagePerGrief;
 		if (gained > 0)
+		{
+			s.CardPaidGrief = true;
 			grief.GainCharges(gained);
+		}
 		s.Log($"[GriefDrain] {s.LastDamageDealt} damage → +{gained} Grief.");
 	}
 }
@@ -2127,7 +2228,7 @@ public sealed class MassDepartureEffect : EffectBase
 			// The spirit departs; its memory remains. This runs the normal
 			// death pipeline; the explicit memorial below strengthens if the
 			// death itself already left one.
-			spirit.KillFromEffect();
+			NecroEffectUtil.Dismiss(s, spirit);
 			s.Memorials?.CreateMemorial(origin, spirit.Name, wasAlly: true, Strength, casterUnit.TeamId);
 			s.Log($"[GrandDeparture] {spirit.Name} departs. The burst and the memorial remain.");
 		}

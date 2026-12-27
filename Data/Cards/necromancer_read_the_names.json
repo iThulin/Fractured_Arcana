@@ -1,0 +1,213 @@
+{
+	"id": "necromancer_read_the_names",
+	"status": "ready",
+	"name": "Read the Names",
+	"school": "Necromancer",
+	"rarity": "Rare",
+	"top": {
+		"name": "Read the Names",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "For the rest of the fight, whenever a card is exiled from your discard pile, deal 2 damage to every enemy on or adjacent to a memorial.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "read_the_names",
+			"damage": 2,
+			"range": 1
+		}
+	},
+	"bottom": {
+		"name": "Turn the Page",
+		"mana": 2,
+		"speed": "Reflex",
+		"rules_text": "Shuffle your discard pile into your deck. Gain 1 Grief per 5 cards shuffled in.",
+		"tags": [
+			"necrotic"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"requires": [
+			"discard_pile"
+		],
+		"effect": {
+			"type": "shuffle_discard",
+			"cards_per_grief": 5
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Read the Names+",
+			"bottom_name": "Turn the Page+",
+			"description": "The names deal 3 damage. Turn the Page gains 1 Grief per 4 cards.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "read_the_names",
+						"damage": 3,
+						"range": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, whenever a card is exiled from your discard pile, deal 3 damage to every enemy on or adjacent to a memorial."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "shuffle_discard",
+						"cards_per_grief": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Shuffle your discard pile into your deck. Gain 1 Grief per 4 cards shuffled in."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Aloud",
+			"description": "Aloud: Reaches enemies within 2 of a memorial.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "read_the_names",
+						"damage": 3,
+						"range": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, whenever a card is exiled from your discard pile, deal 3 damage to every enemy within 2 of a memorial."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Begin Again",
+			"description": "Begin Again: Also draws a card.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "shuffle_discard",
+						"cards_per_grief": 4,
+						"draw": 1
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Shuffle your discard pile into your deck. Gain 1 Grief per 4 cards shuffled in. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Slowly",
+			"description": "Slowly: Deals 4 damage.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "read_the_names",
+						"damage": 4,
+						"range": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, whenever a card is exiled from your discard pile, deal 4 damage to every enemy within 2 of a memorial."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "From the Top",
+			"description": "From the Top: 1 Grief per 3 cards.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "shuffle_discard",
+						"cards_per_grief": 3,
+						"draw": 1
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Shuffle your discard pile into your deck. Gain 1 Grief per 3 cards shuffled in. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Until None Are Left",
+			"description": "Until None Are Left: Deals 5 damage to enemies within 3 of a memorial.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "read_the_names",
+						"damage": 5,
+						"range": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, whenever a card is exiled from your discard pile, deal 5 damage to every enemy within 3 of a memorial."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Every Page",
+			"description": "Every Page: Draws 3 cards.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "shuffle_discard",
+						"cards_per_grief": 3,
+						"draw": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Shuffle your discard pile into your deck. Gain 1 Grief per 3 cards shuffled in. Draw 3 cards."
+				}
+			]
+		}
+	]
+}

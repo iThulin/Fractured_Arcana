@@ -8,7 +8,7 @@
 		"name": "Unfinished Business",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "The target is Rooted for 1 turn. Requires a memorial or spirit within 2 of the target.",
+		"rules_text": "The target cannot move away from the nearest memorial or spirit for 1 turn. Requires a memorial or spirit within 2 of it.",
 		"tags": [
 			"spirit"
 		],
@@ -22,8 +22,7 @@
 			"memorial_or_spirit_nearby"
 		],
 		"effect": {
-			"type": "apply_status",
-			"status": "rooted",
+			"type": "tether",
 			"duration": 1
 		}
 	},
@@ -52,17 +51,20 @@
 			"half": "both",
 			"top_name": "Unfinished Business+",
 			"bottom_name": "Drawn Back+",
-			"description": "Immobilize lasts 2 turns. Pull moves 3 tiles.",
+			"description": "The hold lasts 2 turns. Drawn Back pulls 3 tiles.",
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.duration",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "tether",
+						"duration": 2
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Rooted for 2 turns. Requires a memorial or spirit within 2 of the target."
+					"value": "The target cannot move away from the nearest memorial or spirit for 2 turns. Requires a memorial or spirit within 2 of it."
 				},
 				{
 					"half": "bottom",
@@ -83,7 +85,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "They Have Something to Say",
-			"description": "They Have Something to Say: Also applies Haunted (3 damage/turn) for 2 turns.",
+			"description": "They Have Something to Say: Also Haunts the target for 2 turns.",
 			"changes": [
 				{
 					"half": "top",
@@ -92,8 +94,7 @@
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "apply_status",
-								"status": "rooted",
+								"type": "tether",
 								"duration": 2
 							},
 							{
@@ -107,7 +108,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Rooted and Haunted for 2 turns. Requires a memorial or spirit within 2 of the target."
+					"value": "The target cannot move away from the nearest memorial or spirit for 2 turns. The target is Haunted for 2 turns. Requires a memorial or spirit within 2 of it."
 				}
 			]
 		},
@@ -136,7 +137,7 @@
 			"tier": 3,
 			"half": "top",
 			"top_name": "Last Words",
-			"description": "Last Words: Dying while affected leaves a Strong memorial.",
+			"description": "Last Words: When it dies, it leaves a Strong memorial.",
 			"changes": [
 				{
 					"half": "top",
@@ -145,8 +146,7 @@
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "apply_status",
-								"status": "rooted",
+								"type": "tether",
 								"duration": 2
 							},
 							{
@@ -164,7 +164,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Rooted and Haunted for 2 turns. When it dies, it leaves a Strong memorial. Requires a memorial or spirit within 2 of the target."
+					"value": "The target cannot move away from the nearest memorial or spirit for 2 turns. The target is Haunted for 2 turns. When it dies, it leaves a Strong memorial. Requires a memorial or spirit within 2 of it."
 				}
 			]
 		},

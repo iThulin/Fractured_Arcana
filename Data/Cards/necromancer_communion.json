@@ -49,7 +49,7 @@
 		"name": "Grief Harvest",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Gain 1 Grief. Draw 1 card.",
+		"rules_text": "If a unit died this turn, gain 1 Grief. Draw 1 card.",
 		"tags": [
 			"necrotic"
 		],
@@ -60,8 +60,14 @@
 			"type": "sequence",
 			"steps": [
 				{
-					"type": "gain_grief",
-					"amount": 1
+					"type": "conditional",
+					"if": {
+						"type": "unit_died_this_turn"
+					},
+					"then": {
+						"type": "gain_grief",
+						"amount": 1
+					}
 				},
 				{
 					"type": "draw",
@@ -76,7 +82,7 @@
 			"half": "both",
 			"top_name": "Communion+",
 			"bottom_name": "Grief Harvest+",
-			"description": "Communion deals 8 and heals 6 near memorial. Grief Harvest yields 2 Grief.",
+			"description": "Communion deals 8 and heals 6 near a memorial. Grief Harvest gains 2 Grief.",
 			"changes": [
 				{
 					"half": "top",
@@ -95,13 +101,31 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "unit_died_this_turn"
+								},
+								"then": {
+									"type": "gain_grief",
+									"amount": 2
+								}
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Grief. Draw 1 card."
+					"value": "If a unit died this turn, gain 2 Grief. Draw 1 card."
 				}
 			]
 		},
@@ -171,8 +195,14 @@
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "gain_grief",
-								"amount": 2
+								"type": "conditional",
+								"if": {
+									"type": "unit_died_this_turn"
+								},
+								"then": {
+									"type": "gain_grief",
+									"amount": 2
+								}
 							},
 							{
 								"type": "draw",
@@ -188,7 +218,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Grief. Draw 1 card. Gain 1 armor per Grief you have."
+					"value": "If a unit died this turn, gain 2 Grief. Draw 1 card. Gain 1 armor per Grief you have."
 				}
 			]
 		},
@@ -267,7 +297,7 @@
 			"tier": 3,
 			"half": "bottom",
 			"bottom_name": "Overflowing",
-			"description": "Overflowing: If Grief exceeds 4, refreshes all spirit HP.",
+			"description": "Overflowing: If this brings on the Flood, your spirits also return to full HP.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -276,9 +306,15 @@
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "gain_grief",
-								"amount": 2,
-								"flood_heals_spirits": true
+								"type": "conditional",
+								"if": {
+									"type": "unit_died_this_turn"
+								},
+								"then": {
+									"type": "gain_grief",
+									"amount": 2,
+									"flood_heals_spirits": true
+								}
 							},
 							{
 								"type": "draw",
@@ -294,7 +330,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 2 Grief. Draw 1 card. Gain 1 armor per Grief you have. If this brings on the Flood, your spirits also return to full HP."
+					"value": "If a unit died this turn, gain 2 Grief. Draw 1 card. Gain 1 armor per Grief you have. If this brings on the Flood, your spirits also return to full HP."
 				}
 			]
 		},
@@ -331,7 +367,7 @@
 			"tier": 4,
 			"half": "bottom",
 			"bottom_name": "The Flood Within",
-			"description": "The Flood Within: Sets Grief to 4. Draw 2 cards. Triggers the Flood immediately.",
+			"description": "The Flood Within: Gains 4 Grief if a unit died this turn, and draws 2 cards.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -340,9 +376,15 @@
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "gain_grief",
-								"amount": 4,
-								"flood_heals_spirits": true
+								"type": "conditional",
+								"if": {
+									"type": "unit_died_this_turn"
+								},
+								"then": {
+									"type": "gain_grief",
+									"amount": 4,
+									"flood_heals_spirits": true
+								}
 							},
 							{
 								"type": "draw",
@@ -354,7 +396,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 4 Grief, which brings on the Flood: your spirits act again and return to full HP. Draw 2 cards."
+					"value": "If a unit died this turn, gain 4 Grief, which brings on the Flood: your spirits act again and return to full HP. Draw 2 cards."
 				}
 			]
 		}

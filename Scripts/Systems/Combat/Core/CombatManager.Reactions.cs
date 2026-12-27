@@ -228,7 +228,7 @@ public partial class CombatManager
     {
         if (CombatSim.Active || mover == null || entered == null || !IsInstanceValid(mover))
             return false;
-        if (mover.IsPlayerControlled || !mover.Stats.IsAlive || mover.IsDeathQueued)
+        if (mover.IsPlayerControlled || mover.IsRisen || !mover.Stats.IsAlive || mover.IsDeathQueued)
             return false;
         // No union precheck here: the union is rebuilt on walks, not on pushes,
         // slides or blinks, so the per-unit zone below is the authority.
@@ -265,7 +265,7 @@ public partial class CombatManager
     {
         if (CombatSim.Active || enemy == null || !IsInstanceValid(enemy))
             return;
-        if (enemy.IsPlayerControlled || !enemy.Stats.IsAlive || enemy.IsDeathQueued || enemy.CurrentTile == null)
+        if (enemy.IsPlayerControlled || enemy.IsRisen || !enemy.Stats.IsAlive || enemy.IsDeathQueued || enemy.CurrentTile == null)
             return;
 
         foreach (var p in new List<Unit>(playerUnits))

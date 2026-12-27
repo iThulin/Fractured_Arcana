@@ -189,7 +189,7 @@ public partial class CombatManager
 
     private bool IsBruteVictim(Unit brute, Unit victim) =>
         victim != null && IsInstanceValid(victim) && victim.Stats.IsAlive && victim.CurrentTile != null
-        && playerUnits.Contains(victim) && !victim.IsStructure && !victim.HasStatus("untargetable");
+        && FoesOf(brute).Contains(victim) && !victim.IsStructure && !victim.HasStatus("untargetable");
 
     /// <summary>What shoving <paramref name="victim"/> straight away from
     /// <paramref name="from"/> for up to <paramref name="tiles"/> tiles is worth to the brute,
@@ -235,7 +235,7 @@ public partial class CombatManager
         // A blast one of the brute's side committed the turn before.
         if (path.Count > 0)
         {
-            foreach (var ally in enemyUnits)
+            foreach (var ally in SideOf(brute))
             {
                 if (ally == null || ally == brute || !IsValidActor(ally) || ally.TeamId != brute.TeamId
                     || !ally.ChannelTile.HasValue)
@@ -264,7 +264,7 @@ public partial class CombatManager
         {
             Unit shooter = null;
             int nearest = int.MaxValue;
-            foreach (var ally in enemyUnits)
+            foreach (var ally in SideOf(brute))
             {
                 if (ally == null || ally == brute || !IsValidActor(ally) || ally.CurrentTile == null
                     || ally.TeamId != brute.TeamId || ally.AttackRange <= 1)
@@ -301,7 +301,7 @@ public partial class CombatManager
         {
             var other = grid.GetTile(coord)?.Occupant;
             if (other != null && other != victim && IsInstanceValid(other) && other.Stats.IsAlive
-                && playerUnits.Contains(other) && !other.IsStructure)
+                && (playerUnits.Contains(victim) ? playerUnits : enemyUnits).Contains(other) && !other.IsStructure)
                 return true;
         }
         return false;
