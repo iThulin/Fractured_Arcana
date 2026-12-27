@@ -98,6 +98,5 @@ calls. CARDS-16, CARDS-29 and the double damage in CARDS-17 were already fixed.
 
 ## Rulings needed
 
-1. The Grief tier bonuses (Kindled, Burning, Flooding) are named and do nothing.
-   What should each give? Magos is unsure. The redesign brings options.
-2. Control and shields are stronger now. The balance pass has to be scheduled.
+Control and shields are stronger now. The balance pass has to be scheduled.
+The Grief tier bonuses were ruled the same day and come with the redesign.
