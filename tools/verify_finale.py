@@ -3,8 +3,8 @@
 
 Runs `--verify-finale` (Scripts/Dev/FinaleWalk.cs) in an empty throwaway profile, so no
 real guild is touched. The panels are walked with every fight decided, not fought. At the
-same time the Fracture's and Kassian's battlefields are opened and checked. Exits non-zero
-on any failure.
+same time the Fracture's and Kassian's battlefields are opened and checked, and the three
+Thresholds are played to their objectives. Exits non-zero on any failure.
 
   python3 tools/verify_finale.py --godot <path> [--text finale.txt]
 
@@ -21,7 +21,7 @@ from run import engine_path  # noqa: E402
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 parser.add_argument("--godot", default=os.environ.get("GODOT"))
 parser.add_argument("--text", help="write every panel's text here")
-parser.add_argument("--timeout", type=int, default=300, help="seconds for each of the two parts")
+parser.add_argument("--timeout", type=int, default=300, help="seconds for each part")
 args = parser.parse_args()
 
 
@@ -52,7 +52,7 @@ def play(part):
 
 
 with ThreadPoolExecutor() as pool:
-    results = list(pool.map(play, ("panels", "battlefields")))
+    results = list(pool.map(play, ("panels", "bosses", "thresholds")))
 for lines, errors, passed in results:
     print("\n".join([line for line in lines if "[FinaleWalk]" in line] + errors))
     if not passed:

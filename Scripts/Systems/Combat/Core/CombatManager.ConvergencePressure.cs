@@ -140,8 +140,11 @@ public partial class CombatManager
     /// the way it does.</summary>
     private void ApplyConvergencePressure()
     {
+        ConvergenceState finale = ConvergenceFightState();
+        if (finale?.Step == ConvergenceState.ThresholdFight && finale.Path == "Restoration")
+            combatUI?.AppendActionLog($"── {StrategicView.ConvergenceFirstActivation(SaveManager.ActiveSave)} ──");
         // The second fight opens on the form that goes on unread: nothing changes mid-fight.
-        if (ConvergenceFightState()?.Step == ConvergenceState.ReckoningSecondFight
+        if (finale?.Step == ConvergenceState.ReckoningSecondFight
             && enemyUnits.Find(u => UnitRegistry.Get(u.DefinitionId)?.IsBoss == true) is Unit kassian)
             AnnounceConvergenceForm(UnitRegistry.Get(kassian.DefinitionId));
         int order = ConvergenceWallOrder();

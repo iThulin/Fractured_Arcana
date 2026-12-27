@@ -59,7 +59,7 @@ that fight. Each step is saved before it shows, so a reload resumes there.
   restores the wizard to full health.
 - **Fracture.** Protect the Anchor (30 health, 1 armor) at 2.0.
 
-## 4. The Threshold
+## 4. The Threshold (built, stage 3)
 
 All three fights run at 2.2 in the Ceremony Hall.
 
@@ -85,7 +85,8 @@ Read-Ahead at round 3. Shard powers used here are not used up, which replaces v1
 **Synthesis: hold the place between.** A centre zone for 5 rounds, with the walls'
 breach rule. Attackers: 2 Veil Warpers and 2 Mirage Hunters, then 2 Read-Ahead at round
 3. The three questions follow. Each answer without `synthesis_kept_<n>` adds 0.1 to the
-Reckoning, up to 2.7 (F-17).
+Reckoning, up to 2.7 (F-17). The first question's panel says so, and the panel before
+Kassian gives the result in numbers.
 
 ## 5. The Reckoning (built, stage 2)
 
@@ -173,8 +174,8 @@ health before gear, and a Foregone hits for 19 at 2.4.
 
 1. **Council to fates.** Section 8 and the wounded Anchor. Built.
 2. **Kassian.** The boss, his forms, the form change fix and the second Synthesis fight. Built.
-3. **Thresholds.** The three fights and the shard arrivals. `capture` has not been tried
-   in the Ceremony Hall, so that is tested first.
+3. **Thresholds.** The three fights and the shard arrivals. Built. `capture` was tried in
+   the Ceremony Hall and works there.
 4. **Powers.** Archmage posting, the Invoke list, the Warden's Watch and What You Carry In.
 
 Every stage runs the build gate, `tools/verify_content.py`, `--verify-saves` with each

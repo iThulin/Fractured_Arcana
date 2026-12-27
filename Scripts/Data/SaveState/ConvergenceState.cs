@@ -53,6 +53,9 @@ public class ConvergenceState
     /// <summary>The hall's first fight, where the Anchor is protected.</summary>
     public const string FractureFight = "fight:fracture";
 
+    /// <summary>The breach itself: a different fight on each path.</summary>
+    public const string ThresholdFight = "fight:threshold";
+
     /// <summary>The fight with Kassian, and the second one that only Synthesis has.</summary>
     public const string ReckoningFight = "fight:reckoning";
     public const string ReckoningSecondFight = "fight:reckoning_2";
