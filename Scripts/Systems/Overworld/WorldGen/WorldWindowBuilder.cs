@@ -191,13 +191,8 @@ public class WorldWindowBuilder
 
         var hex = new OverworldHex
         {
-            Axial = local,
             Terrain = worldTile.Terrain,
             Fog = FogFromDiscovery(worldTile.Discovery),
-            RiverEdges = worldTile.RiverEdges,
-            RoadEdges = worldTile.RoadEdges,
-            SpringEdges = worldTile.SpringEdges,
-            OceanDepth = worldTile.OceanDepth,
         };
 
         // Attach POI from the world table, if this tile has one. Visibility is
@@ -210,8 +205,6 @@ public class WorldWindowBuilder
             hex.POIConsumed = poi.Consumed;
         }
 
-        hex.Position = grid.AxialToWorld(local);
-        hex.HexClicked += grid.RaiseHexClicked;
         grid.AddChild(hex);
         return hex;
     }

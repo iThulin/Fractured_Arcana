@@ -22,7 +22,7 @@ using System.Linq;
 //                 CycleState.cs (CarriedRegaliaIds: this cycle's picks),
 //                 ProgressionSweep.cs (the automatic granter),
 //                 SaveManager.SeedDeckForSchool (seeds carried into deck),
-//                 CampusExpeditionPanel.cs (the carry picker),
+//                 TimelineEndScreen.cs (the carry picker),
 //                 CardDatabase.DraftablePool (enforces weight 0)
 // See:            docs/progression_card_acquisition_v1.md §6
 //
@@ -277,7 +277,6 @@ public static class RegaliaService
             {
                 BlueprintId = id,
                 InstanceId = Guid.NewGuid().ToString("N"),
-                Grafts = new List<string>(),
                 IsStarter = false,
                 IsRegalia = true,
             };

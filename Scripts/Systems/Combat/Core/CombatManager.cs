@@ -346,9 +346,6 @@ public partial class CombatManager : Node3D
 
         State.Bus.OnEvent += OnGameEvent;
 
-        if (!EnableDeploymentPhase)
-            State.OpenPriorityWindow();
-
         CallDeferred(nameof(RefreshPhaseUI));
         CallDeferred(nameof(RefreshSelectedUnitUI));
 
@@ -3726,12 +3723,6 @@ public partial class CombatManager : Node3D
         // are fixed together. The reset now lives in StartPlayerTurn, so the value
         // spans exactly the enemy phase it was bought for.
 
-        if (State.RedirectAllTurnsRemaining > 0)
-        {
-            State.RedirectAllTurnsRemaining--;
-            GD.Print($"[RedirectAll] {State.RedirectAllTurnsRemaining} turn(s) remaining.");
-        }
-
         enemyPhaseRunning = true;
         State.FallenThisTurn.Clear();
 
@@ -6070,8 +6061,7 @@ public partial class CombatManager : Node3D
         SeedAttunementFromStartingTile();
     }
 
-    /// <summary>Spell-level target overrides: RedirectAll (attack a random fellow
-    /// enemy) and RedirectAura decoys. Returns null when no override applies.
+    /// <summary>Spell-level target overrides: a taunt, then RedirectAura decoys. Returns null when no override applies.
     /// U2: extracted from FindNearestPlayerUnit so behavior keys that ignore
     /// nearest-selection (melee_hunt_wounded) still honor these effects. They
     /// rewrite reality, not target preference.</summary>
@@ -6084,18 +6074,7 @@ public partial class CombatManager : Node3D
             return enemy.TauntedBy;
 
         if (enemy.IsRisen)
-            return null;   // the two below turn the enemies aside, not the player's own
-
-        // ── RedirectAll: enemy attacks another random enemy ───────────────────
-        if (State.RedirectAllTurnsRemaining > 0)
-        {
-            var otherEnemies = enemyUnits
-                .Where(u => u != null && IsInstanceValid(u) && u != enemy && u.Stats.IsAlive)
-                .ToList();
-            if (otherEnemies.Count > 0)
-                return otherEnemies[GD.Randi() % (uint)otherEnemies.Count < (uint)otherEnemies.Count
-                    ? (int)(GD.Randi() % (uint)otherEnemies.Count) : 0];
-        }
+            return null;   // a decoy turns the enemies aside, not the player's own
 
         // ── RedirectAura: decoy in range overrides normal targeting ───────────
         var aura = State.ActiveEffects?
@@ -6212,19 +6191,6 @@ public partial class CombatManager : Node3D
                         armor = 5;
                         break;
 
-                    case "earth_elemental":
-                        scene = DummyUnitScene;
-                        hp = 16;
-                        speed = 1;
-                        armor = 0;
-                        break;
-                    case "earth_elemental_armored":
-                        scene = DummyUnitScene;
-                        hp = 16;
-                        speed = 1;
-                        armor = 3;
-                        break;
-
                     case "colossus":
                         scene = DummyUnitScene;
                         hp = 30;
@@ -6267,12 +6233,6 @@ public partial class CombatManager : Node3D
                         speed = 0;
                         armor = 8;
                         break;
-                    case "shield_wall_heavy":
-                        scene = DummyUnitScene;
-                        hp = 20;
-                        speed = 0;
-                        armor = 12;
-                        break;
 
                     case "spirit":
                     case "spirit_wall":
@@ -6292,14 +6252,6 @@ public partial class CombatManager : Node3D
                         armor = 0;
                         break;
 
-                    case "arcaneconstruct":
-                    case "arcane_construct":
-                        scene = DummyUnitScene;
-                        hp = 12;
-                        speed = 2;
-                        armor = 2;
-                        break;
-
                     case "focus_stone":
                     case "mirror_plane":
                     case "grand_apparatus":
@@ -6311,14 +6263,6 @@ public partial class CombatManager : Node3D
                         scene = DummyUnitScene;
                         hp = 8;
                         speed = 0;
-                        armor = 0;
-                        break;
-
-                    case "livingspell":
-                    case "living_spell":
-                        scene = DummyUnitScene;
-                        hp = 8;
-                        speed = 3;
                         armor = 0;
                         break;
 
@@ -6450,8 +6394,7 @@ public partial class CombatManager : Node3D
             }
             else if (isWildlife)
                 unit.SetBodyColor(UITheme.SummonColorFriendly); // TODO: add UITheme.SummonColorWildlife (a green)
-            else if (kindKey is "arcaneconstruct" or "arcane_construct"
-                or "livingspell" or "living_spell" or "illusion")
+            else if (kindKey == "illusion")
                 unit.SetBodyColor(UITheme.SummonColorFriendly);
             else if (isPlayerControlled)
                 unit.SetBodyColor(UITheme.SummonColorFriendly);
@@ -7365,7 +7308,6 @@ public partial class CombatManager : Node3D
         }
 
         // Flag for the is_channeled predicate, true only while this cast resolves.
-        State.LastCastWasChannel = resolvedHalf != half;
 
         GD.Print($"Attempt cast {resolvedHalf.Name} cost? " +
                  $"{(resolvedHalf.Costs.Length > 0 ? resolvedHalf.Costs[0].GetType().Name : "none")} " +
@@ -7535,13 +7477,6 @@ public partial class CombatManager : Node3D
                     CastFail($"{resolvedHalf.Name}: {shapeWhy}.");
                     return;
                 }
-                break;
-
-            case SelectElementTileTarget:
-                var etData = grid.GetTile(tile.Axial);
-                if (etData == null)
-                { State.Log("Invalid tile."); return; }
-                targets.Items.Add(etData);
                 break;
 
             case null:

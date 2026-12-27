@@ -235,7 +235,6 @@ public static class CardMintService
             // A proven 4/4 (one half from each copy, or a Refined card) takes the
             // seventh point to account for; the copy carries it (design §15).
             Refined = PointsFor(status.TopTier, status.BotTier) > 6,
-            Grafts = new List<string>(),
             IsStarter = false,
             IsRegalia = false,
         };

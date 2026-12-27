@@ -42,14 +42,12 @@ public partial class OverworldFactionManager : Node2D
 
     // ── Step 4 (convergence spec): injected queries ──────────────────────
     // Spawn-site filters read DATA through these (wired by ExpeditionManager
-    // BEFORE Initialize), and each spawned token inherits TileQuery/FogQuery.
+    // BEFORE Initialize), and each spawned token inherits TileQuery.
     // Null (isolation) falls back to node reads, as everywhere in Step 4.
 
     /// <summary>World tile at a grid-local coord, or null off-world.</summary>
     public System.Func<Vector2I, WorldTile?> TileQuery;
 
-    /// <summary>Fog at a grid-local coord (the ExpeditionFogModel).</summary>
-    public System.Func<Vector2I, OverworldHex.FogState> FogQuery;
 
     /// <summary>Effective POI at a grid-local coord (the WindowOverlayModel).</summary>
     public System.Func<Vector2I, OverworldHex.POIType> PoiQuery;
@@ -293,7 +291,6 @@ public partial class OverworldFactionManager : Node2D
     {
         var patrol = new PatrolToken { Name = $"Patrol_{index}" };
         patrol.TileQuery = TileQuery;   // Step 4: tokens read data, not nodes
-        patrol.FogQuery = FogQuery;
         _grid.AddChild(patrol); // child of grid so Position uses grid-space coords
         patrol.Initialize(
             _grid,
@@ -640,7 +637,6 @@ public void DisengagePatrolsAt(Vector2I coord, int cooldownSteps)
 
             var patrol = new PatrolToken { Name = $"WildsPatrol_{i}" };
             patrol.TileQuery = TileQuery;   // Step 4
-            patrol.FogQuery = FogQuery;
             _grid.AddChild(patrol);
             patrol.Initialize(
                 _grid,

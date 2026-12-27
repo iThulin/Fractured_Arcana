@@ -8,8 +8,8 @@ using System.Collections.Generic;
 // Purpose:        All ITargetSelector implementations. Each
 //                 class corresponds to one registered targeter
 //                 type ("self", "unit", "tile", "aoe", "cone",
-//                 "ring", "line", "by_tag", "nearest_to_target",
-//                 "adjacent_to_target", "element_tile",
+//                 "ring", "line", "nearest_to_target",
+//                 "adjacent_to_target",
 //                 "empty_tile", "none").
 // Layer:          Targeting
 // Collaborators:  ScriptingInterfaces.cs (ITargetSelector,
@@ -311,26 +311,6 @@ public sealed class SelectGlobalTarget : ITargetSelector
                     && TargetingHelpers.PassesTeamFilter(unit, casterUnit, true))
                     targets.Items.Add(unit);
         return targets.Items.Count > 0;
-    }
-}
-
-/// <summary>Packages a tag string into the target set so downstream effects can read it. Does NOT iterate units. That's the effect's responsibility.</summary>
-public sealed class SelectByTagTarget : ITargetSelector
-{
-    public string tag;
-    public bool enemyOnly;
-
-    public SelectByTagTarget(string tag, bool enemyOnly = false)
-    {
-        this.tag = tag;
-        this.enemyOnly = enemyOnly;
-    }
-
-    public bool Select(GameState s, Entity caster, out TargetSet targets)
-    {
-        targets = new TargetSet();
-        targets.Items.Add(tag);
-        return true;
     }
 }
 
@@ -716,60 +696,6 @@ public sealed class SelectNearestToTarget : ITargetSelector
 
         if (nearest == null) return false;
         targets.Items.Add(nearest);
-        return true;
-    }
-}
-
-/// <summary>Picks a single tile of a named element. Prefers the player's aim point when it matches, otherwise falls back to the nearest matching tile within range.</summary>
-public sealed class SelectElementTileTarget : ITargetSelector
-{
-    public string Element;
-    public int Range;
-
-    public SelectElementTileTarget(string element, int range = 6)
-    {
-        Element = element;
-        Range = range;
-    }
-
-    public bool Select(GameState s, Entity caster, out TargetSet targets)
-    {
-        targets = new TargetSet();
-        if (s?.Grid == null) return false;
-
-        var casterUnit = TargetingHelpers.FindCasterUnit(s, caster);
-        if (casterUnit?.CurrentTile == null) return false;
-
-        var center = casterUnit.CurrentTile.Axial;
-
-        TileElementType needed = ElementReactions.ParseElement(Element);
-
-        // Prefer the player's clicked tile if it matches the required element
-        if (TargetingHelpers.TryGetAim(s, out var aim))
-        {
-            var aimedTile = s.Grid.GetTile(aim);
-            if (aimedTile?.ElementType == needed)
-            {
-                targets.Items.Add(aimedTile);
-                return true;
-            }
-        }
-
-        // Fallback: nearest matching tile in range
-        TileData best = null;
-        int bestDist = int.MaxValue;
-
-        foreach (var kvp in s.Grid.Tiles)
-        {
-            var tile = kvp.Value;
-            if (tile?.ElementType != needed) continue;
-            int dist = s.Grid.Distance(center, kvp.Key);
-            if (dist > Range) continue;
-            if (dist < bestDist) { bestDist = dist; best = tile; }
-        }
-
-        if (best == null) return false;
-        targets.Items.Add(best);
         return true;
     }
 }

@@ -129,7 +129,6 @@ public static class StarterDeckLoader
                 {
                     BlueprintId = bp.Id,
                     InstanceId = Guid.NewGuid().ToString("N"),
-                    Grafts = new List<string>(),
                     IsStarter = true,
                 };
                 save.PlayerDeck.Cards.Add(owned);
@@ -152,7 +151,6 @@ public static class StarterDeckLoader
                 {
                     BlueprintId = bp?.Id ?? card.BlueprintId ?? card.CardName,
                     InstanceId = Guid.NewGuid().ToString("N"),
-                    Grafts = new List<string>(),
                     IsStarter = true,
                 };
                 save.PlayerDeck.Cards.Add(owned);
@@ -249,7 +247,6 @@ public static class StarterDeckLoader
                 {
                     BlueprintId = bp.Id,
                     InstanceId = Guid.NewGuid().ToString("N"),
-                    Grafts = new List<string>(),
                     IsStarter = true,
                 };
                 newCards.Add(owned);
@@ -269,7 +266,6 @@ public static class StarterDeckLoader
                 {
                     BlueprintId = bp?.Id ?? card.BlueprintId ?? card.CardName,
                     InstanceId = Guid.NewGuid().ToString("N"),
-                    Grafts = new List<string>(),
                     IsStarter = true,
                 };
                 newCards.Add(owned);

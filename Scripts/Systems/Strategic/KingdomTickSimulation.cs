@@ -98,9 +98,6 @@ public static partial class KingdomTickSimulation
 
     /// <summary>Stability a just-conquered province is knocked down to.</summary>
     private const int SiegeStabilityFloor = 20;
-    /// <summary>PlayerInfluence at/above which a fallen kingdom reads as "yours". So does
-    /// a kingdom in which the guild held any province (docs/provinces_v1.md section 7b).</summary>
-    private const int PlayerHoldingInfluence = 40;
     /// <summary>Sentinel faction id a province seized by the guild carries.</summary>
     public const string GuildFactionId = "guild";
 
@@ -126,9 +123,7 @@ public static partial class KingdomTickSimulation
         // Provinces PV3a: realms border where the provinces they rule touch, and a front
         // opened before fronts walked finds its province.
         var adjacency = Adjacency(cycle);
-        bool fronts = FrontsWalk(cycle);
-        if (fronts)
-            MigrateLegacyFronts(cycle);
+        MigrateLegacyFronts(cycle);
         string convergence = ConvergenceKingdomId(world);
 
         // Snapshot corruption + control so the tick is simultaneous.
@@ -146,7 +141,7 @@ public static partial class KingdomTickSimulation
             var k = kvp.Value;
             if (kid == convergence)
                 continue; // the seat corrupts but does not govern, and never falls
-            if (fronts && ProvinceControl.KingdomFallen(cycle, kid))
+            if (ProvinceControl.KingdomFallen(cycle, kid))
                 continue; // provinces PV3a: a realm fallen with its capital no longer governs
 
             int myCorr = corr.TryGetValue(kid, out var mc) ? mc : 0;
@@ -215,16 +210,14 @@ public static partial class KingdomTickSimulation
         // Provinces PV3b (PR11, PR61 to PR63): the realms bordering land no one rules move
         // to annex it, before the fronts move, so land a fall leaves to no one this lunation
         // is bid for from the next.
-        if (fronts)
-            TickAnnexation(cycle);
+        TickAnnexation(cycle);
 
         // ── 4. Advance + resolve every open warfront ────────────────────────
         AdvanceAndResolveWarfronts(cycle, corr);
 
         // Provinces PV4 (X4, PR72): a front contesting the province the castle stands in
         // comes for its camp.
-        if (fronts)
-            CastleInTheWar(cycle);
+        CastleInTheWar(cycle);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -244,11 +237,11 @@ public static partial class KingdomTickSimulation
     private static void OpenWarfront(CycleState cycle, KingdomState def, string defenderKid,
                                      string aggressorKid, string aggressorFaction)
     {
-        // Provinces PV3a (PR53): where the world has provinces, a front contests one province.
-        int contested = FrontsWalk(cycle) ? ContestedProvince(cycle, defenderKid, aggressorKid) : -1;
-        var (fc, fr, sc, sr) = contested >= 0
-            ? SiteProvinceFront(cycle, contested, aggressorKid)
-            : FindFrontAndStronghold(cycle.World, defenderKid, aggressorKid);
+        // Provinces PV3a (PR53): a front contests one province.
+        int contested = ContestedProvince(cycle, defenderKid, aggressorKid);
+        if (contested < 0)
+            return;
+        var (fc, fr, sc, sr) = SiteProvinceFront(cycle, contested, aggressorKid);
         string defName = string.IsNullOrEmpty(def.DisplayName) ? defenderKid : def.DisplayName;
         string aggName = ProvinceControl.RulerName(cycle, aggressorKid);
 
@@ -266,13 +259,11 @@ public static partial class KingdomTickSimulation
             FocusRow = fr,
             StrongholdCol = sc,
             StrongholdRow = sr,
-            ProvinceId = contested >= 0 ? cycle.World.Provinces[contested].Id : "",
+            ProvinceId = cycle.World.Provinces[contested].Id,
         };
         cycle.Warfronts.Add(wf);
 
-        string rep = contested >= 0
-            ? $"War breaks out: {aggName} presses into {ProvinceControl.Name(cycle.World.Provinces[contested])}, {defName}."
-            : $"War breaks out: {aggName} presses into {defName}.";
+        string rep = $"War breaks out: {aggName} presses into {ProvinceControl.Name(cycle.World.Provinces[contested])}, {defName}.";
         cycle.AddNews(rep);
         GD.Print($"[Warfront] {rep} (front {fc},{fr} · stronghold {sc},{sr})");
     }
@@ -322,111 +313,9 @@ public static partial class KingdomTickSimulation
             if (CastleManeuvers.TakeFreeze(cycle, wf))
                 adv = 0;
             wf.Advance += adv;
-            ResolveWarfront(cycle, wf, def);
+            ResolveProvinceFront(cycle, wf, def);
         }
         cycle.Warfronts.RemoveAll(w => w.Closed);
-    }
-
-    /// <summary>Apply the boundary rules after a warfront's Advance changed: fall at
-    /// ≥100, repel (or guild seizure) at ≤0, otherwise clamp inside the bar.</summary>
-    private static void ResolveWarfront(CycleState cycle, Warfront wf, KingdomState def)
-    {
-        // Provinces PV3a: a front that contests a province settles by the province rules.
-        if (ResolveProvinceFront(cycle, wf, def))
-            return;
-        if (wf.Advance >= 100)
-        {
-            FallToAggressor(cycle, def, wf);
-            wf.Closed = true;
-            wf.Resolution = "fell";
-        }
-        else if (wf.Advance <= 0)
-        {
-            if (wf.PlayerSeizing)
-            {
-                SeizeForGuild(cycle, def, wf.DefenderKingdomId);
-                wf.Resolution = "seized";
-            }
-            else
-            {
-                // Sentiment: siege repelled, the archmage's kingdom survived.
-                var repCampaign = cycle?.Campaign;
-                if (repCampaign != null)
-                {
-                    string repArch = repCampaign.GetArchmageForRegion(def.TemplateRegionId);
-                    if (!string.IsNullOrEmpty(repArch))
-                        repCampaign.ShiftSentiment(repArch, +8);
-                }
-
-                def.Stability = Mathf.Min(100, def.Stability + 10);
-                string name = string.IsNullOrEmpty(def.DisplayName) ? wf.DefenderKingdomId : def.DisplayName;
-                string rep = $"The invasion of {name} is thrown back.";
-                cycle.AddNews(rep);
-                GD.Print($"[Warfront] {rep}");
-                wf.Resolution = "repelled";
-            }
-            wf.Closed = true;
-        }
-        else
-        {
-            wf.Advance = Mathf.Clamp(wf.Advance, 1, 99);
-        }
-    }
-
-    private static void FallToAggressor(CycleState cycle, KingdomState def, Warfront wf)
-    {
-        string defenderKid = wf.DefenderKingdomId;
-        // Sentiment: a kingdom falling is a major blow. The archmage blames
-        // the player for not preventing it (or is weakened by the loss).
-        var fallCampaign = cycle?.Campaign;
-        if (fallCampaign != null)
-        {
-            string fallArch = fallCampaign.GetArchmageForRegion(def.TemplateRegionId);
-            if (!string.IsNullOrEmpty(fallArch))
-                fallCampaign.ShiftSentiment(fallArch, -15);
-        }
-
-        bool wasPlayers = def.PlayerInfluence >= PlayerHoldingInfluence
-                          || ProvinceInfluence.HoldsAny(cycle.World, defenderKid)
-                          || HoldsStagingPoint(cycle.World, defenderKid);
-        string fallenName = string.IsNullOrEmpty(def.DisplayName) ? defenderKid : def.DisplayName;
-        string victor = AggressorName(cycle, wf);
-
-        def.ControllingFactionId = wf.AggressorFactionId;
-        def.Stability = SiegeStabilityFloor;
-        // The guild's influence goes with the kingdom, province by province (PV2a).
-        ProvinceInfluence.SetKingdom(cycle, defenderKid, 0);
-        def.BorderPressure.Clear();
-
-        string report = wasPlayers
-            ? $"⚠ {fallenName} has fallen to {victor}. Your hold there is lost."
-            : $"{fallenName} has fallen to {victor}.";
-        cycle.AddNews(report);
-        GD.Print($"[Warfront] {report}");
-    }
-
-    private static void SeizeForGuild(CycleState cycle, KingdomState def, string defenderKid)
-    {
-        // Sentiment: seizing an archmage's kingdom for the guild is a hostile act.
-        var seizeCampaign = cycle?.Campaign;
-        if (seizeCampaign != null)
-        {
-            string seizeArch = seizeCampaign.GetArchmageForRegion(def.TemplateRegionId);
-            if (!string.IsNullOrEmpty(seizeArch))
-                seizeCampaign.ShiftSentiment(seizeArch, -12);
-        }
-
-        string name = string.IsNullOrEmpty(def.DisplayName) ? defenderKid : def.DisplayName;
-        def.ControllingFactionId = GuildFactionId;
-        // Every province of the kingdom passes to the guild with it, until fronts and
-        // seizures work province by province (docs/provinces_v1.md, PV3).
-        ProvinceInfluence.SetKingdom(cycle, defenderKid, 100);
-        def.Stability = Mathf.Max(def.Stability, 40);
-        def.BorderPressure.Clear();
-
-        string report = $"★ {name} answers to the guild now, seized from the war.";
-        cycle.AddNews(report);
-        GD.Print($"[Warfront] {report}");
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -442,6 +331,7 @@ public static partial class KingdomTickSimulation
         if (cycle?.Kingdoms == null)
             return;
         cycle.Warfronts ??= new List<Warfront>();
+        MigrateLegacyFronts(cycle);   // the front may come from a save older than provinces
 
         Warfront wf = null;
         foreach (var w in cycle.Warfronts)
@@ -536,7 +426,7 @@ public static partial class KingdomTickSimulation
         }
 
         GD.Print($"[Warfront] Intervention ({side}, success={success}) at {defName}: Advance now {wf.Advance}.");
-        ResolveWarfront(cycle, wf, def);
+        ResolveProvinceFront(cycle, wf, def);
         cycle.Warfronts.RemoveAll(w => w.Closed);
     }
 
@@ -544,11 +434,6 @@ public static partial class KingdomTickSimulation
     // Helpers
     // ══════════════════════════════════════════════════════════════════════
 
-    /// <summary>Site the front (a defender tile bordering the aggressor, the deploy
-    /// target) and the besieging stronghold (an aggressor tile a few hexes deeper,
-    /// the objective). Returns (-1,…) if no border exists. The stronghold prefers a
-    /// tile 2–3 hexes into aggressor ground with no existing POI, falling back to the
-    /// nearest aggressor tile.</summary>
     /// <summary>How far the stronghold search will walk from the front looking for
     /// connected ground. The siting window is +/-4 tiles, so this covers it with slack
     /// for going around a bay.</summary>
@@ -577,80 +462,6 @@ public static partial class KingdomTickSimulation
             frontier = next;
         }
         return seen;
-    }
-
-    private static (int fc, int fr, int sc, int sr) FindFrontAndStronghold(
-        WorldData world, string defenderKid, string aggressorKid)
-    {
-        for (int y = 0; y < world.Height; y++)
-        {
-            for (int x = 0; x < world.Width; x++)
-            {
-                var t = world.GetTile(x, y);
-                if (t.KingdomId != defenderKid || t.IsWater)
-                    continue;
-
-                bool border = false;
-                foreach (var (nx, ny) in HexCoord.Neighbors(x, y, world.Width, world.Height))
-                    if (world.GetTile(nx, ny).KingdomId == aggressorKid) { border = true; break; }
-                if (!border)
-                    continue;
-
-                // Front found. Site the stronghold among nearby aggressor tiles.
-                //
-                // Reachability (2026-08-06 playtest): the !IsWater test below is not
-                // enough. A dry tile across a strait, on a spit, or on a one-tile
-                // island passes it and is still unwalkable: a stronghold the party
-                // can SEE, is told to storm, and can never reach without a debug
-                // overworld spell. Restrict candidates to ground actually connected
-                // to the front by land.
-                var reachable = LandReachableFrom(world, x, y, StrongholdReachSteps);
-
-                int sc = -1, sr = -1, bestScore = int.MaxValue;
-                int fbC = -1, fbR = -1, fbD = int.MaxValue; // nearest aggressor fallback
-                for (int y2 = Math.Max(0, y - 4); y2 <= Math.Min(world.Height - 1, y + 4); y2++)
-                {
-                    for (int x2 = Math.Max(0, x - 4); x2 <= Math.Min(world.Width - 1, x + 4); x2++)
-                    {
-                        var at = world.GetTile(x2, y2);
-                        if (at.KingdomId != aggressorKid || at.IsWater)
-                            continue;
-                        if (!reachable.Contains((x2, y2)))
-                            continue;   // dry but unwalkable-to, not a real objective
-                        int d = HexCoord.OffsetDistance(x, y, x2, y2);
-                        if (d > 0 && d < fbD) { fbD = d; fbC = x2; fbR = y2; }
-                        if (d >= 2 && d <= 3)
-                        {
-                            int score = Math.Abs(d - 3) + (world.PoiAt(x2, y2) != null ? 100 : 0);
-                            if (score < bestScore) { bestScore = score; sc = x2; sr = y2; }
-                        }
-                    }
-                }
-                if (sc < 0) { sc = fbC; sr = fbR; } // fall back to the nearest aggressor tile
-                return (x, y, sc, sr);
-            }
-        }
-        return (-1, -1, -1, -1);
-    }
-
-    private static bool HoldsStagingPoint(WorldData world, string kid)
-    {
-        if (world.StagingPoints == null)
-            return false;
-        foreach (var sp in world.StagingPoints)
-            if (world.GetTile(sp.X, sp.Y).KingdomId == kid)
-                return true;
-        return false;
-    }
-
-    /// <summary>Bordering kingdom ids for <paramref name="kid"/>, from the shared
-    /// adjacency cache, exposed for SupplyCacheSystem's envy-pressure pass.</summary>
-    public static IEnumerable<string> NeighborsOf(WorldData world, string kid)
-    {
-        EnsureAdjacency(world);
-        return _adjacency.TryGetValue(kid, out var n)
-            ? (IEnumerable<string>)n
-            : System.Array.Empty<string>();
     }
 
     /// <summary>Every kingdom and the kingdoms whose land touches it, worked out once per world.

@@ -224,7 +224,4 @@ public partial class GlyphCipherTexture : Node
         }
     }
 
-    /// <summary>Drops every cached texture. Call on a resolution change or when leaving combat for a long session.</summary>
-    public void ClearCache() => _cache.Clear();
-
 }

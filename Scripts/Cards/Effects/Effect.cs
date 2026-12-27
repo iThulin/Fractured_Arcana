@@ -47,28 +47,6 @@ internal static class InterfaceHelpers
 		return null;
 	}
 
-	internal static IEnumerable<TileData> FriendlyGlyphTiles(GameState s, int team)
-	{
-		if (s?.Grid?.Tiles == null)
-			yield break;
-		foreach (var t in s.Grid.Tiles.Values)
-			if (t?.Glyph != null && t.Glyph.OwnerTeam == team)
-				yield return t;
-	}
-
-	internal static TileData NearestFriendlyGlyph(GameState s, int team, Vector2I from)
-	{
-		TileData best = null;
-		int bestD = int.MaxValue;
-		foreach (var t in FriendlyGlyphTiles(s, team))
-		{
-			int d = s.Grid.Distance(from, t.Axial);
-			if (d < bestD)
-			{ bestD = d; best = t; }
-		}
-		return best;
-	}
-
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -329,7 +307,7 @@ public sealed class DealDamageEffect : EffectBase
 
 		int totalDamage = Amount + bonus + bonusSpellDmg;
 
-		// ── EffectSnapshot multiplier (EchoLast / RewindLast scaling) ───────────
+		// ── EffectSnapshot multiplier (EchoLast scaling) ───────────
 		if (snap != null && Math.Abs(snap.DamageMultiplier - 1.0f) > 0.001f)
 		{
 			totalDamage = (int)Math.Round(totalDamage * snap.DamageMultiplier);
@@ -1428,9 +1406,8 @@ public sealed class ImbueTileEffect : EffectBase
 /// (Fire and Frost swap, Storm and Earth swap). Tiles with no element, or an
 /// element with no opposite, take the caster's highest-attunement element.
 /// Deterministic replacement for the old random board imbue
-/// (class_identity_elementalist_v1 §4, ruled 2026-10-02). Used by Ragnarok.
-/// JSON key: "type": "imbue_all_tiles_opposed" ("imbue_all_tiles_random" is
-/// kept as an alias so old data still loads). No parameters.
+/// (class_identity_elementalist_v1 §4, ruled 2026-10-02).
+/// JSON key: "type": "imbue_all_tiles_opposed". No parameters.
 /// </summary>
 public sealed class ImbueAllTilesOpposedEffect : EffectBase
 {
@@ -1462,79 +1439,6 @@ public sealed class ImbueAllTilesOpposedEffect : EffectBase
 		}
 
 		s.Log($"[ImbueAllTilesOpposed] {flipped} tiles turned to their opposed element, {filled} took {fallback}.");
-	}
-}
-
-/// <summary>Places a triggered glyph on the target tile. Glyph fires when an enemy steps on the tile and is consumed by the trigger. Optionally applies a named status on trigger. One glyph per cast; tile must be unblocked and not already glyphed.</summary>
-public sealed class PlaceGlyphEffect : EffectBase
-{
-	public int Damage;
-	public string Status;
-	public int StatusDuration;
-
-	public PlaceGlyphEffect(int damage, string status = null, int statusDuration = 1)
-	{
-		Damage = damage;
-		Status = status;
-		StatusDuration = statusDuration;
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		if (targets == null || s?.Grid == null)
-			return;
-
-		var casterUnit = FindCasterUnit(s, caster);
-		if (casterUnit == null)
-			return;
-
-		int bonusSpellDmg = casterUnit?.BonusSpellDamage ?? 0;
-		int totalGlyphDmg = Damage + bonusSpellDmg; // captured at placement
-
-		foreach (var obj in targets.Items)
-		{
-			TileData tile = null;
-			if (obj is TileData td)
-				tile = td;
-			else if (obj is HexTile tv)
-				tile = s.Grid.GetTile(tv.Axial);
-
-			if (tile == null || tile.IsBlocked)
-				continue;
-			if (tile.Glyph != null)
-				continue; // tile already has a glyph
-
-			int dmg = totalGlyphDmg; // use captured value in closure
-			string status = Status;
-			int dur = StatusDuration;
-
-			tile.Glyph = new GlyphData
-			{
-				OwnerId = casterUnit.Name,
-				OwnerTeam = casterUnit.TeamId,
-				GameState = s,
-				// Display mirror only: Fire runs OnTrigger and never reads these when it is set.
-				Damage = dmg,
-				Status = status,
-				StatusDuration = dur,
-				OnTrigger = (victim, state) =>
-				{
-					victim.ApplyDamage(dmg);
-					state.Log($"[Glyph] {victim.Name} triggered glyph, takes {dmg} damage.");
-
-					if (!string.IsNullOrEmpty(status))
-					{
-						victim.ApplyStatus(status, dur);
-						state.Log($"[Glyph] {victim.Name} is {status} for {dur} turn(s).");
-					}
-				}
-			};
-
-			GlyphManager.StampFromCast(tile.Glyph);
-			tile.TileView?.ShowGlyph(tile.Glyph);
-			s.Log($"[Glyph] Placed glyph at {tile.Axial}.");
-			break; // one glyph per cast
-		}
 	}
 }
 
@@ -1775,48 +1679,6 @@ public sealed class SummonEffect : EffectBase
 				}
 				if (spawnTile == null)
 					break;
-			}
-		}
-	}
-}
-
-/// <summary>Strips armor from each target. <see cref="Amount"/> == 0 removes all armor; positive values cap at the target's current armor pool.</summary>
-public sealed class RemoveArmorEffect : EffectBase
-{
-	public int Amount; // 0 = remove all armor
-
-	public RemoveArmorEffect(int amount = 0)
-	{
-		Amount = amount;
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		if (targets == null)
-			return;
-
-		foreach (var obj in targets.Items)
-		{
-			var victim = ResolveTargetUnit(s, obj);
-			if (victim == null)
-				continue;
-
-			int removed;
-			if (Amount <= 0)
-			{
-				removed = victim.Stats.Armor;
-				victim.Stats.Armor = 0;
-			}
-			else
-			{
-				removed = Math.Min(victim.Stats.Armor, Amount);
-				victim.Stats.Armor -= removed;
-			}
-
-			if (removed > 0)
-			{
-				victim.RefreshHealthBar();
-				s.Log($"[RemoveArmor] {victim.Name} loses {removed} armor (now {victim.Stats.Armor}).");
 			}
 		}
 	}

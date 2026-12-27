@@ -307,13 +307,6 @@ public static partial class CardScriptRegistry
             ReflexFromCost = n.TryGetProperty("reaction_threshold", out var rt) ? rt.GetInt32() : null,
         }.WithTag("Charge"));
 
-        // Exile a card from hand; it auto-casts at start of each turn
-        // { "type": "bind_card", "turns": n }
-        RegisterEffect("bind_card", n =>
-        {
-            int turns = n.TryGetProperty("turns", out var t) ? t.GetInt32() : 3;
-            return new BindCardLeafEffect(turns).WithTag("Charge");
-        });
 
         // Cast the last N spells of this turn again, for free
         // { "type": "replicate_last_spell", "count": n, "retain_buffs": bool, "both_halves": bool }
@@ -354,20 +347,5 @@ public static partial class CardScriptRegistry
             }.WithTag("Buff");
         });
 
-        // Summon a unit that embodies an exiled spell (auto-cast AI needs unit integration)
-        // (2026-07-29: hp_per_mana / damage_per_mana are finally read; Living Spell
-        // authored them and got flat 8HP/5DMG with no exile at all)
-        // { "type": "summon_living_spell", "unit": "LivingSpell",
-        //   "hp_per_mana": n, "damage_per_mana": n, "hp": n, "damage": n, "duration": n }
-        RegisterEffect("summon_living_spell", n =>
-        {
-            string kind = n.TryGetProperty("unit", out var u) ? u.GetString() : "LivingSpell";
-            int hp = n.TryGetProperty("hp", out var h) ? h.GetInt32() : 8;
-            int dmg = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 5;
-            int dur = n.TryGetProperty("duration", out var du) ? du.GetInt32() : 3;
-            int hpm = n.TryGetProperty("hp_per_mana", out var hm) ? hm.GetInt32() : 0;
-            int dpm = n.TryGetProperty("damage_per_mana", out var dp) ? dp.GetInt32() : 0;
-            return new SummonLivingSpellEffect(kind, hp, dmg, dur, hpm, dpm).WithTag("Summon");
-        });
     }
 }

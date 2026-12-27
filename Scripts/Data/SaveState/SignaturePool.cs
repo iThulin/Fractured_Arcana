@@ -14,7 +14,7 @@ using System.Text.Json.Serialization;
 //                 BE the pool. That collides with the shipped save schema
 //                 in three places:
 //                   1. Upgrades live per owned copy (OwnedCard.TopTier /
-//                      BotTier / Grafts, keyed by InstanceId). "Upgrading a
+//                      BotTier, keyed by InstanceId). "Upgrading a
 //                      signature spell propagates to every wizard" has no
 //                      referent when the player owns two copies of one
 //                      blueprint at different tiers. Propagation needs an

@@ -21,7 +21,7 @@ using System.Text.Json;
 // ============================================================
 
 /// <summary>Lazy loader and per-session cache for overworld spell
-/// definitions. Load once per process; Reload() for hot-reload.</summary>
+/// definitions. Load once per process.</summary>
 public static class OverworldSpellRegistry
 {
     private const string SPELLS_DIR = "res://Data/OverworldSpells/";
@@ -94,13 +94,6 @@ public static class OverworldSpellRegistry
         if (_loaded) return;
         LoadAll();
         _loaded = true;
-    }
-
-    public static void Reload()
-    {
-        _loaded = false;
-        _cache.Clear();
-        EnsureLoaded();
     }
 
     // ── Internal ──────────────────────────────────────────────────────────

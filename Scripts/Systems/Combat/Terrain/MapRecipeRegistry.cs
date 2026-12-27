@@ -28,12 +28,6 @@ public static class MapRecipeRegistry
         _loaded = true;
     }
 
-    public static void Reload(string dir = "res://Data/Maps")
-    {
-        _loaded = false;
-        EnsureLoaded(dir);
-    }
-
     public static MapRecipe Get(string id) =>
         _recipes.TryGetValue(id, out var r) ? r : null;
 

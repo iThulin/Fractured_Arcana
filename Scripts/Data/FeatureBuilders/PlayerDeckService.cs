@@ -109,7 +109,6 @@ public static class PlayerDeckService
             TopTier = 0,
             BotTier = 0,
             PointsSpent = 0,
-            Grafts = new List<string>(),
             IsStarter = false,
         };
 
@@ -189,10 +188,6 @@ public static class PlayerDeckService
 
         // Upgrade tiers are applied here via CardUpgradeApplier.
         var card = CardUpgradeApplier.Apply(owned.BlueprintId, owned.TopTier, owned.BotTier);
-
-        // NOTE: OwnedCard.Grafts is persisted in the save but no graft system exists
-        // yet (no CardGraftApplier, nothing writes to the list). When grafts become a
-        // feature, apply them here after the upgrade pass.
 
         return card;
     }

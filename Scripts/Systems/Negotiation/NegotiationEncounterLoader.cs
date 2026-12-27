@@ -127,5 +127,4 @@ public static class NegotiationEncounterLoader
         return Load(picked.Id);
     }
 
-    public static void ClearCache() => _cache.Clear();
 }

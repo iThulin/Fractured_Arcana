@@ -72,13 +72,6 @@ public static class ObstacleCatalog
         Load(path);
     }
 
-    public static void Reload(string path = "res://Data/Obstacles/obstacle_catalog.json")
-    {
-        _loaded = false;
-        _warned.Clear();
-        EnsureLoaded(path);
-    }
-
     /// <summary>Resolve a kind. False for an unknown key. Callers that must paint
     /// SOMETHING use <see cref="GetOrFallback"/> instead.</summary>
     public static bool TryGet(string kind, out ObstacleSpec spec)

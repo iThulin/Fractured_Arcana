@@ -18,7 +18,7 @@ using System.Text.Json;
 //                 OverworldFactionManager.cs (faction data)
 // ============================================================
 
-/// <summary>Lazy loader and per-session cache for archmage definitions. Load once per process; clear on hot-reload.</summary>
+/// <summary>Lazy loader and per-session cache for archmage definitions. Load once per process.</summary>
 public static class ArchmageRegistry
 {
     private const string ARCHMAGI_DIR = "res://Data/Archmagi/";
@@ -65,19 +65,6 @@ public static class ArchmageRegistry
         if (_loaded) return;
         LoadAll();
         _loaded = true;
-    }
-
-    public static void Reload()
-    {
-        _loaded = false;
-        _cache.Clear();
-        EnsureLoaded();
-    }
-
-    public static void ClearCache()
-    {
-        _cache.Clear();
-        _loaded = false;
     }
 
     // ── Internal ──────────────────────────────────────────────────────────

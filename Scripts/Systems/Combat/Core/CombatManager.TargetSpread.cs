@@ -124,9 +124,8 @@ public partial class CombatManager
             return;
         if (pick.IsStructure || pick.IsTaunting || pick.CurrentTile.Axial != intent.TargetTile.Value)
             return;
-        if (State.RedirectAllTurnsRemaining > 0
-            || (State.ActiveEffects?.OfType<RedirectAuraPersistentEffect>().Any(a => !a.IsExpired) ?? false))
-            return;   // a decoy or a redirect owns the choice
+        if (State.ActiveEffects?.OfType<RedirectAuraPersistentEffect>().Any(a => !a.IsExpired) ?? false)
+            return;   // a decoy owns the choice
 
         if (!_spreadAttackers.ContainsKey(pick))
             return;   // nobody else is on it: nothing to weigh

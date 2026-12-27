@@ -1253,19 +1253,6 @@ public static class CouncilTick
         return sb.ToString();
     }
 
-    public static string Prettify(string id)
-    {
-        var parts = id.Split('_');
-        for (int i = 0; i < parts.Length; i++)
-        {
-            if (parts[i].Length > 0)
-            {
-                parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i].Substring(1);
-            }
-        }
-        return string.Join(" ", parts);
-    }
-
     private static string FirstName(string display)
     {
         int sp = display.IndexOf(' ');

@@ -191,11 +191,6 @@ public static class Interval
             GD.PrintErr("[Interval] There is no reading to walk.");
             return;
         }
-        if (cycle.CastleSortie != null && cycle.CastleSortie.IsLive())
-        {
-            GD.PrintErr("[Interval] The castle is in the field. Bring it in, then walk the interval.");
-            return;
-        }
         int store = IntervalStore.Detach(cycle);   // O3 (D188): a walk begun again reuses its store
         cycle.Interval = new IntervalState
         {
@@ -270,11 +265,6 @@ public static class Interval
         }
         var world = cycle.World;
         var iv = cycle.Interval;
-        if (cycle.CastleSortie != null && cycle.CastleSortie.IsLive())
-        {
-            GD.PrintErr("[Interval] The castle is in the field; it takes the road when it comes back.");
-            return;
-        }
 
         // The dock is shut whatever the route does.
         SetDockAvailable(world, false);
@@ -504,10 +494,6 @@ public static class Interval
         if (world == null || !world.InBounds(world.HomeX, world.HomeY))
         {
             return;
-        }
-        if (cycle.CastleSortie != null && cycle.CastleSortie.IsLive())
-        {
-            return;   // in the field: it docks when it comes back
         }
         int ox = cycle.CastleX;
         int oy = cycle.CastleY;

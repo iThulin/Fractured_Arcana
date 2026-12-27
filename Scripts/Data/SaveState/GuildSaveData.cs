@@ -313,12 +313,6 @@ public class OwnedCard
     public int PointsSpent = 0; // total upgrade points spent on this card, for display purposes
 
     /// <summary>
-    /// Ids of grafts applied to this copy. Max 2 grafts per card.
-    /// Graft application is permanent and irreversible.
-    /// </summary>
-    public List<string> Grafts = new();
-
-    /// <summary>
     /// True for cards that were in the starting deck.
     /// Starter cards cannot be removed from the collection (only upgraded).
     /// </summary>

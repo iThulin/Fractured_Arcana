@@ -137,10 +137,6 @@ public static partial class CardScriptRegistry
             return new SpellAnchorEffect(casts, cr, weave, dur, reuse).WithTag("Glyph");
         });
 
-        // Push/pull a target onto the nearest friendly glyph
-        // { "type": "push_to_glyph" } / { "type": "pull_to_glyph" }
-        RegisterEffect("push_to_glyph", _ => new MoveToGlyphEffect("PushToGlyph").WithTag("Movement"));
-        RegisterEffect("pull_to_glyph", _ => new MoveToGlyphEffect("PullToGlyph").WithTag("Movement"));
 
         // Dispel buffs from target, optionally steal
         // { "type": "dispel", "count": n, "steal": bool }
@@ -307,13 +303,6 @@ public static partial class CardScriptRegistry
         // ENCHANTER: CONTROL / ZONE
         // ═══════════════════════════════════════════════════════════
 
-        // Dominated enemies attack their own allies each turn
-        // { "type": "dominate", "turns": n }
-        RegisterEffect("dominate", n =>
-        {
-            int turns = n.TryGetProperty("turns", out var t) ? t.GetInt32() : 2;
-            return new DominateEffect(turns).WithTag("Control");
-        });
 
         // Summon a phantom copy of the caster with halved stats
         // { "type": "summon_illusion", "hp_fraction": 0.5, "duration": n }

@@ -595,12 +595,6 @@ public partial class Unit : Node3D
     public static event Action<Unit, Unit, int, int> DamageResolved;
 
     /// <summary>
-    /// Tile this unit has been ordered to charge to via RedirectChargeEffect.
-    /// Consumed by ActSoldier/ActBrute in CombatManager; cleared after use.
-    /// </summary>
-    public Vector2I? RedirectedChargeTile = null;
-
-    /// <summary>
     /// True for temporal decoy units spawned by SummonDecoyLeafEffect.
     /// RedirectAuraPersistentEffect uses this flag to identify valid decoy targets.
     /// </summary>

@@ -413,20 +413,10 @@ public static partial class CardScriptRegistry
         });
 
         // Imbue all tiles opposed: { "type": "imbue_all_tiles_opposed" }
-        // (deterministic Ragnarok, 2026-10-02). The old random key stays as an alias.
+        // (deterministic, 2026-10-02).
         RegisterEffect("imbue_all_tiles_opposed", _ =>
             new ImbueAllTilesOpposedEffect().WithTag("Terrain"));
-        RegisterEffect("imbue_all_tiles_random", _ =>
-            new ImbueAllTilesOpposedEffect().WithTag("Terrain"));
 
-        // Place glyph: { "type": "place_glyph", "damage": n, "status": "slowed", "duration": n }
-        RegisterEffect("place_glyph", n =>
-        {
-            int damage = n.TryGetProperty("damage", out var d) ? d.GetInt32() : 3;
-            string status = n.TryGetProperty("status", out var sv) ? sv.GetString() : null;
-            int duration = n.TryGetProperty("duration", out var dur) ? dur.GetInt32() : 1;
-            return new PlaceGlyphEffect(damage, status, duration).WithTag("Terrain");
-        });
 
         // Apply status: { "type": "apply_status", "status": "frozen", "duration": n }
         RegisterEffect("apply_status", n =>
@@ -483,13 +473,6 @@ public static partial class CardScriptRegistry
             return new PullEffect(tiles).WithTag("Movement");
         });
 
-        // Pull + damage: { "type": "pull_damage", "tiles": n, "damage_per_tile": m }
-        RegisterEffect("pull_damage", n =>
-        {
-            int tiles = n.TryGetProperty("tiles", out var t) ? t.GetInt32() : 2;
-            int dmgPerTile = n.TryGetProperty("damage_per_tile", out var d) ? d.GetInt32() : 0;
-            return new PullDamageEffect(tiles, dmgPerTile).WithTag("Movement");
-        });
 
         // Imbue + move: { "type": "imbue_path", "element": "ice", "move": n, "armor_per_tile": m }
         RegisterEffect("imbue_path", n =>
@@ -504,12 +487,6 @@ public static partial class CardScriptRegistry
             };
         });
 
-        // Remove armor: { "type": "remove_armor", "amount": n }
-        RegisterEffect("remove_armor", n =>
-        {
-            int amount = n.TryGetProperty("amount", out var a) ? a.GetInt32() : 0;
-            return new RemoveArmorEffect(amount).WithTag("Debuff");
-        });
 
         // Remove status: { "type": "remove_status" } or { "type": "remove_status", "status": "frozen" }
         RegisterEffect("remove_status", n =>
@@ -565,8 +542,6 @@ public static partial class CardScriptRegistry
         // PREDICATES
         // ═══════════════════════════════════════════════════════════
 
-        // Always true (for effects that don't require a condition): { "type": "always_true" }
-        RegisterPredicate("always_true", _ => new AlwaysTrue());
 
         // Last effect was lethal: { "type": "was_lethal" }
         RegisterPredicate("was_lethal", _ => new LastEffectWasLethal());
@@ -595,16 +570,6 @@ public static partial class CardScriptRegistry
             return new CasterOnTerrain(terrain);
         });
 
-        // Caster has elements nearby: { "type": "has_elements_near_caster", "elements": ["fire","ice"], "range": n }
-        RegisterPredicate("has_elements_near_caster", n =>
-        {
-            var elements = new List<string>();
-            if (n.TryGetProperty("elements", out var arr))
-                foreach (var e in arr.EnumerateArray())
-                    elements.Add(e.GetString());
-            int range = n.TryGetProperty("range", out var r) ? r.GetInt32() : 2;
-            return new HasElementsNearCaster(elements.ToArray(), range);
-        });
 
         // Charge at least: { "type": "charge_at_least", "value": n }
         RegisterPredicate("charge_at_least", n =>
@@ -613,14 +578,7 @@ public static partial class CardScriptRegistry
         // Has cast a spell this turn: { "type": "has_cast_spell_this_turn" }
         RegisterPredicate("has_cast_spell_this_turn", _ => new HasCastSpellThisTurnPredicate());
 
-        // Board has at least N tiles of a type: { "type": "count_of_tile_at_least", "tile": "memorial", "at_least": 2 }
-        RegisterPredicate("count_of_tile_at_least", n =>
-            new CountOfTileAtLeast(
-                n.TryGetProperty("tile", out var ct) ? ct.GetString() : "",
-                n.TryGetProperty("at_least", out var al) ? al.GetInt32() : 1));
 
-        // Current cast is the channeled variant: { "type": "is_channeled" }
-        RegisterPredicate("is_channeled", _ => new IsChanneled());
 
         // Enemy actions negated this turn: { "type": "actions_negated_this_turn", "min": 1 }
         RegisterPredicate("actions_negated_this_turn", n =>
@@ -658,13 +616,7 @@ public static partial class CardScriptRegistry
         // Primary target stands within 1 tile of a friendly construct: { "type": "target_adjacent_to_construct" }
         RegisterPredicate("target_adjacent_to_construct", _ => new TargetAdjacentToConstructPredicate());
 
-        // Weave at least: { "type": "weave_at_least", "value": n }
-        RegisterPredicate("weave_at_least", n =>
-            new WeaveAtLeastPredicate(n.TryGetProperty("value", out var v) ? v.GetInt32() : 1));
 
-        // Glyph at least: { "type": "glyph_at_least", "value": n }
-        RegisterPredicate("glyph_count_at_least", n =>
-            new GlyphCountAtLeastPredicate(n.TryGetProperty("value", out var v) ? v.GetInt32() : 1));
 
         // Chronomancer: Time Bank holds at least N Foresight: { "type": "foresight_at_least", "value": n }
         RegisterPredicate("foresight_at_least", n =>
@@ -749,13 +701,6 @@ public static partial class CardScriptRegistry
             return new SelectRingTarget(radius, includeTiles, enemiesOnly);
         });
 
-        // By tag selector: { "type": "by_tag", "tag": "fire", "enemies_only": bool }
-        RegisterTargeter("by_tag", n =>
-        {
-            var tag = n.GetProperty("tag").GetString();
-            bool enemyOnly = n.TryGetProperty("enemies_only", out var eo) && eo.GetBoolean();
-            return new SelectByTagTarget(tag, enemyOnly);
-        });
 
         // Nearest to target selector: { "type": "nearest_to_target", "range": n, "friendlies_only": bool }
         RegisterTargeter("nearest_to_target", n =>
@@ -784,13 +729,6 @@ public static partial class CardScriptRegistry
             return new SelectAdjacentToTarget(includeTiles, enemiesOnly) { Count = n.TryGetProperty("count", out var ct) ? ct.GetInt32() : 99 };
         });
 
-        // Element tile selector: { "type": "element_tile", "element": "fire", "range": n }
-        RegisterTargeter("element_tile", n =>
-        {
-            var element = n.GetProperty("element").GetString();
-            int range = n.TryGetProperty("range", out var r) ? r.GetInt32() : 6;
-            return new SelectElementTileTarget(element, range);
-        });
 
         // Empty tile in range: { "type": "empty_tile", "range": n }
         RegisterTargeter("empty_tile", n =>
