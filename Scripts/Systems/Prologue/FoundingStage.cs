@@ -424,8 +424,7 @@ public partial class FoundingStage : Node3D
             dialog.QueueFree();
             Leave();
         };
-        AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.Popup(this, dialog);
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -583,8 +582,7 @@ public partial class FoundingStage : Node3D
             dialog.QueueFree();
             ShowArcDoor();
         };
-        AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.Popup(this, dialog);
     }
 
     /// <summary>A cue from the direction (DirectionCues): the hall's own beats, and your model's clips.</summary>

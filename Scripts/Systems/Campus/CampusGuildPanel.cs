@@ -385,10 +385,7 @@ public sealed class CampusGuildPanel : CampusPanel
             Title = "The Conferral",
             DialogText = DeclarationService.ConferralLine(school, faculty),
         };
-        Ctx.Host.AddChild(dialog);
-        dialog.Confirmed += () => dialog.QueueFree();
-        dialog.Canceled += () => dialog.QueueFree();
-        dialog.PopupCentered();
+        DialogFit.PopupOnce(Ctx.Host, dialog);
 
         Ctx.RequestRefreshAll?.Invoke();
     }

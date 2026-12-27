@@ -315,11 +315,38 @@ Ruled by Magos, 2026-12-27: merge all three, although a player will notice.
 - Necrotic tags are a violet close to Storm's, and Spirit tags a blue close to Ice's.
   They belong to other schools and the tags carry their names.
 
+## Part 7: scatter, dialogs and notices
+
+Magos, 2026-12-27: merge the last two as well.
+
+- **Scatter** (TERRAIN-29). Grass, flowers, rocks and trees share
+  `HexGridManager.Scatter.cs`: the density scale, the hex shape and clump field
+  (`ScatterField`), one roll on a tile (`TryScatter`), the weighted pick, and the
+  MultiMesh with its bounds (`AddScatterField`). Each file keeps its own settings and
+  rules. Grass still rolls its own blades, because they cross into grassy neighbours.
+  The order of the random draws is unchanged, and must stay so.
+- **Dialogs** (ARCH-25). All open through `DialogFit` (`Popup`, `PopupOnce`,
+  `PopupFixed`, or `Dress` for one that is built once and reused). The map's look is now
+  the whole game's: gold title, raised title bar, the confirming button in gold.
+  `StyleNewDialog` is gone.
+- **Notices** (ARCH-25). Toasts and the field's halt card share `UITheme.MakeNoticeStyle`.
+  Toasts have squarer corners than before, and the halt card a slightly thinner edge.
+
+### Checks
+
+- Build clean. `--verify-saves`, `--verify-cards`, `--verify-maps` and
+  `--verify-moments` pass, as do `verify_canopy.gd`, `verify_terrain_paint.gd` and
+  `verify_meadow.gd`.
+- Eight maps built before and after (five themes, three densities, changed weights,
+  single meshes): 1,056 scatter fields, every instance transform, custom value,
+  colour, bound and material identical.
+- Pictures of a dialog with three buttons, the reaction chart and three toasts. The halt
+  card was not photographed.
+
 ### Duplicates on the audit's list that are still there
 
-- TERRAIN-29, the four scatter routines: waits until the work on grass, rocks and
-  trees is finished.
-- ARCH-25 (toasts and dialogs): not started.
+- Kept apart in ARCH-25: the Register's slips, which are its voice on parchment, the
+  field's one-line hint (`ShowInfo`), and custom tooltips beside plain ones.
 - Not duplicates after all: `damage_per_spell_cast` counts one Arcanist's own
   spells, `damage_per_spells_cast` the whole party's. `MapRecipe.ParseElement`
   differs from the card parser on purpose.

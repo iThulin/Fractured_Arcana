@@ -185,8 +185,6 @@ public partial class StrategicView : Node2D
         // strategic map coming up means no deploy consumed it: drop it.
         PlayerSession.AudienceEncounterId = "";
         PlayerSession.AudienceKingdomId = "";
-        // Provinces 7j: every dialog this screen opens wears the HUD's colours (StrategicView.Notices).
-        ChildEnteredTree += StyleNewDialog;
 
         // THE HUB (2026-08-19): this scene is the game's main screen, so its
         // boot must be self-sufficient. The jobs CampusScreen._Ready used to
@@ -1512,7 +1510,7 @@ public partial class StrategicView : Node2D
     private void ShowStrategicNotice(string title, string body)
     {
         // Provinces 7j: the text wraps at a fixed width, so a long notice no longer stretches the
-        // dialog past the screen's edges (StyleNewDialog gives it the HUD's colours).
+        // dialog past the screen's edges.
         var dlg = new AcceptDialog { Title = title };
         dlg.AddChild(DialogFit.Wrap(new Label { Text = body }, NoticeTextWidth));
         DialogFit.PopupOnce(this, dlg);

@@ -187,16 +187,9 @@ public partial class HexGridManager : Node3D
 
         void AddPool(Mesh[] meshes, float[] weights, bool mountain)
         {
-            if (meshes == null)
-                return;
-            for (int i = 0; i < meshes.Length; i++)
-            {
-                if (meshes[i] == null)
-                    continue;
-                variantMeshes.Add(meshes[i]);
-                variantWeights.Add((weights != null && i < weights.Length) ? Mathf.Max(0f, weights[i]) : 1f);
+            AddVariants(meshes, weights, variantMeshes, variantWeights);
+            while (variantIsMountain.Count < variantMeshes.Count)
                 variantIsMountain.Add(mountain);
-            }
         }
         AddPool(RockMeshes, RockMeshWeights, false);
         AddPool(MountainRockMeshes, MountainRockMeshWeights, true);
@@ -207,45 +200,14 @@ public partial class HexGridManager : Node3D
             return;
         }
 
-        // Per-pool index lists + weight sums for weighted picking within a pool.
+        // Which variants belong to which pool, for picking within one.
         var grassIdx = new List<int>();
         var mtnIdx = new List<int>();
-        float grassWsum = 0f, mtnWsum = 0f;
         for (int v = 0; v < variantMeshes.Count; v++)
-        {
-            if (variantIsMountain[v]) { mtnIdx.Add(v); mtnWsum += variantWeights[v]; }
-            else { grassIdx.Add(v); grassWsum += variantWeights[v]; }
-        }
+            (variantIsMountain[v] ? mtnIdx : grassIdx).Add(v);
 
         int variantCount = variantMeshes.Count;
-
-        float densityScalar = DensityPreset switch
-        {
-            MapDensityPreset.Sparse => 0.5f,
-            MapDensityPreset.Standard => 1.0f,
-            MapDensityPreset.Dense => 1.4f,
-            MapDensityPreset.Wild => 1.8f,
-            _ => 1.0f
-        };
-
-        var rng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x52_4F_43_4B) }; // "ROCK"
-
-        // Same clump field as grass/flowers, so "bare" matches where grass thins.
-        var clumpNoise = new FastNoiseLite
-        {
-            Seed = unchecked(MapSeed ^ 0x13577531),
-            Frequency = GrassClumpFrequency,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-        };
-
-        var nbrDir = new Vector2[6];
-        for (int k = 0; k < 6; k++)
-        {
-            Vector3 d = AxialToWorld(HexDirs[k]);
-            nbrDir[k] = new Vector2(d.X, d.Z).Normalized();
-        }
-        Vector3 d0 = AxialToWorld(HexDirs[0]);
-        float apothem = 0.5f * new Vector2(d0.X, d0.Z).Length();
+        var field = new ScatterField(this, 0x52_4F_43_4B); // "ROCK"
 
         bool IsRockSurface(TileData t) =>
             t.TerrainType == TileTerrainType.Grass ||
@@ -255,33 +217,8 @@ public partial class HexGridManager : Node3D
 
         bool useColors = UseRockColorVariation;
         bool paletteOk = RockPalette != null && RockPalette.Length > 0;
-        var tfBuckets = new List<Transform3D>[variantCount];
-        var colBuckets = useColors ? new List<Color>[variantCount] : null;
-        for (int v = 0; v < variantCount; v++)
-        {
-            tfBuckets[v] = new List<Transform3D>();
-            if (colBuckets != null)
-                colBuckets[v] = new List<Color>();
-        }
-
-        // Weighted pick WITHIN a pool. Stone tiles with a non-empty mountain
-        // pool draw big boulders; everything else draws scree.
-        int PickVariant(bool mountain)
-        {
-            var idx = (mountain && mtnIdx.Count > 0) ? mtnIdx : grassIdx;
-            float wsum = (mountain && mtnIdx.Count > 0) ? mtnWsum : grassWsum;
-            if (idx.Count == 1 || wsum <= 0f)
-                return idx[rng.RandiRange(0, idx.Count - 1)];
-            float r = rng.RandfRange(0f, wsum);
-            float acc = 0f;
-            foreach (int v in idx)
-            {
-                acc += variantWeights[v];
-                if (r <= acc)
-                    return v;
-            }
-            return idx[idx.Count - 1];
-        }
+        var tfBuckets = VariantBuckets<Transform3D>(variantCount);
+        var colBuckets = useColors ? VariantBuckets<Color>(variantCount) : null;
 
         // Playable tiles at full density, vista tiles at VistaScatterDensity
         // (see HexGridManager.Vista.cs).
@@ -292,69 +229,45 @@ public partial class HexGridManager : Node3D
 
             bool isStone = tile.TerrainType == TileTerrainType.Stone;
             float stoneCountMult = isStone ? RockStoneDensityMult : 1f;
-            int count = Mathf.Max(0, Mathf.RoundToInt(RocksPerTile * densityScalar * scatterDensity * stoneCountMult));
-            Vector3 top = tile.TileView.GlobalPosition;
+            int count = Mathf.Max(0, Mathf.RoundToInt(RocksPerTile * ScatterDensityScale * scatterDensity * stoneCountMult));
+
+            // Bare bias: rocks CLUSTER into scree fields where the clump noise is
+            // low instead of an even carpet. Stone uses HALF strength, so
+            // mountains read rocky but still clumped, with bare rock faces
+            // showing between the scree, not a solid blanket.
+            var stance = new ScatterStance
+            {
+                ClumpBias = isStone ? RockBareBias * 0.5f : RockBareBias,
+                PreferBare = true,
+                Lift = -RockSinkDepth,
+                TiltJitter = RockTiltJitter,
+                Scale = RockScale * (isStone ? RockStoneScaleMult : 1f),
+                ScaleJitter = RockScaleJitter,
+                MinScale = 0.02f
+            };
+            // Stone draws the big boulders when that pool has any. The rest draws scree.
+            var pool = isStone && mtnIdx.Count > 0 ? mtnIdx : grassIdx;
 
             for (int i = 0; i < count; i++)
             {
-                Vector2 p;
-                int guard = 0;
-                do
-                {
-                    float ang = rng.RandfRange(0f, Mathf.Tau);
-                    float radc = HexRadius * Mathf.Sqrt(rng.Randf());
-                    p = new Vector2(Mathf.Cos(ang) * radc, Mathf.Sin(ang) * radc);
-                    guard++;
-                }
-                while (!InsideHex(p, nbrDir, apothem) && guard < 8);
-                if (!InsideHex(p, nbrDir, apothem))
+                if (!TryScatter(field, tile, stance, out Transform3D placed))
                     continue;
 
-                float wx = top.X + p.X;
-                float wz = top.Z + p.Y;
-
-                // Bare bias: prefer LOW clump noise so rocks CLUSTER into scree
-                // fields instead of an even carpet. Stone uses HALF strength, so
-                // mountains read rocky but still clumped, with bare rock faces
-                // showing between the scree, not a solid blanket.
-                float effBias = isStone ? RockBareBias * 0.5f : RockBareBias;
-                if (effBias > 0f)
-                {
-                    float cn = clumpNoise.GetNoise2D(wx, wz) * 0.5f + 0.5f; // 0..1
-                    float accept = Mathf.Lerp(1f, 1f - cn, effBias);
-                    if (rng.Randf() > accept)
-                        continue;
-                }
-
-                float sy = SampleGrassSurfaceY(tile, wx, wz) - RockSinkDepth;
-                var pos = new Vector3(wx, sy, wz);
-
-                float yaw = rng.RandfRange(0f, Mathf.Tau);
-                float tiltA = rng.RandfRange(0f, RockTiltJitter);
-                float tiltDir = rng.RandfRange(0f, Mathf.Tau);
-                float stoneScaleMult = isStone ? RockStoneScaleMult : 1f;
-                float s = Mathf.Max(0.02f, RockScale * stoneScaleMult * (1f + rng.RandfRange(-RockScaleJitter, RockScaleJitter)));
-
-                var basis = new Basis(Vector3.Up, yaw);
-                var tiltAxis = new Vector3(Mathf.Cos(tiltDir), 0f, Mathf.Sin(tiltDir));
-                basis = new Basis(tiltAxis, tiltA) * basis;
-                basis = basis.Scaled(new Vector3(s, s, s));
-
-                int variant = PickVariant(isStone);
+                int variant = PickVariant(field.Rng, pool, variantWeights);
                 if (variantIsMountain[variant] && RockBareBias > 0f)
                 {
                     // Leave broad stretches of bedrock between outcrops. Taper
                     // the existing stones without changing any placement rolls.
-                    float field = clumpNoise.GetNoise2D(wx * 0.45f, wz * 0.45f);
-                    float size = 1f - RockBareBias * Mathf.SmoothStep(-0.5f, 0.3f, field);
-                    basis = basis.Scaled(Vector3.One * size);
+                    float outcrop = field.Clump.GetNoise2D(placed.Origin.X * 0.45f, placed.Origin.Z * 0.45f);
+                    float size = 1f - RockBareBias * Mathf.SmoothStep(-0.5f, 0.3f, outcrop);
+                    placed.Basis = placed.Basis.Scaled(Vector3.One * size);
                 }
-                tfBuckets[variant].Add(new Transform3D(basis, pos));
+                tfBuckets[variant].Add(placed);
 
                 if (colBuckets != null)
                 {
                     Color c = paletteOk
-                        ? RockPalette[rng.RandiRange(0, RockPalette.Length - 1)]
+                        ? RockPalette[field.Rng.RandiRange(0, RockPalette.Length - 1)]
                         : Colors.White;
                     colBuckets[variant].Add(c);
                 }
@@ -363,69 +276,24 @@ public partial class HexGridManager : Node3D
 
         PaintRockContacts(variantMeshes, variantIsMountain, tfBuckets);
 
-        Node parent = PropParent ?? this;
+        // Room for the larger stone boulders too, or their fields drop out early.
+        float maxScaleMult = RockOnStone ? Mathf.Max(1f, RockStoneScaleMult) : 1f;
         for (int v = 0; v < variantCount; v++)
         {
-            var tf = tfBuckets[v];
-            if (tf.Count == 0)
+            if (tfBuckets[v].Count == 0)
                 continue;
 
-            var col = colBuckets?[v];
-            var mm = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                UseCustomData = col != null,
-                Mesh = variantMeshes[v],
-                InstanceCount = tf.Count
-            };
-
-            for (int i = 0; i < tf.Count; i++)
-            {
-                mm.SetInstanceTransform(i, tf[i]);
-                if (col != null)
-                    mm.SetInstanceCustomData(i, col[i]); // tint -> INSTANCE_CUSTOM
-            }
-
-            // --- Explicit visibility AABB ---
-            // Same reasoning as the grass/canopy fields: Godot's auto-computed
-            // MultiMesh AABB is unreliable for world-space scattered instances.
-            // The whole field frustum-culls as a single unit on a small camera
-            // turn, so the rock layer vanishes in one pop at the screen edge.
-            // Build bounds from the actual instance origins and grow by mesh
-            // extent and the scale band (rocks don't sway, so no wind margin).
-            Vector3 mn = tf[0].Origin;
-            Vector3 mx = mn;
-            for (int i = 0; i < tf.Count; i++)
-            {
-                Vector3 o = tf[i].Origin;
-                mn.X = Mathf.Min(mn.X, o.X);
-                mn.Y = Mathf.Min(mn.Y, o.Y);
-                mn.Z = Mathf.Min(mn.Z, o.Z);
-                mx.X = Mathf.Max(mx.X, o.X);
-                mx.Y = Mathf.Max(mx.Y, o.Y);
-                mx.Z = Mathf.Max(mx.Z, o.Z);
-            }
             float meshExtent = variantMeshes[v].GetAabb().Size.Length();
-            // Account for the larger stone boulders so their AABB isn't too tight (culling pop).
-            float maxScaleMult = RockOnStone ? Mathf.Max(1f, RockStoneScaleMult) : 1f;
-            float grow = Mathf.Max(2.0f, meshExtent * RockScale * maxScaleMult * (1f + RockScaleJitter) + 1.0f);
-            mm.CustomAabb = new Aabb(mn, mx - mn).Grow(grow);
-
-            var mmi = new MultiMeshInstance3D
-            {
-                Name = $"RockPropField_{v}",
-                Multimesh = mm,
-                // Mountain boulders get their own material when one is assigned,
-                // so stone tiles can run a warm dry palette while grass scree
-                // keeps the cool mossy one. Same shader, different .tres.
-                MaterialOverride = (variantIsMountain[v] && MountainRockMaterial != null)
-                    ? MountainRockMaterial
-                    : RockMaterial,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.On // rocks cast shadows
-            };
-            mmi.AddToGroup(RockPropGroup);
-            parent.AddChild(mmi);
-            mmi.GlobalTransform = Transform3D.Identity;
+            float margin = Mathf.Max(2.0f, meshExtent * RockScale * maxScaleMult * (1f + RockScaleJitter) + 1.0f);
+            // Mountain boulders get their own material when one is assigned,
+            // so stone tiles can run a warm dry palette while grass scree
+            // keeps the cool mossy one. Same shader, different .tres.
+            Material material = variantIsMountain[v] && MountainRockMaterial != null
+                ? MountainRockMaterial
+                : RockMaterial;
+            AddScatterField(RockPropGroup, $"RockPropField_{v}", variantMeshes[v], material,
+                tfBuckets[v], colBuckets?[v],  // tint -> INSTANCE_CUSTOM
+                margin, GeometryInstance3D.ShadowCastingSetting.On);
         }
     }
 
@@ -436,11 +304,6 @@ public partial class HexGridManager : Node3D
             using var empty = Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[1]);
             _rockContacts.SetImage(empty);
         }
-        Node parent = PropParent ?? this;
-        foreach (Node child in parent.GetChildren())
-        {
-            if (child.IsInGroup(RockPropGroup))
-                child.QueueFree();
-        }
+        ClearScatter(RockPropGroup);
     }
 }

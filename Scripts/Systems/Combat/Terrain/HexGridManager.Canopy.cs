@@ -95,19 +95,7 @@ public partial class HexGridManager : Node3D
         // ── Variant pool (skip nulls, align weights) ──
         var variantMeshes = new List<Mesh>();
         var variantWeights = new List<float>();
-        if (CanopyMeshes != null)
-        {
-            for (int i = 0; i < CanopyMeshes.Length; i++)
-            {
-                if (CanopyMeshes[i] == null)
-                    continue;
-                variantMeshes.Add(CanopyMeshes[i]);
-                float wgt = (CanopyMeshWeights != null && i < CanopyMeshWeights.Length)
-                    ? Mathf.Max(0f, CanopyMeshWeights[i])
-                    : 1f;
-                variantWeights.Add(wgt);
-            }
-        }
+        AddVariants(CanopyMeshes, CanopyMeshWeights, variantMeshes, variantWeights);
         bool baked = variantMeshes.Count == 0;
         if (baked)
         {
@@ -124,9 +112,9 @@ public partial class HexGridManager : Node3D
             mat.SetShaderParameter("tuft_coordinates", baked);
 
         int variantCount = variantMeshes.Count;
-        float totalWeight = 0f;
-        foreach (float wgt in variantWeights)
-            totalWeight += wgt;
+        var all = new List<int>();
+        for (int v = 0; v < variantCount; v++)
+            all.Add(v);
 
         // Crowns begin above the pivot. Use height above ground, including the gap.
         float maxMeshHeight = 0.0001f;
@@ -135,33 +123,17 @@ public partial class HexGridManager : Node3D
         if (PainterlyCanopyMaterial == null)
             mat.SetShaderParameter("model_height", maxMeshHeight);
 
-        float densityScalar = DensityPreset switch
+        // Trees gather where the clump noise is HIGH (copses), like flowers.
+        var field = new ScatterField(this, 0x43_41_4E_50); // "CANP"
+        var stance = new ScatterStance
         {
-            MapDensityPreset.Sparse => 0.5f,
-            MapDensityPreset.Standard => 1.0f,
-            MapDensityPreset.Dense => 1.4f,
-            MapDensityPreset.Wild => 1.8f,
-            _ => 1.0f
+            ClumpBias = CanopyClumpBias,
+            Lift = CanopySurfaceOffset,
+            TiltJitter = CanopyTiltJitter,
+            Scale = CanopyScale,
+            ScaleJitter = CanopyScaleJitter,
+            MinScale = 0.05f
         };
-
-        var rng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x43_41_4E_50) }; // "CANP"
-
-        // Same clump field as grass/flowers, so canopy masses sit where grass is dense.
-        var clumpNoise = new FastNoiseLite
-        {
-            Seed = unchecked(MapSeed ^ 0x13577531),
-            Frequency = GrassClumpFrequency,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-        };
-
-        var nbrDir = new Vector2[6];
-        for (int k = 0; k < 6; k++)
-        {
-            Vector3 d = AxialToWorld(HexDirs[k]);
-            nbrDir[k] = new Vector2(d.X, d.Z).Normalized();
-        }
-        Vector3 d0 = AxialToWorld(HexDirs[0]);
-        float apothem = 0.5f * new Vector2(d0.X, d0.Z).Length();
 
         bool IsCanopySurface(TileData t) =>
             t.TerrainType == TileTerrainType.Forest ||
@@ -180,30 +152,8 @@ public partial class HexGridManager : Node3D
 
         // Custom data is ALWAYS written (it carries the permanent flag even when
         // colour variation is off), so every bucket collects a custom-data Color.
-        var tfBuckets = new List<Transform3D>[variantCount];
-        var customBuckets = new List<Color>[variantCount];
-        for (int v = 0; v < variantCount; v++)
-        {
-            tfBuckets[v] = new List<Transform3D>();
-            customBuckets[v] = new List<Color>();
-        }
-
-        int PickVariant()
-        {
-            if (variantCount == 1)
-                return 0;
-            if (totalWeight <= 0f)
-                return rng.RandiRange(0, variantCount - 1);
-            float r = rng.RandfRange(0f, totalWeight);
-            float acc = 0f;
-            for (int v = 0; v < variantCount; v++)
-            {
-                acc += variantWeights[v];
-                if (r <= acc)
-                    return v;
-            }
-            return variantCount - 1;
-        }
+        var tfBuckets = VariantBuckets<Transform3D>(variantCount);
+        var customBuckets = VariantBuckets<Color>(variantCount);
 
         // Playable tiles at full density, vista tiles at VistaScatterDensity
         // (see HexGridManager.Vista.cs).
@@ -223,54 +173,18 @@ public partial class HexGridManager : Node3D
                 || !tile.IsWalkable;
             float permFlag = permanent ? 1f : 0f;
 
-            int count = Mathf.Max(0, Mathf.RoundToInt(CanopyPerTile * densityScalar * scatterDensity));
-            Vector3 top = tile.TileView.GlobalPosition;
+            int count = Mathf.Max(0, Mathf.RoundToInt(CanopyPerTile * ScatterDensityScale * scatterDensity));
 
             for (int i = 0; i < count; i++)
             {
-                Vector2 p;
-                int guard = 0;
-                do
-                {
-                    float ang = rng.RandfRange(0f, Mathf.Tau);
-                    float radc = HexRadius * Mathf.Sqrt(rng.Randf());
-                    p = new Vector2(Mathf.Cos(ang) * radc, Mathf.Sin(ang) * radc);
-                    guard++;
-                }
-                while (!InsideHex(p, nbrDir, apothem) && guard < 8);
-                if (!InsideHex(p, nbrDir, apothem))
+                if (!TryScatter(field, tile, stance, out Transform3D placed))
                     continue;
 
-                float wx = top.X + p.X;
-                float wz = top.Z + p.Y;
-
-                // Dense-mass bias: prefer HIGH clump noise (copses), like flowers.
-                if (CanopyClumpBias > 0f)
-                {
-                    float cn = clumpNoise.GetNoise2D(wx, wz) * 0.5f + 0.5f; // 0..1
-                    float accept = Mathf.Lerp(1f, cn, CanopyClumpBias);
-                    if (rng.Randf() > accept)
-                        continue;
-                }
-
-                float sy = SampleGrassSurfaceY(tile, wx, wz) + CanopySurfaceOffset;
-                var pos = new Vector3(wx, sy, wz);
-
-                float yaw = rng.RandfRange(0f, Mathf.Tau);
-                float tiltA = rng.RandfRange(0f, CanopyTiltJitter);
-                float tiltDir = rng.RandfRange(0f, Mathf.Tau);
-                float s = Mathf.Max(0.05f, CanopyScale * (1f + rng.RandfRange(-CanopyScaleJitter, CanopyScaleJitter)));
-
-                var basis = new Basis(Vector3.Up, yaw);
-                var tiltAxis = new Vector3(Mathf.Cos(tiltDir), 0f, Mathf.Sin(tiltDir));
-                basis = new Basis(tiltAxis, tiltA) * basis;
-                basis = basis.Scaled(new Vector3(s, s, s));
-
-                int variant = PickVariant();
-                tfBuckets[variant].Add(new Transform3D(basis, pos));
+                int variant = PickVariant(field.Rng, all, variantWeights);
+                tfBuckets[variant].Add(placed);
 
                 Color tint = paletteOk
-                    ? CanopyPalette[rng.RandiRange(0, CanopyPalette.Length - 1)]
+                    ? CanopyPalette[field.Rng.RandiRange(0, CanopyPalette.Length - 1)]
                     : Colors.White;
                 // (tint.rgb, permanentFlag) -> INSTANCE_CUSTOM
                 customBuckets[variant].Add(new Color(tint.R, tint.G, tint.B, permFlag));
@@ -280,58 +194,17 @@ public partial class HexGridManager : Node3D
         if (PainterlyCanopyMaterial == null)
             BindRootGround(mat, baked && ContinuousGroundActive, tfBuckets);
 
-        Node parent = PropParent ?? this;
         for (int v = 0; v < variantCount; v++)
         {
-            var tf = tfBuckets[v];
-            if (tf.Count == 0)
+            if (tfBuckets[v].Count == 0)
                 continue;
 
-            var cd = customBuckets[v];
-            var mm = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                Mesh = variantMeshes[v],
-                UseCustomData = true   // canopy reads INSTANCE_CUSTOM, not COLOR, so no UseColors needed
-            };
-            mm.InstanceCount = tf.Count;
-
-            for (int i = 0; i < tf.Count; i++)
-            {
-                mm.SetInstanceTransform(i, tf[i]);
-                mm.SetInstanceCustomData(i, cd[i]);
-            }
-
-            // Explicit AABB, same reasoning as the grass: world-space scattered
-            // instances frustum-cull as a unit and wind sway pushes geometry past
-            // the auto-box. Canopy is TALL, so grow generously by mesh height.
-            Vector3 mn = tf[0].Origin;
-            Vector3 mx = mn;
-            for (int i = 0; i < tf.Count; i++)
-            {
-                Vector3 o = tf[i].Origin;
-                mn.X = Mathf.Min(mn.X, o.X);
-                mn.Y = Mathf.Min(mn.Y, o.Y);
-                mn.Z = Mathf.Min(mn.Z, o.Z);
-                mx.X = Mathf.Max(mx.X, o.X);
-                mx.Y = Mathf.Max(mx.Y, o.Y);
-                mx.Z = Mathf.Max(mx.Z, o.Z);
-            }
+            // Trees are TALL and sway, so grow the bounds generously by mesh height.
             float worldCanopyHeight = variantMeshes[v].GetAabb().End.Y * CanopyScale * (1f + CanopyScaleJitter);
-            float grow = Mathf.Max(4.0f, worldCanopyHeight * 1.5f + 2.0f);
-            mm.CustomAabb = new Aabb(mn, mx - mn).Grow(grow);
-
-            var mmi = new MultiMeshInstance3D
-            {
-                Name = $"CanopyPropField_{v}",
-                Multimesh = mm,
-                MaterialOverride = mat,
-                // Keep the painted shade stable when an opening moves.
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-            };
-            mmi.AddToGroup(CanopyPropGroup);
-            parent.AddChild(mmi);
-            mmi.GlobalTransform = Transform3D.Identity;
+            float margin = Mathf.Max(4.0f, worldCanopyHeight * 1.5f + 2.0f);
+            // No cast shadow: keep the painted shade stable when an opening moves.
+            AddScatterField(CanopyPropGroup, $"CanopyPropField_{v}", variantMeshes[v], mat,
+                tfBuckets[v], customBuckets[v], margin, GeometryInstance3D.ShadowCastingSetting.Off);
         }
 
         // Wire (or re-wire) the occlusion feeder to THIS material instance, so its
@@ -471,12 +344,7 @@ public partial class HexGridManager : Node3D
             using Image empty = Image.CreateFromData(1, 1, false, Image.Format.Rgh, new byte[4]);
             _rootGround.SetImage(empty);
         }
-        Node parent = PropParent ?? this;
-        foreach (Node child in parent.GetChildren())
-        {
-            if (child.IsInGroup(CanopyPropGroup))
-                child.QueueFree();
-        }
+        ClearScatter(CanopyPropGroup);
         if (IsInstanceValid(_canopyOcclusion))
             _canopyOcclusion.SetCanopyMaterial(null);
     }

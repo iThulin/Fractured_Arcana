@@ -19,6 +19,9 @@ using Godot;
 /// asked for (shrunk to fit a small screen), the buttons sit on its bottom
 /// edge, and the contents take the room above them, so a list inside a
 /// ScrollContainer scrolls.</para>
+///
+/// <para>Every dialog in the game opens through here, so all of them look alike: the
+/// project theme colours the window (ProjectThemeInstaller) and Dress styles the buttons.</para>
 /// </summary>
 public static class DialogFit
 {
@@ -43,14 +46,34 @@ public static class DialogFit
         return label;
     }
 
+    /// <summary>Give the dialog the game's buttons, the confirming one in gold. Popup, PopupOnce
+    /// and PopupFixed do this. Call it for a dialog that is built once and shown again later,
+    /// after its last button is added.</summary>
+    public static void Dress(AcceptDialog dlg)
+    {
+        Button ok = dlg.GetOkButton();
+        foreach (Node child in ok.GetParent().GetChildren(true))
+        {
+            if (child is Button button)
+                UITheme.ApplyButtonStyle(button, isPrimary: button == ok);
+        }
+    }
+
+    /// <summary>Add the dialog under the host and pop it up centered. The caller frees it.</summary>
+    public static void Popup(Node host, AcceptDialog dlg)
+    {
+        Dress(dlg);
+        host.AddChild(dlg);
+        dlg.PopupCentered();
+    }
+
     /// <summary>Add the dialog under the host, pop it up centered, and free it once it is
     /// answered or closed. The caller's own handlers run first.</summary>
     public static void PopupOnce(Node host, AcceptDialog dlg)
     {
         dlg.Confirmed += () => dlg.QueueFree();
         dlg.Canceled += () => dlg.QueueFree();
-        host.AddChild(dlg);
-        dlg.PopupCentered();
+        Popup(host, dlg);
     }
 
     /// <summary>Add the dialog under the host and pop it up centered at a fixed
@@ -61,6 +84,7 @@ public static class DialogFit
         var fit = new Vector2I(
             Mathf.Min(size.X, Mathf.Max(320, (int)room.X - ScreenMarginX)),
             Mathf.Min(size.Y, Mathf.Max(240, (int)room.Y - ScreenMarginY)));
+        Dress(dlg);
         dlg.WrapControls = false;
         dlg.MinSize = new Vector2I(Mathf.Min(dlg.MinSize.X, fit.X), Mathf.Min(dlg.MinSize.Y, fit.Y));
         host.AddChild(dlg);

@@ -64,8 +64,7 @@ public static class GameExit
             then();
         };
         dialog.Canceled += () => layer.QueueFree();
-        layer.AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.Popup(layer, dialog);
     }
 
     /// <summary>Called while nothing has been clicked for a moment (GameBootstrap): write what changed since the

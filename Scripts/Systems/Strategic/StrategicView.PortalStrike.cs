@@ -56,8 +56,7 @@ public partial class StrategicView
         dialog.GetCancelButton().Pressed += SealPortalStrike;
         dialog.Canceled += () => { _portalOfferOpen = false; dialog.QueueFree(); };
 
-        AddChild(dialog);
-        dialog.PopupCentered();
+        DialogFit.Popup(this, dialog);
     }
 
     /// <summary>Refuse the fight: the circle is broken from our side.</summary>

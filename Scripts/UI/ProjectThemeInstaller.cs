@@ -268,7 +268,7 @@ public static class ProjectThemeInstaller
         foreach (string name in new[] { "embedded_border", "embedded_unfocused_border" })
         {
             bool focused = name == "embedded_border";
-            StyleBoxFlat border = Box(UITheme.GlassInkSolid, focused ? UITheme.GlassLine : UITheme.GlassLineDim);
+            StyleBoxFlat border = Box(UITheme.BgRaised, focused ? UITheme.GlassLine : UITheme.GlassLineDim);
             border.ContentMarginLeft = 10f;
             border.ContentMarginTop = 4f;
             border.ContentMarginRight = 10f;
@@ -279,7 +279,7 @@ public static class ProjectThemeInstaller
             border.ExpandMarginBottom = 6f;
             theme.SetStylebox(name, "Window", border);
         }
-        theme.SetColor("title_color", "Window", UITheme.GlassTitle);
+        theme.SetColor("title_color", "Window", UITheme.Gold);
 
         var dialogPanel = new StyleBoxFlat { BgColor = UITheme.GlassInkSolid };
         dialogPanel.SetContentMarginAll(8f);

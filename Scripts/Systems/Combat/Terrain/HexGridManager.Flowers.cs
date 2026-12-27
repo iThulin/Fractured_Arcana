@@ -94,19 +94,7 @@ public partial class HexGridManager : Node3D
         // ── Resolve the variant pool (skip null entries, align weights) ──
         var variantMeshes = new List<Mesh>();
         var variantWeights = new List<float>();
-        if (FlowerMeshes != null && FlowerMeshes.Length > 0)
-        {
-            for (int i = 0; i < FlowerMeshes.Length; i++)
-            {
-                if (FlowerMeshes[i] == null)
-                    continue;
-                variantMeshes.Add(FlowerMeshes[i]);
-                float w = (FlowerMeshWeights != null && i < FlowerMeshWeights.Length)
-                    ? Mathf.Max(0f, FlowerMeshWeights[i])
-                    : 1f;
-                variantWeights.Add(w);
-            }
-        }
+        AddVariants(FlowerMeshes, FlowerMeshWeights, variantMeshes, variantWeights);
         if (variantMeshes.Count == 0)
         {
             variantMeshes.Add(FlowerMesh ?? BuildProceduralFlowerMesh());
@@ -114,36 +102,20 @@ public partial class HexGridManager : Node3D
         }
 
         int variantCount = variantMeshes.Count;
-        float totalWeight = 0f;
-        foreach (float w in variantWeights)
-            totalWeight += w;
+        var all = new List<int>();
+        for (int v = 0; v < variantCount; v++)
+            all.Add(v);
 
-        float densityScalar = DensityPreset switch
+        var field = new ScatterField(this, 0x46_4C_57_52); // "FLWR"
+        var stance = new ScatterStance
         {
-            MapDensityPreset.Sparse => 0.5f,
-            MapDensityPreset.Standard => 1.0f,
-            MapDensityPreset.Dense => 1.4f,
-            MapDensityPreset.Wild => 1.8f,
-            _ => 1.0f
+            ClumpBias = FlowerClumpBias,
+            Lift = FlowerSurfaceOffset,
+            TiltJitter = FlowerTiltJitter,
+            Scale = FlowerScale,
+            ScaleJitter = FlowerScaleJitter,
+            MinScale = 0.02f
         };
-
-        var rng = new RandomNumberGenerator { Seed = (ulong)(MapSeed ^ 0x46_4C_57_52) }; // "FLWR"
-
-        var clumpNoise = new FastNoiseLite
-        {
-            Seed = unchecked(MapSeed ^ 0x13577531),
-            Frequency = GrassClumpFrequency,
-            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth
-        };
-
-        var nbrDir = new Vector2[6];
-        for (int k = 0; k < 6; k++)
-        {
-            Vector3 d = AxialToWorld(HexDirs[k]);
-            nbrDir[k] = new Vector2(d.X, d.Z).Normalized();
-        }
-        Vector3 d0 = AxialToWorld(HexDirs[0]);
-        float apothem = 0.5f * new Vector2(d0.X, d0.Z).Length();
 
         bool IsFlowerSurface(TileData t) =>
             t.TerrainType == TileTerrainType.Grass ||
@@ -152,31 +124,8 @@ public partial class HexGridManager : Node3D
         // Per-variant buckets so each distinct mesh becomes its own MultiMesh.
         bool useColors = UseFlowerColorVariation;
         bool paletteOk = FlowerPalette != null && FlowerPalette.Length > 0;
-        var tfBuckets = new List<Transform3D>[variantCount];
-        var colBuckets = useColors ? new List<Color>[variantCount] : null;
-        for (int v = 0; v < variantCount; v++)
-        {
-            tfBuckets[v] = new List<Transform3D>();
-            if (colBuckets != null)
-                colBuckets[v] = new List<Color>();
-        }
-
-        int PickVariant()
-        {
-            if (variantCount == 1)
-                return 0;
-            if (totalWeight <= 0f)
-                return rng.RandiRange(0, variantCount - 1);
-            float r = rng.RandfRange(0f, totalWeight);
-            float acc = 0f;
-            for (int v = 0; v < variantCount; v++)
-            {
-                acc += variantWeights[v];
-                if (r <= acc)
-                    return v;
-            }
-            return variantCount - 1;
-        }
+        var tfBuckets = VariantBuckets<Transform3D>(variantCount);
+        var colBuckets = useColors ? VariantBuckets<Color>(variantCount) : null;
 
         // Playable tiles at full density, vista tiles at VistaScatterDensity
         // (see HexGridManager.Vista.cs).
@@ -185,140 +134,42 @@ public partial class HexGridManager : Node3D
             if (tile.TileView == null || tile.IsBlocked || !IsFlowerSurface(tile))
                 continue;
 
-            int count = Mathf.Max(0, Mathf.RoundToInt(FlowersPerTile * densityScalar * scatterDensity));
-            Vector3 top = tile.TileView.GlobalPosition;
+            int count = Mathf.Max(0, Mathf.RoundToInt(FlowersPerTile * ScatterDensityScale * scatterDensity));
 
             for (int i = 0; i < count; i++)
             {
-                Vector2 p;
-                int guard = 0;
-                do
-                {
-                    float ang = rng.RandfRange(0f, Mathf.Tau);
-                    float radc = HexRadius * Mathf.Sqrt(rng.Randf());
-                    p = new Vector2(Mathf.Cos(ang) * radc, Mathf.Sin(ang) * radc);
-                    guard++;
-                }
-                while (!InsideHex(p, nbrDir, apothem) && guard < 8);
-                if (!InsideHex(p, nbrDir, apothem))
+                if (!TryScatter(field, tile, stance, out Transform3D placed))
                     continue;
 
-                float wx = top.X + p.X;
-                float wz = top.Z + p.Y;
-
-                if (FlowerClumpBias > 0f)
-                {
-                    float cn = clumpNoise.GetNoise2D(wx, wz) * 0.5f + 0.5f;
-                    float accept = Mathf.Lerp(1f, cn, FlowerClumpBias);
-                    if (rng.Randf() > accept)
-                        continue;
-                }
-
-                float sy = SampleGrassSurfaceY(tile, wx, wz) + FlowerSurfaceOffset;
-                var pos = new Vector3(wx, sy, wz);
-
-                float yaw = rng.RandfRange(0f, Mathf.Tau);
-                float tiltA = rng.RandfRange(0f, FlowerTiltJitter);
-                float tiltDir = rng.RandfRange(0f, Mathf.Tau);
-                float s = Mathf.Max(0.02f, FlowerScale * (1f + rng.RandfRange(-FlowerScaleJitter, FlowerScaleJitter)));
-
-                var basis = new Basis(Vector3.Up, yaw);
-                var tiltAxis = new Vector3(Mathf.Cos(tiltDir), 0f, Mathf.Sin(tiltDir));
-                basis = new Basis(tiltAxis, tiltA) * basis;
-                basis = basis.Scaled(new Vector3(s, s, s));
-
-                int variant = PickVariant();
-                tfBuckets[variant].Add(new Transform3D(basis, pos));
+                int variant = PickVariant(field.Rng, all, variantWeights);
+                tfBuckets[variant].Add(placed);
 
                 if (colBuckets != null)
                 {
                     Color c = paletteOk
-                        ? FlowerPalette[rng.RandiRange(0, FlowerPalette.Length - 1)]
+                        ? FlowerPalette[field.Rng.RandiRange(0, FlowerPalette.Length - 1)]
                         : Colors.White;
                     colBuckets[variant].Add(c);
                 }
             }
         }
 
-        Node parent = PropParent ?? this;
         for (int v = 0; v < variantCount; v++)
         {
-            var tf = tfBuckets[v];
-            if (tf.Count == 0)
+            if (tfBuckets[v].Count == 0)
                 continue;
 
-            var col = colBuckets?[v];
-            var mm = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                UseCustomData = col != null,
-                Mesh = variantMeshes[v],
-                InstanceCount = tf.Count
-            };
-
-            for (int i = 0; i < tf.Count; i++)
-            {
-                mm.SetInstanceTransform(i, tf[i]);
-                if (col != null)
-                    mm.SetInstanceCustomData(i, col[i]); // palette -> INSTANCE_CUSTOM (frees vertex colour for the mask)
-            }
-
-            // --- Explicit visibility AABB ---
-            // Same reasoning as the grass/canopy fields: Godot's auto-computed
-            // MultiMesh AABB is unreliable for world-space scattered instances.
-            // The whole field frustum-culls as a single unit on a small camera
-            // turn, so the flower layer vanishes in one pop at the screen edge.
-            // Build bounds from the actual instance origins and grow by mesh
-            // extent, scale band, and a wind-sway margin.
-            Vector3 mn = tf[0].Origin;
-            Vector3 mx = mn;
-            for (int i = 0; i < tf.Count; i++)
-            {
-                Vector3 o = tf[i].Origin;
-                mn.X = Mathf.Min(mn.X, o.X);
-                mn.Y = Mathf.Min(mn.Y, o.Y);
-                mn.Z = Mathf.Min(mn.Z, o.Z);
-                mx.X = Mathf.Max(mx.X, o.X);
-                mx.Y = Mathf.Max(mx.Y, o.Y);
-                mx.Z = Mathf.Max(mx.Z, o.Z);
-            }
+            // Mesh extent, scale band and a wind-sway margin.
             float meshExtent = variantMeshes[v].GetAabb().Size.Length();
-            float grow = Mathf.Max(2.0f, meshExtent * FlowerScale * (1f + FlowerScaleJitter) + 1.0f);
-            mm.CustomAabb = new Aabb(mn, mx - mn).Grow(grow);
-
-            var mmi = new MultiMeshInstance3D
-            {
-                Name = $"FlowerPropField_{v}",
-                Multimesh = mm,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-            };
-            if (!UseMeshSurfaceMaterials)
-                mmi.MaterialOverride = FlowerMaterial; // single material across all surfaces
-            mmi.AddToGroup(FlowerPropGroup);
-            parent.AddChild(mmi);
-            mmi.GlobalTransform = Transform3D.Identity;
+            float margin = Mathf.Max(2.0f, meshExtent * FlowerScale * (1f + FlowerScaleJitter) + 1.0f);
+            AddScatterField(FlowerPropGroup, $"FlowerPropField_{v}", variantMeshes[v],
+                UseMeshSurfaceMaterials ? null : FlowerMaterial,
+                tfBuckets[v], colBuckets?[v],  // palette -> INSTANCE_CUSTOM (frees vertex colour for the mask)
+                margin, GeometryInstance3D.ShadowCastingSetting.Off);
         }
     }
 
-    private static bool InsideHex(Vector2 p, Vector2[] nbrDir, float apothem)
-    {
-        for (int k = 0; k < 6; k++)
-        {
-            if (p.Dot(nbrDir[k]) > apothem)
-                return false;
-        }
-        return true;
-    }
-
-    private void ClearFlowerProps()
-    {
-        Node parent = PropParent ?? this;
-        foreach (Node child in parent.GetChildren())
-        {
-            if (child.IsInGroup(FlowerPropGroup))
-                child.QueueFree();
-        }
-    }
+    private void ClearFlowerProps() => ClearScatter(FlowerPropGroup);
 
     // Placeholder rosette, used only if no FlowerMeshes and no FlowerMesh are set.
     private static Mesh BuildProceduralFlowerMesh()

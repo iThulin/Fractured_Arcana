@@ -393,6 +393,7 @@ public static class SceneMoments
         CanvasLayer layer = _notice;
         dialog.Confirmed += () => layer.QueueFree();
         dialog.Canceled += () => layer.QueueFree();
+        DialogFit.Dress(dialog);
         layer.AddChild(dialog);
         tree.Root.CallDeferred(Node.MethodName.AddChild, layer);
         dialog.CallDeferred(Window.MethodName.PopupCentered);
