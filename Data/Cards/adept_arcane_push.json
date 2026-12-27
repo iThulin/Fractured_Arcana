@@ -25,12 +25,11 @@
 		"name": "Repulse",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Push all adjacent enemies 1 tile.",
+		"rules_text": "Push adjacent enemies 1 tile. Collisions deal 1 damage.",
 		"tags": [],
 		"targeting": {
 			"type": "aoe",
-			"range": 1,
-			"los": true,
+			"radius": 1,
 			"enemies_only": true
 		},
 		"effect": {
@@ -71,7 +70,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push all adjacent enemies 2 tiles."
+					"value": "Push adjacent enemies 2 tiles. Collisions deal 1 damage."
 				}
 			],
 			"top_name": "Force Push+",
@@ -111,13 +110,13 @@
 						"type": "sequence",
 						"steps": [
 							{
+								"type": "damage",
+								"amount": 2
+							},
+							{
 								"type": "push",
 								"tiles": 2,
 								"collision_damage": 2
-							},
-							{
-								"type": "damage",
-								"amount": 2
 							}
 						]
 					}
@@ -125,7 +124,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push all adjacent enemies 2 tiles (collisions deal 2 damage) and deal 2 damage."
+					"value": "Deal 2 damage to adjacent enemies, then push them 2 tiles. Collisions deal 2 damage."
 				}
 			],
 			"bottom_name": "Shockwave"

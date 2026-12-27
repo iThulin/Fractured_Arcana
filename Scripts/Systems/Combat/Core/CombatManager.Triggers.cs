@@ -1211,7 +1211,7 @@ public partial class CombatManager
                 continue;
             foreach (var half in new[] { card.TopHalf, card.BottomHalf })
             {
-                if (half == null || half.Speed == PlaySpeed.Studied)   // only Reflexes respond
+                if (half == null || !State.IsReflex(half, unit))   // only Reflexes respond
                     continue;
                 if (State.IsOncePerFightSpent(half))   // a spent fight-long half cannot answer
                     continue;

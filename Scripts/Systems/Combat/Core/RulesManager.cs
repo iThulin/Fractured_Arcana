@@ -276,10 +276,11 @@ public static class Rules
             return false;
         }
 
-        if (a.Speed == PlaySpeed.Studied && s.Step != "Main")
+        bool reflex = s.IsReflex(a, s.ActiveCasterUnit);
+        if (!reflex && s.Step != "Main")
             return false;
 
-        if (a.Speed != PlaySpeed.Studied && s.EnemyPhaseContext)
+        if (reflex && s.EnemyPhaseContext)
         {
             var casterUnit = s.UnitsInPlay?.Find(u => u != null && u.Name == caster.Name);
             if (casterUnit?.Attunement is FateAttunement fate && fate.HasFreeReaction)
@@ -411,7 +412,7 @@ public static class Rules
         // still paid, and never consumed the grant. Now: skip payment entirely
         // and consume. Enemy-phase + non-Sorcery gated, mirroring CanCast.
         bool freeResponse = false;
-        if (a.Speed != PlaySpeed.Studied && s.EnemyPhaseContext)
+        if (s.IsReflex(a, s.ActiveCasterUnit) && s.EnemyPhaseContext)
         {
             var freeUnit = s.UnitsInPlay?.Find(u => u != null && u.Name == caster.Name);
             if (freeUnit?.Attunement is FateAttunement freeFate && freeFate.HasFreeReaction)
@@ -420,17 +421,6 @@ public static class Rules
                 freeFate.ConsumeFreeReaction();
                 s.Log($"[TimeBank] Full-bank free response: {a.Name} costs nothing.");
             }
-        }
-
-        // ── Chronomancer: consume queued cost reduction ──────────────────────────
-        // (2026-07-29) Folded in BEFORE the refund. Previously this was consumed
-        // AFTER the refund block had already run, so Accelerando's discount was
-        // eaten and never paid back; the log even printed the amount it wasn't
-        // refunding.
-        if (s.NextSpellCostReduction > 0)
-        {
-            manaDiscount += s.NextSpellCostReduction;
-            s.NextSpellCostReduction = 0; // single-use, consumed here
         }
 
         // Pay at the per-card EFFECTIVE price (tithe and per-card discount live in

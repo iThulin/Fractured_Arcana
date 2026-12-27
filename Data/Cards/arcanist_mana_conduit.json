@@ -33,7 +33,7 @@
 		"name": "Surge Bolt",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 3 damage per spell you have cast this turn (including this). Minimum 3.",
+		"rules_text": "Deal 3 damage per spell you have cast this turn, this one included. Minimum 3.",
 		"tags": [
 			"arcane"
 		],
@@ -69,13 +69,17 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "damage_per_spell_cast",
+						"amount": 4,
+						"min": 4
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage per spell cast this turn (including this). Minimum 4."
+					"value": "Deal 4 damage per spell you have cast this turn, this one included."
 				}
 			]
 		},
@@ -105,13 +109,17 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.min",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "damage_per_spell_cast",
+						"amount": 4,
+						"min": 6
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage per spell cast this turn. Minimum 6."
+					"value": "Deal 4 damage per spell you have cast this turn, this one included. Minimum 6."
 				}
 			]
 		},
@@ -153,13 +161,17 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "damage_per_spell_cast",
+						"amount": 5,
+						"min": 6
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 5 damage per spell cast this turn. Minimum 6."
+					"value": "Deal 5 damage per spell you have cast this turn, this one included. Minimum 6."
 				}
 			]
 		},
@@ -217,10 +229,8 @@
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "unit",
-									"range": 3,
-									"los": false,
-									"enemies_only": true
+									"type": "nearest_to_target",
+									"range": 3
 								},
 								"do": {
 									"type": "damage_per_spell_cast",
@@ -234,7 +244,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 5 per spell cast this turn (min 6) to target, and 3 per spell to the nearest other enemy."
+					"value": "Deal 5 damage per spell you have cast this turn, this one included (minimum 6). Deal 3 per spell to the nearest other enemy within 3."
 				}
 			]
 		}

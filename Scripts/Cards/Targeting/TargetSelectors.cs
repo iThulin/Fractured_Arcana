@@ -344,6 +344,8 @@ public sealed class SelectAreaTarget : ITargetSelector
     public int AimRange;
     /// <summary>Only the caster's side, the caster included.</summary>
     public bool FriendliesOnly;
+    /// <summary>Leaves the caster out, for "allies within N".</summary>
+    public bool ExcludeCaster;
     public bool IncludeTiles;
 
     public SelectAreaTarget(int r, bool enemiesOnly, bool includeTiles)
@@ -385,6 +387,7 @@ public sealed class SelectAreaTarget : ITargetSelector
         {
             if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null) continue;
             if (!TargetingHelpers.PassesTeamFilter(unit, casterUnit, EnemiesOnly, FriendliesOnly)) continue;
+            if (ExcludeCaster && unit == casterUnit) continue;
             if (reach.Contains(unit.CurrentTile.Axial)) targets.Items.Add(unit);
         }
 
@@ -643,6 +646,8 @@ public sealed class SelectAdjacentToTarget : ITargetSelector
 public sealed class SelectNearestToTarget : ITargetSelector
 {
     public int Range;
+    /// <summary>Picks the nearest of the caster's own side instead of the nearest enemy.</summary>
+    public bool FriendliesOnly;
 
     public SelectNearestToTarget(int range = 3) { Range = range; }
 
@@ -695,7 +700,7 @@ public sealed class SelectNearestToTarget : ITargetSelector
         foreach (var unit in s.UnitsInPlay)
         {
             if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null) continue;
-            if (unit.TeamId == casterUnit.TeamId) continue;
+            if ((unit.TeamId == casterUnit.TeamId) != FriendliesOnly) continue;
             if (excluded.Contains(unit)) continue;
 
             int dist = s.Grid.Distance(origin, unit.CurrentTile.Axial);

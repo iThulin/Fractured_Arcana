@@ -147,7 +147,7 @@ public partial class CombatManager
             if (p == null || !IsInstanceValid(p) || !p.Stats.IsAlive || p.CurrentTile == null
                 || p.RevisedEditionRadius <= 0 || grid.Distance(p.CurrentTile.Axial, tile) > p.RevisedEditionRadius)
                 continue;
-            if (p.Attunement is not ArcaneAttunement arc || arc.Charge < 1)
+            if (p.Attunement is not ArcaneAttunement arc || !arc.CanSpend(1))
                 continue;
             var mark = enemyUnits
                 .Where(e => e != null && IsInstanceValid(e) && e.Stats.IsAlive && e.CurrentTile != null && !e.IsStructure)

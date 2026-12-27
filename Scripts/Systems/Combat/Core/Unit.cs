@@ -121,6 +121,13 @@ public partial class Unit : Node3D
     public int NextSpellBonusDamage = 0;
     /// <summary>Red Ink (Arcanist): how much the next enemy spell within 3 is cut by.</summary>
     public int RedInkAmount = 0;
+    /// <summary>Strength of the mana_taxed status: how many turns later this enemy's spells land.</summary>
+    public int ManaTax = 1;
+
+    /// <summary>Spells this unit casts that cost at least this much mana are Reflex speed
+    /// (0 means all of them). Null when no effect grants it.</summary>
+    public int? ReflexFromCost;
+
     /// <summary>Blot (Arcanist): how much this enemy's next spell is cut by.</summary>
     public int NextSpellPenalty = 0;
     /// <summary>Extend (Arcanist): range added to this unit's next spell, and whether it

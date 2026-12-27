@@ -329,7 +329,7 @@ public static partial class CardScriptRegistry
         // Shield, armor and heal go to the caster unless "to_target" is true.
         // Shield: { "type": "shield", "amount": n, "to_target": bool }
         RegisterEffect("shield", n =>
-            new GiveShieldEffect(n.GetProperty("amount").GetInt32()) { ToTarget = Flag(n, "to_target") }.WithTag("Defense"));
+            new GiveShieldEffect(n.GetProperty("amount").GetInt32()) { ToTarget = Flag(n, "to_target"), BecomesArmor = Flag(n, "persist_as_armor") }.WithTag("Defense"));
 
         // Armor: { "type": "armor", "amount": n }
         RegisterEffect("armor", n =>
@@ -702,7 +702,7 @@ public static partial class CardScriptRegistry
         });
 
         // AoE selector: { "type": "aoe", "radius": n, "enemies_only": bool, "friendlies_only": bool,
-        //                 "include_tiles": bool, "aim_range": n }
+        //                 "include_tiles": bool, "exclude_caster": bool, "aim_range": n }
         // As a half's main targeting it is centred on the caster, or, with aim_range, on a
         // tile the player picks within that range.
         RegisterTargeter("aoe", n =>
@@ -710,7 +710,7 @@ public static partial class CardScriptRegistry
             int radius = n.TryGetProperty("radius", out var r) ? r.GetInt32() : 1;
             bool enemiesOnly = n.TryGetProperty("enemies_only", out var eo) && eo.GetBoolean();
             bool includeTiles = n.TryGetProperty("include_tiles", out var it) && it.GetBoolean();
-            return new SelectAreaTarget(radius, enemiesOnly, includeTiles) { FriendliesOnly = Flag(n, "friendlies_only"), AimRange = n.TryGetProperty("aim_range", out var ar) ? ar.GetInt32() : 0 };
+            return new SelectAreaTarget(radius, enemiesOnly, includeTiles) { FriendliesOnly = Flag(n, "friendlies_only"), ExcludeCaster = Flag(n, "exclude_caster"), AimRange = n.TryGetProperty("aim_range", out var ar) ? ar.GetInt32() : 0 };
         });
 
         // Cone selector: { "type": "cone", "range": n, "enemies_only": bool }
@@ -742,11 +742,11 @@ public static partial class CardScriptRegistry
             return new SelectByTagTarget(tag, enemyOnly);
         });
 
-        // Nearest to target selector: { "type": "nearest_to_target", "range": n }
+        // Nearest to target selector: { "type": "nearest_to_target", "range": n, "friendlies_only": bool }
         RegisterTargeter("nearest_to_target", n =>
         {
             int range = n.TryGetProperty("range", out var r) ? r.GetInt32() : 3;
-            return new SelectNearestToTarget(range);
+            return new SelectNearestToTarget(range) { FriendliesOnly = Flag(n, "friendlies_only") };
         });
 
         // Line selector: { "type": "line", "length": n, "enemies_only": bool, "include_tiles": bool }

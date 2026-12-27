@@ -33,6 +33,42 @@ public sealed class GameState
 
     /// <summary>The most recently resolved StackItem. Set by Resolver.ResolveTop; read by replicate/echo/mana-refund effects.</summary>
     public StackItem LastResolvedItem;
+
+    /// <summary>One spell cast from a card this turn, for effects that copy an earlier spell.</summary>
+    public sealed record CastRecord(Unit Caster, CardHalf Half, Card Card, int BonusDamage);
+
+    /// <summary>Spells cast from cards this turn, oldest first. Cleared as the player's turn starts.</summary>
+    public readonly List<CastRecord> CastsThisTurn = new();
+
+    /// <summary>Cards that return to the hand after their next cast instead of being discarded.
+    /// Consumed by CombatManager's discard step.</summary>
+    public readonly HashSet<Guid> ReturnAfterCast = new();
+
+    /// <summary>Halves that are Reflex speed for the rest of the fight (Magnum Opus).</summary>
+    public readonly HashSet<CardHalf> ReflexHalves = new();
+
+    /// <summary>Casts a half for free, aimed automatically: at the given unit when it is a legal
+    /// target, otherwise at the nearest enemy or the most wounded ally. The last value scales
+    /// the damage. False when nothing could be aimed at. Set by CombatManager.</summary>
+    public Func<Unit, CardHalf, Unit, float, bool> FreeCast;
+
+    /// <summary>True when this unit may cast the ability as a response.</summary>
+    public bool IsReflex(Ability a, Unit caster) =>
+        a != null && (a.Speed == PlaySpeed.Reflex
+            || (a is CardHalf half && (ReflexHalves.Contains(half)
+                || (caster?.ReflexFromCost is int from && half.ManaCost >= from))));
+
+    /// <summary>Mana off this caster's next spell from cards and items that say "your next
+    /// spell costs less". Read by ManaCost.EffectiveAmount.</summary>
+    public int NextSpellDiscount(Unit caster)
+    {
+        int off = 0;
+        if (ActiveEffects != null && caster != null)
+            foreach (var e in ActiveEffects)
+                if (!e.IsExpired)
+                    off += e.CostReduction(caster);
+        return off;
+    }
     public int SpellsCastThisTurn = 0;
 
     /// <summary>Once-per-fight halves already cast this fight (CardHalf.OncePerFight),
@@ -87,11 +123,6 @@ public sealed class GameState
     /// resolutions). Lets effects that outlive the cast, such as a scheduled spell,
     /// name themselves after the card that made them.</summary>
     public string ResolvingAbilityName;
-
-    /// <summary>
-    /// Mana cost reduction applied to the player's NEXT spell. Cleared after use.
-    /// </summary>
-    public int NextSpellCostReduction = 0;
 
     /// <summary>
     /// Extra cost applied to enemy spells this round (Ritardando). Enemies pay no
@@ -237,8 +268,8 @@ public sealed class GameState
     // ── Per-card cost modifiers (2026-07-29) ─────────────────────────────────
 
     /// <summary>Per-card-INSTANCE mana discounts, keyed by Card.InstanceId. This is
-    /// the field the scry doc-comment said "does not exist yet": NextSpellCostReduction
-    /// is single-use and global, so it cannot express "THIS specific card costs 1
+    /// the field the scry doc-comment said "does not exist yet": "your next spell" discounts
+    /// apply to whichever spell comes next, so they cannot express "THIS specific card costs 1
     /// less" (Precognition, Borrowed Future, Eternal Recall). Keyed by Guid rather
     /// than by Card because halves are SHARED between instances (CardDatabase's clone
     /// is shallow); a discount stored anywhere on the card object would discount

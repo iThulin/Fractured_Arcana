@@ -136,6 +136,31 @@ public static class CardUpgradeApplier
         }
     }
 
+    /// <summary>True when the card has a step written for this half at this tier. A tier that
+    /// is not written changes nothing, so it must never be sold.</summary>
+    public static bool HasTier(string blueprintId, bool isTop, int tier)
+    {
+        var bp = CardDatabase.Blueprints.Find(b =>
+            string.Equals(b.Id, blueprintId, StringComparison.OrdinalIgnoreCase));
+        string json = bp == null ? null : FindAndReadCardJson(bp);
+        if (json == null)
+            return false;
+        try
+        {
+            if (JsonNode.Parse(json)["upgrades"] is not JsonArray upgrades)
+                return false;
+            string half = tier == 1 ? "both" : isTop ? "top" : "bottom";
+            foreach (var entry in upgrades)
+                if (entry["tier"]?.GetValue<int>() == tier && entry["half"]?.GetValue<string>() == half)
+                    return true;
+        }
+        catch (Exception e)
+        {
+            GD.PrintErr($"[CardUpgradeApplier] Could not read the tiers of '{blueprintId}': {e.Message}");
+        }
+        return false;
+    }
+
     // Add helpers for the new per-half getters
     public static string GetTopUpgradeDescription(string blueprintId, int tier)
         => GetHalfUpgradeDescription(blueprintId, tier, "top");

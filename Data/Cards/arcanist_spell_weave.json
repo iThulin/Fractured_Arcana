@@ -8,7 +8,7 @@
 		"name": "Spell Weave",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 5 damage. Your next spell this turn costs 1 less and deals +2.",
+		"rules_text": "Deal 5 damage. Your next spell this turn costs 1 less and deals +2 damage.",
 		"tags": [
 			"arcane"
 		],
@@ -74,7 +74,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Your next spell this turn costs 1 less and deals +2."
+					"value": "Deal 7 damage. Your next spell this turn costs 1 less and deals +2 damage."
 				},
 				{
 					"half": "bottom",
@@ -102,7 +102,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Your next spell this turn costs 2 less and deals +2."
+					"value": "Deal 7 damage. Your next spell this turn costs 2 less and deals +2 damage."
 				}
 			]
 		},
@@ -120,7 +120,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Move 3. Gain 2 Charge."
+					"value": "Move 3 tiles. Gain 2 Charge."
 				}
 			]
 		},
@@ -138,7 +138,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Your next spell this turn costs 2 less and deals +4."
+					"value": "Deal 7 damage. Your next spell this turn costs 2 less and deals +4 damage."
 				}
 			]
 		},
@@ -166,8 +166,16 @@
 				},
 				{
 					"half": "bottom",
+					"field": "targeting",
+					"value": {
+						"type": "empty_tile",
+						"range": 4
+					}
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Teleport to any tile in range 4. Gain 2 Charge."
+					"value": "Teleport within 4. Gain 2 Charge."
 				}
 			]
 		},
@@ -185,7 +193,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. Your next 2 spells this turn cost 2 less and deal +4."
+					"value": "Deal 7 damage. Your next 2 spells this turn cost 2 less and deal +4 damage."
 				}
 			]
 		},
@@ -218,7 +226,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Teleport to any tile in range 4. Gain 2 Charge. Draw 1 card."
+					"value": "Teleport within 4. Gain 2 Charge. Draw 1 card."
 				}
 			]
 		}

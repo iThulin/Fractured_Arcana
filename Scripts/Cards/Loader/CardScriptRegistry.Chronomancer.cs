@@ -94,7 +94,11 @@ public static partial class CardScriptRegistry
         {
             int amount = n.TryGetProperty("amount", out var a) ? a.GetInt32() : 1;
             string scope = n.TryGetProperty("scope", out var s) ? s.GetString() : "self_next";
-            return new CostModifyEffect(amount, scope).WithTag("Foresight");
+            return new CostModifyEffect(amount, scope)
+            {
+                Count = n.TryGetProperty("count", out var c) ? c.GetInt32() : 1,
+                Foresight = n.TryGetProperty("foresight", out var f) ? f.GetInt32() : 0,
+            }.WithTag("Foresight");
         });
 
         // Postpone the next N turns of the target (enemy or self), causing their next N actions to be delayed until after the current turn ends

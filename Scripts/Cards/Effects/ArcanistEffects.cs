@@ -66,6 +66,44 @@ public sealed class SpendChargeDamageEffect : EffectBase
 		SelfDamagePerCharge = Math.Max(0, selfDamagePerCharge);
 	}
 
+	/// <summary>Charge left in the reserve when the card spends "all but" some.</summary>
+	public int Keep;
+	/// <summary>One shot per Charge: at the target until it falls, then at the nearest other
+	/// enemy within <see cref="SplitRange"/> of the caster.</summary>
+	public bool Split;
+	private const int SplitRange = 6;
+
+	private static int SplitShots(GameState s, Unit caster, TargetSet targets, int shots, int total)
+	{
+		Unit mark = targets?.Items == null ? null
+			: targets.Items.Select(o => ResolveTargetUnit(s, o)).FirstOrDefault(u => u != null && u.Stats.IsAlive);
+		var struck = new HashSet<Unit>();
+		for (int i = 0; i < shots; i++)
+		{
+			if (mark == null || !GodotObject.IsInstanceValid(mark) || !mark.Stats.IsAlive)
+				mark = NearestFoe(s, caster, SplitRange);
+			if (mark == null)
+				break;
+			// The remainder rides on the first shot, so the shots add up to the total.
+			mark.ApplyDamage(total / shots + (i == 0 ? total % shots : 0), caster, targets.Delivery);
+			struck.Add(mark);
+			if (CombatSim.Active)   // a preview has no deaths to react to: show it all on the target
+			{
+				mark.ApplyDamage(total - total / shots - total % shots, caster, targets.Delivery);
+				break;
+			}
+		}
+		return struck.Count;
+	}
+
+	private static Unit NearestFoe(GameState s, Unit caster, int range) =>
+		caster?.CurrentTile == null || s?.Grid == null ? null
+			: s.UnitsInPlay.Where(u => u != null && GodotObject.IsInstanceValid(u) && u.Stats.IsAlive
+									   && u.TeamId != caster.TeamId && u.CurrentTile != null
+									   && s.Grid.Distance(caster.CurrentTile.Axial, u.CurrentTile.Axial) <= range)
+				.OrderBy(u => s.Grid.Distance(caster.CurrentTile.Axial, u.CurrentTile.Axial))
+				.FirstOrDefault();
+
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		var casterUnit = FindCasterUnit(s, caster);
@@ -75,13 +113,13 @@ public sealed class SpendChargeDamageEffect : EffectBase
 			return;
 		}
 
-		if (arc.Charge < MinSpend)
+		if (!arc.CanSpend(MinSpend))
 		{
 			s.Log($"[SpendChargeDamage] Not enough charge ({arc.Charge} < {MinSpend}). Nothing spent.");
 			return;
 		}
 
-		int want = MaxSpend > 0 ? Math.Min(MaxSpend, arc.Charge) : arc.Charge;
+		int want = MaxSpend > 0 ? MaxSpend : Math.Max(MinSpend, arc.Charge - Keep);
 		int spent = arc.Spend(want);
 		if (spent <= 0)
 			return;
@@ -89,7 +127,11 @@ public sealed class SpendChargeDamageEffect : EffectBase
 		int dmg = SpellDamage(s, caster, snap, spent * DamagePerCharge);
 		int hits = 0;
 
-		if (targets != null)
+		if (Split)
+		{
+			hits = SplitShots(s, casterUnit, targets, spent, dmg);
+		}
+		else if (targets != null)
 		{
 			foreach (var obj in targets.Items)
 			{
@@ -289,25 +331,6 @@ public sealed class GainChargePerBuffEffect : EffectBase
 }
 
 /// <summary>
-/// Gain Charge scaled by keyword count. Card-context keyword introspection is pending; grants `multiplier` (min 1) as a stable stand-in. 
-/// JSON: { "type":"gain_charge_per_keyword","multiplier":n }
-/// </summary>
-public sealed class GainChargePerKeywordEffect : EffectBase
-{
-	public int Multiplier;
-	public GainChargePerKeywordEffect(int multiplier) { Multiplier = Math.Max(1, multiplier); }
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		var u = FindCasterUnit(s, caster);
-		if (u?.Attunement is ArcaneAttunement a)
-		{
-			a.Add(Multiplier);
-			s.Log($"[GainChargePerKeyword] +{Multiplier} charge (flat stand-in until card keyword context is threaded).");
-		}
-	}
-}
-
-/// <summary>
 /// Arcane Drift (audit #16, 2026-07-29, the movement finally exists): grants
 /// MOVEMENT, armor/shield, and optionally charge per spell cast this turn, capped
 /// at Max. Movement is granted as Stats.BonusMoveRange, the same this-turn
@@ -344,108 +367,57 @@ public sealed class MovePerSpellCastEffect : EffectBase
 }
 
 /// <summary>
-/// Spend charge, deal flat damage; if lethal, mark the target exiled.
-/// JSON: { "type":"disintegrate","damage":n,"charge_cost":n,"exile_on_lethal":bool }
+/// Spend Charge and deal flat damage. A kill can leave no memorial (exile), and can give
+/// the Charge back.
+/// JSON: { "type":"disintegrate","damage":n,"charge_cost":n,"exile_on_lethal":bool,"refund_on_lethal":bool }
 /// </summary>
 public sealed class DisintegrateEffect : EffectBase
 {
-	public int Damage, ChargeCost; public bool ExileOnLethal;
-	public DisintegrateEffect(int damage, int chargeCost, bool exile) { Damage = damage; ChargeCost = chargeCost; ExileOnLethal = exile; }
+	public int Damage, ChargeCost;
+	public bool ExileOnLethal, RefundOnLethal;
+
+	public DisintegrateEffect(int damage, int chargeCost, bool exile, bool refund)
+	{
+		Damage = damage;
+		ChargeCost = chargeCost;
+		ExileOnLethal = exile;
+		RefundOnLethal = refund;
+	}
+
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		var c = FindCasterUnit(s, caster);
-		if (c?.Attunement is ArcaneAttunement a)
-		{
-			if (a.Charge < ChargeCost)
-			{ s.Log($"[Disintegrate] not enough charge ({a.Charge}/{ChargeCost})."); return; }
-			a.SetChargesDirectly(a.Charge - ChargeCost);
-		}
+		var owner = FindCasterUnit(s, caster);
+		var arc = owner?.Attunement as ArcaneAttunement;
 		if (targets?.Items == null)
 			return;
-		foreach (var o in targets.Items)
+		if (arc != null && !CombatSim.Active)
+		{
+			if (!arc.CanSpend(ChargeCost))
+			{
+				s.Log($"[Disintegrate] not enough charge ({arc.Charge}/{ChargeCost}).");
+				return;
+			}
+			arc.Spend(ChargeCost);
+		}
+
+		int amount = SpellDamage(s, caster, snap, Damage);
+		foreach (var o in targets.Items.ToList())
 		{
 			var u = ResolveTargetUnit(s, o);
-			if (u == null)
+			if (u == null || !u.Stats.IsAlive)
 				continue;
-			if (ExileOnLethal && u.Stats.Health + u.Stats.Shield + u.Stats.Armor <= Damage)
-				u.ApplyStatus("exiled", 99); // necromancer resurrect should check "exiled"
-			u.ApplyDamage(Damage);
-			s.Log($"[Disintegrate] {Damage} to {u.Name}" + (ExileOnLethal ? " (exile on lethal)" : ""));
+			// Marked before the hit, because a death resolves inside ApplyDamage.
+			if (ExileOnLethal)
+				u.ApplyStatus("exiled", 99);
+			u.ApplyDamage(amount, owner, targets.Delivery);
+			bool killed = !CombatSim.Active && (!GodotObject.IsInstanceValid(u) || !u.Stats.IsAlive);
+			if (killed && RefundOnLethal)
+				arc?.Add(ChargeCost);
+			else if (!killed && ExileOnLethal)
+				u.RemoveStatus("exiled");
+			s.Log($"[Disintegrate] {amount} to {(killed ? "the target. It is gone" : u.Name)}.");
 		}
-	}
-}
-
-/// <summary>
-/// Summons an Arcane Construct adjacent to the caster or on the targeted tile.
-/// Constructs are autonomous units (HP/ATK/Speed from JSON) that persist until
-/// killed or their duration expires. Duration is stored as a "construct" status
-/// whose countdown needs a per-turn status hook (standard status processing).
-/// JSON: { "type": "create_arcane_construct", "unit": "ArcaneConstruct",
-///         "hp": n, "damage": n, "speed": n, "duration": n }
-/// </summary>
-public sealed class CreateArcaneConstructEffect : EffectBase
-{
-	public string UnitKind;
-	public int HP, Damage, Speed, Duration;
-
-	public CreateArcaneConstructEffect(string kind, int hp, int damage, int speed, int duration)
-	{
-		UnitKind = kind;
-		HP = hp;
-		Damage = damage;
-		Speed = speed;
-		Duration = duration;
-	}
-
-	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-	{
-		if (s.OnSummonRequested == null)
-		{ s.Log("[CreateConstruct] No summon handler. Cannot spawn."); return; }
-
-		var casterUnit = FindCasterUnit(s, caster);
-		int team = casterUnit?.TeamId ?? 0;
-		int bonusDmg = casterUnit?.BonusSpellDamage ?? 0;
-
-		var spawnTile = FindSpawnTile(s, casterUnit, targets);
-		if (spawnTile == null)
-		{ s.Log("[CreateConstruct] No valid spawn tile."); return; }
-
-		var construct = s.OnSummonRequested(UnitKind, spawnTile, team);
-		if (construct == null)
-		{ s.Log("[CreateConstruct] Summon handler returned null."); return; }
-
-		construct.Stats.MaxHealth = HP;
-		construct.Stats.Health = HP;
-		construct.Stats.BaseSpeed = Speed;
-		construct.AttackDamage = Damage + bonusDmg;
-
-		// Duration tracked as a status; status-system per-turn processing decrements it.
-		// When "construct" reaches 0, the unit AI / status handler should kill the unit.
-		if (Duration > 0)
-			construct.ApplyStatus("construct", Duration);
-
-		s.Log($"[CreateConstruct] {UnitKind} at {spawnTile.Axial}: {HP}HP / {construct.AttackDamage}ATK.");
-	}
-
-	private static TileData FindSpawnTile(GameState s, Unit caster, TargetSet targets)
-	{
-		// Prefer explicit target tile
-		if (targets?.Items != null)
-			foreach (var o in targets.Items)
-			{
-				var t = InterfaceHelpers.ResolveTile(s, o);
-				if (t != null && !t.IsBlocked && !t.IsOccupied)
-					return t;
-			}
-		// Fall back to first empty neighbour of the caster
-		if (caster?.CurrentTile != null && s.Grid != null)
-			foreach (var coord in s.Grid.GetNeighbors(caster.CurrentTile.Axial))
-			{
-				var t = s.Grid.GetTile(coord);
-				if (t != null && !t.IsBlocked && !t.IsOccupied)
-					return t;
-			}
-		return null;
+		s.LastDamageDealt = amount;
 	}
 }
 
@@ -561,46 +533,97 @@ public sealed class SummonLivingSpellEffect : EffectBase
 }
 
 /// <summary>
-/// Queues a spell modifier effect that will apply to the next N spells cast by the caster.
-/// The modifier grants flat bonus damage, extra draw, and/or a status effect on hit.
+/// Queues a <see cref="QueuedSpellModifier"/> for the next N spells the caster casts this turn.
+/// JSON: { "type": "queue_next_spell_modifier", "applies_to": n, "bonus_damage": n,
+///         "cost_reduction": n, "extra_draw": n, "echo_nearest": bool, "echo_all": bool,
+///         "echo_count": n, "echo_range": n, "echo_fraction": f, "both_halves": bool,
+///         "other_half_cost_reduction": n, "return_to_hand": bool }
 /// </summary>
 public sealed class QueueNextSpellModifierLeafEffect : EffectBase
 {
-	public int BonusDamage, ExtraDraw, AppliesTo, StatusDuration;
+	public int BonusDamage, ExtraDraw, AppliesTo = 1, StatusDuration = 1, CostReduction;
+	public int EchoTargets, EchoRange = 3, OtherHalfOff;
+	public float EchoFraction;
+	public bool BothHalves, ReturnToHand;
 	public string GrantStatus;
-
-	public QueueNextSpellModifierLeafEffect(int bd, int ed, int at, string gs, int sd)
-	{
-		BonusDamage = bd;
-		ExtraDraw = ed;
-		AppliesTo = Math.Max(1, at);
-		GrantStatus = gs;
-		StatusDuration = sd;
-	}
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
+		if (CombatSim.Active)
+			return;
 		var unit = FindCasterUnit(s, caster);
 		s.ActiveEffects ??= new List<PersistentEffect>();
 		s.ActiveEffects.Add(new QueuedSpellModifier(
-			BonusDamage, ExtraDraw, AppliesTo, GrantStatus, StatusDuration, caster, unit));
-		s.Log($"[QueueNextSpell] Queued +{BonusDamage} dmg / draw {ExtraDraw} on next {AppliesTo} spell(s).");
-		if (!CombatSim.Active)
-			RegisterManager.Fire("arc.next_spell");   // C4
+			BonusDamage, ExtraDraw, AppliesTo, GrantStatus, StatusDuration, caster, unit)
+		{
+			ManaOff = CostReduction,
+			EchoTargets = EchoTargets,
+			EchoRange = EchoRange,
+			EchoFraction = EchoFraction,
+			BothHalves = BothHalves,
+			OtherHalfOff = OtherHalfOff,
+			ReturnToHand = ReturnToHand,
+		});
+		s.Log($"[QueueNextSpell] The next {AppliesTo} spell(s) are changed.");
+		RegisterManager.Fire("arc.next_spell");   // C4
 	}
 }
 
+/// <summary>Until your next turn starts, Charge costs are halved or free.
+/// JSON: { "type": "charge_cost_modifier", "mode": "halved"|"zero" }</summary>
 public sealed class ChargeCostModifierLeafEffect : EffectBase
 {
-	public int ChargePerMana, Turns;
-	public ChargeCostModifierLeafEffect(int cpm, int turns) { ChargePerMana = cpm; Turns = turns; }
+	public float Factor;
+	public ChargeCostModifierLeafEffect(float factor) { Factor = Math.Clamp(factor, 0f, 1f); }
+
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		if (CombatSim.Active || FindCasterUnit(s, caster)?.Attunement is not ArcaneAttunement arc)
+			return;
+		arc.ChargeCostFactor = Math.Min(arc.ChargeCostFactor, Factor);
+		s.Log(Factor <= 0f ? "[ChargeCost] Charge costs are 0." : "[ChargeCost] Charge costs are halved, rounded up.");
+	}
+}
+
+/// <summary>Your spells that cost at least N mana are Reflex speed, until your next turn
+/// starts or for the rest of the fight.
+/// JSON: { "type": "grant_reflex", "from_cost": n, "permanent": bool }</summary>
+public sealed class GrantReflexEffect : EffectBase
+{
+	public int FromCost;
+	public bool Permanent;
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		var unit = FindCasterUnit(s, caster);
+		if (unit == null || CombatSim.Active)
+			return;
+		if (Permanent)
+		{
+			unit.ReflexFromCost = Math.Min(unit.ReflexFromCost ?? int.MaxValue, FromCost);
+			return;
+		}
+		if (unit.ReflexFromCost is int already && already <= FromCost)
+			return;
 		s.ActiveEffects ??= new List<PersistentEffect>();
-		s.ActiveEffects.Add(new ChargeCostModifierAura(ChargePerMana, Turns, caster, unit));
-		s.Log($"[ChargeCostModifier] Spells cost charge instead of mana for {Turns} turn(s).");
+		s.ActiveEffects.Add(new ReflexUntilNextTurn { OwnerUnit = unit, Owner = caster, Before = unit.ReflexFromCost, TurnsRemaining = 1 });
+		unit.ReflexFromCost = FromCost;
+		s.Log($"[Reflex] {unit.Name}'s spells are Reflex speed until the next turn.");
+	}
+}
+
+/// <summary>Puts <see cref="Unit.ReflexFromCost"/> back when the turn comes round.</summary>
+public sealed class ReflexUntilNextTurn : PersistentEffect
+{
+	public Unit OwnerUnit;
+	public int? Before;
+
+	public override void Tick(GameState s) => TurnsRemaining--;
+
+	public override void OnExpired(GameState s)
+	{
+		if (OwnerUnit != null && GodotObject.IsInstanceValid(OwnerUnit))
+			OwnerUnit.ReflexFromCost = Before;
 	}
 }
 
@@ -626,18 +649,31 @@ public sealed class OmniscienceLeafEffect : EffectBase
 	}
 }
 
+/// <summary>Omniscience's bottom, for the rest of the fight. JSON: { "type": "arcane_apotheosis",
+/// "charge_per_cast": n, "replicate_both_halves": bool, "reaction_threshold": n,
+/// "free_first_spell_each_turn": bool }</summary>
 public sealed class ArcaneApotheosisLeafEffect : EffectBase
 {
-	public int ChargePerSpell;
-	public ArcaneApotheosisLeafEffect(int cps) { ChargePerSpell = Math.Max(1, cps); }
+	public int ChargePerSpell = 1;
+	public bool ReplicateBothHalves, FreeFirstSpell;
+	/// <summary>Spells costing at least this much become Reflex. Null grants none.</summary>
+	public int? ReflexFromCost;
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		if (s.HasActiveEffect<ArcaneApotheosisAura>(caster))
+		if (CombatSim.Active || s.HasActiveEffect<ArcaneApotheosisAura>(caster))
 			return; // idempotent
 		var unit = FindCasterUnit(s, caster);
+		if (unit == null)
+			return;
 		s.ActiveEffects ??= new List<PersistentEffect>();
-		s.ActiveEffects.Add(new ArcaneApotheosisAura(ChargePerSpell, caster, unit));
+		s.ActiveEffects.Add(new ArcaneApotheosisAura(ChargePerSpell, caster, unit)
+		{
+			ReplicateBothHalves = ReplicateBothHalves,
+			FreeFirstSpell = FreeFirstSpell,
+		});
+		if (ReflexFromCost is int from)
+			unit.ReflexFromCost = Math.Min(unit.ReflexFromCost ?? int.MaxValue, from);
 		s.Log("[ArcaneApotheosis] Permanent: every spell you cast generates charge.");
 	}
 }
@@ -687,58 +723,82 @@ public sealed class BindCardLeafEffect : EffectBase
 	}
 }
 
+/// <summary>
+/// Casts copies of the last <see cref="Count"/> spells the caster cast this turn, oldest first,
+/// for free. Each copy is aimed automatically. A copy of a copying card is skipped, so two of
+/// them cannot feed each other.
+/// JSON: { "type": "replicate_last_spell", "count": n, "retain_buffs": bool, "both_halves": bool }
+/// </summary>
 public sealed class ReplicateLastSpellLeafEffect : EffectBase
 {
+	public int Count = 1;
+	/// <summary>The copy keeps the bonus damage the original was cast with.</summary>
+	public bool RetainBuffs;
+	public bool BothHalves;
+
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		var unit = FindCasterUnit(s, caster);
-		s.ActiveEffects ??= new List<PersistentEffect>();
-		s.ActiveEffects.Add(new ReplicateSpellAura(caster, unit));
-		s.Log("[ReplicateLastSpell] Your next spell will echo once.");
+		if (unit == null || s.FreeCast == null || CombatSim.Active)
+			return;
+		var picks = s.CastsThisTurn.Where(c => c.Caster == unit && !Copies(c.Half)).TakeLast(Count).ToList();
+		if (picks.Count == 0)
+		{
+			s.Log("[Replicate] No spell to copy yet this turn.");
+			return;
+		}
+		bool both = BothHalves || (s.ActiveEffects?.Any(e => e is ArcaneApotheosisAura { ReplicateBothHalves: true } a
+															 && a.OwnerUnit == unit) ?? false);
+		foreach (var cast in picks)
+		{
+			int extra = RetainBuffs ? Math.Max(0, cast.BonusDamage - unit.BonusSpellDamage) : 0;
+			unit.BonusSpellDamage += extra;
+			try
+			{
+				s.FreeCast(unit, cast.Half, null, 1f);
+				var other = cast.Card == null ? null
+					: cast.Half == cast.Card.TopHalf ? cast.Card.BottomHalf : cast.Card.TopHalf;
+				if (both && other != null && !Copies(other))
+					s.FreeCast(unit, other, null, 1f);
+			}
+			finally { unit.BonusSpellDamage -= extra; }
+			s.Log($"[Replicate] {cast.Half.Name} is cast again.");
+		}
 	}
+
+	internal static bool Copies(CardHalf half) => half?.Effects != null && half.Effects.Any(Copies);
+
+	private static bool Copies(IEffect e) =>
+		e is ReplicateLastSpellLeafEffect or CastDeckTopEffect || (e?.Children != null && e.Children.Any(Copies));
 }
 
 /// <summary>
-/// Spell Storm: reveal the top <see cref="Count"/> cards and cast their top halves
-/// for free, in an order the PLAYER chooses (2026-07-29). Sequencing three free
-/// spells is most of the card's skill expression, and the seam's OrderMatters flag
-/// exists for exactly this: pick-all-N is degenerate, ORDER-all-N is not.
-///
-/// (Previously this cast only the single top card, in deck order, whatever the
-/// card's `count` said, because the loader never read it.)
-/// Targets are inherited from the storm's own cast, as before; per-cast retargeting
-/// stays future work and the card text's "targeting enemies of your choice" is
-/// honest only up to that limit.
-/// JSON: { "type": "cast_deck_top", "count": n, "half": "top" }
+/// Spell Storm: reveal the top <see cref="Count"/> cards and cast them for free, in an order the
+/// player chooses. Each cast is aimed automatically: at the nearest enemy, or at the most
+/// wounded ally for a spell that helps. Then they are discarded, or go to the hand.
+/// JSON: { "type": "cast_deck_top", "count": n, "half": "top"|"both", "return_to_hand": bool }
 /// </summary>
 public sealed class CastDeckTopEffect : EffectBase
 {
 	public int Count;
+	public bool BothHalves, ReturnToHand;
 	public CastDeckTopEffect(int count = 1) { Count = Math.Max(1, count); }
 
-	private void CastOne(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap,
-						 UnitDeckData deck, Card card)
+	private void CastOne(GameState s, Unit unit, Card card)
 	{
-		if (card.TopHalf?.Effects == null || card.TopHalf.Effects.Length == 0)
-		{
-			deck.DiscardPile.Add(card);
-			s.Log($"[CastDeckTop] '{card.CardName}' has no effects.");
-			return;
-		}
-		s.Log($"[CastDeckTop] Auto-casting '{card.CardName}'.");
-		foreach (var eff in card.TopHalf.Effects)
-			eff.Resolve(s, caster, targets, snap);
-		deck.DiscardPile.Add(card);
+		foreach (var half in BothHalves ? new[] { card.TopHalf, card.BottomHalf } : new[] { card.TopHalf })
+			if (half != null && !ReplicateLastSpellLeafEffect.Copies(half))
+				s.Log(s.FreeCast(unit, half, null, 1f)
+					? $"[CastDeckTop] {half.Name} is cast for free."
+					: $"[CastDeckTop] {half.Name} finds no target.");
+		(ReturnToHand ? unit.DeckData.Hand : unit.DeckData.DiscardPile).Add(card);
 	}
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		var unit = FindCasterUnit(s, caster);
 		var deck = unit?.DeckData;
-		if (deck == null)
-			return;
-
-		if (CombatSim.Active)
+		if (deck == null || s.FreeCast == null || CombatSim.Active)
 			return;
 
 		if (deck.DrawPile.Count < Count && deck.DiscardPile.Count > 0)
@@ -753,14 +813,15 @@ public sealed class CastDeckTopEffect : EffectBase
 
 		if (take == 1)
 		{
-			CastOne(s, caster, targets, snap, deck, revealed[0]);
+			CastOne(s, unit, revealed[0]);
+			s.OnDrawCards?.Invoke(unit);
 			return;
 		}
 
 		var req = new CardChoiceRequest
 		{
 			Title = "Spell Storm",
-			Prompt = $"Cast these {take} top halves for free. Click them in the order they should resolve.",
+			Prompt = $"Cast these {take} cards for free. Click them in the order they should resolve.",
 			Owner = unit,
 			Candidates = revealed,
 			PickCount = take,
@@ -781,7 +842,7 @@ public sealed class CastDeckTopEffect : EffectBase
 						order.Add(c);
 
 				foreach (var c in order)
-					CastOne(s, caster, targets, snap, deck, c);
+					CastOne(s, unit, c);
 				s.OnDrawCards?.Invoke(unit);
 			},
 		};
@@ -789,17 +850,26 @@ public sealed class CastDeckTopEffect : EffectBase
 	}
 }
 
+/// <summary>Until your next turn starts, each spell you cast also casts the next card of your
+/// deck for free, then discards it. JSON: { "type": "convergence", "half": "top"|"costlier"|"both",
+/// "charge_per_trigger": n, "chain_depth": n }</summary>
 public sealed class ConvergenceLeafEffect : EffectBase
 {
-	public int Damage, Range, Turns;
-	public ConvergenceLeafEffect(int dmg, int range, int turns) { Damage = dmg; Range = range; Turns = turns; }
+	public string Half = "top";
+	public int ChargePerTrigger, ChainDepth;
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		var unit = FindCasterUnit(s, caster);
+		if (unit == null || CombatSim.Active)
+			return;
 		s.ActiveEffects ??= new List<PersistentEffect>();
-		s.ActiveEffects.Add(new ConvergenceAura(Damage, Range, Turns, caster, unit));
-		s.Log($"[Convergence] Each spell pulses {Damage} dmg to nearest enemy for {Turns} turn(s).");
+		s.ActiveEffects.Add(new ConvergenceAura
+		{
+			Half = Half, ChargePerTrigger = ChargePerTrigger, ChainDepth = ChainDepth,
+			Owner = caster, OwnerUnit = unit, TurnsRemaining = 1,
+		});
+		s.Log("[Convergence] Each spell you cast also casts the next card of your deck.");
 	}
 }
 
@@ -812,11 +882,12 @@ public sealed class ConvergenceLeafEffect : EffectBase
 ///
 /// The old version granted the caster +3 BonusSpellDamage on EVERY spell forever and
 /// never asked anything, a different and quietly stronger card than the one printed.
-/// JSON: { "type": "perfect_card", "count": n, "bonus": n }
+/// JSON: { "type": "perfect_card", "count": n, "bonus": n, "perfected_draws": bool, "perfected_reaction": bool }
 /// </summary>
 public sealed class PerfectCardEffect : EffectBase
 {
 	public int BonusDamage, Count;
+	public bool Draws, Reflex;
 	public PerfectCardEffect(int bd, int count) { BonusDamage = bd; Count = Math.Max(1, count); }
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
@@ -854,6 +925,14 @@ public sealed class PerfectCardEffect : EffectBase
 					// 99 floors both halves at 0 through ManaCost.EffectiveAmount;
 					// TryCastWithTargets skips consuming deltas on Perfected cards.
 					s.AddCardDiscount(card, 99);
+					if (Reflex)
+					{
+						if (card.TopHalf != null) s.ReflexHalves.Add(card.TopHalf);
+						if (card.BottomHalf != null) s.ReflexHalves.Add(card.BottomHalf);
+					}
+					if (Draws)
+						(s.ActiveEffects ??= new List<PersistentEffect>()).Add(new PerfectedDraw
+						{ CardId = card.InstanceId, OwnerUnit = unit, Owner = caster, TurnsRemaining = int.MaxValue });
 					s.Log($"[PerfectCard] '{card.CardName}' is Perfected: cost 0, +{BonusDamage}, not consumed on cast.");
 				}
 				s.OnDrawCards?.Invoke(unit);
@@ -863,19 +942,30 @@ public sealed class PerfectCardEffect : EffectBase
 	}
 }
 
-/// <summary>Active modifier that applies a bonus to the next N spells the owner casts.
-/// Fires via OnSpellCast (sets BonusDamage) and OnSpellResolved (clears it, draws, counts down).
+/// <summary>A Perfected card draws 1 card each time it is played (Magnum Opus).</summary>
+public sealed class PerfectedDraw : PersistentEffect
+{
+	public Guid CardId;
+	public Unit OwnerUnit;
+
+	public override void Tick(GameState s) { }
+
+	public override void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets)
+	{
+		if (casterUnit != OwnerUnit || s.LastResolvedItem?.SourceCard?.InstanceId != CardId)
+			return;
+		casterUnit.DeckData?.Draw(1);
+		s.OnDrawCards?.Invoke(casterUnit);
+	}
+}
+
+/// <summary>Changes the next N spells the owner casts this turn. OnSpellCast (before the spell
+/// resolves) adds the damage; OnSpellResolved takes it off again, does everything that happens
+/// after the spell, and counts down. The mana discount is priced by ManaCost.
 ///
-/// SYMMETRY GUARD (2026-07-29): OnSpellCast runs BEFORE the stack drain in
-/// CombatManager and OnSpellResolved runs AFTER it, but this modifier is
-/// ADDED during the drain (when the queueing spell resolves). So it used to
-/// miss its own cast's OnSpellCast yet get caught by its own cast's
-/// OnSpellResolved: it subtracted a bonus that was never added, expired on
-/// the spot, and permanently drove BonusSpellDamage negative. One playtest
-/// fight decayed from 5 damage to −11 across four rounds, and the buff had
-/// never actually applied to anything. _armedThisCast makes the remove-side
-/// fire only when the add-side actually ran, which both stops the drain and
-/// lets the modifier survive to buff the genuinely-next spell.</summary>
+/// The modifier is added while the card that queues it resolves, so it misses that card's
+/// OnSpellCast and sees its OnSpellResolved. <see cref="_armedThisCast"/> keeps it from
+/// spending itself there: only a spell it saw being cast counts.</summary>
 public sealed class QueuedSpellModifier : PersistentEffect
 {
     public int BonusDamage;
@@ -885,10 +975,28 @@ public sealed class QueuedSpellModifier : PersistentEffect
     public int GrantStatusDuration;
     public Unit OwnerUnit;
 
+    /// <summary>Mana off each spell.</summary>
+    public int ManaOff;
+    /// <summary>Foresight gained when each spell lands.</summary>
+    public int Foresight;
+
+    /// <summary>The spell also resolves on this many other enemies near its target.</summary>
+    public int EchoTargets;
+    public int EchoRange = 3;
+    /// <summary>Damage of each echo, as a share of the spell's. With no other targets to echo
+    /// to (<see cref="EchoTargets"/> 0) and a share above 0, the spell repeats on its own target.</summary>
+    public float EchoFraction;
+
+    /// <summary>The card's other half is cast too, for its own cost less <see cref="OtherHalfOff"/>.</summary>
+    public bool BothHalves;
+    public int OtherHalfOff;
+    public bool ReturnToHand;
+
     /// <summary>True only between an OnSpellCast that applied this bonus and
-    /// the matching OnSpellResolved. Guards against the self-consume bug
-    /// described in the class summary.</summary>
+    /// the matching OnSpellResolved.</summary>
     private bool _armedThisCast;
+    private Unit _firstTarget;
+    private Vector2I? _firstTile;
 
     public QueuedSpellModifier(int bonusDmg, int extraDraw, int appliesTo,
         string grantStatus, int statusDur, Entity owner, Unit ownerUnit)
@@ -900,10 +1008,12 @@ public sealed class QueuedSpellModifier : PersistentEffect
         GrantStatusDuration = statusDur;
         Owner = owner;
         OwnerUnit = ownerUnit;
-        TurnsRemaining = appliesTo + 4; // safety expiry even if never triggered
+        TurnsRemaining = 1;   // "this turn": gone when the next one starts
     }
 
     public override void Tick(GameState s) { TurnsRemaining--; }
+
+    public override int CostReduction(Unit caster) => caster == OwnerUnit && AppliesTo > 0 ? ManaOff : 0;
 
     public override void OnSpellCast(GameState s, Unit casterUnit, TargetSet targets)
     {
@@ -914,66 +1024,81 @@ public sealed class QueuedSpellModifier : PersistentEffect
         if (!string.IsNullOrEmpty(GrantStatus))
             casterUnit.ApplyStatus(GrantStatus, GrantStatusDuration);
         _armedThisCast = true;
+        _firstTarget = targets?.Items?.Select(o => TargetingHelpers.ResolveUnit(s, o))
+            .FirstOrDefault(u => u != null && u.TeamId != casterUnit.TeamId);
+        _firstTile = _firstTarget?.CurrentTile?.Axial;
         s.Log($"[QueuedModifier] Applied +{BonusDamage} dmg to this spell.");
     }
 
     public override void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets)
     {
-        // Only unwind what OnSpellCast actually applied. Without this guard
-        // the modifier fires on the very cast that created it (see class
-        // summary) and bleeds BonusSpellDamage below zero.
         if (!_armedThisCast || casterUnit != OwnerUnit || AppliesTo <= 0)
             return;
         _armedThisCast = false;
+        AppliesTo--;
+        if (AppliesTo <= 0)
+            TurnsRemaining = 0;
+
+        var item = s.LastResolvedItem;
+        if (EchoFraction > 0f && _firstTile is { } from && item?.Ability is CardHalf half)
+            Echo(s, casterUnit, half, from);
+        if (BothHalves && item?.SourceCard is { } card)
+            CastOtherHalf(s, casterUnit, card, item.Ability);
+        if (ReturnToHand && item?.SourceCard != null)
+            s.ReturnAfterCast.Add(item.SourceCard.InstanceId);
+
         // Remove the bonus so it does not carry to the next spell
         if (BonusDamage > 0)
             casterUnit.BonusSpellDamage -= BonusDamage;
         if (ExtraDraw > 0)
-            casterUnit.DeckData?.Draw(ExtraDraw);
-        AppliesTo--;
-        if (AppliesTo <= 0)
-            TurnsRemaining = 0;
-    }
-}
-
-public sealed class ChargeCostModifierAura : PersistentEffect
-{
-    public int ChargePerMana;
-    public Unit OwnerUnit;
-
-    public ChargeCostModifierAura(int chargePerMana, int turns, Entity owner, Unit ownerUnit)
-    {
-        ChargePerMana = Math.Max(1, chargePerMana);
-        TurnsRemaining = turns;
-        Owner = owner;
-        OwnerUnit = ownerUnit;
-    }
-
-    public override void Tick(GameState s) { TurnsRemaining--; }
-
-    public override void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets)
-    {
-        if (casterUnit != OwnerUnit)
-            return;
-        if (casterUnit.Attunement is not ArcaneAttunement arc)
-            return;
-
-        int manaCost = CastModifierHelpers.ReadManaCost(s.LastResolvedItem);
-        if (manaCost <= 0)
-            return;
-
-        int chargesNeeded = manaCost * ChargePerMana;
-        if (arc.Charge < chargesNeeded)
         {
-            s.Log($"[ChargeCostModifier] Not enough charge ({arc.Charge} < {chargesNeeded}). Mana stays spent.");
+            casterUnit.DeckData?.Draw(ExtraDraw);
+            s.OnDrawCards?.Invoke(casterUnit);
+        }
+        if (Foresight > 0 && casterUnit.Attunement is FateAttunement fate)
+            fate.GainCharges(Foresight);
+    }
+
+    private void Echo(GameState s, Unit caster, CardHalf half, Vector2I from)
+    {
+        if (s.FreeCast == null || s.Grid == null)
+            return;
+        if (EchoTargets <= 0)
+        {
+            if (_firstTarget != null && GodotObject.IsInstanceValid(_firstTarget) && _firstTarget.Stats.IsAlive)
+                s.FreeCast(caster, half, _firstTarget, EchoFraction);
             return;
         }
+        var others = s.UnitsInPlay
+            .Where(u => u != null && u != _firstTarget && GodotObject.IsInstanceValid(u) && u.Stats.IsAlive
+                        && u.TeamId != caster.TeamId && u.CurrentTile != null
+                        && s.Grid.Distance(from, u.CurrentTile.Axial) <= EchoRange)
+            .OrderBy(u => s.Grid.Distance(from, u.CurrentTile.Axial))
+            .Take(EchoTargets).ToList();
+        foreach (var other in others)
+        {
+            s.FreeCast(caster, half, other, EchoFraction);
+            s.Log($"[Echo] {half.Name} also lands on another enemy.");
+        }
+    }
 
-        casterUnit.GainMana(manaCost);
+    private void CastOtherHalf(GameState s, Unit caster, Card card, Ability cast)
+    {
+        var other = cast == card.TopHalf ? card.BottomHalf : card.TopHalf;
+        if (other == null || s.FreeCast == null)
+            return;
+        int due = Math.Max(0, other.ManaCost - OtherHalfOff);
+        if (due > 0 && !caster.TrySpendMana(due))
+        {
+            s.Log($"[Bind] {other.Name} costs {due} mana and is not cast.");
+            return;
+        }
         if (s.Mana.ContainsKey(Owner))
-            s.Mana[Owner] = casterUnit.Stats.Mana;
-        arc.Spend(chargesNeeded);
-        s.Log($"[ChargeCostModifier] Refunded {manaCost} mana; spent {chargesNeeded} charge.");
+            s.Mana[Owner] = caster.Stats.Mana;
+        var aim = _firstTarget != null && GodotObject.IsInstanceValid(_firstTarget) ? _firstTarget : null;
+        s.Log(s.FreeCast(caster, other, aim, 1f)
+            ? $"[Bind] {other.Name} is cast as well."
+            : $"[Bind] {other.Name} finds no target.");
     }
 }
 
@@ -1060,6 +1185,10 @@ public sealed class ArcaneApotheosisAura : PersistentEffect
 {
     public int ChargePerSpell;
     public Unit OwnerUnit;
+    public bool ReplicateBothHalves, FreeFirstSpell;
+
+    public override int CostReduction(Unit caster) =>
+        FreeFirstSpell && caster == OwnerUnit && caster.Attunement is ArcaneAttunement { SpellsCastThisTurn: 0 } ? 99 : 0;
 
     public ArcaneApotheosisAura(int chargePerSpell, Entity owner, Unit ownerUnit)
     {
@@ -1115,74 +1244,54 @@ public sealed class BoundCardAura : PersistentEffect
     }
 }
 
-public sealed class ReplicateSpellAura : PersistentEffect
-{
-    public Unit OwnerUnit;
-    private bool _triggered;
-
-    public ReplicateSpellAura(Entity owner, Unit ownerUnit)
-    {
-        Owner = owner;
-        OwnerUnit = ownerUnit;
-        TurnsRemaining = 4; // safety, expires even if never triggered
-    }
-
-    public override void Tick(GameState s) { TurnsRemaining--; }
-
-    public override void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets)
-    {
-        if (_triggered || casterUnit != OwnerUnit)
-            return;
-
-        var item = s.LastResolvedItem;
-        if (item == null || item.Caster != Owner)
-            return;
-
-        _triggered = true;
-        TurnsRemaining = 0; // consume
-
-        s.Log("[ReplicateSpell] Echoing last spell...");
-        foreach (var eff in item.Ability.Effects)
-            eff.Resolve(s, item.Caster, item.Targets, item.Snapshot);
-    }
-}
-
+/// <summary>See <see cref="ConvergenceLeafEffect"/>.</summary>
 public sealed class ConvergenceAura : PersistentEffect
 {
-    public int Damage, Range;
+    public string Half = "top";
+    public int ChargePerTrigger, ChainDepth;
     public Unit OwnerUnit;
-
-    public ConvergenceAura(int damage, int range, int turns, Entity owner, Unit ownerUnit)
-    {
-        Damage = damage;
-        Range = range;
-        TurnsRemaining = turns;
-        Owner = owner;
-        OwnerUnit = ownerUnit;
-    }
+    /// <summary>False until the card that made this has finished resolving, so it does not
+    /// answer its own cast.</summary>
+    private bool _armed;
 
     public override void Tick(GameState s) { TurnsRemaining--; }
 
+    public override void OnSpellCast(GameState s, Unit casterUnit, TargetSet targets)
+    {
+        if (casterUnit == OwnerUnit)
+            _armed = true;
+    }
+
     public override void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets)
     {
-        if (casterUnit != OwnerUnit || s?.Grid == null || casterUnit.CurrentTile == null)
+        if (!_armed || casterUnit != OwnerUnit || s.FreeCast == null)
             return;
-
-        Unit nearest = null;
-        int bestD = int.MaxValue;
-        foreach (var u in s.UnitsInPlay)
+        _armed = false;
+        var deck = casterUnit.DeckData;
+        for (int i = 0; i <= ChainDepth && deck != null; i++)
         {
-            if (u == null || !u.Stats.IsAlive || u.TeamId == casterUnit.TeamId || u.CurrentTile == null)
-                continue;
-            int d = s.Grid.Distance(casterUnit.CurrentTile.Axial, u.CurrentTile.Axial);
-            if (d <= Range && d < bestD)
-            { bestD = d; nearest = u; }
+            if (deck.DrawPile.Count == 0 && deck.DiscardPile.Count > 0)
+                deck.Reshuffle();
+            if (deck.DrawPile.Count == 0)
+                break;
+            var card = deck.DrawPile[0];
+            deck.DrawPile.RemoveAt(0);
+            deck.DiscardPile.Add(card);
+            foreach (var half in Pick(card))
+                if (half != null && !ReplicateLastSpellLeafEffect.Copies(half))
+                    s.Log(s.FreeCast(casterUnit, half, null, 1f)
+                        ? $"[Convergence] {half.Name} is cast for free."
+                        : $"[Convergence] {half.Name} finds no target.");
+            if (ChargePerTrigger > 0 && casterUnit.Attunement is ArcaneAttunement arc)
+                arc.Add(ChargePerTrigger);
         }
-
-        if (nearest != null)
-        {
-            nearest.ApplyDamage(Damage);
-            s.Log($"[Convergence] {nearest.Name} takes {Damage} from convergence pulse.");
-        }
+        s.OnDrawCards?.Invoke(casterUnit);
     }
+
+    private CardHalf[] Pick(Card card) => Half switch
+    {
+        "both" => new[] { card.TopHalf, card.BottomHalf },
+        "costlier" => new[] { (card.BottomHalf?.ManaCost ?? -1) > (card.TopHalf?.ManaCost ?? -1) ? card.BottomHalf : card.TopHalf },
+        _ => new[] { card.TopHalf },
+    };
 }

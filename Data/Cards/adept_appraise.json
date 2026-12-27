@@ -45,6 +45,11 @@
 					"half": "top",
 					"field": "effect.look",
 					"value": 4
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Look at the top 4 cards of your deck. Keep 1. The rest go to the bottom."
 				}
 			]
 		}

@@ -68,8 +68,20 @@
       "changes": [
         {
           "half": "top",
-          "field": "effect.steps[0].amount",
-          "value": 5
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage",
+                "amount": 5
+              },
+              {
+                "type": "gain_charge",
+                "amount": 1
+              }
+            ]
+          }
         },
         {
           "half": "top",
@@ -111,10 +123,8 @@
               {
                 "type": "retarget",
                 "targeting": {
-                  "type": "unit",
-                  "range": 2,
-                  "los": false,
-                  "enemies_only": true
+                  "type": "nearest_to_target",
+                  "range": 2
                 },
                 "do": {
                   "type": "damage",
@@ -127,7 +137,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Deal 5 damage to target and a second enemy within 2. Gain 1 Charge."
+          "value": "Deal 5 damage to the target and to the nearest other enemy within 2 of it. Gain 1 Charge."
         }
       ]
     },
@@ -157,13 +167,36 @@
       "changes": [
         {
           "half": "top",
-          "field": "effect.steps[1].amount",
-          "value": 2
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage",
+                "amount": 5
+              },
+              {
+                "type": "gain_charge",
+                "amount": 2
+              },
+              {
+                "type": "retarget",
+                "targeting": {
+                  "type": "nearest_to_target",
+                  "range": 2
+                },
+                "do": {
+                  "type": "damage",
+                  "amount": 5
+                }
+              }
+            ]
+          }
         },
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Deal 5 damage to target and a second enemy within 2. Gain 2 Charge."
+          "value": "Deal 5 damage to the target and to the nearest other enemy within 2 of it. Gain 2 Charge."
         }
       ]
     },
@@ -221,10 +254,8 @@
               {
                 "type": "retarget",
                 "targeting": {
-                  "type": "unit",
-                  "range": 3,
-                  "los": false,
-                  "enemies_only": true
+                  "type": "nearest_to_target",
+                  "range": 3
                 },
                 "do": {
                   "type": "damage",
@@ -238,7 +269,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Deal 6 damage to target and the 2 nearest enemies within 3. Gain 2 Charge."
+          "value": "Deal 6 damage to the target and to the 2 nearest other enemies, each within 3 of the last. Gain 2 Charge."
         }
       ]
     },

@@ -239,9 +239,10 @@ public partial class CombatManager : Node3D
                 return m;
             });
             CardUi.HalfSpentProvider = h => State != null && State.IsOncePerFightSpent(h);
+            CardUi.ReflexProvider = h => State != null && State.IsReflex(h, selectedUnit);
             CardDropHandler.SelfCastRedirect = (h, pos) =>
             {
-                if (h?.Targeting is not (SelectSelfTarget or SelectGlobalTarget))
+                if (h?.Targeting is not (SelectSelfTarget or SelectGlobalTarget or SelectAreaTarget { AimRange: 0 }))
                     return null;
                 if (deckUiManager != null && IsInstanceValid(deckUiManager) && deckUiManager.IsOverHand(pos))
                     return null;
@@ -391,6 +392,7 @@ public partial class CombatManager : Node3D
         ElementReactions.Log = null;
         StopTutorialMoments();   // a checklist stops listening with its fight
         CardUi.HalfSpentProvider = null;
+        CardUi.ReflexProvider = null;
         CardDropHandler.SelfCastRedirect = null;
     }
 
@@ -2834,6 +2836,7 @@ public partial class CombatManager : Node3D
 
             unit.Attunement?.Decay();
             State.SpellsCastThisTurn = 0;
+            State.CastsThisTurn.Clear();
             State.EnemiesKilledThisTurn = 0;
             State.ActionsNegatedThisTurn = 0;
             unit.RetaliateDamage = 0;   // Riposte lasts through the enemy turn only
@@ -4282,7 +4285,11 @@ public partial class CombatManager : Node3D
                 }
             }
 
-            if (unit.LeaveMemorialOnDeath.HasValue)
+            if (unit.HasStatus("exiled"))
+            {
+                State.Log($"[Exile] {unit.Name} leaves nothing behind. No memorial.");
+            }
+            else if (unit.LeaveMemorialOnDeath.HasValue)
             {
                 // Explicit card mark (Last Words), which overrides everything else.
                 int team = necroTeam >= 0 ? necroTeam : 0;
@@ -6755,9 +6762,38 @@ public partial class CombatManager : Node3D
     // Casting / card logic
     // ═══════════════════════════════════════════════════════════════════════
 
+    /// <summary>Charge the half must be able to spend: a card that cannot pay it is refused
+    /// before the mana is gone. A spend behind an "if you have Charge" does not count.</summary>
+    private static int ChargeNeeded(CardHalf half)
+    {
+        int need = 0;
+        void Walk(IEffect e)
+        {
+            switch (e)
+            {
+                case SpendChargeEffect spend: need += spend.Amount; break;
+                case SpendChargeDamageEffect burst: need += burst.MinSpend; break;
+                case DisintegrateEffect ray: need += ray.ChargeCost; break;
+                case SequenceEffect seq:
+                    foreach (var step in seq.Steps ?? Array.Empty<IEffect>())
+                        Walk(step);
+                    break;
+            }
+        }
+        foreach (var e in half.Effects ?? Array.Empty<IEffect>())
+            Walk(e);
+        return need;
+    }
+
     private bool CheckCastRequirements(CardHalf half, TargetSet targets, out string failReason)
     {
         failReason = null;
+        int charge = ChargeNeeded(half);
+        if (charge > 0 && selectedUnit?.Attunement is ArcaneAttunement reserve && !reserve.CanSpend(charge))
+        {
+            failReason = $"needs {reserve.CostOf(charge)} Charge. You have {reserve.Charge}.";
+            return false;
+        }
         if (half.Requirements == null || half.Requirements.Length == 0)
             return true;
 
@@ -7180,7 +7216,7 @@ public partial class CombatManager : Node3D
         // trigger and resolves first). Other schools opt in by reserving mana,
         // which evaporates at turn start; the Chronomancer's bank persists.
         // Outside a window, casting during the enemy phase stays blocked.
-        if (_priorityWindowOpen && half.Speed == PlaySpeed.Studied)
+        if (_priorityWindowOpen && !State.IsReflex(half, selectedUnit))
         {
             combatUI?.AppendActionLog("Studied spells cannot respond. Only Reflexes can.");
             GD.Print($"[Priority] rejected {half.Name}: Studied speed.");
@@ -7562,6 +7598,8 @@ public partial class CombatManager : Node3D
                     if (effect.Owner == Me && !effect.IsExpired)
                         effect.OnSpellCast(State, selectedUnit, targets);
 
+            int castBonus = selectedUnit?.BonusSpellDamage ?? 0;   // with this spell's buffs, for a copy that keeps them
+
             // Fate attunement
             if (selectedUnit?.Attunement is FateAttunement fate)
             {
@@ -7633,6 +7671,7 @@ public partial class CombatManager : Node3D
                 foreach (var effect in State.ActiveEffects.ToList())
                     if (effect.Owner == Me && !effect.IsExpired)
                         effect.OnSpellResolved(State, selectedUnit, targets);
+            State.CastsThisTurn.Add(new GameState.CastRecord(selectedUnit, resolvedHalf, cardUi.CardInstance, castBonus));
 
             RefreshEnemyRoster();
 
@@ -7646,7 +7685,12 @@ public partial class CombatManager : Node3D
             {
                 // Perfected cards (Magnum Opus, 2026-07-29) are not discarded after
                 // use. The card stays in hand, still costing 0.
-                if (State.PerfectedCards.ContainsKey(cardUi.CardInstance.InstanceId))
+                if (State.ReturnAfterCast.Remove(cardUi.CardInstance.InstanceId))
+                {
+                    combatUI?.AppendActionLog($"{cardUi.CardInstance.CardName} returns to your hand.");
+                    deckUiManager?.SafeRefreshUI();
+                }
+                else if (State.PerfectedCards.ContainsKey(cardUi.CardInstance.InstanceId))
                 {
                     GD.Print($"Perfected: {cardUi.CardInstance.CardName} returns to hand.");
                     combatUI?.AppendActionLog($"{cardUi.CardInstance.CardName} is Perfected, so it returns to your hand.");

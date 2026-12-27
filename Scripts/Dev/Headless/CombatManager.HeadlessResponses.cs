@@ -76,7 +76,7 @@ public partial class CombatManager
         foreach (bool top in new[] { true, false })
         {
             CardHalf half = top ? card.TopHalf : card.BottomHalf;
-            if (half == null || half.Speed != PlaySpeed.Reflex || State.IsOncePerFightSpent(half) ||
+            if (half == null || !State.IsReflex(half, responder) || State.IsOncePerFightSpent(half) ||
                 !UnitCanPlay(half, responder) || FindChooseOne(half.Effects) != null)
                 continue;
             Unit target = half.Name switch

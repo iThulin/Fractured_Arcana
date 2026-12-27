@@ -8,7 +8,7 @@
 		"name": "Arcane Echo",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Your next spell this turn also resolves on the nearest other enemy within 3 (the echo deals half).",
+		"rules_text": "Your next spell this turn also resolves on the nearest other enemy within 3 of its target, for half damage.",
 		"tags": [
 			"arcane"
 		],
@@ -26,7 +26,7 @@
 		"name": "Disrupt",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 5 damage. The target's spells cost 1 more for 2 turns.",
+		"rules_text": "Deal 5 damage. Spells it starts in the next 2 turns land 1 turn later.",
 		"tags": [
 			"arcane"
 		],
@@ -36,21 +36,7 @@
 			"los": true,
 			"enemies_only": true
 		},
-		"effect": {
-			"type": "sequence",
-			"steps": [
-				{
-					"type": "damage",
-					"amount": 5
-				},
-				{
-					"type": "apply_status",
-					"status": "mana_taxed",
-					"amount": 1,
-					"duration": 2
-				}
-			]
-		}
+		"effect": []
 	},
 	"upgrades": [
 		{
@@ -68,17 +54,12 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your next spell this turn also resolves on the nearest other enemy within 4 (the echo deals half)."
-				},
-				{
-					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 7
+					"value": "Your next spell this turn also resolves on the nearest other enemy within 4 of its target, for half damage."
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 7 damage. The target's spells cost 1 more for 2 turns."
+					"value": "Deal 7 damage. Spells it starts in the next 2 turns land 1 turn later."
 				}
 			]
 		},
@@ -96,7 +77,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your next spell this turn also resolves on the nearest other enemy within 4 at full damage."
+					"value": "Your next spell this turn also resolves on the nearest other enemy within 4 of its target, for full damage."
 				}
 			]
 		},
@@ -108,13 +89,8 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[1].amount",
-					"value": 2
-				},
-				{
-					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 7 damage. The target's spells cost 2 more for 2 turns."
+					"value": "Deal 7 damage. Spells it starts in the next 2 turns land 2 turns later."
 				}
 			]
 		},
@@ -132,7 +108,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your next spell this turn also resolves on the 2 nearest other enemies within 4 at full damage."
+					"value": "Your next spell this turn also resolves on the 2 nearest other enemies within 4 of its target, for full damage."
 				}
 			]
 		},
@@ -161,7 +137,6 @@
 							{
 								"type": "apply_status",
 								"status": "stunned",
-								"amount": 1,
 								"duration": 1
 							}
 						]
@@ -170,7 +145,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 7 damage. The target is Stunned for 1 turn. Its spells cost 2 more for 2 turns."
+					"value": "Deal 7 damage. The target is Stunned for 1 turn. Spells it starts in the next 2 turns land 2 turns later."
 				}
 			]
 		},
@@ -193,7 +168,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your next spell this turn also resolves on every other enemy within 4 at full damage."
+					"value": "Your next spell this turn also resolves on every other enemy within 4 of its target, for full damage."
 				}
 			]
 		},
@@ -206,34 +181,12 @@
 				{
 					"half": "bottom",
 					"field": "effect",
-					"value": {
-						"type": "sequence",
-						"steps": [
-							{
-								"type": "damage",
-								"amount": 9
-							},
-							{
-								"type": "retarget",
-								"targeting": {
-									"type": "aoe",
-									"radius": 2,
-									"enemies_only": true
-								},
-								"do": {
-									"type": "apply_status",
-									"status": "mana_taxed",
-									"amount": 2,
-									"duration": 2
-								}
-							}
-						]
-					}
+					"value": []
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 9 damage. All enemies within 2 of the target pay 2 more mana for spells for 2 turns."
+					"value": "Deal 9 damage. Spells that enemies within 2 of the target start in the next 2 turns land 2 turns later."
 				}
 			]
 		}

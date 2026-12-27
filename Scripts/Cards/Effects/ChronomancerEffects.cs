@@ -409,21 +409,20 @@ public sealed class TempBuffEffect : EffectBase
 
 /// <summary>
 /// Modifies mana costs.
-///   "self_next"  : your next spell costs Amount less (consumed after one spell).
+///   "self_next"  : your next Count spells this turn cost Amount less, and each gives
+///                  Foresight when it lands.
 ///   "enemy"      : enemy spells cost Amount more this round.
 ///
-/// Reads/writes fields added to GameState:
-///   GameState.NextSpellCostReduction (int)
-///   GameState.EnemySpellCostIncrease (int)
-///
-/// TryCastWithTargets applies NextSpellCostReduction as an additional
-/// manaDiscount. See ChronomancerWiringComplete.md §3.
-/// JSON: { "type": "cost_modify", "amount": n, "scope": "self_next"|"enemy" }
+/// "self_next" queues a QueuedSpellModifier; "enemy" raises GameState.EnemySpellCostIncrease.
+/// JSON: { "type": "cost_modify", "amount": n, "scope": "self_next"|"enemy", "count": n,
+///         "foresight": n }
 /// </summary>
 public sealed class CostModifyEffect : EffectBase
 {
 	public int Amount;
 	public string Scope;
+	public int Count = 1;
+	public int Foresight;
 
 	public CostModifyEffect(int amount, string scope)
 	{
@@ -436,8 +435,11 @@ public sealed class CostModifyEffect : EffectBase
 		switch (Scope)
 		{
 			case "self_next":
-				s.NextSpellCostReduction = Math.Max(s.NextSpellCostReduction, Amount);
-				s.Log($"[CostModify] Next spell costs {Amount} less.");
+				if (CombatSim.Active)
+					break;
+				(s.ActiveEffects ??= new List<PersistentEffect>()).Add(
+					new QueuedSpellModifier(0, 0, Count, null, 0, caster, FindCasterUnit(s, caster)) { ManaOff = Amount, Foresight = Foresight });
+				s.Log($"[CostModify] The next {Count} spell(s) cost {Amount} less.");
 				break;
 
 			case "enemy":

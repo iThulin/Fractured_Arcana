@@ -59,8 +59,20 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 6
+							},
+							{
+								"type": "gain_charge_per_buff",
+								"min": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
@@ -114,8 +126,20 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[1].min",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 6
+							},
+							{
+								"type": "gain_charge_per_buff",
+								"min": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
@@ -168,7 +192,8 @@
 								"min": 2
 							},
 							{
-								"type": "remove_status"
+								"type": "strip_buffs",
+								"charge_per": 0
 							}
 						]
 					}
@@ -176,7 +201,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 6 damage. Gain 1 Charge per buff (min 2). Remove a buff from the target."
+					"value": "Deal 6 damage. Gain 1 Charge per buff on the target (min 2), then remove its buffs."
 				}
 			]
 		},

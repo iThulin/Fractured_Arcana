@@ -2971,10 +2971,17 @@ public partial class CombatManager
         // U3e: the Ritardando tax is charged AT CHANNEL START and fixed for this cast,
         // so casting it after a channel has begun does not retroactively lengthen a
         // charge the player was already counting down. Read once, held on the unit.
-        enemy.ChannelDelayRemaining = Math.Max(0, State.EnemySpellCostIncrease);
+        // A mana tax, Temporal Drag and a Mana Vortex are paid the same way: an enemy has no
+        // mana to spend, so each extra mana is one more turn before the spell lands.
+        enemy.ChannelDelayRemaining = Math.Max(0, State.EnemySpellCostIncrease)
+            + (enemy.HasStatus("mana_taxed") ? enemy.ManaTax : 0)
+            + (enemy.HasStatus("temporal_drag") ? 1 : 0)
+            + ManaVortex.TaxOn(State, enemy);
         if (enemy.ChannelDelayRemaining > 0)
-            GD.Print($"[Ritardando] {enemy.Name} channels under drag, with " +
-                     $"+{enemy.ChannelDelayRemaining} activation(s) before release.");
+        {
+            GD.Print($"[SpellTax] {enemy.Name}'s spell takes {enemy.ChannelDelayRemaining} more turn(s) to land.");
+            combatUI?.AppendActionLog($"{enemy.Name}'s spell is slowed: it lands {enemy.ChannelDelayRemaining} turn(s) later.");
+        }
 
         GD.Print($"{enemy.Name} begins channelling at {intent.TargetTile.Value}...");
         combatUI?.AppendActionLog($"{enemy.Name} begins channelling!");

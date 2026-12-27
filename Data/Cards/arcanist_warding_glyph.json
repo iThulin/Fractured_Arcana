@@ -74,8 +74,20 @@
       "changes": [
         {
           "half": "top",
-          "field": "effect.steps[0].amount",
-          "value": 6
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "shield",
+                "amount": 6
+              },
+              {
+                "type": "gain_charge",
+                "amount": 1
+              }
+            ]
+          }
         },
         {
           "half": "top",
@@ -102,13 +114,26 @@
       "changes": [
         {
           "half": "top",
-          "field": "effect.steps[0].persist_as_armor",
-          "value": true
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "shield",
+                "amount": 6,
+                "persist_as_armor": true
+              },
+              {
+                "type": "gain_charge",
+                "amount": 1
+              }
+            ]
+          }
         },
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Gain 6 shield (becomes armor at end of turn). Gain 1 Charge."
+          "value": "Gain 6 shield. What is left of it at the end of your turn becomes armor. Gain 1 Charge."
         }
       ]
     },
@@ -154,10 +179,9 @@
               {
                 "type": "retarget",
                 "targeting": {
-                  "type": "unit",
+                  "type": "nearest_to_target",
                   "range": 3,
-                  "los": false,
-                  "allies_only": true
+                  "friendlies_only": true
                 },
                 "do": {
                   "type": "grant_armor",
@@ -170,7 +194,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Gain 6 shield (becomes armor). Grant 4 armor to nearest ally. Gain 1 Charge."
+          "value": "Gain 6 shield. What is left of it at the end of your turn becomes armor. The nearest ally within 3 gains 4 armor. Gain 1 Charge."
         }
       ]
     },
@@ -201,7 +225,7 @@
         {
           "half": "bottom",
           "field": "rules_text",
-          "value": "Deal 6 damage, plus 2 per spell already cast this turn."
+          "value": "Deal 6 damage, plus 2 per spell you have cast this turn, this one included."
         }
       ]
     },
@@ -231,7 +255,8 @@
                 "targeting": {
                   "type": "aoe",
                   "radius": 2,
-                  "allies_only": true
+                  "friendlies_only": true,
+                  "exclude_caster": true
                 },
                 "do": {
                   "type": "grant_armor",
@@ -244,7 +269,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Gain 9 shield (becomes armor). Grant 4 armor to all allies within 2. Gain 2 Charge."
+          "value": "Gain 9 shield. What is left of it at the end of your turn becomes armor. Allies within 2 gain 4 armor. Gain 2 Charge."
         }
       ]
     },
@@ -275,7 +300,7 @@
         {
           "half": "bottom",
           "field": "rules_text",
-          "value": "Deal 8 damage, plus 3 per spell already cast this turn."
+          "value": "Deal 8 damage, plus 3 per spell you have cast this turn, this one included."
         }
       ]
     }

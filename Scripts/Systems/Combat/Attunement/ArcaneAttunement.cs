@@ -106,8 +106,20 @@ public class ArcaneAttunement : ISchoolAttunement
     /// <summary>Locks Charge gains for <paramref name="turnStarts"/> turn starts (keeps the longer lock).</summary>
     public void LockCharge(int turnStarts) => LockTurns = Math.Max(LockTurns, turnStarts);
 
+    /// <summary>What a Charge cost is multiplied by until your next turn starts (Infinity
+    /// Loop): 1 normally, 0.5 halved, 0 free. See <see cref="CostOf"/>.</summary>
+    public float ChargeCostFactor { get; set; } = 1f;
+
+    /// <summary>Charge that actually leaves the reserve to spend <paramref name="amount"/>
+    /// (rounded up).</summary>
+    public int CostOf(int amount) => amount <= 0 ? 0 : (int)Math.Ceiling(amount * ChargeCostFactor);
+
+    /// <summary>True when the reserve covers a cost of <paramref name="amount"/> Charge.</summary>
+    public bool CanSpend(int amount) => CostOf(amount) <= Charge;
+
     public void OnTurnStart()
     {
+        ChargeCostFactor = 1f;
         if (LockTurns > 0)
             LockTurns--;
         SpellsCastThisTurn = 0;
@@ -155,22 +167,16 @@ public class ArcaneAttunement : ISchoolAttunement
         return banked;
     }
 
-    /// <summary>Spends up to <paramref name="amount"/> Charge and returns how much was actually spent (never more than the current reserve).</summary>
+    /// <summary>Spends up to <paramref name="amount"/> Charge and returns how much was spent, before
+    /// any discount: a halved cost of 6 takes 3 from the reserve and still counts as 6.</summary>
     public int Spend(int amount)
     {
-        if (amount <= 0 || Charge <= 0)
+        while (amount > 0 && !CanSpend(amount))
+            amount--;
+        if (amount <= 0)
             return 0;
-        int spent = Math.Min(amount, Charge);
-        SetCharges(Charge - spent);
-        return spent;
-    }
-
-    /// <summary>Spends the entire reserve and returns the amount spent.</summary>
-    public int SpendAll()
-    {
-        int spent = Charge;
-        SetCharges(0);
-        return spent;
+        SetCharges(Charge - CostOf(amount));
+        return amount;
     }
 
     /// <summary>Sets Charge to an exact value (clamped), bypassing overflow logic. For effects/tests that snap the counter.</summary>

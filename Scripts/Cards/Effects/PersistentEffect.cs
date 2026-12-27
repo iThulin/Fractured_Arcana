@@ -48,6 +48,9 @@ public abstract class PersistentEffect
     /// <summary>Called after a spell's effects have fully resolved. Use for echoes, mana refunds, charge spending. Override in subclasses.</summary>
     public virtual void OnSpellResolved(GameState s, Unit casterUnit, TargetSet targets) { }
 
+    /// <summary>Mana this effect takes off the next spell <paramref name="caster"/> casts.</summary>
+    public virtual int CostReduction(Unit caster) => 0;
+
     /// <summary>True once <see cref="TurnsRemaining"/> reaches 0. The combat loop garbage-collects expired entries.</summary>
     public bool IsExpired => TurnsRemaining <= 0;
 }

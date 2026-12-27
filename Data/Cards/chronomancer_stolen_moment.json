@@ -51,7 +51,7 @@
 	"upgrades": [
 		{
 			"tier": 1,
-			"half": "top",
+			"half": "both",
 			"top_name": "Stolen Moment+",
 			"description": "Hits harder.",
 			"changes": [
@@ -76,6 +76,36 @@
 					"half": "top",
 					"field": "rules_text",
 					"value": "Deal 4 damage. Gain 1 Foresight."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Grand Theft",
+			"description": "Steals more time.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 4
+							},
+							{
+								"type": "gain_foresight",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 4 damage. Gain 2 Foresight."
 				}
 			]
 		},
@@ -118,36 +148,6 @@
 		},
 		{
 			"tier": 3,
-			"half": "top",
-			"top_name": "Grand Theft",
-			"description": "Steals more time.",
-			"changes": [
-				{
-					"half": "top",
-					"field": "effect",
-					"value": {
-						"type": "sequence",
-						"steps": [
-							{
-								"type": "damage",
-								"amount": 4
-							},
-							{
-								"type": "gain_foresight",
-								"amount": 2
-							}
-						]
-					}
-				},
-				{
-					"half": "top",
-					"field": "rules_text",
-					"value": "Deal 4 damage. Gain 2 Foresight."
-				}
-			]
-		},
-		{
-			"tier": 4,
 			"half": "bottom",
 			"bottom_name": "Perfect Slip",
 			"description": "The dodge is free.",

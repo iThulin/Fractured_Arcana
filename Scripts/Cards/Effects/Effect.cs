@@ -1050,6 +1050,8 @@ public abstract class BoonEffect : EffectBase
 public sealed class GiveShieldEffect : BoonEffect
 {
 	public int Shield;
+	/// <summary>What is left of this shield turns into armor as the turn ends.</summary>
+	public bool BecomesArmor;
 	public GiveShieldEffect(int v) { Shield = v; }
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
@@ -1058,6 +1060,17 @@ public sealed class GiveShieldEffect : BoonEffect
 			unit.Stats.Shield += Shield;
 			unit.RefreshHealthBar();
 			s.Log($"[GiveShield] {unit.Name} gains {Shield} shield (now {unit.Stats.Shield}).");
+			if (!BecomesArmor || CombatSim.Active)
+				continue;
+			(s.OnTurnEndCleanups ??= new List<Action>()).Add(() =>
+			{
+				if (!GodotObject.IsInstanceValid(unit) || !unit.Stats.IsAlive)
+					return;
+				int kept = Math.Min(Shield, unit.Stats.Shield);
+				unit.Stats.Shield -= kept;
+				unit.Stats.Armor += kept;
+				unit.RefreshHealthBar();
+			});
 		}
 	}
 }
@@ -1178,11 +1191,6 @@ public sealed class ArmorPerTargetEffect : EffectBase
 public sealed class RemoveStatusEffect : EffectBase
 {
 	public string StatusName; // null = remove all negative statuses
-	private static readonly HashSet<string> NegativeStatuses = new()
-	{
-		"burn", "frozen", "slowed", "stunned", "rooted", "poisoned", "weakened", "blinded", "bound"
-	};
-
 	public RemoveStatusEffect(string statusName = null)
 	{
 		StatusName = statusName;
@@ -1212,7 +1220,7 @@ public sealed class RemoveStatusEffect : EffectBase
 			}
 			else
 			{
-				foreach (var status in NegativeStatuses)
+				foreach (var status in unit.Stats.StatusEffects.Keys.Where(StatusTiming.IsHarmful).ToList())
 					unit.RemoveStatus(status);
 				s.Log($"[RemoveStatus] Cleared all negative statuses from {unit.Name}.");
 			}
@@ -1588,6 +1596,8 @@ public sealed class ApplyStatusEffect : EffectBase
 			{
 				if (StatusName == "arcane_mark" && !CombatSim.Active)
 					victim.ArcaneMarkBonus = Amount > 0 ? Amount : 3;
+				if (StatusName == "mana_taxed" && !CombatSim.Active)
+					victim.ManaTax = Math.Max(1, Amount);
 				victim.ApplyStatus(StatusName, Duration);
 				s.Log($"[Status] {victim.Name} is {StatusName} for {Duration} turn(s).");
 			}

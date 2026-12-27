@@ -8,7 +8,7 @@
 		"name": "Replicate",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Copy the last spell you cast this turn and cast the copy immediately with new targets. Costs 0.",
+		"rules_text": "Cast a free copy of the last spell you cast this turn. A copy aims at the nearest enemy, or at the most wounded ally if it only helps.",
 		"tags": [
 			"arcane"
 		],
@@ -16,15 +16,14 @@
 			"type": "self"
 		},
 		"effect": {
-			"type": "replicate_last_spell",
-			"retain_buffs": false
+			"type": "replicate_last_spell"
 		}
 	},
 	"bottom": {
 		"name": "Spell Surge",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Deal 4 damage per spell you have cast this turn (including this). Minimum 2.",
+		"rules_text": "Deal 4 damage per spell you have cast this turn, this one included.",
 		"tags": [
 			"arcane"
 		],
@@ -50,23 +49,30 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.retain_buffs",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "replicate_last_spell",
+						"retain_buffs": true
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Copy the last spell you cast this turn (keeping its buffs) and cast it with new targets. Costs 0."
+					"value": "Cast a free copy of the last spell you cast this turn. It keeps the bonus damage that spell had. A copy aims at the nearest enemy, or at the most wounded ally if it only helps."
 				},
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "damage_per_spell_cast",
+						"amount": 5,
+						"min": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 5 damage per spell cast this turn. Minimum 2."
+					"value": "Deal 5 damage per spell you have cast this turn, this one included."
 				}
 			]
 		},
@@ -96,7 +102,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Copy the last spell you cast (keeping buffs) and cast it with new targets. Gain 1 Charge. Costs 0."
+					"value": "Cast a free copy of the last spell you cast this turn. It keeps the bonus damage that spell had. Gain 1 Charge. A copy aims at the nearest enemy, or at the most wounded ally if it only helps."
 				}
 			]
 		},
@@ -120,10 +126,8 @@
 							{
 								"type": "retarget",
 								"targeting": {
-									"type": "unit",
-									"range": 3,
-									"los": false,
-									"enemies_only": true
+									"type": "nearest_to_target",
+									"range": 3
 								},
 								"do": {
 									"type": "damage_per_spell_cast",
@@ -137,7 +141,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 5 per spell to target, 2 per spell to the nearest other enemy."
+					"value": "Deal 5 damage per spell you have cast this turn, this one included. Deal 2 per spell to the nearest other enemy within 3."
 				}
 			]
 		},
@@ -149,13 +153,26 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.count",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "replicate_last_spell",
+								"retain_buffs": true,
+								"count": 2
+							},
+							{
+								"type": "gain_charge",
+								"amount": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Copy each of the last 2 spells you cast this turn (keeping buffs) and recast them with new targets. Gain 1 Charge. Costs 0."
+					"value": "Cast free copies of the last 2 spells you cast this turn. They keep the bonus damage those spells had. Gain 1 Charge. A copy aims at the nearest enemy, or at the most wounded ally if it only helps."
 				}
 			]
 		},
@@ -167,13 +184,34 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].amount",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage_per_spell_cast",
+								"amount": 6,
+								"min": 2
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "nearest_to_target",
+									"range": 3
+								},
+								"do": {
+									"type": "damage_per_spell_cast",
+									"amount": 2,
+									"min": 0
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 6 per spell to target, 2 per spell to the nearest other enemy."
+					"value": "Deal 6 damage per spell you have cast this turn, this one included. Deal 2 per spell to the nearest other enemy within 3."
 				}
 			]
 		},
@@ -185,13 +223,27 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.both_halves",
-					"value": true
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "replicate_last_spell",
+								"retain_buffs": true,
+								"count": 2,
+								"both_halves": true
+							},
+							{
+								"type": "gain_charge",
+								"amount": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Copy the last 2 spells you cast (both halves, keeping buffs) and recast with new targets. Gain 1 Charge. Costs 0."
+					"value": "Cast free copies of both halves of the last 2 cards you cast this turn. They keep the bonus damage those spells had. Gain 1 Charge. A copy aims at the nearest enemy, or at the most wounded ally if it only helps."
 				}
 			]
 		},
@@ -227,7 +279,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage per spell cast this turn to all enemies. Minimum 2."
+					"value": "Deal 4 damage to all enemies per spell you have cast this turn, this one included."
 				}
 			]
 		}
