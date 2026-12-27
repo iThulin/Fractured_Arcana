@@ -418,6 +418,7 @@ public static class FirstLunation
 
     /// <summary><see cref="AssertFailures"/>, once per process, printed as [First Lunation Assert] lines.
     /// The hub calls it on the way in; the prologue's assert runs the same checks.</summary>
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void AssertOnce()
     {
         if (_asserted)

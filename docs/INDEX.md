@@ -13,6 +13,7 @@ root, named by date. They record what was built and what was left unverified.
 - `current_state.md`: Current state and standing rulings (written 2026-12-10)
 - `merge_runbook_v1.md`: Merge Runbook v1: integrating a second contributor's branch
 - `performance_targets_v1.md`: Performance targets v1
+- `save_and_session_v1.md`: Saving, loading and quitting (spec v1, 2026-12-27)
 - `systems_audit_2026-11-09.md`: Systems audit, 2026-11-09
 
 ## Combat overhaul and procedural combat

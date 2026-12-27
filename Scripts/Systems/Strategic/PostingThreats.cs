@@ -312,8 +312,8 @@ public static class PostingThreats
             seed = (seed * 397) ^ (cycle.Calendar?.CurrentLunation ?? 0);
             seed = (seed * 397) ^ x;
             seed = (seed * 397) ^ y;
-            seed = (seed * 397) ^ (kind?.GetHashCode() ?? 5);
-            seed = (seed * 397) ^ (forceId?.GetHashCode() ?? 17);
+            seed = (seed * 397) ^ (kind == null ? 5 : (int)GlyphCipher.Fnv1a32(kind));
+            seed = (seed * 397) ^ (forceId == null ? 17 : (int)GlyphCipher.Fnv1a32(forceId));
             return new Random(seed);
         }
     }

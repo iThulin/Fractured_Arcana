@@ -1413,7 +1413,7 @@ public static class FieldPostings
             return null;
         }
         var rng = new RandomNumberGenerator();
-        rng.Seed = (ulong)(cycle.WorldSeed ^ (cycle.Calendar?.CurrentLunation ?? 0) * 7919 ^ sourceKey.GetHashCode());
+        rng.Seed = (ulong)(cycle.WorldSeed ^ (cycle.Calendar?.CurrentLunation ?? 0) * 7919 ^ (int)GlyphCipher.Fnv1a32(sourceKey));
         int lunation = cycle.Calendar?.CurrentLunation ?? 0;
         var c = CandidateGenerator.Generate(rng, 1, sourceKey, lunation, 0, forceClass, forceSchool);
         if (c == null)
