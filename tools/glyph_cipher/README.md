@@ -18,7 +18,7 @@ launching the engine.
 |---|---|
 | `glyph_cipher_ref.py` | the generator |
 | `corpus.py` | reads `Data/Cards/enchanter_*.json` and applies the spec §5 extraction rules |
-| `verify.py` | invariants INV-1..7 plus determinism and edge cases, over all 42 halves |
+| `verify.py` | invariants INV-1..7 plus determinism and edge cases, over every Enchanter half (72 now) |
 | `goldens.py` | regenerates the golden table for the C# self-test |
 | `render_sheet.py` | contact sheet, rendered from `glyph_cipher_ref.build()` so it cannot drift from the grammar the goldens assert |
 | `v2_goldens.txt` | the current golden table, as pasted into the self-test |

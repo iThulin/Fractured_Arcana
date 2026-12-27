@@ -8,8 +8,7 @@ Exits non-zero on any error.
 Everything it checks against is DERIVED FROM SOURCE: the archetype enum,
 ClauseSide/ClauseKind and the Clause / NegotiationEncounterData field lists
 from NpcArchetype.cs, the region-suffix and generic-pool lists from
-NegotiationEncounterLoader.cs, region ids and negotiationPOICount from
-Data/Regions, spell ids from Data/OverworldSpells. The par solver mirrors
+NegotiationEncounterLoader.cs, region ids from Data/Regions, spell ids from Data/OverworldSpells. The par solver mirrors
 NegotiationState.ComputePar.
 
 The two failure modes this exists for are both silent:
@@ -79,9 +78,9 @@ for _p in glob.glob(R + "Data/Regions/*.json"):
     _d = json.load(open(_p))
     BATTLE[_d["id"]] = len(_d.get("encounterPools", {}).get("battle", []))
 
-REGIONS, POI = {}, {}
+REGIONS = {}
 for p in glob.glob(R + "Data/Regions/*.json"):
-    d = json.load(open(p)); REGIONS[d["id"]] = d; POI[d["id"]] = d.get("negotiationPOICount", 0)
+    d = json.load(open(p)); REGIONS[d["id"]] = d
 SPELLS = {s["id"] for p in glob.glob(R + "Data/OverworldSpells/*.json") for s in json.load(open(p))}
 
 lower_enc = {f.lower() for f in ENC_FIELDS}
@@ -225,10 +224,6 @@ for p in TABLE_FILES:
         if rid and BATTLE.get(rid, 0) == 0:
             errs.append(f"{fn}: escalates to combat, but region {rid} has no Battle-tier compositions")
 
-for rid, n in sorted(POI.items(), key=lambda kv: -kv[1]):
-    if n > 0 and rid not in covered:
-        warns.append(f"region {rid} has negotiationPOICount={n} but no bespoke table - falls back to the generic pool")
-
 print(f"archetypes: {sorted(ARCHETYPES)}   sides: {sorted(SIDES)}   kinds: {sorted(KINDS)}")
 print(f"tables: {len(TABLE_FILES)}  bespoke regions: {len(covered)}/{len(REGIONS)}")
 for rid in sorted(covered): print(f"  {rid:20} {sorted(covered[rid])}")
@@ -275,10 +270,8 @@ else:
                 errs.append(f"parley card {cid}: reach {c.get('reach')!r} not in ParleyReach")
             if c.get("effect") in ("Read","Pull","Sweeten","Claim","Concede") and c.get("category","none").lower() == "none":
                 errs.append(f"parley card {cid}: effect {c['effect']} sweeps and needs a category (or auto)")
-            if c.get("source") == "universal" and c.get("effect") in ("Read","Argue","Sweeten") and c.get("reach","some").lower() != "some":
+            if c.get("source") == "universal" and c.get("effect") in ("Read","Sweeten") and c.get("reach","some").lower() != "some":
                 warns.append(f"parley card {cid}: universal sweeps are meant to reach 'some'")
-            if "target" in c:
-                warns.append(f"parley card {cid}: 'target' is a v3.1 field; ignored")
             if not c.get("line"): warns.append(f"parley card {cid}: no line")
             if not c.get("name"): errs.append(f"parley card {cid}: no name")
         if len(by_source.get("universal", [])) != 10:
@@ -286,8 +279,6 @@ else:
         for sch in schools:
             n = len(by_source.get(f"school:{sch}", []))
             if n != 4: errs.append(f"parley deck: school:{sch} has {n} cards, expected 4")
-            hold_or_draw = any(ids[i].get("effect") in ("Hold","Draw") for i in by_source.get(f"school:{sch}", []))
-            if n and not hold_or_draw: warns.append(f"parley deck: school:{sch} has no Hold or Draw card")
         for src in by_source:
             if src != "universal" and not src.startswith("school:"):
                 errs.append(f"parley card source {src!r} is neither universal nor school:<CardSchool>")

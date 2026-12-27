@@ -36,3 +36,7 @@ _to_delete/
 # .cs copies out of the build).
 Claude outputs/*
 !Claude outputs/.gdignore
+
+# The same drop folder for Codex sessions (AGENTS.md).
+Codex outputs/*
+!Codex outputs/.gdignore

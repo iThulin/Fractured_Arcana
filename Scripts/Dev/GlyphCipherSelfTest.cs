@@ -62,6 +62,14 @@ public static class GlyphCipherSelfTest
     private const string Q = "F4";
     private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
 
+    /// <summary>One quantised coordinate. .NET writes a tiny negative as "-0.0000" and the
+    /// reference writes "0.0000", so the sign of a rounded zero is dropped here.</summary>
+    private static string Coord(double v)
+    {
+        string text = v.ToString(Q, Inv);
+        return text == "-0.0000" ? "0.0000" : text;
+    }
+
     /// <summary>FNV-1a 32 over the stroke set, quantised. Must match the reference implementation exactly.</summary>
     public static uint Checksum(CipherGlyph g)
     {
@@ -79,18 +87,18 @@ public static class GlyphCipherSelfTest
             Feed(s.Order.ToString(Inv));
             foreach (var p in s.Points)
             {
-                Feed(p.X.ToString(Q, Inv));
-                Feed(p.Y.ToString(Q, Inv));
+                Feed(Coord(p.X));
+                Feed(Coord(p.Y));
             }
         }
         return h;
     }
 
     /// <summary>Aggregate of every golden checksum, in card-id order. One number to eyeball in a diff.</summary>
-    public const uint AggregateChecksum = 0xEDA4B327u;   // re-pinned 2026-10-02: The Grand Design renamed The Architecture
+    public const uint AggregateChecksum = 0xB3BBD769u;   // re-pinned 2026-12-27: all 72 Enchanter halves
 
     /// <summary>
-    /// Expected decode for all 42 Enchanter spell halves as of spec v2.
+    /// Expected decode for all 72 Enchanter spell halves as of spec v2.
     /// Regenerate deliberately (and bump the spec version) if the grammar changes.
     /// </summary>
     public static readonly CipherGolden[] Goldens =
@@ -99,6 +107,8 @@ public static class GlyphCipherSelfTest
         new("enchanter_binding_chains", "top", "Binding Chains", "BINDINGCHAINS", CipherTarget.Enemy, CipherVerb.Bind, 5, 3, 13, 0, 34, 0x0E0D0E13u),
         new("enchanter_binding_rune", "bottom", "Sigil Link", "SIGILLINK", CipherTarget.Tile, CipherVerb.Invoke, 5, 2, 9, 1, 26, 0x5CF501E0u),
         new("enchanter_binding_rune", "top", "Binding Rune", "BINDINGRUNE", CipherTarget.Tile, CipherVerb.Inscribe, 6, 2, 11, 0, 30, 0xAF047233u),
+        new("enchanter_borrowed_will", "bottom", "Not Me", "NOTME", CipherTarget.Enemy, CipherVerb.Bind, 5, 1, 5, 0, 20, 0x7D0C87D2u),
+        new("enchanter_borrowed_will", "top", "Borrowed Will", "BORROWEDWILL", CipherTarget.Enemy, CipherVerb.Bind, 6, 2, 12, 2, 31, 0xCE2B2A45u),
         new("enchanter_charm_drift", "bottom", "Ward Stone", "WARDSTONE", CipherTarget.Tile, CipherVerb.Inscribe, 5, 2, 9, 0, 25, 0x4E07DBA0u),
         new("enchanter_charm_drift", "top", "Charm Drift", "CHARMDRIFT", CipherTarget.Enemy, CipherVerb.Move, 5, 2, 10, 0, 25, 0x302A4DCBu),
         new("enchanter_compel", "bottom", "Sigil of Focus", "SIGILOFFOCUS", CipherTarget.Tile, CipherVerb.Inscribe | CipherVerb.Invoke, 6, 2, 12, 1, 34, 0x5B9FF997u),
@@ -113,28 +123,56 @@ public static class GlyphCipherSelfTest
         new("enchanter_ensnaring_web", "top", "Ensnaring Web", "ENSNARINGWEB", CipherTarget.Tile, CipherVerb.Inscribe, 6, 2, 12, 0, 33, 0xD7098F3Bu),
         new("enchanter_fate_weaver", "bottom", "Glyph Storm", "GLYPHSTORM", CipherTarget.Self, CipherVerb.Inscribe, 5, 2, 10, 0, 26, 0x120D2137u),
         new("enchanter_fate_weaver", "top", "Fate Weaver", "FATEWEAVER", CipherTarget.Tile, CipherVerb.Inscribe, 5, 2, 10, 0, 26, 0x6F377134u),
+        new("enchanter_forbidden_word", "bottom", "Echo of Breaking", "ECHOOFBREAKING", CipherTarget.Self, CipherVerb.Invoke, 5, 3, 14, 1, 32, 0x8F2DF153u),
+        new("enchanter_forbidden_word", "top", "Forbidden Word", "FORBIDDENWORD", CipherTarget.Enemy, CipherVerb.Bind, 5, 3, 13, 1, 31, 0x283394B0u),
         new("enchanter_geas", "bottom", "Empowerment Field", "EMPOWERMENTFIELD", CipherTarget.Tile, CipherVerb.Inscribe, 6, 3, 16, 0, 35, 0xF6CBDBADu),
         new("enchanter_geas", "top", "Geas", "GEAS", CipherTarget.Enemy, CipherVerb.Bind, 4, 1, 4, 0, 19, 0x4A6DE560u),
         new("enchanter_glyph_network", "bottom", "Spell Anchor", "SPELLANCHOR", CipherTarget.Tile, CipherVerb.Inscribe, 6, 2, 11, 1, 31, 0x68F2A1AAu),
         new("enchanter_glyph_network", "top", "Glyph Network", "GLYPHNETWORK", CipherTarget.Self, CipherVerb.Invoke, 6, 2, 12, 0, 31, 0x0E9B7D8Du),
         new("enchanter_hex_mark", "bottom", "Empower Rune", "EMPOWERRUNE", CipherTarget.Tile, CipherVerb.Inscribe, 6, 2, 11, 1, 30, 0x5D1EE911u),
         new("enchanter_hex_mark", "top", "Hex Mark", "HEXMARK", CipherTarget.Enemy, CipherVerb.Bind, 4, 2, 7, 0, 21, 0x3AB81532u),
+        new("enchanter_inscribe", "bottom", "Margin Note", "MARGINNOTE", CipherTarget.Self, CipherVerb.Invoke, 5, 2, 10, 1, 28, 0xF3B0D424u),
+        new("enchanter_inscribe", "top", "Inscribe", "INSCRIBE", CipherTarget.Tile, CipherVerb.Inscribe, 4, 2, 8, 0, 23, 0x6D97C85Eu),
+        new("enchanter_litany_of_names", "bottom", "Litany of Shields", "LITANYOFSHIELDS", CipherTarget.Self, CipherVerb.Ward, 5, 3, 15, 0, 31, 0xE3F5C1B2u),
+        new("enchanter_litany_of_names", "top", "Litany of Names", "LITANYOFNAMES", CipherTarget.Self, CipherVerb.Bind, 5, 3, 13, 0, 29, 0x84D06B49u),
         new("enchanter_mana_tithe", "bottom", "Sap", "SAP", CipherTarget.Enemy, CipherVerb.Bind | CipherVerb.Strike, 3, 1, 3, 0, 18, 0xB9D7006Bu),
         new("enchanter_mana_tithe", "top", "Mana Tithe", "MANATITHE", CipherTarget.Enemy, CipherVerb.Bind, 5, 2, 9, 0, 25, 0x42B8DFFDu),
         new("enchanter_maze_of_mirrors", "bottom", "Web of Fate", "WEBOFFATE", CipherTarget.Self, CipherVerb.Invoke, 5, 2, 9, 1, 26, 0x091AC0ACu),
         new("enchanter_maze_of_mirrors", "top", "Maze of Mirrors", "MAZEOFMIRRORS", CipherTarget.Self, CipherVerb.Ward, 5, 3, 13, 1, 32, 0x04FB47C2u),
         new("enchanter_mirror_ward", "bottom", "Phase Shift", "PHASESHIFT", CipherTarget.Enemy, CipherVerb.Move, 5, 2, 10, 0, 27, 0xE046EB14u),
         new("enchanter_mirror_ward", "top", "Mirror Ward", "MIRRORWARD", CipherTarget.Tile, CipherVerb.Inscribe, 5, 2, 10, 1, 26, 0xF6B1DA45u),
+        new("enchanter_name_of_courage", "bottom", "Count the Named", "COUNTTHENAMED", CipherTarget.Self, CipherVerb.Invoke, 5, 3, 13, 1, 30, 0x4BB1B8A1u),
+        new("enchanter_name_of_courage", "top", "Name of Courage", "NAMEOFCOURAGE", CipherTarget.Enemy, CipherVerb.Bind, 5, 3, 13, 0, 29, 0x9C3BEF64u),
+        new("enchanter_name_of_warding", "bottom", "Pass the Name", "PASSTHENAME", CipherTarget.Ally, CipherVerb.Ward, 6, 2, 11, 1, 32, 0x556A4A53u),
+        new("enchanter_name_of_warding", "top", "Name of Warding", "NAMEOFWARDING", CipherTarget.Enemy, CipherVerb.Bind, 5, 3, 13, 0, 30, 0x2D72515Au),
+        new("enchanter_oath_breakers_price", "bottom", "Collect the Debt", "COLLECTTHEDEBT", CipherTarget.Enemy, CipherVerb.Strike, 5, 3, 14, 2, 33, 0x41ED2B46u),
+        new("enchanter_oath_breakers_price", "top", "Oath-Breaker's Price", "OATHBREAKERSPRICE", CipherTarget.Enemy, CipherVerb.Bind, 6, 3, 17, 0, 35, 0xE6ACBB3Eu),
+        new("enchanter_puppets_errand", "bottom", "Cut Strings", "CUTSTRINGS", CipherTarget.Self, CipherVerb.Ward, 5, 2, 10, 0, 29, 0xA2F0A0B2u),
+        new("enchanter_puppets_errand", "top", "Puppet's Errand", "PUPPETSERRAND", CipherTarget.Enemy, CipherVerb.Move, 5, 3, 13, 2, 31, 0x3A992D12u),
         new("enchanter_runic_cascade", "bottom", "Glyph Warp", "GLYPHWARP", CipherTarget.Tile, CipherVerb.Invoke, 5, 2, 9, 0, 25, 0xCDBA4547u),
         new("enchanter_runic_cascade", "top", "Runic Cascade", "RUNICCASCADE", CipherTarget.Tile, CipherVerb.Inscribe, 6, 2, 12, 1, 32, 0xA0041821u),
         new("enchanter_runic_trap", "bottom", "Sigil Slide", "SIGILSLIDE", CipherTarget.Self, CipherVerb.Move | CipherVerb.Inscribe, 5, 2, 10, 0, 26, 0xEEEE4C01u),
         new("enchanter_runic_trap", "top", "Runic Trap", "RUNICTRAP", CipherTarget.Tile, CipherVerb.Inscribe, 5, 2, 9, 0, 23, 0x954CB4B5u),
-        new("enchanter_snare_glyph", "bottom", "Rune Step", "RUNESTEP", CipherTarget.Self, CipherVerb.Move | CipherVerb.Invoke, 4, 2, 8, 0, 23, 0xE0E73D15u),
+        new("enchanter_seven_layer_ward", "bottom", "Recite the Layers", "RECITETHELAYERS", CipherTarget.Self, CipherVerb.Invoke, 5, 3, 15, 0, 32, 0x8C198749u),
+        new("enchanter_seven_layer_ward", "top", "Seven-Layer Ward", "SEVENLAYERWARD", CipherTarget.Tile, CipherVerb.Inscribe, 5, 3, 14, 0, 30, 0xE889D064u),
+        new("enchanter_seventh_layer", "bottom", "First Layer", "FIRSTLAYER", CipherTarget.Enemy, CipherVerb.Bind, 5, 2, 10, 0, 25, 0x481A5415u),
+        new("enchanter_seventh_layer", "top", "The Seventh Layer", "THESEVENTHLAYER", CipherTarget.Enemy, CipherVerb.Bind, 5, 3, 15, 0, 30, 0xFEC3C95Au),
+        new("enchanter_snare_glyph", "bottom", "Rune Step", "RUNESTEP", CipherTarget.Tile, CipherVerb.Move | CipherVerb.Invoke, 4, 2, 8, 0, 23, 0xA2F4D4B6u),
         new("enchanter_snare_glyph", "top", "Snare Glyph", "SNAREGLYPH", CipherTarget.Tile, CipherVerb.Inscribe, 5, 2, 10, 0, 27, 0x5B6176D1u),
-        new("enchanter_sovereign_will", "bottom", "Puppeteer", "PUPPETEER", CipherTarget.Self, CipherVerb.Bind, 5, 2, 9, 2, 26, 0x50AFFE9Cu),
+        new("enchanter_sovereign_will", "bottom", "Puppeteer", "PUPPETEER", CipherTarget.Self, CipherVerb.Move, 5, 2, 9, 2, 26, 0x52807629u),
         new("enchanter_sovereign_will", "top", "Sovereign Pillars", "SOVEREIGNPILLARS", CipherTarget.Tile, CipherVerb.Inscribe, 6, 3, 16, 1, 37, 0xABBF4FD3u),
+        new("enchanter_speak_it_wrongly", "bottom", "Misstep", "MISSTEP", CipherTarget.Enemy, CipherVerb.Move, 4, 2, 7, 1, 22, 0x6CA2F90Eu),
+        new("enchanter_speak_it_wrongly", "top", "Speak It Wrongly", "SPEAKITWRONGLY", CipherTarget.Enemy, CipherVerb.Bind, 5, 3, 14, 0, 28, 0x22BCF33Cu),
+        new("enchanter_terms_and_conditions", "bottom", "Fine Print", "FINEPRINT", CipherTarget.Self, CipherVerb.Invoke, 5, 2, 9, 0, 24, 0xF91093AEu),
+        new("enchanter_terms_and_conditions", "top", "Terms and Conditions", "TERMSANDCONDITIONS", CipherTarget.Tile, CipherVerb.Bind, 6, 3, 18, 0, 37, 0x6FD87A9Fu),
         new("enchanter_the_grand_design", "bottom", "Absolute Territory", "ABSOLUTETERRITORY", CipherTarget.Self, CipherVerb.Bind, 6, 3, 17, 1, 35, 0x2C91D76Du),
         new("enchanter_the_grand_design", "top", "The Architecture", "THEARCHITECTURE", CipherTarget.Self, CipherVerb.Invoke, 5, 3, 15, 0, 30, 0xBDEC9B96u),
+        new("enchanter_the_price_compounds", "bottom", "Usury", "USURY", CipherTarget.Enemy, CipherVerb.Bind, 5, 1, 5, 0, 21, 0xE0D2171Bu),
+        new("enchanter_the_price_compounds", "top", "The Price Compounds", "THEPRICECOMPOUNDS", CipherTarget.Self, CipherVerb.Bind, 6, 3, 17, 0, 37, 0x40A47838u),
+        new("enchanter_the_seventh_name", "bottom", "Speak Every Name", "SPEAKEVERYNAME", CipherTarget.Self, CipherVerb.Bind, 5, 3, 14, 0, 30, 0xE7AE0878u),
+        new("enchanter_the_seventh_name", "top", "The Seventh Name", "THESEVENTHNAME", CipherTarget.Self, CipherVerb.Bind, 5, 3, 14, 0, 29, 0x22F5AD6Eu),
+        new("enchanter_tripwire_sentence", "bottom", "Trip", "TRIP", CipherTarget.Enemy, CipherVerb.Move, 4, 1, 4, 0, 16, 0x66B7DAAAu),
+        new("enchanter_tripwire_sentence", "top", "Tripwire Sentence", "TRIPWIRESENTENCE", CipherTarget.Tile, CipherVerb.Inscribe, 6, 3, 16, 0, 33, 0x354881C1u),
         new("enchanter_warding_step", "bottom", "Tripwire", "TRIPWIRE", CipherTarget.Tile, CipherVerb.Inscribe, 4, 2, 8, 0, 21, 0x163DE3C8u),
         new("enchanter_warding_step", "top", "Warding Step", "WARDINGSTEP", CipherTarget.Self, CipherVerb.Ward | CipherVerb.Move, 6, 2, 11, 0, 33, 0x52C88AA0u),
     };
