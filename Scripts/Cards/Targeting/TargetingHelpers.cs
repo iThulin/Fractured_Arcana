@@ -70,9 +70,11 @@ public static class TargetingHelpers
     public static bool TryGetAim(GameState s, out Vector2I aim)
     {
         aim = default;
+        if (s?.RetargetOrigin?.Aim is { } picked) { aim = picked; return true; }
         if (s?.RetargetOrigin?.Items == null || s.RetargetOrigin.Items.Count == 0)
             return false;
         var coord = ResolveCoord(s, s.RetargetOrigin.Items[0]);
+        coord ??= s.RetargetOriginCoord;   // it died to an earlier step: aim at where it stood
         if (coord.HasValue) { aim = coord.Value; return true; }
         return false;
     }

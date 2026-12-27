@@ -544,19 +544,19 @@ public sealed class CampusArmoryPanel : CampusPanel
         var parts = new System.Collections.Generic.List<string>();
 
         if (def.Stats.MaxHP != 0)
-            parts.Add($"+{def.Stats.MaxHP} HP");
+            parts.Add($"{def.Stats.MaxHP:+0;-0} HP");
         if (def.Stats.MaxMana != 0)
-            parts.Add($"+{def.Stats.MaxMana} Mana");
+            parts.Add($"{def.Stats.MaxMana:+0;-0} Mana");
         if (def.Stats.Armor != 0)
-            parts.Add($"+{def.Stats.Armor} Armor");
+            parts.Add($"{def.Stats.Armor:+0;-0} Armor");
         if (def.Stats.BaseSpeed != 0)
-            parts.Add($"+{def.Stats.BaseSpeed} Speed");
+            parts.Add($"{def.Stats.BaseSpeed:+0;-0} {(System.Math.Abs(def.Stats.BaseSpeed) == 1 ? "tile" : "tiles")} per move");
         if (def.Stats.AttackDamage != 0)
-            parts.Add($"+{def.Stats.AttackDamage} Atk");
+            parts.Add($"{def.Stats.AttackDamage:+0;-0} Atk");
         if (def.Stats.AttackRange != 0)
-            parts.Add($"+{def.Stats.AttackRange} Range");
+            parts.Add($"{def.Stats.AttackRange:+0;-0} Range");
         if (def.Stats.SpellDamage != 0)
-            parts.Add($"+{def.Stats.SpellDamage} SpellDmg");
+            parts.Add($"{def.Stats.SpellDamage:+0;-0} SpellDmg");
 
         if (def.Passive != "None" && !string.IsNullOrEmpty(def.Passive))
             parts.Add(PassiveLabel(def.Passive, def.PassiveValue));

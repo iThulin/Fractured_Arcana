@@ -89,6 +89,10 @@ public static partial class CardScriptRegistry
         return factory(node);
     }
 
+    /// <summary>A true/false key that is off when the card leaves it out.</summary>
+    private static bool Flag(JsonElement n, string key)
+        => n.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.True;
+
     /// <summary>
     /// Shared builder for prepare_glyph / prepare_glyph_area / cascade_glyph.
     /// </summary>
@@ -277,12 +281,13 @@ public static partial class CardScriptRegistry
         RegisterEffect("empty", _ => new EmptyEffect());
 
         // Retarget: run a new targeter mid-sequence, execute child effect
-        // { "type": "retarget", "targeting": { ... }, "do": { ... } }
+        // { "type": "retarget", "targeting": { ... }, "do": { ... }, "chains": n }
+        // "chains" repeats the pick n times; nearest_to_target never picks the same unit twice.
         RegisterEffect("retarget", n =>
         {
             var targeter = BuildTargeter(n.GetProperty("targeting"));
             var child = BuildEffect(n.GetProperty("do"));
-            return new RetargetEffect(targeter, child);
+            return new RetargetEffect(targeter, child) { Chains = n.TryGetProperty("chains", out var ch) ? ch.GetInt32() : 1 };
         });
 
         // ═══════════════════════════════════════════════════════════
@@ -321,13 +326,14 @@ public static partial class CardScriptRegistry
         RegisterEffect("draw", n =>
             new DrawCardsEffect(n.GetProperty("count").GetInt32()).WithTag("CardDraw"));
 
-        // Shield: { "type": "shield", "amount": n }
+        // Shield, armor and heal go to the caster unless "to_target" is true.
+        // Shield: { "type": "shield", "amount": n, "to_target": bool }
         RegisterEffect("shield", n =>
-            new GiveShieldEffect(n.GetProperty("amount").GetInt32()).WithTag("Defense"));
+            new GiveShieldEffect(n.GetProperty("amount").GetInt32()) { ToTarget = Flag(n, "to_target") }.WithTag("Defense"));
 
         // Armor: { "type": "armor", "amount": n }
         RegisterEffect("armor", n =>
-            new GiveArmorEffect(n.GetProperty("amount").GetInt32()).WithTag("Defense"));
+            new GiveArmorEffect(n.GetProperty("amount").GetInt32()) { ToTarget = Flag(n, "to_target") }.WithTag("Defense"));
 
         // Grant armor to target: { "type": "grant_armor", "amount": n }
         RegisterEffect("grant_armor", n =>
@@ -377,7 +383,7 @@ public static partial class CardScriptRegistry
 
         // Heal: { "type": "heal", "amount": n }
         RegisterEffect("heal", n =>
-            new HealEffect(n.GetProperty("amount").GetInt32()).WithTag("Heal"));
+            new HealEffect(n.GetProperty("amount").GetInt32()) { ToTarget = Flag(n, "to_target") }.WithTag("Heal"));
 
         // Imbue tile: { "type": "imbue_tile", "element": "fire", "bonus_damage": n }
         RegisterEffect("imbue_tile", n =>
@@ -416,7 +422,8 @@ public static partial class CardScriptRegistry
         {
             var status = n.GetProperty("status").GetString();
             var duration = n.TryGetProperty("duration", out var d) ? d.GetInt32() : 1;
-            return new ApplyStatusEffect(status, duration).WithTag("Status");
+            int amount = n.TryGetProperty("amount", out var am) ? am.GetInt32() : 0;
+            return new ApplyStatusEffect(status, duration) { Amount = amount }.WithTag("Status");
         });
 
         // Cleanse debuffs: { "type": "cleanse_debuffs" }
@@ -663,10 +670,11 @@ public static partial class CardScriptRegistry
         // ═══════════════════════════════════════════════════════════
 
         RegisterTargeter("self", _ => new SelectSelfTarget());
-        RegisterTargeter("none", _ => new SelectGlobalTarget());
-        RegisterTargeter("global", _ => new SelectGlobalTarget()); // alias, since card JSON uses both spellings
+        RegisterTargeter("none", n => new SelectGlobalTarget { EnemiesOnly = Flag(n, "enemies_only") });
+        RegisterTargeter("global", n => new SelectGlobalTarget { EnemiesOnly = Flag(n, "enemies_only") }); // alias, since card JSON uses both spellings
 
-        // Unit selector: { "type": "unit", "enemies_only": bool, "range": n, "los": bool,
+        // Unit selector: { "type": "unit", "enemies_only": bool, "friendlies_only": bool,
+        //                  "constructs_only": bool, "range": n, "los": bool,
         //                  "delivery": "arc" | "bolt" }
         // delivery defaults to arc (magic goes over low cover). A bolt flies straight:
         // it cannot target a unit whose facing side holds High cover, and Low cover
@@ -683,7 +691,7 @@ public static partial class CardScriptRegistry
                 delivery = Delivery.Bolt;
                 los = true;
             }
-            return new SelectUnitTarget(enemyOnly, range, los, false, delivery);
+            return new SelectUnitTarget(enemyOnly, range, los, Flag(n, "friendlies_only"), delivery) { constructsOnly = Flag(n, "constructs_only") };
         });
 
         // Tile selector: { "type": "tile", "range": n }
@@ -693,13 +701,16 @@ public static partial class CardScriptRegistry
             return new SelectTileTarget(range);
         });
 
-        // AoE selector: { "type": "aoe", "radius": n, "enemies_only": bool, "include_tiles": bool }
+        // AoE selector: { "type": "aoe", "radius": n, "enemies_only": bool, "friendlies_only": bool,
+        //                 "include_tiles": bool, "aim_range": n }
+        // As a half's main targeting it is centred on the caster, or, with aim_range, on a
+        // tile the player picks within that range.
         RegisterTargeter("aoe", n =>
         {
             int radius = n.TryGetProperty("radius", out var r) ? r.GetInt32() : 1;
             bool enemiesOnly = n.TryGetProperty("enemies_only", out var eo) && eo.GetBoolean();
             bool includeTiles = n.TryGetProperty("include_tiles", out var it) && it.GetBoolean();
-            return new SelectAreaTarget(radius, enemiesOnly, includeTiles);
+            return new SelectAreaTarget(radius, enemiesOnly, includeTiles) { FriendliesOnly = Flag(n, "friendlies_only"), AimRange = n.TryGetProperty("aim_range", out var ar) ? ar.GetInt32() : 0 };
         });
 
         // Cone selector: { "type": "cone", "range": n, "enemies_only": bool }

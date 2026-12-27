@@ -36,7 +36,7 @@ public sealed class SequenceEffect : EffectBase
 
     public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
     {
-        var ctx = new PredicateContext { Game = s, Caster = caster, Targets = targets, Snapshot = snap };
+        var ctx = NewContext(s, caster, targets, snap);
         ResolveWithResult(ctx);
     }
 
@@ -158,7 +158,7 @@ public sealed class ConditionalEffect : EffectBase
 
     public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
     {
-        var ctx = new PredicateContext { Game = s, Caster = caster, Targets = targets, Snapshot = snap };
+        var ctx = NewContext(s, caster, targets, snap);
         ResolveWithResult(ctx);
     }
 
@@ -267,10 +267,10 @@ public sealed class PushDamageEffect : EffectBase
                 : ForcedMove.StepAwayFrom(s.Grid, casterPos, victim.CurrentTile.Axial);
             var r = ForcedMove.Push(s.Grid, victim, dir, PushTiles, 0, null, s.Log);
 
-            int totalDmg = r.Pushed * DamagePerTile;
+            int totalDmg = SpellDamage(s, caster, snap, r.Pushed * DamagePerTile);
             if (totalDmg > 0 && victim.Stats.IsAlive)
             {
-                victim.ApplyDamage(totalDmg);
+                victim.ApplyDamage(totalDmg, casterUnit, targets.Delivery);
                 s.Log($"[PushDamage] {victim.Name} pushed {r.Pushed} tile(s), takes {totalDmg} damage ({DamagePerTile}/tile).");
             }
             else if (r.Pushed == 0 && !r.Collided)
@@ -388,6 +388,8 @@ public sealed class RetargetEffect : EffectBase
 {
     public ITargetSelector Targeter;
     public IEffect Child;
+    /// <summary>How many picks to make. Each nearest_to_target pick finds a new unit.</summary>
+    public int Chains = 1;
 
     public RetargetEffect(ITargetSelector targeter, IEffect child)
     {
@@ -402,55 +404,68 @@ public sealed class RetargetEffect : EffectBase
 
     public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
     {
-        var ctx = new PredicateContext
-        {
-            Game = s,
-            Caster = caster,
-            Targets = targets,
-            Snapshot = snap
-        };
+        var ctx = NewContext(s, caster, targets, snap);
         ResolveWithResult(ctx);
     }
 
     public override EffectResult ResolveWithResult(PredicateContext ctx)
     {
-        var originalTargets = ctx.Targets;
-
-        // Store previous targets so chain targeters can use them
-        // as the origin point ("nearest to whoever was just hit")
-        ctx.Game.RetargetOrigin = originalTargets;
-
-        TargetSet newTargets;
-        if (Targeter != null && Targeter.Select(ctx.Game, ctx.Caster, out newTargets))
+        var result = new EffectResult();
+        ForEachPick(ctx, c =>
         {
-            ctx.Game?.Log($"[Retarget] Switched to {newTargets.Items.Count} new target(s).");
-            ctx.Targets = newTargets;
-        }
-        else
-        {
-            ctx.Game?.Log("[Retarget] No valid targets found. Skipping.");
-            ctx.Game.RetargetOrigin = null;
-            return new EffectResult();
-        }
-
-        // Execute child effect with new targets
-        EffectResult result;
-        if (Child is EffectBase eb)
-            result = eb.ResolveWithResult(ctx);
-        else
-        {
-            Child.Resolve(ctx.Game, ctx.Caster, ctx.Targets, ctx.Snapshot);
-            result = new EffectResult();
-        }
-
-        // Store for siblings before restoring
-        ctx.LastRetargetedTargets = ctx.Targets;
-
-        // Restore
-        ctx.Targets = originalTargets;
-        ctx.Game.RetargetOrigin = null;
-
+            if (Child is EffectBase eb)
+            {
+                var jump = eb.ResolveWithResult(c);
+                result.DamageDealt += jump.DamageDealt;
+                result.TargetsHit += jump.TargetsHit;
+                result.WasLethal |= jump.WasLethal;
+            }
+            else
+                Child.Resolve(c.Game, c.Caster, c.Targets, c.Snapshot);
+        });
         return result;
+    }
+
+    /// <summary>Makes each pick and hands it to <paramref name="run"/> as the context's
+    /// targets. The cast and its preview share this, so they pick the same units.</summary>
+    internal void ForEachPick(PredicateContext ctx, Action<PredicateContext> run)
+    {
+        var originalTargets = ctx.Targets;
+        for (int i = 0; i < Math.Max(1, Chains); i++)
+        {
+            // Store previous targets so chain targeters can use them
+            // as the origin point ("nearest to whoever was just hit")
+            ctx.Game.RetargetOrigin = originalTargets;
+            ctx.Game.RetargetOriginCoord = ctx.OriginCoord;
+            ctx.Game.RetargetStruck = ctx.Struck;
+            bool found = false;
+            TargetSet picked = null;
+            try { found = Targeter != null && Targeter.Select(ctx.Game, ctx.Caster, out picked); }
+            finally { ClearOrigin(ctx.Game); }
+            if (!found)
+            {
+                if (i == 0)
+                    ctx.Game.Log("[Retarget] No valid targets found. Skipping.");
+                return;
+            }
+
+            if (Targeter is SelectNearestToTarget)
+                foreach (var item in picked.Items)
+                    if (item is Unit unit)
+                        ctx.Struck.Add(unit);
+
+            ctx.Targets = picked;
+            run(ctx);
+            ctx.LastRetargetedTargets = picked;   // for siblings
+            ctx.Targets = originalTargets;
+        }
+    }
+
+    private static void ClearOrigin(GameState s)
+    {
+        s.RetargetOrigin = null;
+        s.RetargetOriginCoord = null;
+        s.RetargetStruck = null;
     }
 }
 
@@ -474,15 +489,7 @@ public sealed class ImbuePathEffect : EffectBase
         if (casterUnit == null || s?.Grid == null)
             return;
 
-        TileElementType elementType = Element.ToLowerInvariant() switch
-        {
-            "fire" => TileElementType.Fire,
-            "ice" => TileElementType.Frost,
-            "frost" => TileElementType.Frost,
-            "storm" => TileElementType.Lightning,
-            "stone" => TileElementType.Earth,
-            _ => TileElementType.None
-        };
+        TileElementType elementType = ElementReactions.ParseElement(Element);
 
         int armoredSteps = 0;
 
@@ -556,14 +563,7 @@ public sealed class ImbueAreaEffect : EffectBase
 
         var center = casterUnit.CurrentTile.Axial;
 
-        TileElementType elementType = Element.ToLowerInvariant() switch
-        {
-            "fire" => TileElementType.Fire,
-            "ice" => TileElementType.Frost,
-            "storm" => TileElementType.Lightning,
-            "stone" => TileElementType.Earth,
-            _ => TileElementType.None
-        };
+        TileElementType elementType = ElementReactions.ParseElement(Element);
 
         // Burst fill (cover_and_zoc_v1 §4): the imbuement pours through open ground
         // and stops at walls instead of soaking through them.
@@ -603,14 +603,7 @@ public sealed class ConsumeElementTileEffect : EffectBase
             return;
         var casterUnit = FindCasterUnit(s, caster);
 
-        TileElementType needed = Element.ToLowerInvariant() switch
-        {
-            "fire" => TileElementType.Fire,
-            "ice" => TileElementType.Frost,
-            "storm" => TileElementType.Lightning,
-            "stone" => TileElementType.Earth,
-            _ => TileElementType.None
-        };
+        TileElementType needed = ElementReactions.ParseElement(Element);
 
         // Find the target tile
         TileData targetTile = null;
@@ -644,6 +637,7 @@ public sealed class ConsumeElementTileEffect : EffectBase
         targetTile.TileView?.SetElement(TileElementType.None);
         s.Log($"[ConsumeTile] Consumed {Element} tile at {center}.");
 
+        int damage = SpellDamage(s, caster, snap, Damage);
         // Deal damage to enemies the explosion reaches (burst fill: walls stop it)
         var blast = s.Grid.BurstReach(center, Radius);
         foreach (var unit in s.UnitsInPlay)
@@ -655,8 +649,8 @@ public sealed class ConsumeElementTileEffect : EffectBase
             if (!blast.Contains(unit.CurrentTile.Axial))
                 continue;
 
-            unit.ApplyDamage(Damage, casterUnit, Delivery.Burst);
-            s.Log($"[ConsumeTile] {unit.Name} takes {Damage} damage from {Element} explosion.");
+            unit.ApplyDamage(damage, casterUnit, Delivery.Burst);
+            s.Log($"[ConsumeTile] {unit.Name} takes {damage} damage from {Element} explosion.");
         }
     }
 }

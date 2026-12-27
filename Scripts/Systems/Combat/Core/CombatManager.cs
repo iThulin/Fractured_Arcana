@@ -2921,7 +2921,10 @@ public partial class CombatManager : Node3D
                     continue;
                 effect.Tick(State);
                 if (effect.IsExpired)
+                    {
                     State.ActiveEffects.Remove(effect);
+                    effect.OnExpired(State);
+                }
             }
         }
 
@@ -3035,14 +3038,6 @@ public partial class CombatManager : Node3D
         // only ever subtracts from what survives all of that.
         ApplyEnemyActionTax();
 
-        // Cleanups (imbue path callbacks, etc.)
-        if (State.OnTurnEndCleanups != null)
-        {
-            foreach (var cleanup in State.OnTurnEndCleanups)
-                cleanup();
-            State.OnTurnEndCleanups.Clear();
-        }
-
         // Auto-select first living unit
         selectedUnit = null;
         inspectedEnemyUnit = null;
@@ -3123,6 +3118,15 @@ public partial class CombatManager : Node3D
             // Spirit on-kill riders last a single turn.
             unit.CreateMemorialOnKill = false;
             unit.DrawOnKillCount = 0;
+        }
+
+        // "This turn" effects end, and what they pay for the turn (armor per tile walked)
+        // is in hand before the enemy acts. A cleanup may queue one for the next turn's end.
+        if (State.OnTurnEndCleanups is { Count: > 0 } cleanups)
+        {
+            State.OnTurnEndCleanups = new List<Action>();
+            foreach (var cleanup in cleanups)
+                cleanup();
         }
 
         if (currentPhase != CombatPhase.PlayerTurn)
@@ -3745,7 +3749,10 @@ public partial class CombatManager : Node3D
                 {
                     effect.Tick(State);
                     if (effect.IsExpired)
-                        State.ActiveEffects.Remove(effect);
+                        {
+                    State.ActiveEffects.Remove(effect);
+                    effect.OnExpired(State);
+                }
                 }
             }
         }
@@ -7355,6 +7362,16 @@ public partial class CombatManager : Node3D
                     CastFail($"{resolvedHalf.Name}: must target an enemy.");
                     return;
                 }
+                if (ut.friendlyOnly && unit.TeamId != selectedUnit?.TeamId)
+                {
+                    CastFail($"{resolvedHalf.Name}: must target you or an ally.");
+                    return;
+                }
+                if (ut.constructsOnly && !unit.IsConstruct)
+                {
+                    CastFail($"{resolvedHalf.Name}: {unit.Name} is not a construct.");
+                    return;
+                }
                 targets.Items.Add(unit);
                 targets.Delivery = ut.delivery;
                 break;
@@ -7381,7 +7398,20 @@ public partial class CombatManager : Node3D
 
             case SelectAreaTarget:
             case SelectGlobalTarget:
-                targets.Items.Add(Me);
+            case SelectConeTarget:
+            case SelectLineTarget:
+            case SelectRingTarget:
+                if (resolvedHalf.Targeting is SelectAreaTarget { AimRange: > 0 } aimed && selectedUnit?.CurrentTile != null
+                    && grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial) > aimed.AimRange + ExtendRange)
+                {
+                    CastFail($"{resolvedHalf.Name}: that tile is out of range ({grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial)} > {aimed.AimRange}).");
+                    return;
+                }
+                if (!BuildShapeTargets(selectedUnit, resolvedHalf.Targeting, tile.Axial, out targets, out var shapeWhy))
+                {
+                    CastFail($"{resolvedHalf.Name}: {shapeWhy}.");
+                    return;
+                }
                 break;
 
             case SelectElementTileTarget:
@@ -7391,9 +7421,6 @@ public partial class CombatManager : Node3D
                 targets.Items.Add(etData);
                 break;
 
-            case SelectConeTarget:
-            case SelectLineTarget:
-            case SelectRingTarget:
             case null:
                 break;
 
@@ -7800,9 +7827,13 @@ public partial class CombatManager : Node3D
 
         var primary = tileData.Occupant;
         var targets = new TargetSet();
-        targets.Items.Add(tileData);
+        if (!IsShapeTargeting(half.Targeting))
+            targets.Items.Add(tileData);
+        else if (!BuildShapeTargets(selectedUnit, half.Targeting, tileData.Axial, out targets, out _))
+            return null;
         var ctx = new PredicateContext
         {
+            OriginCoord = targets.Aim ?? tileData.Axial,
             Game = State,
             Caster = Me,
             Targets = targets,
@@ -7931,18 +7962,8 @@ public partial class CombatManager : Node3D
                 // (nearest-enemy selection is a pure grid read), recurse the
                 // child through this whitelist, then restore. Captures chain /
                 // AoE bounce damage into the ledger.
-                var savedOrigin = ctx.Game.RetargetOrigin;
-                var savedTargets = ctx.Targets;
                 bool ok = true;
-                ctx.Game.RetargetOrigin = ctx.Targets;
-                if (rt.Targeter != null
-                    && rt.Targeter.Select(ctx.Game, ctx.Caster, out var newTargets))
-                {
-                    ctx.Targets = newTargets;
-                    ok = RunPreviewEffect(rt.Child, ctx);
-                }
-                ctx.Targets = savedTargets;
-                ctx.Game.RetargetOrigin = savedOrigin;
+                rt.ForEachPick(ctx, c => ok = ok && RunPreviewEffect(rt.Child, c));
                 return ok;
             }
             default:

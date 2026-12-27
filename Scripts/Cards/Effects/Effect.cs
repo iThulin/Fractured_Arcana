@@ -255,6 +255,17 @@ public abstract class EffectBase : IEffect
 		return new EffectResult();
 	}
 
+	/// <summary>The context a composite effect hands down when it is the root of a cast.</summary>
+	protected static PredicateContext NewContext(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+		=> new()
+		{
+			Game = s,
+			Caster = caster,
+			Targets = targets,
+			Snapshot = snap,
+			OriginCoord = targets?.Aim ?? (targets?.Items?.Count > 0 ? TargetingHelpers.ResolveCoord(s, targets.Items[0]) : null),
+		};
+
 	// ── Shared helper: find the caster's Unit in the game ───────────
 	// 2026-07-09: ActiveCasterUnit is authoritative when set. With per-unit
 	// decks, PlayerA can be ANY party caster (a companion), not the main
@@ -280,6 +291,13 @@ public abstract class EffectBase : IEffect
 				return u;
 		return s.PlayerUnit; // last resort
 	}
+
+	/// <summary>What a spell that prints <paramref name="amount"/> damage deals from this
+	/// caster: Empowered, equipment, "your next spell" and echo scaling included. Every
+	/// damage effect that is not a plain DealDamageEffect passes its number through here.</summary>
+	protected static int SpellDamage(GameState s, Entity caster, EffectSnapshot snap, int amount)
+		=> amount <= 0 ? amount
+		   : new DealDamageEffect(amount).ComputeTotalDamage(s, FindCasterUnit(s, caster), caster, snap, log: false);
 
 	// ── Shared helper: resolve any target type to a Unit ────────────
 	protected static Unit ResolveTargetUnit(GameState s, object obj)
@@ -325,8 +343,6 @@ public abstract class EffectBase : IEffect
 public sealed class DealDamageEffect : EffectBase
 {
 	public int Amount;
-	/// <summary>Arcane-mark consumption bonus, shared by Resolve and the R22 preview.</summary>
-	public const int ArcaneMarkBonus = 3;
 	public DealDamageEffect(int a) { Amount = a; }
 
 	/// <summary>R22 damage preview: the caster-side damage computation, extracted
@@ -370,10 +386,19 @@ public sealed class DealDamageEffect : EffectBase
 	}
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+		=> Deal(s, caster, targets, snap);
+
+	/// <summary>The same hit as <see cref="Resolve"/>, with its result for the next step of a
+	/// sequence. One path, so a spell's damage does not depend on how its card is nested.</summary>
+	public override EffectResult ResolveWithResult(PredicateContext ctx)
+		=> Deal(ctx.Game, ctx.Caster, ctx.Targets, ctx.Snapshot);
+
+	private EffectResult Deal(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		int hit = 0;
+		bool lethal = false;
 		if (targets == null)
-		{ s?.Log($"[DealDamage] No targets."); return; }
+		{ s?.Log($"[DealDamage] No targets."); return new EffectResult(); }
 
 		var casterUnit = FindCasterUnit(s, caster);
 		int totalDamage = ComputeTotalDamage(s, casterUnit, caster, snap);
@@ -413,33 +438,22 @@ public sealed class DealDamageEffect : EffectBase
 			if (aimShape && obj is TileData)
 				continue;
 
-			if (obj is Unit u)
-			{
-				u.ApplyDamage(totalDamage, s.ActiveCasterUnit, targets.Delivery);
-				s.Log($"HIT unit {u.Name}");
-				hit++;
-				victim = u;
-			}
-			// Occupant captured BEFORE ApplyDamage: a lethal hit clears
+			// The victim is captured BEFORE ApplyDamage: a lethal hit clears
 			// tile.Occupant during death cleanup, so re-reads after the damage
 			// NRE'd on kills and left victim null (2026-07-09 sweep).
-			else if (obj is TileData td && td.Occupant != null)
-			{
+			if (obj is Unit u)
+				victim = u;
+			else if (obj is TileData td)
 				victim = td.Occupant;
-				victim.ApplyDamage(totalDamage, s.ActiveCasterUnit, targets.Delivery);
-				s.Log($"HIT tile occupant {victim.Name} on {td.Axial}");
-				hit++;
-			}
 			else if (obj is HexTile tileView)
+				victim = ResolveTileDataFromView(s, tileView)?.Occupant;
+
+			bool standing = victim != null && victim.Stats.Health > 0;
+			if (victim != null)
 			{
-				var tileData = ResolveTileDataFromView(s, tileView);
-				if (tileData != null && tileData.Occupant != null)
-				{
-					victim = tileData.Occupant;
-					victim.ApplyDamage(totalDamage, s.ActiveCasterUnit, targets.Delivery);
-					s.Log($"HIT tile occupant {victim.Name} on {tileData.Axial}");
-					hit++;
-				}
+				victim.ApplyDamage(totalDamage, s.ActiveCasterUnit, targets.Delivery);
+				s.Log($"HIT unit {victim.Name}");
+				hit++;
 			}
 
 			// Arcane mark: separate bonus, intentionally outside totalDamage.
@@ -447,11 +461,14 @@ public sealed class DealDamageEffect : EffectBase
 			if (victim != null && victim.HasStatus("arcane_mark"))
 			{
 				victim.RemoveStatus("arcane_mark");
-				victim.ApplyDamage(ArcaneMarkBonus, s.ActiveCasterUnit);
-				s.Log($"[ArcaneMark] {victim.Name} takes {ArcaneMarkBonus} bonus damage. Mark consumed.");
+				victim.ApplyDamage(victim.ArcaneMarkBonus, s.ActiveCasterUnit);
+				s.Log($"[ArcaneMark] {victim.Name} takes {victim.ArcaneMarkBonus} bonus damage. Mark consumed.");
 				if (!CombatSim.Active && victim.TeamId != 0)
 					s.MarksSpentOnEnemies++;   // the practical's mark step (CombatManager.Tutorial.cs)
 			}
+
+			if (standing && victim.Stats.Health <= 0)
+				lethal = true;
 		}
 
 		// Record for follow-up steps (heal_fraction_of_damage, grief_per_damage, ...).
@@ -459,7 +476,8 @@ public sealed class DealDamageEffect : EffectBase
 		if (hit > 0)
 			s.LastDamageDealt = totalDamage * hit;
 
-		s.Log($"Resolve: Deal {totalDamage} damage to {hit} target(s). lethal={hit > 0}");
+		s.Log($"Resolve: Deal {totalDamage} damage to {hit} target(s). lethal={lethal}");
+		var result = new EffectResult { DamageDealt = totalDamage * hit, WasLethal = lethal, TargetsHit = hit };
 
 		// ── Chain bounce ─────────────────────────────────────────────────
 		int chainCount = 0;
@@ -473,7 +491,7 @@ public sealed class DealDamageEffect : EffectBase
 		if (chainCount > 0 && hit > 0)
 		{
 			if (s?.Grid == null)
-			{ s?.Log("[Chain] No grid for chain bounce."); return; }
+			{ s?.Log("[Chain] No grid for chain bounce."); return result; }
 
 			var alreadyHit = new HashSet<Unit>();
 			foreach (var obj in targets.Items)
@@ -530,52 +548,7 @@ public sealed class DealDamageEffect : EffectBase
 			casterUnit.Stats.StatusEffects.Remove("chaining");
 			s.Log($"[Chain] Chaining consumed.");
 		}
-	}
-
-	public override EffectResult ResolveWithResult(PredicateContext ctx)
-	{
-		int totalDamage = 0;
-		bool lethal = false;
-		int hit = 0;
-
-		if (ctx.Targets == null)
-			return new EffectResult();
-
-		var casterUnit = FindCasterUnit(ctx.Game, ctx.Caster);
-		int bonus = 0;
-		if (casterUnit != null && casterUnit.HasStatus("empowered"))
-			bonus += 3;
-
-		int bonusSpellDmg = casterUnit?.BonusSpellDamage ?? 0;
-		int total = Amount + bonus + bonusSpellDmg;
-
-		foreach (var obj in ctx.Targets.Items)
-		{
-			Unit victim = null;
-			if (obj is Unit u)
-				victim = u;
-			else if (obj is TileData td && td.Occupant != null)
-				victim = td.Occupant;
-			else if (obj is HexTile tileView)
-			{
-				var tileData = ResolveTileDataFromView(ctx.Game, tileView);
-				if (tileData != null)
-					victim = tileData.Occupant;
-			}
-
-			if (victim != null)
-			{
-				int hpBefore = victim.Stats.Health;
-				victim.ApplyDamage(total);
-				totalDamage += total;
-				hit++;
-				if (hpBefore > 0 && victim.Stats.Health <= 0)
-					lethal = true;
-			}
-		}
-
-		ctx.Game?.Log($"Resolve: Deal {total} damage to {hit} target(s). lethal={lethal}");
-		return new EffectResult { DamageDealt = totalDamage, WasLethal = lethal, TargetsHit = hit };
+		return result;
 	}
 
 	private TileData ResolveTileDataFromView(GameState s, HexTile tileView)
@@ -618,8 +591,6 @@ public sealed class DistanceDamageEffect : EffectBase
 			return;
 		}
 
-		int bonusSpellDmg = casterUnit?.BonusSpellDamage ?? 0;
-
 		foreach (var obj in targets.Items)
 		{
 			var victim = ResolveTargetUnit(s, obj);
@@ -627,9 +598,9 @@ public sealed class DistanceDamageEffect : EffectBase
 				continue;
 
 			int dist = s.Grid.Distance(casterUnit.CurrentTile.Axial, victim.CurrentTile.Axial);
-			int damage = Math.Clamp(dist * BonusPerTile, MinDamage, MaxDamage) + bonusSpellDmg;
+			int damage = SpellDamage(s, caster, snap, Math.Clamp(dist * BonusPerTile, MinDamage, MaxDamage));
 
-			victim.ApplyDamage(damage);
+			victim.ApplyDamage(damage, casterUnit, targets.Delivery);
 			s.Log($"[DistanceDamage] {victim.Name} takes {damage} damage (dist={dist}).");
 		}
 	}
@@ -658,8 +629,7 @@ public sealed class AoeAllEffect : EffectBase
 		if (casterUnit?.CurrentTile == null)
 			return;
 
-		int bonusSpellDmg = casterUnit?.BonusSpellDamage ?? 0;
-		int totalDamage = Damage + bonusSpellDmg;
+		int totalDamage = SpellDamage(s, caster, snap, Damage);
 
 		var center = casterUnit.CurrentTile.Axial;
 		var reach = s.Grid.BurstReach(center, Radius);   // walls stop it, low cover slows it
@@ -699,8 +669,7 @@ public sealed class DamageByHandSizeEffect : EffectBase
 
 		var casterUnit = FindCasterUnit(s, caster);
 		var hand = casterUnit?.DeckData?.Hand ?? new System.Collections.Generic.List<Card>();
-		int bonusSpellDmg = casterUnit?.BonusSpellDamage ?? 0;
-		int damage = hand.Count * Multiplier + bonusSpellDmg;
+		int damage = SpellDamage(s, caster, snap, hand.Count * Multiplier);
 
 		if (damage <= 0)
 		{
@@ -713,8 +682,8 @@ public sealed class DamageByHandSizeEffect : EffectBase
 			var victim = ResolveTargetUnit(s, obj);
 			if (victim == null)
 				continue;
-			victim.ApplyDamage(damage);
-			s.Log($"[HandSizeDamage] {victim.Name} takes {damage} damage ({hand.Count} cards x {Multiplier} +{bonusSpellDmg} spell).");
+			victim.ApplyDamage(damage, casterUnit, targets.Delivery);
+			s.Log($"[HandSizeDamage] {victim.Name} takes {damage} damage ({hand.Count} cards x {Multiplier}).");
 		}
 	}
 }
@@ -851,7 +820,7 @@ public sealed class PushAimedEffect : EffectBase
 
 		ForcedMove.Push(s.Grid, victim, dir, Tiles, CollisionDamage, null, s.Log);
 		if (Damage > 0 && victim.Stats.IsAlive)
-			victim.ApplyDamage(Damage);
+			victim.ApplyDamage(SpellDamage(s, caster, snap, Damage), FindCasterUnit(s, caster), targets.Delivery);
 	}
 }
 
@@ -1049,46 +1018,63 @@ public sealed class PullEffect : EffectBase
 
 // ── Shield / Armor Effects ──────────────────────────────────────────────
 
-/// <summary>Grants the caster temporary shield (consumed before HP, cleared at end of turn).</summary>
-public sealed class GiveShieldEffect : EffectBase
+/// <summary>Heal, shield and armor share one rule for who gets them: the caster, unless the
+/// card says <c>"to_target": true</c>, in which case it is every target on the caster's side
+/// (the caster included when it aims at itself).</summary>
+public abstract class BoonEffect : EffectBase
+{
+	public bool ToTarget;
+
+	protected IEnumerable<Unit> Receivers(GameState s, Entity caster, TargetSet targets)
+	{
+		var casterUnit = FindCasterUnit(s, caster);
+		if (!ToTarget)
+		{
+			if (casterUnit != null)
+				yield return casterUnit;
+			yield break;
+		}
+		if (targets?.Items == null)
+			yield break;
+		foreach (var obj in targets.Items.ToList())
+		{
+			var unit = obj is Entity ? casterUnit : ResolveTargetUnit(s, obj);
+			if (unit != null && unit.Stats.IsAlive && (casterUnit == null || unit.TeamId == casterUnit.TeamId))
+				yield return unit;
+		}
+	}
+}
+
+/// <summary>Grants shield: taken before armor and HP, and gone when your next turn starts.
+/// JSON: { "type": "shield", "amount": n, "to_target": bool }</summary>
+public sealed class GiveShieldEffect : BoonEffect
 {
 	public int Shield;
 	public GiveShieldEffect(int v) { Shield = v; }
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		var casterUnit = FindCasterUnit(s, caster);
-		if (casterUnit != null)
+		foreach (var unit in Receivers(s, caster, targets))
 		{
-			// Shield is a temporary buffer that goes away at end of turn.
-			casterUnit.Stats.Shield += Shield;
-			casterUnit.RefreshHealthBar();
-			s.Log($"[GiveShield] {casterUnit.Name} gains {Shield} shield (now {casterUnit.Stats.Shield}).");
-		}
-		else
-		{
-			s.Log($"[GiveShield] Gain {Shield} shield. (caster unit not found)");
+			unit.Stats.Shield += Shield;
+			unit.RefreshHealthBar();
+			s.Log($"[GiveShield] {unit.Name} gains {Shield} shield (now {unit.Stats.Shield}).");
 		}
 	}
 }
 
-/// <summary>Grants the caster persistent armor (reduces incoming damage, does NOT decay at end of turn).</summary>
-public sealed class GiveArmorEffect : EffectBase
+/// <summary>Grants armor: spent by hits, and does not run out with time.
+/// JSON: { "type": "armor", "amount": n, "to_target": bool }</summary>
+public sealed class GiveArmorEffect : BoonEffect
 {
 	public int Armor;
 	public GiveArmorEffect(int v) { Armor = v; }
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		var casterUnit = FindCasterUnit(s, caster);
-		if (casterUnit != null)
+		foreach (var unit in Receivers(s, caster, targets))
 		{
-			// Apply as armor (persistent defense).
-			casterUnit.Stats.Armor += Armor;
-			casterUnit.RefreshHealthBar();
-			s.Log($"[GiveArmor] {casterUnit.Name} gains {Armor} armor (now {casterUnit.Stats.Armor}).");
-		}
-		else
-		{
-			s.Log($"[GiveArmor] Gain {Armor} armor. (caster unit not found)");
+			unit.Stats.Armor += Armor;
+			unit.RefreshHealthBar();
+			s.Log($"[GiveArmor] {unit.Name} gains {Armor} armor (now {unit.Stats.Armor}).");
 		}
 	}
 }
@@ -1358,22 +1344,20 @@ public sealed class SelfDamageEffect : EffectBase
 	}
 }
 
-/// <summary>Heals the caster for <see cref="Amount"/>, clamped to <c>MaxHealth</c>.</summary>
-public sealed class HealEffect : EffectBase
+/// <summary>Heals for <see cref="Amount"/>, clamped to <c>MaxHealth</c>.
+/// JSON: { "type": "heal", "amount": n, "to_target": bool }</summary>
+public sealed class HealEffect : BoonEffect
 {
 	public int Amount;
 	public HealEffect(int a) { Amount = a; }
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		var casterUnit = FindCasterUnit(s, caster);
-		if (casterUnit != null)
+		foreach (var unit in Receivers(s, caster, targets))
 		{
-			int before = casterUnit.Stats.Health;
-			casterUnit.Stats.Health = Math.Min(casterUnit.Stats.MaxHealth,
-				casterUnit.Stats.Health + Amount);
-			int healed = casterUnit.Stats.Health - before;
-			casterUnit.RefreshHealthBar();
-			s.Log($"[Heal] {casterUnit.Name} heals {healed} HP (now {casterUnit.Stats.Health}/{casterUnit.Stats.MaxHealth}).");
+			int before = unit.Stats.Health;
+			unit.Stats.Health = Math.Min(unit.Stats.MaxHealth, before + Amount);
+			unit.RefreshHealthBar();
+			s.Log($"[Heal] {unit.Name} heals {unit.Stats.Health - before} HP (now {unit.Stats.Health}/{unit.Stats.MaxHealth}).");
 		}
 	}
 }
@@ -1395,16 +1379,7 @@ public sealed class ImbueTileEffect : EffectBase
 		if (s?.Grid == null)
 		{ s?.Log("[ImbueTile] No grid."); return; }
 
-		TileElementType elementType = Element.ToLowerInvariant() switch
-		{
-			"fire" => TileElementType.Fire,
-			"ice" => TileElementType.Frost,
-			"frost" => TileElementType.Frost,
-			"storm" => TileElementType.Lightning,
-			"stone" => TileElementType.Earth,
-			"earth" => TileElementType.Earth,
-			_ => TileElementType.None
-		};
+		TileElementType elementType = ElementReactions.ParseElement(Element);
 
 		if (targets == null)
 			return;
@@ -1585,8 +1560,11 @@ public sealed class PlaceGlyphEffect : EffectBase
 /// <summary>Applies a named status to each target for a given duration. The runtime does not enforce a closed status enum here. Any string is accepted and the consumer is responsible for handling it.</summary>
 public sealed class ApplyStatusEffect : EffectBase
 {
-	public string StatusName; // "frozen", "slowed", "burning", etc.
+	public string StatusName; // "frozen", "slowed", "burn", etc.
 	public int Duration;
+	/// <summary>How strong the status is, for the ones that carry a number (arcane_mark's
+	/// bonus damage, mana_taxed's cost). 0 keeps the status's own default.</summary>
+	public int Amount;
 	public ApplyStatusEffect(string name, int duration = 1)
 	{
 		StatusName = name;
@@ -1608,6 +1586,8 @@ public sealed class ApplyStatusEffect : EffectBase
 			var victim = obj is Entity ent ? FindCasterUnit(s, ent) : ResolveTargetUnit(s, obj);
 			if (victim != null)
 			{
+				if (StatusName == "arcane_mark" && !CombatSim.Active)
+					victim.ArcaneMarkBonus = Amount > 0 ? Amount : 3;
 				victim.ApplyStatus(StatusName, Duration);
 				s.Log($"[Status] {victim.Name} is {StatusName} for {Duration} turn(s).");
 			}

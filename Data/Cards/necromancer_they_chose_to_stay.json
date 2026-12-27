@@ -8,7 +8,7 @@
 		"name": "They Chose to Stay",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Any spirit that falls this turn rises again at end of turn (HP 8).",
+		"rules_text": "Until your next turn, the first time each of your spirits would fall, it stays standing with 8 HP instead.",
 		"tags": [
 			"spirit"
 		],
@@ -63,7 +63,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Any spirit that falls this turn rises again at end of turn (HP 12)."
+					"value": "Until your next turn, the first time each of your spirits would fall, it stays standing with 12 HP instead."
 				},
 				{
 					"half": "bottom",
@@ -96,7 +96,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Any spirit that falls this turn rises again at end of turn at full HP."
+					"value": "Until your next turn, the first time each of your spirits would fall, it returns to full HP instead."
 				}
 			]
 		},
@@ -146,7 +146,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits are invulnerable this turn and will fully restore if they would fall."
+					"value": "Until your next turn, your spirits take no damage. If one would still fall, it returns to full HP instead."
 				}
 			]
 		},

@@ -1,7 +1,7 @@
 {
   "id": "siege_arbalest",
   "name": "Siege Arbalest",
-  "description": "Built to be carried to a wall and left there. +2 attack damage, +2 attack range, -1 speed.",
+  "description": "Built to be carried to a wall and left there. +2 attack damage, +2 attack range, -1 tile per move.",
   "rarity": "Rare",
   "slot": "Weapon",
   "unitClass": "Martial",

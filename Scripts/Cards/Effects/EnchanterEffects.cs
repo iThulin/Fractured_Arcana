@@ -60,7 +60,7 @@ public sealed class DamagePerGlyphEffect : EffectBase
 		var casterUnit = FindCasterUnit(s, caster);
 		int count = CountFriendlyGlyphs(s, casterUnit);
 
-		int dmg = Math.Max(Minimum, DamagePer * count);
+		int dmg = SpellDamage(s, caster, snap, Math.Max(Minimum, DamagePer * count));
 		int hits = 0;
 
 		if (targets != null)
@@ -70,7 +70,7 @@ public sealed class DamagePerGlyphEffect : EffectBase
 				var unit = ResolveTargetUnit(s, obj);
 				if (unit == null || !unit.Stats.IsAlive)
 					continue;
-				unit.ApplyDamage(dmg);
+				unit.ApplyDamage(dmg, casterUnit, targets.Delivery);
 				hits++;
 			}
 		}

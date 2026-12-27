@@ -176,6 +176,10 @@ public sealed class TargetSet
     /// pre-cover cast byte-for-byte unchanged.</summary>
     public Delivery Delivery = Delivery.Untyped;
 
+    /// <summary>The tile the player aimed a shape at (a cone's direction, a burst's centre).
+    /// A later step that needs a point to work from uses it before the first target.</summary>
+    public Vector2I? Aim;
+
     /// <summary>For Burst casts: every tile the fill reached, obstacles included, so
     /// damage effects can erode breakable cover in the blast (map_pressure_v2).</summary>
     public HashSet<Vector2I> BurstTiles;

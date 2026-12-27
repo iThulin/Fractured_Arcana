@@ -999,7 +999,7 @@ public partial class ForcesScreen : Control
             if (s.MaxHP != 0) parts.Add($"{Signed(s.MaxHP)} HP");
             if (s.MaxMana != 0) parts.Add($"{Signed(s.MaxMana)} Mana");
             if (s.Armor != 0) parts.Add($"{Signed(s.Armor)} Armor");
-            if (s.BaseSpeed != 0) parts.Add($"{Signed(s.BaseSpeed)} Speed");
+            if (s.BaseSpeed != 0) parts.Add($"{Signed(s.BaseSpeed)} {(Math.Abs(s.BaseSpeed) == 1 ? "tile" : "tiles")} per move");
             if (s.AttackDamage != 0) parts.Add($"{Signed(s.AttackDamage)} Dmg");
             if (s.AttackRange != 0) parts.Add($"{Signed(s.AttackRange)} Rng");
             if (s.SpellDamage != 0) parts.Add($"{Signed(s.SpellDamage)} Spell");

@@ -1,7 +1,7 @@
 {
   "id": "skirmishers_leathers",
   "name": "Skirmisher's Leathers",
-  "description": "Cut for running toward and away. +1 speed, +2 max HP.",
+  "description": "Cut for running toward and away. +1 tile per move, +2 max HP.",
   "rarity": "Common",
   "slot": "Armor",
   "unitClass": "Martial",

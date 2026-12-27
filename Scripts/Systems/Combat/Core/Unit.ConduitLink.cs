@@ -23,12 +23,12 @@ public partial class Unit
     public Unit RedirectNextDamageTo = null;
 
     /// <summary>Applies damage to this unit without triggering link redistribution. Used by the link system for partner shares and line-cross zaps.</summary>
-    public void ApplyDamageSkippingLinks(int amount)
+    public void ApplyDamageSkippingLinks(int amount, Unit source = null)
     {
         if (amount <= 0)
             return;
         _skipLinkRedistribution = true;
-        ApplyDamage(amount);
+        ApplyDamage(amount, source);
         _skipLinkRedistribution = false;
     }
 }

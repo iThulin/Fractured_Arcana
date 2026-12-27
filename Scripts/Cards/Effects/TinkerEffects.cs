@@ -287,7 +287,8 @@ public sealed class DamagePerConstructEffect : EffectBase
             return;
         }
 
-        target.ApplyDamage(dmg);
+        dmg = SpellDamage(s, caster, snap, dmg);
+        target.ApplyDamage(dmg, FindCasterUnit(s, caster), targets.Delivery);
         s?.Log($"[Feedback] {count} construct(s) discharge into {target.Name} for {dmg}.");
     }
 }

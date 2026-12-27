@@ -86,7 +86,7 @@ public sealed class SpendChargeDamageEffect : EffectBase
 		if (spent <= 0)
 			return;
 
-		int dmg = spent * DamagePerCharge;
+		int dmg = SpellDamage(s, caster, snap, spent * DamagePerCharge);
 		int hits = 0;
 
 		if (targets != null)
@@ -96,7 +96,7 @@ public sealed class SpendChargeDamageEffect : EffectBase
 				var unit = ResolveTargetUnit(s, obj);
 				if (unit == null || !unit.Stats.IsAlive)
 					continue;
-				unit.ApplyDamage(dmg);
+				unit.ApplyDamage(dmg, casterUnit, targets.Delivery);
 				hits++;
 			}
 		}
@@ -138,7 +138,7 @@ public sealed class DamagePerSpellCastEffect : EffectBase
 		var casterUnit = FindCasterUnit(s, caster);
 		int count = (casterUnit?.Attunement as ArcaneAttunement)?.SpellsCastThisTurn ?? 0;
 
-		int dmg = Math.Max(Minimum, DamagePerSpell * count);
+		int dmg = SpellDamage(s, caster, snap, Math.Max(Minimum, DamagePerSpell * count));
 		int hits = 0;
 
 		if (targets != null)
@@ -148,7 +148,7 @@ public sealed class DamagePerSpellCastEffect : EffectBase
 				var unit = ResolveTargetUnit(s, obj);
 				if (unit == null || !unit.Stats.IsAlive)
 					continue;
-				unit.ApplyDamage(dmg);
+				unit.ApplyDamage(dmg, casterUnit, targets.Delivery);
 				hits++;
 			}
 		}

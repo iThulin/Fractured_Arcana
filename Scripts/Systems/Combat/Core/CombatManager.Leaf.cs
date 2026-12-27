@@ -159,7 +159,12 @@ public partial class CombatManager
             State.RetargetOrigin = origin;
 
             TargetSet targets;
-            if (half.Targeting is SelectSelfTarget || half.Targeting is SelectGlobalTarget || half.Targeting == null)
+            if (IsShapeTargeting(half.Targeting))
+            {
+                if (!BuildShapeTargets(unit, half.Targeting, aimTile.Axial, out targets, out _))
+                    return false;
+            }
+            else if (half.Targeting is SelectSelfTarget || half.Targeting == null)
             {
                 targets = new TargetSet();
                 targets.Items.Add(Me);

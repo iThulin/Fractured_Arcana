@@ -8,7 +8,7 @@
 		"name": "Call to Purpose",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "All spirits gain +3 damage until end of turn. Each spirit that kills an enemy this turn leaves a memorial.",
+		"rules_text": "Your spirits gain +3 damage until your next turn. Each enemy they kill leaves a memorial.",
 		"tags": [
 			"spirit"
 		],
@@ -77,7 +77,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits gain +4 damage until end of turn. Each kill leaves a memorial."
+					"value": "Your spirits gain +4 damage until your next turn. Each enemy they kill leaves a memorial."
 				},
 				{
 					"half": "bottom",
@@ -124,7 +124,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits gain +4 damage and +2 armor until end of turn. Kills leave memorials."
+					"value": "Your spirits gain +4 damage and +2 armor until your next turn. Each enemy they kill leaves a memorial."
 				}
 			]
 		},
@@ -215,7 +215,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits gain +4 damage, +2 armor. Kills: leave memorial, draw 1 card."
+					"value": "Your spirits gain +4 damage and +2 armor until your next turn. Each enemy they kill leaves a memorial and draws 1 card."
 				}
 			]
 		},
@@ -296,7 +296,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All spirits gain +6 damage, +4 armor, Undying this turn. Kills: memorial + draw 1 card."
+					"value": "Your spirits gain +6 damage, +4 armor and Undying until your next turn. Each enemy they kill leaves a memorial and draws 1 card."
 				}
 			]
 		},

@@ -133,8 +133,8 @@ public sealed class PrimordialSurgeEffect : EffectBase
             int uniqueCount = adjacentElements.Count;
             if (uniqueCount > 0)
             {
-                int totalDmg = uniqueCount * Damage;
-                unit.ApplyDamage(totalDmg);
+                int totalDmg = SpellDamage(s, caster, snap, uniqueCount * Damage);
+                unit.ApplyDamage(totalDmg, casterUnit, Delivery.Burst);
                 s.Log($"[PrimordialSurge] {unit.Name}: {uniqueCount} element(s), takes {totalDmg} damage.");
             }
         }
@@ -626,8 +626,9 @@ public sealed class TerraformEffect : EffectBase
             }
 
             // Damage
-            unit.ApplyDamage(Damage);
-            s.Log($"[Terraform] {unit.Name} pushed {pushed} tile(s) to edge, takes {Damage} damage.");
+            int damage = SpellDamage(s, caster, snap, Damage);
+            unit.ApplyDamage(damage, casterUnit, Delivery.Burst);
+            s.Log($"[Terraform] {unit.Name} pushed {pushed} tile(s) to edge, takes {damage} damage.");
         }
     }
 }
@@ -663,8 +664,6 @@ public sealed class AvatarTransformEffect : EffectBase
         casterUnit.MoveRange += BonusSpeed;
 
         // Apply imbue path for movement trails
-        s.OnTurnEndCleanups ??= new List<Action>();
-
         Action<TileData> onLeave = null;
 
         // Trail element = the element last cast, read live at each step
@@ -684,16 +683,15 @@ public sealed class AvatarTransformEffect : EffectBase
         var aura = new AvatarAuraEffect(Turns, BonusDamage, caster);
         s.ActiveEffects.Add(aura);
 
-        // Clean up movement trail callback when aura expires
-        s.OnTurnEndCleanups.Add(() =>
+        // The trail and the speed go when the aura does.
+        aura.WhenExpired = () =>
         {
-            if (aura.IsExpired)
-            {
-                casterUnit.OnTileLeft -= onLeave;
-                casterUnit.MoveRange -= BonusSpeed;
-                s.Log("[Avatar] Avatar aura expired.");
-            }
-        });
+            if (!GodotObject.IsInstanceValid(casterUnit))
+                return;
+            casterUnit.OnTileLeft -= onLeave;
+            casterUnit.MoveRange -= BonusSpeed;
+            s.Log("[Avatar] Avatar aura expired.");
+        };
 
         s.Log($"[Avatar] Avatar of Elements activated for {Turns} turns. +{Armor} armor, +{BonusDamage} spell damage.");
     }
@@ -987,6 +985,9 @@ public class AvatarAuraEffect : PersistentEffect
 {
     /// <summary>Bonus damage added to every spell cast while this aura is active.</summary>
     public int BonusDamage;
+    public Action WhenExpired;
+
+    public override void OnExpired(GameState s) => WhenExpired?.Invoke();
 
     public AvatarAuraEffect(int turns, int bonusDamage, Entity owner)
     {

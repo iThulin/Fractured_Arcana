@@ -305,6 +305,11 @@ public sealed class GameState
     public Entity PlayerA = new() { Name = "A" };
     public Entity PlayerB = new() { Name = "B" };
     public TargetSet RetargetOrigin;
+    /// <summary>Where <see cref="RetargetOrigin"/>'s first target stood when the cast began.
+    /// Set and cleared with it by RetargetEffect.</summary>
+    public Vector2I? RetargetOriginCoord;
+    /// <summary>Units this cast's chain already picked. Set and cleared by RetargetEffect.</summary>
+    public HashSet<Unit> RetargetStruck;
 
     public Dictionary<Entity, int> Mana = new();
 

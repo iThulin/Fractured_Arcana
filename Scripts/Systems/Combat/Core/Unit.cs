@@ -866,6 +866,8 @@ public partial class Unit : Node3D
 
     /// <summary>Bonus damage the mark on this unit pays (Marked is 3, Killing Angle 4).</summary>
     public int MarkBonus = 3;
+    /// <summary>Bonus damage the spell mark on this unit pays (arcane_mark).</summary>
+    public int ArcaneMarkBonus = 3;
     /// <summary>Who taunted this unit. Read while it carries "taunted".</summary>
     public Unit TauntedBy;
     /// <summary>Extra damage each attributed enemy hit deals to a Vulnerable unit.</summary>

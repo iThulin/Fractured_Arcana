@@ -383,15 +383,20 @@ public sealed class TempBuffEffect : EffectBase
 
 					int capturedDmg = Amount;
 					var capturedDmgUnit = unit;
-					s.OnTurnEndCleanups ??= new List<Action>();
-					for (int i = 0; i < Turns; i++)
+					int turnsLeft = Math.Max(1, Turns);
+					Action wane = null;
+					wane = () =>
 					{
-						s.OnTurnEndCleanups.Add(() =>
+						if (--turnsLeft > 0)
 						{
-							capturedDmgUnit.BonusSpellDamage =
-								Math.Max(0, capturedDmgUnit.BonusSpellDamage - capturedDmg);
-						});
-					}
+							s.OnTurnEndCleanups.Add(wane);   // still running: look again next turn's end
+							return;
+						}
+						capturedDmgUnit.BonusSpellDamage =
+							Math.Max(0, capturedDmgUnit.BonusSpellDamage - capturedDmg);
+					};
+					s.OnTurnEndCleanups ??= new List<Action>();
+					s.OnTurnEndCleanups.Add(wane);
 					break;
 
 				default:

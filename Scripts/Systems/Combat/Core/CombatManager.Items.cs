@@ -211,7 +211,13 @@ public partial class CombatManager
             || half.Targeting is SelectGlobalTarget || half.Targeting is SelectAreaTarget)
         {
             var targets = new TargetSet();
-            targets.Items.Add(Me);
+            if (!IsShapeTargeting(half.Targeting))
+                targets.Items.Add(Me);
+            else if (!BuildShapeTargets(u, half.Targeting, DefaultAim(u), out targets, out var shapeWhy))
+            {
+                combatUI?.AppendActionLog($"{half.Name}: {shapeWhy}.");
+                return true;
+            }
             ResolveItemCast(u, inst, def, half, targets);
             return true;
         }
