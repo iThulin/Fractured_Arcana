@@ -71,6 +71,9 @@ public partial class HexGridManager : Node3D
     private ImageTexture _rootGround;
     private Rect2 _rootBounds;
 
+    /// <summary>True while the map has trees that can hide a tile.</summary>
+    public bool HasCanopy => IsInstanceValid(_canopyOcclusion) && _canopyOcclusion.CanopyMaterial != null;
+
     public void SpawnCanopyProps()
     {
         ClearCanopyProps();

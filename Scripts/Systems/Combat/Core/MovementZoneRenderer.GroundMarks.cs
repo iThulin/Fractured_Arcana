@@ -16,7 +16,8 @@ using System.Collections.Generic;
 //                   Earth      a square
 // Layer:          Combat / rendering
 // Collaborators:  CombatManager.Outcome.cs (calls RefreshGroundMarks
-//                   on its slow tick),
+//                   on its slow tick, and names the key on screen while
+//                   HasElementsToShow),
 //                 MovementZoneRenderer.cs (AxialToWorld2D, HexRadius),
 //                 HexGridManager.GrassMarks.cs (FlatSignHeight),
 //                 CanopyOcclusionManager.cs (opens the trees over element
@@ -126,16 +127,34 @@ public partial class MovementZoneRenderer : Node3D
         _groundMarkSignature = int.MinValue;
     }
 
+    /// <summary>Whether holding Alt would show the player anything: a mark or, on a map with
+    /// trees, any element or reaction.</summary>
+    public bool HasElementsToShow(HexGridManager grid)
+    {
+        if (grid == null || grid.Tiles == null)
+            return false;
+        bool trees = grid.HasCanopy;
+        foreach (TileData tile in grid.Tiles.Values)
+        {
+            if (HasGroundMark(tile.ElementType) || (trees && HoldsElement(tile)))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>Every tile with an element or a reaction on it, including the elements that
     /// have no mark.</summary>
     private static void CollectElementTiles(HexGridManager grid, HashSet<Vector2I> found)
     {
         foreach (TileData tile in grid.Tiles.Values)
         {
-            if (tile.ElementType != TileElementType.None || tile.Reaction != ElementReaction.None)
+            if (HoldsElement(tile))
                 found.Add(tile.Axial);
         }
     }
+
+    private static bool HoldsElement(TileData tile) =>
+        tile.ElementType != TileElementType.None || tile.Reaction != ElementReaction.None;
 
     private static bool HasGroundMark(TileElementType element) =>
         element == TileElementType.Frost || element == TileElementType.Fire

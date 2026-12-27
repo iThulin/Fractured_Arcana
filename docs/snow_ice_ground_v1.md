@@ -64,6 +64,7 @@ Owner request (2026-11-24): snow maps are "just a giant field of blue", combat t
 
 ### 3.6 Ground marks
 - Off by default. Hold Alt in a fight to show them (refresh is on the 0.2 s outcome tick). The code stays. Alt is also the station-weapon click modifier. The overlap is harmless.
+- The turn panel says "Hold Alt to show element tiles." (Option on a Mac) from deployment until the fight ends, and only while Alt would show something: a tile with a mark or, on a map with trees, any element or reaction. Asked for by Magos on 27 December 2026.
 
 ## 4. Files
 
