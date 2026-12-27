@@ -83,10 +83,7 @@ public partial class ExpeditionManager
             deedLine = FavorDeeds.Preview(cycle, f, col, row);
         AddCallInUse(box, dlg, "As a deed", deedLine, deedWhy, () => SpendFavorAsDeed(f));
 
-        dlg.Confirmed += () => dlg.QueueFree();
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(this, dlg);
     }
 
     /// <summary>One use in the choice: its name, what it does, why not (when it cannot be had),

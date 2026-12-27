@@ -43,6 +43,16 @@ public static class DialogFit
         return label;
     }
 
+    /// <summary>Add the dialog under the host, pop it up centered, and free it once it is
+    /// answered or closed. The caller's own handlers run first.</summary>
+    public static void PopupOnce(Node host, AcceptDialog dlg)
+    {
+        dlg.Confirmed += () => dlg.QueueFree();
+        dlg.Canceled += () => dlg.QueueFree();
+        host.AddChild(dlg);
+        dlg.PopupCentered();
+    }
+
     /// <summary>Add the dialog under the host and pop it up centered at a fixed
     /// size, shrunk to fit the visible screen when that is smaller.</summary>
     public static void PopupFixed(Node host, AcceptDialog dlg, Vector2I size)

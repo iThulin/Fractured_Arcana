@@ -89,15 +89,8 @@ public partial class StrategicView
     {
         var card = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
         card.AddThemeStyleboxOverride("panel", CardStyle());
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", CardPadX);
-        margin.AddThemeConstantOverride("margin_right", CardPadX);
-        margin.AddThemeConstantOverride("margin_top", CardPadY);
-        margin.AddThemeConstantOverride("margin_bottom", CardPadY);
+        var (margin, body) = ModalPanel.PaddedColumn(CardPadX, CardPadY, separation: 6);
         card.AddChild(margin);
-        var body = new VBoxContainer();
-        body.AddThemeConstantOverride("separation", 6);
-        margin.AddChild(body);
         return (card, body);
     }
 
@@ -576,9 +569,7 @@ public partial class StrategicView
                 TryMovePartyTo(clicked.Value.X, clicked.Value.Y);
             }
         };
-        dlg.Canceled += () => dlg.QueueFree();
-        AddChild(dlg);
-        dlg.PopupCentered();
+        DialogFit.PopupOnce(this, dlg);
     }
 
     private void StepThrough(DispatchTarget t, bool takeField)

@@ -45,35 +45,8 @@ public sealed partial class CombatSummaryPanel : CanvasLayer
     {
         // Dimmed full-rect catcher: the map stays visible but muted, and no
         // click reaches it until Continue (the CampusScreen dimmer lesson).
-        var catcher = new ColorRect
-        {
-            Name = "Backdrop",
-            Color = UITheme.BgOverlay,
-            MouseFilter = Control.MouseFilterEnum.Stop,
-        };
-        catcher.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        AddChild(catcher);
-
-        var card = new PanelContainer
-        {
-            AnchorLeft = 0.5f, AnchorTop = 0.5f, AnchorRight = 0.5f, AnchorBottom = 0.5f,
-            GrowHorizontal = Control.GrowDirection.Both,
-            GrowVertical = Control.GrowDirection.Both,
-            OffsetLeft = -240, OffsetRight = 240,
-        };
-        card.AddThemeStyleboxOverride("panel", UITheme.MakePanelStyle(UITheme.BgBase, UITheme.Gold));
-        catcher.AddChild(card);
-
-        var margins = new MarginContainer();
-        margins.AddThemeConstantOverride("margin_left", 20);
-        margins.AddThemeConstantOverride("margin_right", 20);
-        margins.AddThemeConstantOverride("margin_top", 16);
-        margins.AddThemeConstantOverride("margin_bottom", 16);
-        card.AddChild(margins);
-
-        var vbox = new VBoxContainer();
-        vbox.AddThemeConstantOverride("separation", 8);
-        margins.AddChild(vbox);
+        var vbox = ModalPanel.Open(this, UITheme.BgOverlay,
+            UITheme.MakePanelStyle(UITheme.BgBase, UITheme.Gold), new Vector2(480, 0), 20, 16, separation: 8);
 
         var title = new Label
         {

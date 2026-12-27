@@ -22,8 +22,6 @@ public partial class NarrativeEncounterPanel : Control
 {
     public Action<EncounterChoice> OnCompleted;
 
-    private Panel _backdrop;
-    private Panel _panel;
     private Label _titleLabel;
     private ScrollContainer _bodyScroll;
     private Label _bodyLabel;
@@ -56,64 +54,8 @@ public partial class NarrativeEncounterPanel : Control
 
     public override void _Ready()
     {
-        // Cover the full viewport
-        AnchorRight = 1f;
-        AnchorBottom = 1f;
-        MouseFilter = MouseFilterEnum.Stop; // block input to overworld behind us
-
-        // Dim backdrop
-        _backdrop = new Panel
-        {
-            AnchorRight = 1f,
-            AnchorBottom = 1f,
-            MouseFilter = MouseFilterEnum.Stop,
-        };
-        var backdropStyle = new StyleBoxFlat { BgColor = UITheme.NarrativeBackdrop }; ;
-        _backdrop.AddThemeStyleboxOverride("panel", backdropStyle);
-        AddChild(_backdrop);
-
-        // Main encounter panel
-        _panel = new Panel
-        {
-            AnchorLeft = 0.5f,
-            AnchorTop = 0.5f,
-            AnchorRight = 0.5f,
-            AnchorBottom = 0.5f,
-            GrowHorizontal = GrowDirection.Both,
-            GrowVertical = GrowDirection.Both,
-            OffsetLeft = -350,
-            OffsetTop = -280,
-            OffsetRight = 350,
-            OffsetBottom = 280,
-            ClipContents = true, // long bodies scroll (below); nothing may overflow the frame
-        };
-        var panelStyle = new StyleBoxFlat
-        {
-            BgColor = UITheme.NarrativePanelBg,
-            BorderColor = UITheme.NarrativePanelBorder,
-            BorderWidthTop = UITheme.BorderWidth,
-            BorderWidthBottom = UITheme.BorderWidth,
-            BorderWidthLeft = UITheme.BorderWidth,
-            BorderWidthRight = UITheme.BorderWidth,
-            CornerRadiusTopLeft = UITheme.NarrativePanelCorner,
-            CornerRadiusTopRight = UITheme.NarrativePanelCorner,
-            CornerRadiusBottomLeft = UITheme.NarrativePanelCorner,
-            CornerRadiusBottomRight = UITheme.NarrativePanelCorner,
-        };
-        _panel.AddThemeStyleboxOverride("panel", panelStyle);
-        AddChild(_panel);
-
-        var layout = new VBoxContainer
-        {
-            AnchorRight = 1f,
-            AnchorBottom = 1f,
-            OffsetLeft = 24,
-            OffsetTop = 24,
-            OffsetRight = -24,
-            OffsetBottom = -24,
-        };
-        layout.AddThemeConstantOverride("separation", 14);
-        _panel.AddChild(layout);
+        VBoxContainer layout = ModalPanel.OpenStory(this, new Vector2(700, 560),
+            UITheme.NarrativePanelBorder, UITheme.BorderWidth, separation: 14, clip: true);
 
         // Title
         _titleLabel = new Label
