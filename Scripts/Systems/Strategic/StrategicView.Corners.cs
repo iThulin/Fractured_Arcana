@@ -124,7 +124,7 @@ public partial class StrategicView
         bool home = _atlas3D?.ActiveCityIsHome ?? true;
         bool doorShut = Interval.DoorShut(SaveManager.ActiveSave?.Cycle);   // Standing Orders O1
         bool shutToPlayer = doorShut && !PlayerSession.DebugMode;          // Debug Mode reaches the panels
-        text = cityNow ? "World map" : "Home city";
+        text = cityNow ? "World map" : shutToPlayer ? "Home city: finish Standing Orders first" : "Home city";
         disabled = !cityNow && (_atlas3D == null || !_atlas3D.HasCityGrounds || shutToPlayer);
         tooltip = cityNow
             ? (home ? "Up to the world. Escape does the same." : "Leave this city. Escape does the same.")

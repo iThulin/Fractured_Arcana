@@ -223,7 +223,7 @@ public partial class PauseMenu : Control
         string line = save.GuildName;
         int reading = save.Cycle?.CycleNumber ?? 0;
         if (reading > 0)
-            line += $"  \u00b7  Reading {reading}";
+            line += $"  \u00b7  Timeline {reading}";
         string seat = SeatName(save);
         if (seat.Length > 0)
             line += $"  \u00b7  {seat}";

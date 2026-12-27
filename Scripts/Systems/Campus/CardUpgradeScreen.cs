@@ -93,7 +93,7 @@ public partial class CardUpgradeScreen : Control
         // campus map, and the flags are only otherwise refreshed by
         // CampusScreen.RefreshAll -- so a Scriptorum built and sited during this
         // campus visit read as maxUpgradeStage = 0 here and disabled every button.
-        PlayerSession.ClearRunState();
+        PlayerSession.ClearBuildingBonuses();
         BuildingEffectApplier.CalculateRunBonuses(SaveManager.ActiveSave);
         BuildingEffectApplier.ApplyCampusEffects(SaveManager.ActiveSave);
 
@@ -561,7 +561,7 @@ public partial class CardUpgradeScreen : Control
             hbox.AddChild(rightCol);
 
             if (owned.PointsSpent > 0)
-                rightCol.AddChild(MakeUpgradePip(TierBadge(owned.PointsSpent),
+                rightCol.AddChild(MakeUpgradePip(CardTierNames.ForCard(owned),
                     maxed ? UITheme.Gold : new Color(0.65f, 0.50f, 0.10f)));
 
             if (maxed)
@@ -630,16 +630,6 @@ public partial class CardUpgradeScreen : Control
         l.AddThemeStyleboxOverride("normal", style);
         return l;
     }
-
-    private static string TierBadge(int pointsSpent) => pointsSpent switch
-    {
-        1 => "Inscribed",
-        2 => "Refined",
-        3 => "Attuned",
-        4 => "Mastered",
-        >= 5 => "Transcendent",
-        _ => "Upgraded"
-    };
 
     private void RefreshUpgradePanel(GuildSaveData save)
     {
@@ -793,7 +783,7 @@ public partial class CardUpgradeScreen : Control
                 if (LoreHalls.TryRefine(SaveManager.ActiveSave, refineCard) != null)
                     Refresh();   // the list's points and MAX badge too
             };
-            AddDynamic(refine);
+            AddDynamic(ButtonReason.Wrap(refine, whyNot));
         }
 
         // "After Upgrade" shows the next top stage, or the next bottom stage once the top is
@@ -870,7 +860,7 @@ public partial class CardUpgradeScreen : Control
 
         var tierLabel = new Label
         {
-            Text = TierLabel(currentTier),
+            Text = CardTierNames.ForStage(currentTier),
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         tierLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
@@ -966,7 +956,7 @@ public partial class CardUpgradeScreen : Control
             ? "No points remaining"
             : stageLocked
                 ? $"Requires Scriptorum Tier {nextTier}"
-                : $"Upgrade {(isTop ? "Top" : "Bottom")} → {TierLabel(nextTier)}";
+                : $"Upgrade {(isTop ? "Top" : "Bottom")} → {CardTierNames.ForStage(nextTier)}";
 
         var upgradeBtn = MakeUpgradeButton(btnText, disabled, () =>
             OnHalfUpgradePressed(save, isTop));
@@ -1040,16 +1030,6 @@ public partial class CardUpgradeScreen : Control
     // ─────────────────────────────────────────────────────────────────
     // Tier label
     // ─────────────────────────────────────────────────────────────────
-
-    private static string TierLabel(int tier) => tier switch
-    {
-        0 => "Base",
-        1 => "Inscribed",
-        2 => "Refined",
-        3 => "Attuned",
-        4 => "Mastered",
-        _ => $"Tier {tier}"
-    };
 
     // ═════════════════════════════════════════════════════════════════
     // Preview

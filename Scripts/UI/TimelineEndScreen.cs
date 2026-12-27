@@ -401,7 +401,7 @@ public partial class TimelineEndScreen : Control
                 UITheme.ApplyButtonStyle(btn, isPrimary: false);
                 btn.AddThemeColorOverride("font_color", UITheme.TextSecondary);
             }
-            grid.AddChild(btn);
+            grid.AddChild(ButtonReason.Wrap(btn, declared || status.Eligible ? null : status.Blocker));
         }
     }
 

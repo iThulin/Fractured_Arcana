@@ -91,7 +91,7 @@ public partial class StrategicView
         SaveManager.MarkDirty();
         SaveManager.SaveIfDirty();
         EnsureCityExploreToasts();
-        _cityExploreToasts?.Push($"{string.Join(", ", named)} can be declared now, in the Grand Hall.",
+        _cityExploreToasts?.Push($"{string.Join(", ", named)} can be unlocked now, in the Grand Hall.",
                                  QuestToastKind.Unlock);
     }
 

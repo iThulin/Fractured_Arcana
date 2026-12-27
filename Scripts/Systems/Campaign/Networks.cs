@@ -97,7 +97,7 @@ public static class Networks
         }
         if (!WhisperMarketActive(save))
         {
-            return ShadowMarketResult.Fail("Needs the Whisper Market chartered at the Grand Hall.");
+            return ShadowMarketResult.Fail("Needs the Whisper Market doctrine active.");
         }
         if (string.IsNullOrEmpty(buyerKingdomId) || buyerKingdomId == kingdomId)
         {

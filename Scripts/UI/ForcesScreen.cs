@@ -196,7 +196,6 @@ public partial class ForcesScreen : Control
             {
                 Text = $"Recruit ({c.RecruitmentCost} g)",
                 Disabled = !afford,
-                TooltipText = afford ? "" : $"The treasury holds {save?.Gold ?? 0}.",
                 CustomMinimumSize = new Vector2(0, 34),
             };
             UITheme.ApplyButtonStyle(btn, isPrimary: true);
@@ -209,7 +208,7 @@ public partial class ForcesScreen : Control
                     Rebuild();
                 }
             };
-            card.AddChild(btn);
+            card.AddChild(ButtonReason.Wrap(btn, ButtonReason.Shortfall(save, gold: c.RecruitmentCost)));
             card.AddChild(new HSeparator());
             col.AddChild(card);
         }
@@ -708,6 +707,7 @@ public partial class ForcesScreen : Control
         grantRow.AddChild(pick);
         var grant = new Button { Text = "Grant", CustomMinimumSize = new Vector2(80, 30) };
         UITheme.ApplyButtonStyle(grant, isPrimary: false);
+        var grantReason = ButtonReason.ReasonLabel(null);
         void Refresh()
         {
             int i = pick.Selected;
@@ -716,6 +716,8 @@ public partial class ForcesScreen : Control
                 : "Choose a card.";
             grant.Disabled = why != null;
             grant.TooltipText = why ?? "";
+            grantReason.Text = why ?? "";
+            grantReason.Visible = why != null;
         }
         pick.ItemSelected += _ => Refresh();
         grant.Pressed += () =>
@@ -728,6 +730,7 @@ public partial class ForcesScreen : Control
         };
         grantRow.AddChild(grant);
         col.AddChild(grantRow);
+        col.AddChild(grantReason);
         pick.Select(0);
         Refresh();
     }
@@ -1149,7 +1152,7 @@ public partial class ForcesScreen : Control
         };
         UITheme.ApplyButtonStyle(btn, isPrimary: false);
         btn.Pressed += () => onPressed();
-        row.AddChild(btn);
+        row.AddChild(ButtonReason.Wrap(btn, enabled ? null : why));
     }
 
     // ── Small helpers ──────────────────────────────────────────────────────

@@ -543,7 +543,12 @@ public partial class StrategicView
         };
         var field = dlg.AddButton("Step through and take the field", true, "field");
         field.Disabled = !t.CanTakeFieldOnArrival;
-        field.TooltipText = t.CanTakeFieldOnArrival ? "" : "They are still busy, so they can arrive but not set out yet.";
+        if (!t.CanTakeFieldOnArrival)
+        {
+            const string busy = "They are still busy, so they can arrive but not set out yet.";
+            field.TooltipText = busy;
+            dlg.DialogText += "\n\n" + busy;
+        }
 
         bool offerWalk = clicked.HasValue
                          && (clicked.Value.X != t.X || clicked.Value.Y != t.Y)

@@ -1211,20 +1211,20 @@ public partial class CombatUI : CanvasLayer
 				for (int i = 0; i < unit.MaxActionPoints; i++)
 					apPips += i < unit.CurrentActionPoints ? "●" : "○";
 
-			string armor = unit.Stats.Armor > 0 ? $"ARM {unit.Stats.Armor}  " : "";
-			string shield = unit.Stats.Shield > 0 ? $"SHD {unit.Stats.Shield}  " : "";
-			// COV = cover armour left this turn: only bolts from behind the wall spend it.
-			string cover = unit.Stats.CoverArmor > 0 ? $"COV {unit.Stats.CoverArmor}  " : "";
+			string armor = unit.Stats.Armor > 0 ? $"Armor {unit.Stats.Armor}  " : "";
+			string shield = unit.Stats.Shield > 0 ? $"Shield {unit.Stats.Shield}  " : "";
+			// Cover = cover armour left this turn: only bolts from behind the wall spend it.
+			string cover = unit.Stats.CoverArmor > 0 ? $"Cover {unit.Stats.CoverArmor}  " : "";
 			// A manned castle station: the bonus is live on the normal attack.
 			string station = !string.IsNullOrEmpty(unit.StationLabel) ? $"{unit.StationLabel}  " : "";
 			string ap = !isEnemy && unit.MaxActionPoints > 0 ? $"AP {apPips}  " : "";
-			// SPD = the real per-move reach (MoveRange + movespeed grants, adjusted for
+			// Speed = the real per-move reach (MoveRange + movespeed grants, adjusted for
 			// rooted/slowed), the same value every movement path uses. Shows base→eff
 			// when buffed/debuffed so Dash/Imbue/stance changes are visible.
 			int spdEff = unit.EffectiveMoveRange;
 			string spd = spdEff != unit.MoveRange
-				? $"SPD {unit.MoveRange}→{spdEff}"
-				: $"SPD {unit.MoveRange}";
+				? $"Speed {unit.MoveRange}→{spdEff}"
+				: $"Speed {unit.MoveRange}";
 			_statLine.Text = $"{armor}{shield}{cover}{station}{ap}{spd}";
 		}
 
@@ -1780,9 +1780,9 @@ public partial class CombatUI : CanvasLayer
 			};
 			row.AddChild(swatch);
 
-			string txt = $"{entry.ThreatLabel}  HP:{entry.MaxHealth}  SPD:{entry.BaseSpeed}";
+			string txt = $"{entry.ThreatLabel}  HP {entry.MaxHealth}  Speed {entry.BaseSpeed}";
 			if (entry.Armor > 0)
-				txt += $"  ARM:{entry.Armor}";
+				txt += $"  Armor {entry.Armor}";
 			var lbl = MakeLabel(txt, UITheme.FontSizeSmall, UITheme.TextSecondary);
 			lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 			lbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;

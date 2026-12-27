@@ -156,6 +156,7 @@ public partial class StrategicView : Node2D
     private Button _collectBtn;        // 2026-09-24: fold a detachment back in, standing with it
     private Button _recallBtn;         // 2026-09-24: fold a detachment back in through a waystone
     private Button _interveneBtn;      // 2026-09-24: storm a depot or intervene at a front, from the tile
+    private const string AudienceLabel = "\u2696  Seek audience";
     private Button _audienceBtn;       // 2026-09-24: open a table with the court whose city the party stands in
 
     /// <summary>True when the castle is the piece taking orders.</summary>
@@ -1454,6 +1455,7 @@ public partial class StrategicView : Node2D
                 bool here = freeNow && !court && !string.IsNullOrEmpty(courtWhy) && !courtWhy.StartsWith("No court");
                 _audienceBtn.Visible = court || here;
                 _audienceBtn.Disabled = !court;
+                _audienceBtn.Text = here ? $"{AudienceLabel}\n{courtWhy}" : AudienceLabel;
                 _audienceBtn.TooltipText = court
                     ? "Open a table with this court. A field dive: the party takes the field here and the "
                       + "table opens before their first step."
@@ -3473,7 +3475,8 @@ public partial class StrategicView : Node2D
         _interveneBtn = MakeCityChromeButton("\u2694  Intervene", primary: true);
         _interveneBtn.Visible = false;
         _interveneBtn.Pressed += OnInterveneHerePressed;
-        _audienceBtn = MakeCityChromeButton("\u2696  Seek audience", primary: false);
+        _audienceBtn = MakeCityChromeButton(AudienceLabel, primary: false);
+        _audienceBtn.AutowrapMode = TextServer.AutowrapMode.WordSmart;   // it can carry the court's refusal
         _audienceBtn.Visible = false;
         _audienceBtn.Pressed += OnSeekAudiencePressed;
         // Provinces 7f (PR41): the muster board opens from the roster's Muster chip
@@ -6130,6 +6133,9 @@ public partial class StrategicView : Node2D
                        + placeStanding,
         };
 
+        // Why a button below is greyed, in the card's own text.
+        var refusals = new List<string>();
+
         // March the castle here.
         if (cycle.CastleParked && !(cycle.CastleX == sp.X && cycle.CastleY == sp.Y))
         {
@@ -6138,6 +6144,10 @@ public partial class StrategicView : Node2D
             var b = dlg.AddButton(canMarch ? $"March the castle here ({cost} fuel)" : "March the castle here", true, "march");
             b.Disabled = !canMarch;
             b.TooltipText = canMarch ? "" : marchWhy;
+            if (!canMarch)
+            {
+                refusals.Add($"The castle cannot march here: {marchWhy}");
+            }
         }
         // Move the selected party here.
         var party = SelectedParty();
@@ -6149,6 +6159,10 @@ public partial class StrategicView : Node2D
             var b = dlg.AddButton($"Move {party.Name} here", true, "party");
             b.Disabled = !canGo;
             b.TooltipText = canGo ? "" : goWhy;
+            if (!canGo)
+            {
+                refusals.Add($"{party.Name} cannot move here: {goWhy}");
+            }
         }
         // A waystone's ground (ruled 2026-09-28: read, then temper). Each
         // affix is a danger and a reward in one line; Temper strips one,
@@ -6196,6 +6210,18 @@ public partial class StrategicView : Node2D
             var db = dlg.AddButton($"Deepen ({WaystoneAffixes.DeepenMaterials})", false, "deepen");
             db.Disabled = !canDeepen;
             db.TooltipText = canDeepen ? "Read one more affix from the site. You do not choose which." : deepenWhy;
+            if (!canTemper && stone.Affixes != null && stone.Affixes.Count > 0)
+            {
+                refusals.Add($"You cannot temper this waystone: {temperWhy}");
+            }
+            if (!canDeepen)
+            {
+                refusals.Add($"You cannot deepen this waystone: {deepenWhy}");
+            }
+        }
+        if (refusals.Count > 0)
+        {
+            dlg.DialogText += "\n\n" + string.Join("\n", refusals);
         }
 
         dlg.CustomAction += action =>

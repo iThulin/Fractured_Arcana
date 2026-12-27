@@ -106,7 +106,7 @@ public partial class NewGameScreen : Control
     private Panel _detailPanel;
     private Panel _modelFrame;
     private Label _modelSymbol;
-    private Label _modelPlaceholderLabel;
+    private Label _modelSchoolLabel;
     private Label _detailIdentity;
     private Label _detailName;
     private Panel _detailDivider;
@@ -188,9 +188,9 @@ public partial class NewGameScreen : Control
         {
             Text = "Every guild begins as an Adept: the fundamentals and no discipline, and every " +
                    "candidate sits the final examination in it. The other seven are locked. State the " +
-                   "one you intend to be named into, and it becomes your first goal. Disciplines are " +
-                   "declared later, in the Grand Hall: each takes a teacher, that school's mastery, " +
-                   "and its own practical.",
+                   "one you intend to be named into, and it becomes your first goal. You unlock " +
+                   "disciplines later, in the Grand Hall: each needs a teacher, that school's mastery, " +
+                   "and a pass in its own exam.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         sub.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
@@ -418,14 +418,13 @@ public partial class NewGameScreen : Control
         _modelSymbol.AddThemeFontSizeOverride("font_size", 72);
         modelContent.AddChild(_modelSymbol);
 
-        _modelPlaceholderLabel = new Label
+        _modelSchoolLabel = new Label
         {
-            Text = "MODEL PREVIEW",
             HorizontalAlignment = HorizontalAlignment.Center,
         };
-        _modelPlaceholderLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
-        _modelPlaceholderLabel.AddThemeColorOverride("font_color", UITheme.TextDim);
-        modelContent.AddChild(_modelPlaceholderLabel);
+        _modelSchoolLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
+        _modelSchoolLabel.AddThemeColorOverride("font_color", UITheme.TextDim);
+        modelContent.AddChild(_modelSchoolLabel);
 
         modelContent.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
 
@@ -656,11 +655,11 @@ public partial class NewGameScreen : Control
         _confirmBtn.Text = "Found the Guild";
         if (AllClassesUnlocked && !_intentionUnstated && _selectedSchool != CardSchool.Adept)
         {
-            _confirmBtn.TooltipText = $"Debug: you sit the {_selectedSchool} practical in the prologue, and carry its " +
+            _confirmBtn.TooltipText = $"Debug: you take the {_selectedSchool} exam in the prologue, and carry its " +
                                       "folio into the Sundering. The guild still begins as an Adept.";
             return;
         }
-        const string common = "The guild begins as an Adept, and every candidate sits the common practical.";
+        const string common = "The guild begins as an Adept, and every candidate takes the same exam.";
         _confirmBtn.TooltipText = _intentionUnstated
             ? $"Your intention is unstated. {common}"
             : _selectedSchool == CardSchool.Adept
@@ -721,6 +720,7 @@ public partial class NewGameScreen : Control
         _modelFrame?.AddThemeStyleboxOverride("panel", modelFrameStyle);
 
         _modelSymbol.Text = symbol;
+        _modelSchoolLabel.Text = _selectedSchool.ToString();
         _modelSymbol.AddThemeColorOverride("font_color", accent);
 
         // Info panel
@@ -751,8 +751,8 @@ public partial class NewGameScreen : Control
 
         int count = CountCardsForSchool(_selectedSchool);
         bool isStart = _selectedSchool == CardSchool.Adept;
-        string gate = "Declare it in the Grand Hall with a teacher, " +
-                      $"{SchoolMasteryService.DeclarableThreshold} mastery and its practical.";
+        string gate = "Unlock it in the Grand Hall with a teacher, " +
+                      $"{SchoolMasteryService.DeclarableThreshold} mastery and a pass in its exam.";
         _detailCardCount.Text = isStart
             ? (_intentionUnstated
                 ? $"{count} cards  ·  YOU BEGIN HERE."
@@ -767,8 +767,8 @@ public partial class NewGameScreen : Control
         if (!isStart && AllClassesUnlocked)
         {
             _detailCardCount.Text = _intentionUnstated
-                ? $"{count} cards. UNLOCKED (debug): state it as your intention to sit its practical in the prologue."
-                : $"{count} cards. UNLOCKED (debug): you sit its practical in the prologue, and carry its folio into the Sundering.";
+                ? $"{count} cards. UNLOCKED (debug): state it as your intention to take its exam in the prologue."
+                : $"{count} cards. UNLOCKED (debug): you take its exam in the prologue, and carry its folio into the Sundering.";
             _detailCardCount.AddThemeColorOverride("font_color", UITheme.Warning);
         }
 

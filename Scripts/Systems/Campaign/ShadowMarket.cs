@@ -180,7 +180,7 @@ public static class ShadowMarket
         // the deepest tier offers it, the Grand Hall charters it.
         if (!Networks.SilentFloorActive(SaveManager.ActiveSave))
         {
-            return ShadowMarketResult.Fail("Assassination needs the Silent Floor chartered at the Grand Hall.");
+            return ShadowMarketResult.Fail("Assassination needs the Silent Floor doctrine active.");
         }
         if (string.IsNullOrEmpty(courtierId))
         {

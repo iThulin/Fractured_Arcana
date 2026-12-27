@@ -188,20 +188,20 @@ public static class DisciplineExam
             if (outcome.Declared)
             {
                 outcome.Panel = ChronicleScheduler.RaiseDeclaration(school) ?? FallbackConferral(school, faculty);
-                outcome.Toast = $"{school} declared.";
+                outcome.Toast = $"{school} is unlocked. You can play it in every new timeline.";
                 outcome.ToastKind = QuestToastKind.Unlock;
             }
             else
             {
                 // Declare logged why. The pass stands, so the row declares without the
                 // practical once the gate is met again.
-                outcome.Toast = $"The {school} practical is passed. {DeclarationService.Evaluate(save, school).Blocker}".Trim();
+                outcome.Toast = $"You passed the {school} exam. {DeclarationService.Evaluate(save, school).Blocker}".Trim();
             }
         }
         else
         {
             outcome.Panel = MissedPanel(save, school);
-            outcome.Toast = $"The {school} practical is not passed. You may sit it again.";
+            outcome.Toast = $"You did not pass the {school} exam. You can take it again.";
         }
         SaveManager.SaveIfDirty();
         GD.Print($"[Exam] The {school} practical came back: {outcome.Result} (won {won}{(yielded ? ", yielded" : "")}), declared {outcome.Declared}.");

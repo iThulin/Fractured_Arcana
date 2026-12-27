@@ -258,17 +258,17 @@ public static class Charters
         var existing = EntryFor(save, buildingId);
         if (existing != null && existing.DoctrineId == doctrineId)
         {
-            return "Already chartered.";
+            return "This doctrine is already chosen.";
         }
         bool free = IsFreeSeat(save, buildingId);
         if (existing == null && !free && Used(save) >= Slots(save))
         {
-            return $"Every charter is held ({Used(save)}/{Slots(save)}). Unseat one, or raise the Grand Hall.";
+            return $"You have {Used(save)} of {Slots(save)} active doctrines. Deactivate one, or upgrade the Grand Hall.";
         }
         bool refit = IsRefit(save, buildingId);
         if (refit && save.BuildMaterials < RefitMaterials)
         {
-            return $"A refit costs {RefitMaterials} materials; the stores hold {save.BuildMaterials}.";
+            return $"Changing a doctrine costs {RefitMaterials} materials. You have {save.BuildMaterials}.";
         }
         return null;
     }
@@ -308,12 +308,12 @@ public static class Charters
         {
             save.BuildMaterials -= RefitMaterials;
             entry.ActiveFromLunation = now + 1;
-            line = $"{d.Name} is chartered. The refit costs {RefitMaterials} materials and holds from the next moon.";
+            line = $"{d.Name} is chosen for {RefitMaterials} materials. It is active from the next moon.";
         }
         else
         {
             entry.ActiveFromLunation = now;
-            line = $"{d.Name} is chartered and in force.";
+            line = $"{d.Name} is active.";
         }
         SaveManager.MarkDirty();
         GD.Print($"[Charters] {buildingId}: {doctrineId} (refit {refit}, from moon {entry.ActiveFromLunation}).");
@@ -332,7 +332,7 @@ public static class Charters
         SaveManager.MarkDirty();
         GD.Print($"[Charters] {buildingId}: unseated.");
         var d = Doctrine(buildingId, entry.DoctrineId);
-        return $"{d?.Name ?? entry.DoctrineId} is unseated. The charter is free for another doctrine.";
+        return $"{d?.Name ?? entry.DoctrineId} is off. You can choose another doctrine.";
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

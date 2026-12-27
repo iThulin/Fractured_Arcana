@@ -251,7 +251,7 @@ public partial class CampusScreen : Control
             var worldBtn = new Button
             {
                 Text = "To the World Map",
-                TooltipText = "Out to the world map, where this reading is played.",
+                TooltipText = "Leave the campus for the world map.",
                 AnchorLeft = 0f,
                 AnchorTop = 0.5f,
                 AnchorRight = 0f,
@@ -913,7 +913,7 @@ public partial class CampusScreen : Control
                 btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
                 string capturedId = buildingSave.Id;
                 btn.Pressed += () => { if (TryBuildOrUpgrade(capturedId)) RefreshAll(); };
-                headerRow.AddChild(btn);
+                headerRow.AddChild(ButtonReason.Wrap(btn, CampusConstruction.CannotBuildReason(save, buildingSave.Id)));
             }
             else
             {
@@ -960,11 +960,11 @@ public partial class CampusScreen : Control
                 {
                     var charter = Charters.EntryFor(save, buildingSave.Id);
                     var active = charter != null ? Charters.Doctrine(buildingSave.Id, charter.DoctrineId) : null;
-                    state = active == null ? "  No doctrine chartered; charter one from the building's card in the city."
-                          : CampusBlight.IsBlighted(save, buildingSave.Id) ? $"  {active.Name} is dark on blighted ground."
-                          : Charters.IsOverSlots(save, buildingSave.Id) ? $"  {active.Name} is dark: the Grand Hall is short a seat."
-                          : Charters.IsRefitting(save, buildingSave.Id) ? $"  {active.Name} holds from the next moon."
-                          : $"  In force: {active.Name}.";
+                    state = active == null ? "  No doctrine is active: choose one on the building's card in the city."
+                          : CampusBlight.IsBlighted(save, buildingSave.Id) ? $"  {active.Name} is off while the ground is blighted."
+                          : Charters.IsOverSlots(save, buildingSave.Id) ? $"  {active.Name} is off: the Grand Hall allows fewer doctrines than you have chosen."
+                          : Charters.IsRefitting(save, buildingSave.Id) ? $"  {active.Name} is active from the next moon."
+                          : $"  Active: {active.Name}.";
                 }
                 var dl = new Label
                 {
@@ -1000,7 +1000,7 @@ public partial class CampusScreen : Control
                 repairBtn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
                 string repairId = buildingSave.Id;
                 repairBtn.Pressed += () => { if (CampusConstruction.TryRepair(SaveManager.ActiveSave, repairId)) RefreshAll(); };
-                repairRow.AddChild(repairBtn);
+                repairRow.AddChild(ButtonReason.Wrap(repairBtn, repairWhy));
                 cardLayout.AddChild(repairRow);
             }
 
@@ -1205,7 +1205,7 @@ public partial class CampusScreen : Control
             btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
             string id = buildingSave.Id;
             btn.Pressed += () => { if (CampusBlight.TryCleanse(SaveManager.ActiveSave, id) != null) RefreshAll(); };
-            row.AddChild(btn);
+            row.AddChild(ButtonReason.Wrap(btn, why));
             cardLayout.AddChild(row);
         }
 
@@ -1235,7 +1235,7 @@ public partial class CampusScreen : Control
             btn.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);
             string id = buildingSave.Id;
             btn.Pressed += () => { if (CampusBlight.TryClearRubble(SaveManager.ActiveSave, id)) RefreshAll(); };
-            row.AddChild(btn);
+            row.AddChild(ButtonReason.Wrap(btn, why));
             cardLayout.AddChild(row);
         }
     }

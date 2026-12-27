@@ -50,7 +50,12 @@ public partial class StrategicView
         for (int i = 0; i < CardRaiseSlots; i++)
         {
             int slot = i;
-            var button = new Button { FocusMode = Control.FocusModeEnum.None, Visible = false };
+            var button = new Button
+            {
+                FocusMode = Control.FocusModeEnum.None,
+                Visible = false,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,   // it can carry why it is greyed
+            };
             button.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
             UITheme.ApplyButtonStyle(button, isPrimary: false);
             button.Pressed += () => OnRaiseLinePressed(slot);
@@ -82,7 +87,7 @@ public partial class StrategicView
             var def = defs[i];
             _cardRaiseLineIds[i] = def.Id;
             bool can = ArmyMuster.CanRaise(cycle, province, def, out string why);
-            button.Text = $"Raise {def.Name}  ({def.RaiseCost} supplies, upkeep {def.Upkeep})";
+            button.Text = $"Raise {def.Name}  ({def.RaiseCost} supplies, upkeep {def.Upkeep})" + (can ? "" : $"\n{why}");
             button.Disabled = !can;
             button.TooltipText = can
                 ? $"{def.Role} HP {def.Hp}, armour {def.Armor}, damage {def.Damage}, reach {def.Range}, move {def.Move}."

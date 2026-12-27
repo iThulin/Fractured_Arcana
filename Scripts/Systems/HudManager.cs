@@ -349,6 +349,10 @@ public partial class HudManager : Node
         {
             return;
         }
+        if (!canGo)
+        {
+            text += "  (finish what you are doing here first)";
+        }
         if (_nextButton.Text != text)
         {
             _nextButton.Text = text;

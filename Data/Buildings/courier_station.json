@@ -24,7 +24,7 @@
     {
       "tier": 3,
       "displayName": "The Long Roads",
-      "description": "Couriers on every road: 2 Connections cards in every parley deck. And a doctrine, chartered at the Grand Hall. The Spy Network: two more informants may run, and every informant charts the ground around its court. Or Trade Routes: caravans run from home to every outpost and cache the guild holds, and pay each moon they are not raided.",
+      "description": "Couriers on every road: 2 Connections cards in every parley deck. And you choose one of two doctrines. The Spy Network: two more informants may run, and every informant charts the ground around its court. Or Trade Routes: caravans run from home to every outpost and cache the guild holds, and pay each moon they are not raided.",
       "goldCost": 450,
       "requiredBuildings": [],
       "bonusNegotiationTokens": 2,

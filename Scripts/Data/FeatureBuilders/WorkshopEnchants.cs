@@ -249,7 +249,7 @@ public static class WorkshopEnchants
         if (save == null || staff == null) return "Nothing to attune.";
         var def = ItemDatabase.Get(staff.DefinitionId);
         if (def == null || !def.IsStaff) return "Only a staff can be attuned.";
-        if (!CanAttune(save)) return "Attuning needs the Attunement Forge chartered at the Grand Hall.";
+        if (!CanAttune(save)) return "Attuning needs the Attunement Forge doctrine active.";
         if (staff.EffectiveBoundCardId(def) == blueprintId) return "The staff already opens with that card.";
         if (!AttuneCandidates(save).Exists(b => b.Id == blueprintId)) return "That card is not in your deck collection.";
         if (save.Gold < AttuneGold) return $"Attuning costs {AttuneGold} gold.";

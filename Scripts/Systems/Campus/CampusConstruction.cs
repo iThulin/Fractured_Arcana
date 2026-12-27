@@ -175,7 +175,7 @@ public static class CampusConstruction
             return null;
         string school = template.SchoolAffinity;
         if (nextTier == 1 && !DeclarationService.IsDeclared(save, school))
-            return $"Declare the {school} discipline at the Grand Hall first.";
+            return $"Unlock the {school} discipline at the Grand Hall first.";
         if (tierData.RequiredFacets > 0)
         {
             int held = Facets.Count(save, school);

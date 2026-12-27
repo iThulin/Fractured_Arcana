@@ -201,7 +201,7 @@ public static class ScribesTower
             return bp.Rarity switch
             {
                 CardRarity.Uncommon => "Uncommon glass needs the Tower's second tier.",
-                CardRarity.Rare => "Rare glass needs the Glasswright chartered at the Grand Hall.",
+                CardRarity.Rare => "Rare glass needs the Glasswright doctrine active.",
                 _ => "This card cannot be sealed.",
             };
         }
@@ -333,7 +333,7 @@ public static class ScribesTower
         }
         if (!WandwrightActive(save))
         {
-            return "Rebinding needs the Wandwright chartered at the Grand Hall.";
+            return "Rebinding needs the Wandwright doctrine active.";
         }
         if (wand.EffectiveBoundCardId(def) == blueprintId)
         {

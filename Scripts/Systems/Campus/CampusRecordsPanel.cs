@@ -153,7 +153,7 @@ public sealed class CampusRecordsPanel : CampusPanel
                 : "";
             var detailLbl = new Label
             {
-                Text = $"Cycle {r.CycleNumber}  ·  {r.Archetype}  ·  {outcomeText}{spoils}  ·  {r.Turns} turns",
+                Text = $"Timeline {r.CycleNumber}  ·  {r.Archetype}  ·  {outcomeText}{spoils}  ·  {r.Turns} turns",
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
             detailLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusBuildSmallFontSize);

@@ -122,7 +122,7 @@ public static class CardHalls
     {
         if (!TransmutationActive(save))
         {
-            return "Needs Transmutation chartered at the Grand Hall.";
+            return "Needs the Transmutation doctrine active.";
         }
         if (card == null || card.IsStarter || card.IsRegalia)
         {
