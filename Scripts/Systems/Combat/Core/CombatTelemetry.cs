@@ -126,7 +126,7 @@ public static class CombatTelemetry
             _castsPerBlueprint[blueprintId] = _castsPerBlueprint.GetValueOrDefault(blueprintId) + 1;
         }
 
-        AppendLine(EventsPath, EventsHeader, Csv(
+        AppendLine(EventsPath, EventsHeader, CsvSink.Row(
             _fightId, Utc(), round.ToString(), blueprintId ?? "", half ?? "", school ?? "", mana.ToString()));
     }
 
@@ -156,7 +156,7 @@ public static class CombatTelemetry
         if (kind == "maneuver") _maneuvers++;
         if (kind == "reaction_arm") _reactionArms++;
 
-        AppendLine(MartialEventsPath, MartialEventsHeader, Csv(
+        AppendLine(MartialEventsPath, MartialEventsHeader, CsvSink.Row(
             _fightId, Utc(), round.ToString(), unit ?? "", kind ?? "", id ?? "",
             edgeBefore.ToString(), edgeAfter.ToString()));
     }
@@ -168,7 +168,7 @@ public static class CombatTelemetry
         if (_fightId == null)
             BeginFight("unknown", "", "", null);
         _reactionFires++;
-        AppendLine(MartialEventsPath, MartialEventsHeader, Csv(
+        AppendLine(MartialEventsPath, MartialEventsHeader, CsvSink.Row(
             _fightId, Utc(), round.ToString(), unit ?? "", "reaction_fire", id ?? "", "", ""));
     }
 
@@ -178,7 +178,7 @@ public static class CombatTelemetry
         if (!Enabled || _fightId == null) return;
         string result = victory ? "victory" : withdrawn ? "withdrawn" : "defeat";
 
-        AppendLine(FightsPath, FightsHeader, Csv(
+        AppendLine(FightsPath, FightsHeader, CsvSink.Row(
             _fightId, _startedUtc, Utc(), _encounterId, _regionId, _tier, _school,
             _enemies, _enemyCount.ToString(), rounds.ToString(),
             result, _casts.ToString()));
@@ -189,7 +189,7 @@ public static class CombatTelemetry
             foreach (var kv in _martialChoices)
                 distinct += kv.Value.Count;
             double perTurn = (double)distinct / _martialTurns.Count;
-            AppendLine(MartialFightsPath, MartialFightsHeader, Csv(
+            AppendLine(MartialFightsPath, MartialFightsHeader, CsvSink.Row(
                 _fightId, Utc(), result,
                 _martialTurns.Count.ToString(), distinct.ToString(),
                 perTurn.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
@@ -238,7 +238,7 @@ public static class CombatTelemetry
         foreach (var id in ids)
         {
             var r = _lifetime[id];
-            sb.AppendLine(Csv(id, r.TotalCasts.ToString(), r.FightsCastIn.ToString(),
+            sb.AppendLine(CsvSink.Row(id, r.TotalCasts.ToString(), r.FightsCastIn.ToString(),
                               r.Wins.ToString(), r.Losses.ToString(), r.LastCastUtc));
         }
 
@@ -283,23 +283,7 @@ public static class CombatTelemetry
     // ═══════════════════════════════════════════════════════════════
 
     private static void AppendLine(string path, string header, string line)
-    {
-        EnsureDir();
-        bool existed = FileAccess.FileExists(path);
-        using var f = existed
-            ? FileAccess.Open(path, FileAccess.ModeFlags.ReadWrite)
-            : FileAccess.Open(path, FileAccess.ModeFlags.Write);
-        if (f == null)
-        {
-            GD.PrintErr($"[Telemetry] Cannot open {path}: {FileAccess.GetOpenError()}");
-            return;
-        }
-        if (existed)
-            f.SeekEnd();
-        else
-            f.StoreLine(header);
-        f.StoreLine(line);
-    }
+        => CsvSink.AppendLine(path, header, line, "Telemetry");
 
     private static void EnsureDir()
     {
@@ -313,19 +297,4 @@ public static class CombatTelemetry
 
     private static int ParseInt(string s) => int.TryParse(s, out var v) ? v : 0;
 
-    /// <summary>Joins fields into a CSV line, quoting anything containing a comma, quote, or newline.</summary>
-    private static string Csv(params string[] fields)
-    {
-        var sb = new StringBuilder();
-        for (int i = 0; i < fields.Length; i++)
-        {
-            if (i > 0) sb.Append(',');
-            string v = fields[i] ?? "";
-            if (v.IndexOfAny(new[] { ',', '"', '\n' }) >= 0)
-                sb.Append('"').Append(v.Replace("\"", "\"\"")).Append('"');
-            else
-                sb.Append(v);
-        }
-        return sb.ToString();
-    }
 }

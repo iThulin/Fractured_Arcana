@@ -881,27 +881,8 @@ public partial class CardUpgradeScreen : Control
                 ClipContents = true,
             };
             col.AddChild(wrapper);
-            var cardUi = CardUIScene.Instantiate<CardUi>();
-            wrapper.AddChild(cardUi);
-            cardUi.SetCard(previewCard.TopHalf, previewCard.BottomHalf);
-            cardUi.OffsetRight = UITheme.LibraryCardWidth;
-            cardUi.OffsetBottom = UITheme.LibraryCardHeight;
-            cardUi.Scale = new Vector2(previewScale, previewScale);
-            cardUi.PivotOffset = Vector2.Zero;
-            cardUi.Position = Vector2.Zero;
-            cardUi.Rotation = 0f;
-            cardUi.SetProcess(false);
-            DisableMouseRecursive(cardUi);
-            var capturedUi = cardUi;
-            bool capturedIsTop = isTop;
-            GetTree().CreateTimer(0.0).Timeout += () =>
-            {
-                if (IsInstanceValid(capturedUi))
-                {
-                    capturedUi.SetStaticDisplay(previewScale);
-                    capturedUi.SetHalfHighlight(capturedIsTop, !capturedIsTop);
-                }
-            };
+            CardUi.AddPreview(wrapper, CardUIScene, previewCard.TopHalf, previewCard.BottomHalf, previewScale,
+                              litTop: isTop, litBottom: !isTop);
         }
 
         if (maxed)
@@ -1076,26 +1057,8 @@ public partial class CardUpgradeScreen : Control
         var card = CardUpgradeApplier.Apply(blueprintId, topTier, botTier);
         if (card == null) return;
 
-        var newCardUi = CardUIScene.Instantiate<CardUi>();
-        zone.AddChild(newCardUi);
-        newCardUi.SetCard(card.TopHalf, card.BottomHalf);
-        cardUi = newCardUi;
-        cardUi.SetProcess(false);
-        DisableMouseRecursive(cardUi);
-
-        var capturedCard = newCardUi;
-        int capturedTop = topTier;
-        int capturedBot = botTier;
-        GetTree().CreateTimer(0.0).Timeout += () =>
-        {
-            if (IsInstanceValid(capturedCard))
-            {
-                capturedCard.SetStaticDisplay(0.78f);
-                bool topIsHigher = capturedTop > capturedBot;
-                bool botIsHigher = capturedBot > capturedTop;
-                capturedCard.SetHalfHighlight(topIsHigher, botIsHigher);
-            }
-        };
+        cardUi = CardUi.AddPreview(zone, CardUIScene, card.TopHalf, card.BottomHalf, 0.78f,
+                                   litTop: topTier > botTier, litBottom: botTier > topTier);
     }
 
     private void ClearZone(Control zone, ref CardUi cardUi, string hintText)
@@ -1201,13 +1164,5 @@ public partial class CardUpgradeScreen : Control
         l.AddThemeFontSizeOverride("font_size", UITheme.CampusStubFontSize);
         l.Modulate = UITheme.CampusStubText;
         return l;
-    }
-
-    private static void DisableMouseRecursive(Control root)
-    {
-        root.MouseFilter = MouseFilterEnum.Ignore;
-        foreach (var child in root.GetChildren())
-            if (child is Control c)
-                DisableMouseRecursive(c);
     }
 }

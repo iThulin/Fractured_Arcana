@@ -254,23 +254,7 @@ public partial class CardRewardScreen : Control
 
         if (CardUIScene != null)
         {
-            var cardUi = CardUIScene.Instantiate<CardUi>();
-            wrapper.AddChild(cardUi);
-            cardUi.SetCard(bp.Prebuilt.TopHalf, bp.Prebuilt.BottomHalf);
-            cardUi.SetProcess(false);
-
-            // Wait one frame for _Ready to finish, then force visible state
-            var timer = GetTree().CreateTimer(0.05f);
-            timer.Timeout += () =>
-            {
-                if (!IsInstanceValid(cardUi))
-                    return;
-                cardUi.SetProcess(false);
-                cardUi.Modulate = Colors.White;
-                cardUi.Rotation = 0f;
-                cardUi.Position = Vector2.Zero;
-                cardUi.Scale = new Vector2(scale, scale);
-            };
+            CardUi.AddPreview(wrapper, CardUIScene, bp.Prebuilt.TopHalf, bp.Prebuilt.BottomHalf, scale, mouse: true);
         }
         else
         {

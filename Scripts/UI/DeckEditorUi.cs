@@ -954,14 +954,7 @@ public partial class DeckEditorUi : Control
 
         if (card == null) return;
 
-        _previewCard = CardUIScene.Instantiate<CardUi>();
-        _previewZone.AddChild(_previewCard);
-        _previewCard.SetCard(card.TopHalf, card.BottomHalf);
-        _previewCard.Modulate = Colors.White;
-        _previewCard.Position = Vector2.Zero;
-        _previewCard.Rotation = 0f;
-        _previewCard.Scale = Vector2.One;
-        _previewCard.SetProcess(false);
+        _previewCard = CardUi.AddPreview(_previewZone, CardUIScene, card.TopHalf, card.BottomHalf, 1f, mouse: true);
 
         CallDeferred(nameof(LayoutPreviewCard));
     }
