@@ -146,10 +146,7 @@ public sealed class AdjustHeightEffect : EffectBase
             tile.Height = after;
             if (delta > 0 && BlocksLos)
                 tile.BlocksLineOfSight = true;
-            tile.TileView?.SetHeight(tile.Height);
-            s.Grid.RebuildTileAndNeighbors(tile.Axial);
-            if (occ != null && GodotObject.IsInstanceValid(occ) && tile.TileView != null)
-                occ.GlobalPosition = tile.TileView.GlobalPosition;
+            s.Grid.RebuildTileAndNeighbors(tile.Axial);   // the unit on it rides along
 
             s.Log($"[Height] {tile.Axial} {(delta > 0 ? "rises" : "sinks")} {Math.Abs(delta)} (now {tile.Height}).");
             if (delta <= -2 && occ != null && occ.Stats.IsAlive)

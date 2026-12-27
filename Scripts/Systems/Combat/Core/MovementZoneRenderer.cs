@@ -276,7 +276,7 @@ public partial class MovementZoneRenderer : Node3D
             return;   // pre-_Ready call; label doesn't exist yet
 
         var tileData = grid.GetTile(axial);
-        float tileY = tileData != null ? tileData.Height * 0.5f + 0.8f : 0.8f;
+        float tileY = tileData != null ? tileData.Height * HexTile.HeightStep + 0.8f : 0.8f;
         var worldPos = grid.AxialToWorld(axial);
         worldPos.Y = tileY;
 
@@ -378,7 +378,7 @@ public partial class MovementZoneRenderer : Node3D
     private void DrawFilledHex(Vector2I coord, Color color)
     {
         var tileData = _grid?.GetTile(coord);
-        float thisTop = tileData != null ? tileData.Height * 0.5f : 0f;
+        float thisTop = tileData != null ? tileData.Height * HexTile.HeightStep : 0f;
         float tileY = thisTop + 0.02f; // lift the top face slightly
 
         var center2D = AxialToWorld2D(coord);
@@ -408,7 +408,7 @@ public partial class MovementZoneRenderer : Node3D
         for (int d = 0; d < 6; d++)
         {
             var nb = _grid.GetTile(coord + HexDirs[d]);
-            float nbTop = nb != null ? nb.Height * 0.5f : thisTop - SkirtVoidDepth;
+            float nbTop = nb != null ? nb.Height * HexTile.HeightStep : thisTop - SkirtVoidDepth;
             if (thisTop - nbTop <= 0.01f)
                 continue;
 
@@ -484,7 +484,7 @@ public partial class MovementZoneRenderer : Node3D
         {
             var tileData = _grid.GetTile(coord);
             if (tileData != null)
-                tileY = tileData.Height * 0.5f + 0.02f;
+                tileY = tileData.Height * HexTile.HeightStep + 0.02f;
         }
 
         var center2D = AxialToWorld2D(coord);

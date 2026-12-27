@@ -5509,6 +5509,13 @@ public partial class CombatManager : Node3D
                 grid.MapSeed = PlayerSession.DebugMapSeed;
             else if (EncounterRouter.Instance != null && EncounterRouter.Instance.HasSavedSeed)
                 grid.MapSeed = EncounterRouter.Instance.SavedRunSeed;
+            else if (PlayerSession.IsOnExpedition && EncounterRouter.Instance != null)
+            {
+                // The same site in the same timeline is the same ground, so reloading
+                // before a fight or coming back to a site does not roll a new board.
+                int seed = unchecked((SaveManager.ActiveSave?.Cycle?.WorldSeed ?? 0) * 397 ^ grid.PlaceSiteSeed);
+                grid.MapSeed = seed == 0 ? 1 : seed;
+            }
 #if DEBUG
             if (HeadlessCombat.OnCampaign && grid.MapSeed == 0)
             {

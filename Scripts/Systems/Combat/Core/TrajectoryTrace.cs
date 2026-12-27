@@ -108,7 +108,7 @@ public partial class TrajectoryTrace : Node3D
         if (td?.TileView != null)
             return td.TileView.Position;      // the tile node's origin is its top surface
         var w = grid.AxialToWorld(coord);
-        w.Y = td != null ? td.Height * 0.5f : 0f;
+        w.Y = td != null ? td.Height * HexTile.HeightStep : 0f;
         return w;
     }
 }

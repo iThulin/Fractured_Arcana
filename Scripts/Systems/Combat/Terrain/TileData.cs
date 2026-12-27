@@ -249,8 +249,10 @@ public class TileData
     /// </summary>
     public void ApplyTerrainModifier(string modifier)
     {
+        // Save the plain cost once. A second modifier must not save the first one's cost.
+        if (string.IsNullOrEmpty(TerrainModifier))
+            BaseMoveCost = MoveCost;
         TerrainModifier = modifier;
-        BaseMoveCost = MoveCost; // save original
 
         switch (modifier)
         {

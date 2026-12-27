@@ -1880,7 +1880,7 @@ public sealed class CreateRubbleEffect : EffectBase
 			else if (obj is Unit u && u.CurrentTile != null)
 				tile = u.CurrentTile;
 
-			if (tile == null || tile.IsBlocked)
+			if (tile == null || tile.IsBlocked || CombatSim.Active)
 				continue;
 
 			tile.ApplyTerrainModifier("rubble");
@@ -1918,18 +1918,22 @@ public sealed class RaiseTerrainEffect : EffectBase
 			if (tile == null)
 				continue;
 
-			// Raise height
-			tile.Height += HeightIncrease;
-			tile.TileView?.SetHeight(tile.Height);
+			var crushed = tile.Occupant;   // captured now, because a lethal crush clears it
+			if (CombatSim.Active)
+			{
+				// Preview: only the crush counts, and ApplyDamage is sim-gated.
+				crushed?.ApplyDamage(HeightIncrease * 2);
+				continue;
+			}
+
+			tile.Height = Math.Min(tile.Height + HeightIncrease, AdjustHeightEffect.MaxHeightCap);
+			s.Grid.RebuildTileAndNeighbors(tile.Axial);   // the unit on it rides along
 
 			// Imbue with earth and create rubble (Earth reacts with what is already there)
 			ElementReactions.Imbue(tile, TileElementType.Earth, 1.0f, FindCasterUnit(s, caster));
 			tile.ApplyTerrainModifier("rubble");
 			s.Grid.ApplyVisualToTile(tile);
 
-			// Push any unit on the tile (ground rising under them).
-			// Captured once, because lethal crush clears tile.Occupant mid-block.
-			var crushed = tile.Occupant;
 			if (crushed != null)
 			{
 				crushed.ApplyDamage(HeightIncrease * 2);
