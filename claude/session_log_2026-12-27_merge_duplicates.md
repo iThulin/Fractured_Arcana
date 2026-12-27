@@ -222,18 +222,65 @@ No rule changed.
 - Not checked: any of this played by hand, a castle weapon that is refused a
   shot, and the first posting page of the finale in a picture.
 
+## Part 5: two rulings, and what a card may target
+
+Rulings by Magos, 2026-12-27:
+
+- **Cleansing and stealing follow the status tooltips** (CARDS-46).
+  `StatusCatalog.IsHarmful` is what a tooltip shows as a debuff, a mark or damage
+  over time. Every cleanse goes through `Unit.Cleanse`. `StatusCatalog.IsHelpful`
+  is what a tooltip shows as a buff. Stealing, stripping, Wither, longer buffs and
+  "per buff" cards all read it through `Unit.HelpfulStatuses`. Traits, such as
+  Anchored and Wildlife, are neither. A bound unit still cannot be cleansed.
+  - New for players: Phoenix Protocol also lifts Bleed, marks, Vulnerable and
+    Suppressed. Sap no longer steals marks, Bleed or an enemy's channelling marker.
+  - Buffs that are not statuses (guarded, vigil, undying, invulnerable) are still
+    neither stolen nor counted.
+  - `StatusTiming` keeps its own list. It decides when a status loses a turn.
+  - Lifting poison also clears its drain, so a weaker poison later is weaker.
+- **The Satchel button is gone** (COMBAT-A-30). The unit a mission protects is
+  offered the tablets on the wizard's belt as cards, free as before.
+  - The belt cards were drawn behind the hand, so a wizard could only use items
+    through the button. Beside a hand they now stand in a column above End Turn
+    (`CombatUI.SetItemCards`). A martial's tray has not moved.
+  - Kinds left at home in the launch drawer no longer show as cards. Only the
+    Satchel used to respect that choice.
+  - The stops, Withdraw and the reaction panel sit 54 pixels lower, in the
+    button's old place.
+
+Card targets (the rest of COMBAT-A-37): `SelectUnitTarget.BlockedAt` says whether
+a spell reaches a tile, and `Wants` whether it is meant for a unit. The outline, the
+item tiles, the headless player and the cast ask them. What can be cast has not
+changed. The outline has, because it was wrong in two cases:
+
+- It ignored the extra range of Extend and the Focus Stone.
+- It ringed units that a card for constructs or spirits would refuse.
+
+ARCH-27 (reward paths) was read. Gold, splinters, items and supplies come from
+separate tables that do different jobs, so there is no duplicate to merge.
+
+### Checks
+
+- Build clean. The six `--verify-*` checks, `--verify-moments`, `verify_finale.py`,
+  `verify_content.py` and `verify_negotiations.py` pass.
+- Headless against 6b1214e: 52 fights and 7 campaign and expedition runs are
+  identical. They do not cleanse or steal enough to show the new rule. In the last
+  run Necromancer case 1 hit the known engine error at shutdown. It was identical
+  in the run before, which lacked only the item column.
+- In the real battle scene, driven by a script: what is cleansed, stolen and left,
+  the outline with Extend, a tablet read over a protected unit, an item used from
+  the column, and pictures of the column.
+- The protected unit in that test was a companion marked as one, not a real
+  protect mission.
+- Not checked: any of this played by hand.
 ### Duplicates on the audit's list that are still there
 
 - Need a ruling, because the copies disagree and a player would notice:
-  - CARDS-46: which effects count as harmful, for cleansing and for stealing.
-  - COMBAT-A-30: the item list button beside the belt cards.
   - Clicking an enemy in the roster shows less than clicking it on the board.
   - UI-41: element colours. STRAT-UI-35: which open panels Escape closes.
 - TERRAIN-29, the four scatter routines: waits until the work on grass, rocks and
   trees is finished.
-- COMBAT-A-37, the rest: whether a card may target a tile is still decided in the
-  cast preview, the item tiles, the drop on a tile and `TargetSelectors`.
-- ARCH-25 (toasts), ARCH-27 (reward paths): not started.
+- ARCH-25 (toasts and dialogs): not started.
 - Not duplicates after all: `damage_per_spell_cast` counts one Arcanist's own
   spells, `damage_per_spells_cast` the whole party's. `MapRecipe.ParseElement`
   differs from the card parser on purpose.

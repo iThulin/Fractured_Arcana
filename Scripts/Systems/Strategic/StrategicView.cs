@@ -3996,9 +3996,9 @@ public partial class StrategicView : Node2D
     }
 
     /// <summary>The party picker's consumable loadout: one checkbox row per owned
-    /// consumable KIND (grouped like the combat popup), checked = carried. Unchecked
-    /// kinds go into CycleState.ExcludedConsumableIds and are filtered from the
-    /// combat consumable list. No slot cap in v1: the mechanic is opt-out, so the
+    /// consumable KIND (grouped by definition), checked = carried. Unchecked
+    /// kinds go into CycleState.ExcludedConsumableIds and are kept out of
+    /// the combat tray. No slot cap in v1: the mechanic is opt-out, so the
     /// default sortie is identical to before this UI existed.</summary>
     private void BuildConsumableLoadout(VBoxContainer vbox, GuildSaveData save)
     {

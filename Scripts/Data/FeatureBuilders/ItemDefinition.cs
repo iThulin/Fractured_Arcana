@@ -144,7 +144,7 @@ public class ItemDefinition
     // ── Consumables (2026-08-13: v1's "actives are scrolls", finally built) ──
     // Slot = "Consumable": unequippable BY CONSTRUCTION (Equip's
     // EquipmentSlot enum parse fails), so nothing in the loadout pipeline
-    // ever sees one. Used from the combat Scrolls button; consuming removes
+    // ever sees one. Used from its card in the combat tray; consuming removes
     // the instance from the Armory. One consumable per unit per turn.
     /// <summary>"heal" | "shield" | "mana" | "ap" | "edge" | "cure_bleed" (Bleed, Poison) |
     /// "cure_bind" (Rooted, Slowed). "" = not a consumable.</summary>

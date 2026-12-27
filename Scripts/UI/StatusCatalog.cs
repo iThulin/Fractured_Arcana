@@ -186,6 +186,14 @@ public static class StatusCatalog
         return new StatusInfo(label, code.ToUpperInvariant(), StatusTone.Trait, label + ".");
     }
 
+    /// <summary>What cleansing removes: everything shown as a debuff, a mark or damage over
+    /// time (ruling of 2026-12-27). Traits and unknown keys are neither harmful nor helpful.</summary>
+    public static bool IsHarmful(string key)
+        => Get(key).Tone is StatusTone.Debuff or StatusTone.Damage or StatusTone.Mark;
+
+    /// <summary>What stealing and stripping take, and what cards count as a buff.</summary>
+    public static bool IsHelpful(string key) => Get(key).Tone == StatusTone.Buff;
+
     public static bool IsKnown(string key) => !string.IsNullOrEmpty(key) && Map.ContainsKey(key);
 
     public static Color ToneColor(StatusTone tone) => tone switch

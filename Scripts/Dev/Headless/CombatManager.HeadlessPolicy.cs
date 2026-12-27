@@ -137,8 +137,8 @@ public partial class CombatManager
     }
 
     private bool PlayCanSpell(CardHalf h, Vector2I at, Unit v) =>
-        h.Targeting is SelectUnitTarget ut && !ut.friendlyOnly && grid.Distance(at, PlayPosition(v)) <= ut.range
-        && (!ut.los || grid.HasLineOfSight(at, PlayPosition(v))) && !ut.BlockedByCover(grid, at, PlayPosition(v));
+        h.Targeting is SelectUnitTarget ut && !ut.friendlyOnly
+        && ut.BlockedAt(grid, at, PlayPosition(v)) == TargetBlock.None;
 
     private bool PlayCanHit(Unit u, Vector2I at, Unit v)
     {

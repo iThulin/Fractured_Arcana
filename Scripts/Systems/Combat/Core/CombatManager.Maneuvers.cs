@@ -56,6 +56,7 @@ public partial class CombatManager
     private void RefreshTechniqueTray()
     {
         EnsureTechniqueTray();
+        combatUI?.SetItemCards(null, "", null);
         var unit = selectedUnit;
         if (unit == null || !IsInstanceValid(unit) || !unit.IsPlayerControlled || !unit.Stats.IsAlive
             || isInDeploymentPhase)
@@ -80,9 +81,16 @@ public partial class CombatManager
                 itemCards.Add(lens);
             foreach (var (inst, def) in pinned)
                 itemCards.Add(ItemCardView(unit, inst, def));
-            _techniqueTray.ShowCards(itemCards, pinned.Count > 0
+            string itemHeader = unit.IsObjectiveWard
+                ? "Tablets on the wizard's belt: read one over this unit. Free. One tablet per turn."
+                : pinned.Count > 0
                 ? $"Belt: {pinned.Count} item(s). 1 AP each."
-                : "The wizard watches through the lens.");
+                : "The wizard watches through the lens.";
+            // The hand covers the tray's place, so beside a hand the cards go to the right.
+            bool handUp = deckManager?.HandContainer?.Visible == true && combatUI != null;
+            _techniqueTray.ShowCards(handUp ? null : itemCards, handUp ? "" : itemHeader);
+            if (handUp)
+                combatUI.SetItemCards(itemCards, itemHeader, OnTechniquePressed);
             return;
         }
 

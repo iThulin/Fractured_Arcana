@@ -113,8 +113,7 @@ public sealed class DispelEffect : EffectBase
 	{
 		if (victim?.Stats?.StatusEffects == null)
 			return 0;
-		var buffs = victim.Stats.StatusEffects.Where(kv => !InterfaceHelpers.Debuffs.Contains(kv.Key))
-											 .Select(kv => (kv.Key, kv.Value)).Take(count).ToList();
+		var buffs = victim.HelpfulStatuses().Take(count).Select(k => (k, victim.Stats.StatusEffects[k])).ToList();
 		foreach (var (name, dur) in buffs)
 		{
 			victim.RemoveStatus(name);

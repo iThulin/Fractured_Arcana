@@ -307,9 +307,8 @@ public sealed class SeatAtTableEffect : EffectBase
 		int amount = seat.Memorial.Strength == MemorialStrength.Strong ? StrongHeal : Heal;
 		s.Memorials.ConsumeMemorial(seat);
 		int healed = NecroEffectUtil.HealBySpending(s, ally, amount, casterUnit.TeamId);
-		if (Cleanse && ally.CanBeFreed)
-			foreach (var status in ally.Stats.StatusEffects.Keys.Where(InterfaceHelpers.Debuffs.Contains).ToList())
-				ally.RemoveStatus(status);
+		if (Cleanse)
+			ally.Cleanse();
 		s.Log($"[SeatAtTable] {ally.Name} heals {healed}.");
 	}
 }

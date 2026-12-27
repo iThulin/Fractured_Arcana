@@ -23,7 +23,7 @@ using System.Collections.Generic;
 //                 the player phase has no order.
 //   Bottom-left   a 3-line log ticker.
 //   Bottom-center the hand, flanked by Deck and Grave.
-//   Bottom-right  End Turn, Satchel, the stack stops.
+//   Bottom-right  End Turn, the stack stops.
 //
 // Layer:          UI
 // Collaborators:  CombatManager.cs, Unit.cs, UITheme.cs
@@ -37,9 +37,6 @@ public partial class CombatUI : CanvasLayer
 	[Signal] public delegate void EndTurnPressedEventHandler();
 	[Signal] public delegate void WithdrawPressedEventHandler();   // C1
 	[Signal] public delegate void PowerPressedEventHandler(string powerId);   // the finale's one-use powers
-	// Consumables (2026-08-13): the Scrolls button + a pick from its popup.
-	[Signal] public delegate void ScrollsPressedEventHandler();
-	[Signal] public delegate void UseConsumablePressedEventHandler(string instanceId);
 	[Signal] public delegate void UnitButtonPressedEventHandler(int unitIndex);
 	[Signal] public delegate void EnemyButtonPressedEventHandler(int unitIndex);
 	/// <summary>U3: the player surrenders priority during an enemy-trigger window.</summary>
@@ -97,8 +94,6 @@ public partial class CombatUI : CanvasLayer
 	private Button _deckButton;
 	private Button _graveButton;
 	private Button _endTurnButton;
-	private Button _scrollsButton;           // consumables (2026-08-13)
-	private PanelContainer _consumablePopup; // built on demand, freed on close
 
 	// Pending selected unit state for when ShowSelectedUnit arrives before BuildUI
 	private Unit _pendingUnit = null;
@@ -488,20 +483,6 @@ public partial class CombatUI : CanvasLayer
 		block.AddThemeConstantOverride("separation", 6);
 		AddChild(block);
 
-		// Consumables (2026-08-13): the scroll satchel, beside End Turn.
-		// Combat is the only place actives fire (v1: "actives are scrolls").
-		_scrollsButton = new Button
-		{
-			Name = "ScrollsButton",
-			Text = "Satchel",
-			TooltipText = "Use a consumable on the selected unit (one per unit per turn)",
-			CustomMinimumSize = new Vector2(110, 48),
-		};
-		_scrollsButton.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
-		UITheme.ApplyGlassButtonStyle(_scrollsButton);
-		_scrollsButton.Pressed += () => EmitSignal(SignalName.ScrollsPressed);
-		block.AddChild(_scrollsButton);
-
 		_endTurnButton = new Button
 		{
 			Name = "EndTurnButton",
@@ -529,7 +510,7 @@ public partial class CombatUI : CanvasLayer
 			Name = "StackStopsBar",
 			AnchorLeft = 1f, AnchorRight = 1f, AnchorTop = 1f, AnchorBottom = 1f,
 			OffsetLeft = -12 - 300, OffsetRight = -12,
-			OffsetTop = -12 - 112 - 26, OffsetBottom = -12 - 112,   // clear of Satchel + End Turn (102 tall)
+			OffsetTop = -12 - 58 - 26, OffsetBottom = -12 - 58,   // clear of End Turn (48 tall)
 			GrowHorizontal = Control.GrowDirection.Begin,
 			GrowVertical = Control.GrowDirection.Begin,
 			Alignment = BoxContainer.AlignmentMode.End,
@@ -698,8 +679,8 @@ public partial class CombatUI : CanvasLayer
 			: Control.MouseFilterEnum.Ignore;
 	}
 
-	/// <summary>Shows or hides the turn controls in the bottom-right corner (End Turn, the
-	/// satchel and the stops): hidden while there are no turns, from the Sundering's last clause
+	/// <summary>Shows or hides the turn controls in the bottom-right corner (End Turn and
+	/// the stops): hidden while there are no turns, from the Sundering's last clause
 	/// through its frozen hall (S2, CombatManager.Sundering.cs).</summary>
 	public void SetTurnControlsVisible(bool visible)
 	{
@@ -726,7 +707,7 @@ public partial class CombatUI : CanvasLayer
 			Name = "WithdrawBar",
 			AnchorLeft = 1f, AnchorRight = 1f, AnchorTop = 1f, AnchorBottom = 1f,
 			OffsetLeft = -12 - 300, OffsetRight = -12,
-			OffsetTop = -12 - 112 - 26 - 8, OffsetBottom = -12 - 112 - 26 - 8,   // just above the stop toggles
+			OffsetTop = -12 - 58 - 26 - 8, OffsetBottom = -12 - 58 - 26 - 8,   // just above the stop toggles
 			GrowHorizontal = Control.GrowDirection.Begin,
 			GrowVertical = Control.GrowDirection.Begin,
 			Alignment = BoxContainer.AlignmentMode.End,
@@ -734,6 +715,16 @@ public partial class CombatUI : CanvasLayer
 		};
 		_withdrawBar.AddThemeConstantOverride("separation", 4);
 		AddChild(_withdrawBar);
+		_itemPanel = new PanelContainer { Name = "ItemCards", Visible = false };
+		_itemPanel.AddThemeStyleboxOverride("panel", UITheme.MakeGlassPanelStyle());
+		_itemCards = new VBoxContainer();
+		_itemCards.AddThemeConstantOverride("separation", 4);
+		var itemMargin = new MarginContainer();
+		foreach (string side in new[] { "left", "right", "top", "bottom" })
+			itemMargin.AddThemeConstantOverride($"margin_{side}", 8);
+		itemMargin.AddChild(_itemCards);
+		_itemPanel.AddChild(itemMargin);
+		_withdrawBar.AddChild(_itemPanel);
 		BuildPowers(_withdrawBar);
 
 		// The reason a disabled button is disabled, in visible text (CLAUDE.md).
@@ -759,6 +750,37 @@ public partial class CombatUI : CanvasLayer
 		_withdrawButton.Pressed += () => EmitSignal(SignalName.WithdrawPressed);
 		_withdrawBar.AddChild(_withdrawButton);
 	}
+
+	private const float ItemCardWidth = 280f;
+	private PanelContainer _itemPanel;
+	private VBoxContainer _itemCards;
+
+	/// <summary>The selected unit's item cards, in a column above Withdraw. Used while a hand
+	/// of cards is up, which covers the tray's own place. Null or empty clears the column.</summary>
+	public void SetItemCards(List<TechniqueCardView> cards, string header, System.Action<string> onPressed)
+	{
+		if (_itemCards == null)
+			return;
+		foreach (Node child in _itemCards.GetChildren())
+		{
+			_itemCards.RemoveChild(child);
+			child.QueueFree();
+		}
+		if (cards != null && cards.Count > 0)
+		{
+			var title = MakeLabel(header, UITheme.FontSizeSmall, UITheme.Gold);
+			title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+			title.CustomMinimumSize = new Vector2(ItemCardWidth, 0);
+			_itemCards.AddChild(title);
+			foreach (var card in cards)
+				_itemCards.AddChild(TechniqueTray.MakeRow(card, ItemCardWidth, onPressed));
+		}
+		ShowItemCards();
+	}
+
+	/// <summary>The open powers list takes the column's room.</summary>
+	private void ShowItemCards()
+		=> _itemPanel.Visible = _itemCards.GetChildCount() > 0 && _powersPanel?.Visible != true;
 
 	/// <summary>Shows, enables and labels the Withdraw button. <paramref name="reason"/> is the
 	/// line above it: why it is disabled, or what confirming will cost. Empty hides the line.</summary>
@@ -799,6 +821,7 @@ public partial class CombatUI : CanvasLayer
 		_powersList.AddThemeConstantOverride("separation", 8);
 		scroll.AddChild(_powersList);
 		bar.AddChild(_powersPanel);
+		_powersPanel.VisibilityChanged += ShowItemCards;
 
 		_powersButton = new Button
 		{
@@ -897,7 +920,7 @@ public partial class CombatUI : CanvasLayer
 			AnchorLeft = 1f, AnchorRight = 1f, AnchorTop = 1f, AnchorBottom = 1f,
 			OffsetLeft = -12 - 320, OffsetRight = -12,
 			// §7c: taller than the v1 strip (stop-toggle row + Respond/Pass row).
-			OffsetTop = -12 - 462, OffsetBottom = -12 - 112,   // sits above Satchel; at -80 it covered it
+			OffsetTop = -12 - 408, OffsetBottom = -12 - 58,   // sits above End Turn
 			GrowHorizontal = Control.GrowDirection.Begin,
 			GrowVertical = Control.GrowDirection.Begin,
 			Visible = false,
@@ -966,94 +989,6 @@ public partial class CombatUI : CanvasLayer
 	// auto-passes and the panel's own toggles are unreachable). All instances
 	// write the same PlayerSession flags and stay mirrored via SyncStopToggles.
 	private readonly List<(CheckBox cb, System.Func<bool> read)> _stopToggles = new();
-
-	// ── Consumables (2026-08-13): the scroll satchel popup ────────────────
-
-	/// <summary>One row of the satchel: definition-grouped with a count.</summary>
-	public readonly struct ConsumableEntry
-	{
-		public readonly string InstanceId;   // one instance to consume on pick
-		public readonly string Label;        // "Healing Draught ×3: restore 8 HP"
-		public ConsumableEntry(string instanceId, string label)
-		{ InstanceId = instanceId; Label = label; }
-	}
-
-	/// <summary>Show (or replace) the satchel popup above the Scrolls button.
-	/// Empty list shows the empty line. Manager owns eligibility; this only
-	/// renders what it is handed and reports the pick.</summary>
-	public void ShowConsumableList(List<ConsumableEntry> entries, string gateNote)
-	{
-		CloseConsumableList();
-
-		_consumablePopup = new PanelContainer
-		{
-			Name = "ConsumablePopup",
-			// Centred and wide: it was a narrow box tucked beside End Turn, which made the
-			// items read as an afterthought.
-			AnchorLeft = 0.5f, AnchorTop = 0.5f, AnchorRight = 0.5f, AnchorBottom = 0.5f,
-			GrowHorizontal = Control.GrowDirection.Both,
-			GrowVertical = Control.GrowDirection.Both,
-			CustomMinimumSize = new Vector2(520, 0),
-		};
-		_consumablePopup.AddThemeStyleboxOverride("panel", UITheme.MakeGlassPanelStyle());
-		AddChild(_consumablePopup);
-
-		var margins = new MarginContainer();
-		margins.AddThemeConstantOverride("margin_left", 20);
-		margins.AddThemeConstantOverride("margin_right", 20);
-		margins.AddThemeConstantOverride("margin_top", 16);
-		margins.AddThemeConstantOverride("margin_bottom", 16);
-		_consumablePopup.AddChild(margins);
-
-		var vbox = new VBoxContainer();
-		vbox.AddThemeConstantOverride("separation", 6);
-		margins.AddChild(vbox);
-
-		var head = new HBoxContainer();
-		vbox.AddChild(head);
-		var title = MakeLabel("Satchel", UITheme.FontSizeLarge, UITheme.GlassTitle);
-		title.AddThemeFontOverride("font", UITheme.GlassDisplayFont);
-		title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-		head.AddChild(title);
-		var close = new Button { Text = "Close", CustomMinimumSize = new Vector2(88, 36) };
-		UITheme.ApplyGlassButtonStyle(close);
-		close.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
-		close.Pressed += CloseConsumableList;
-		head.AddChild(close);
-
-		if (!string.IsNullOrEmpty(gateNote))
-		{
-			Label gate = MakeLabel(gateNote, UITheme.FontSizeNormal, UITheme.TextSecondary);
-			gate.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-			vbox.AddChild(gate);
-		}
-
-		if (entries == null || entries.Count == 0)
-			vbox.AddChild(MakeLabel("The satchel is empty.", UITheme.FontSizeNormal, UITheme.TextSecondary));
-		else
-		{
-			foreach (var e in entries)
-			{
-				var btn = new Button
-				{
-					Text = e.Label,
-					SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-					CustomMinimumSize = new Vector2(0, 44),
-				};
-				btn.AddThemeFontSizeOverride("font_size", UITheme.FontSizeNormal);
-				UITheme.ApplyGlassButtonStyle(btn);
-				string captured = e.InstanceId;
-				btn.Pressed += () => EmitSignal(SignalName.UseConsumablePressed, captured);
-				vbox.AddChild(btn);
-			}
-		}
-	}
-
-	public void CloseConsumableList()
-	{
-		_consumablePopup?.QueueFree();
-		_consumablePopup = null;
-	}
 
 	/// <summary>Adds the standard "stop: Strikes/Abilities/Items" toggle set.</summary>
 	private void AddStopToggleSet(HBoxContainer parent)

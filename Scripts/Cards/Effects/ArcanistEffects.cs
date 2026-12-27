@@ -330,7 +330,7 @@ public sealed class GainChargePerBuffEffect : EffectBase
 				var u = ResolveTargetUnit(s, o);
 				if (u?.Stats?.StatusEffects == null)
 					continue;
-				buffs = Math.Max(buffs, u.Stats.StatusEffects.Keys.Count(k => !InterfaceHelpers.Debuffs.Contains(k)));
+				buffs = Math.Max(buffs, u.HelpfulStatuses().Count);
 			}
 		int gain = Math.Max(Minimum, buffs);
 		if (caster2?.Attunement is ArcaneAttunement a)

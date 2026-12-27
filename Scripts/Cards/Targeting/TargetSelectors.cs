@@ -156,6 +156,9 @@ public sealed class SelectUnitThenDirectionTarget : SelectTwoStepTarget
     public override string StepTwoPrompt => "Click a tile beside it to aim the shove.";
 }
 
+/// <summary>Why a unit spell cannot reach a tile.</summary>
+public enum TargetBlock { None, Range, Sight, Cover }
+
 // ── Single-target selectors ─────────────────────────────────────────────
 
 /// <summary>Picks the single nearest unit to the caster within <see cref="range"/>, optionally filtered to enemies or friendlies. LOS flag is plumbed through but not yet enforced.</summary>
@@ -182,10 +185,28 @@ public sealed class SelectUnitTarget : ITargetSelector
         this.delivery = delivery;
     }
 
-    /// <summary>True when a Bolt from <paramref name="from"/> cannot reach a unit on
-    /// <paramref name="to"/> because High cover faces the shooter. Arcs never fail this.</summary>
-    public bool BlockedByCover(HexGridManager grid, Vector2I from, Vector2I to)
-        => delivery == Delivery.Bolt && grid.CoverBetween(to, from) == CoverKind.High;
+    /// <summary>What stops this card from reaching <paramref name="to"/>, or None. The one
+    /// rule: the outline, the item tiles and the cast all ask it. Extend and the Focus
+    /// Stone lengthen the reach, and Extend also looks past walls. High cover facing the
+    /// caster stops a bolt and never an arc.</summary>
+    public TargetBlock BlockedAt(HexGridManager grid, Vector2I from, Vector2I to,
+                                 int extraRange = 0, bool pastWalls = false)
+    {
+        if (grid.Distance(from, to) > range + extraRange)
+            return TargetBlock.Range;
+        if (pastWalls)
+            return TargetBlock.None;
+        if (los && !grid.HasLineOfSight(from, to))
+            return TargetBlock.Sight;
+        return delivery == Delivery.Bolt && grid.CoverBetween(to, from) == CoverKind.High
+            ? TargetBlock.Cover : TargetBlock.None;
+    }
+
+    /// <summary>Whether the card is meant for this unit at all: side, construct, spirit.</summary>
+    public bool Wants(Unit unit, Unit caster)
+        => TargetingHelpers.PassesTeamFilter(unit, caster, enemyOnly, friendlyOnly)
+            && (!constructsOnly || unit.IsConstruct)
+            && (!spiritsOnly || (unit.IsSpirit && unit.SummonerTeamId == caster.TeamId));
 
     public bool Select(GameState s, Entity caster, out TargetSet targets)
     {
@@ -203,17 +224,10 @@ public sealed class SelectUnitTarget : ITargetSelector
         {
             if (unit == null || !unit.Stats.IsAlive || unit.CurrentTile == null) continue;
             if (unit == casterUnit) continue;
-            if (!TargetingHelpers.PassesTeamFilter(unit, casterUnit, enemyOnly, friendlyOnly)) continue;
-            if (constructsOnly && !unit.IsConstruct) continue;
-            if (spiritsOnly && !(unit.IsSpirit && unit.SummonerTeamId == casterUnit.TeamId)) continue;
+            if (!Wants(unit, casterUnit)) continue;
+            if (BlockedAt(s.Grid, center, unit.CurrentTile.Axial) != TargetBlock.None) continue;
 
             int dist = s.Grid.Distance(center, unit.CurrentTile.Axial);
-            if (dist > range) continue;
-
-            // E1: honour the card's line-of-sight flag (was plumbed, never checked).
-            if (los && !s.Grid.HasLineOfSight(center, unit.CurrentTile.Axial)) continue;
-            if (BlockedByCover(s.Grid, center, unit.CurrentTile.Axial)) continue;
-
             if (dist < bestDist) { bestDist = dist; best = unit; }
         }
 

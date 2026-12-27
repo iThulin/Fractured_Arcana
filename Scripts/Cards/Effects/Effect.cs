@@ -26,16 +26,6 @@ using System.Linq;
 
 internal static class InterfaceHelpers
 {
-	/// <summary>
-	/// Status names treated as debuffs. Anything on a unit NOT in this set is counted as a "buff".
-	/// </summary>
-	internal static readonly HashSet<string> Debuffs = new()
-	{
-		"frozen", "rooted", "slowed", "stunned", "burn", "poisoned", "weakened",
-		"blinded", "silenced", "cursed", "bound", "named", "mana_taxed", "geas", "hexed",
-		"tethered"
-	};
-
 	internal static TileData ResolveTile(GameState s, object obj)
 	{
 		if (obj is TileData td)
@@ -1128,7 +1118,7 @@ public sealed class ArmorPerTargetEffect : EffectBase
 
 // ── Remove Status Effect ────────────────────────────────────────────────
 
-/// <summary>Removes status effects from each target. When <see cref="StatusName"/> is null, strips every entry in the built-in negative-status set; when set, removes only that named status.</summary>
+/// <summary>Removes status effects from each target. When <see cref="StatusName"/> is null, strips every harmful status (<see cref="Unit.Cleanse"/>); when set, removes only that named status.</summary>
 public sealed class RemoveStatusEffect : EffectBase
 {
 	public string StatusName; // null = remove all negative statuses
@@ -1161,8 +1151,7 @@ public sealed class RemoveStatusEffect : EffectBase
 			}
 			else
 			{
-				foreach (var status in unit.Stats.StatusEffects.Keys.Where(StatusTiming.IsHarmful).ToList())
-					unit.RemoveStatus(status);
+				unit.Cleanse();
 				s.Log($"[RemoveStatus] Cleared all negative statuses from {unit.Name}.");
 			}
 		}
@@ -1487,28 +1476,11 @@ public sealed class ApplyStatusEffect : EffectBase
 // ── Cleanse Debuffs Effect ─────────────────────────────────────────────────────────
 
 /// <summary>
-/// Removes all negative status effects from the caster. Debuffs are defined
-/// as a hardcoded set of known negative status names. Any status not in this
-/// set (e.g. buffs like "chaining") is left untouched.
+/// Removes every harmful status from the caster (<see cref="Unit.Cleanse"/>).
 /// JSON key: "type": "cleanse_debuffs". No parameters.
 /// </summary>
 public sealed class CleanseDebuffsEffect : EffectBase
 {
-	private static readonly HashSet<string> Debuffs = new()
-	{
-		"frozen",
-		"rooted",
-		"slowed",
-		"stunned",
-		"burn",
-		"poisoned",
-		"weakened",
-		"blinded",
-		"silenced",
-		"cursed",
-		"bound"
-	};
-
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
 		var casterUnit = FindCasterUnit(s, caster);
@@ -1521,23 +1493,11 @@ public sealed class CleanseDebuffsEffect : EffectBase
 			return;
 		}
 
-		var toRemove = new List<string>();
-		foreach (var status in casterUnit.Stats.StatusEffects.Keys)
-		{
-			if (Debuffs.Contains(status))
-				toRemove.Add(status);
-		}
-
-		foreach (var status in toRemove)
-		{
-			casterUnit.RemoveStatus(status);
-			s.Log($"[Cleanse] {casterUnit.Name}: removed {status}.");
-		}
-
-		if (toRemove.Count == 0)
+		var lifted = casterUnit.Cleanse();
+		if (lifted.Count == 0)
 			s.Log($"[Cleanse] {casterUnit.Name}: no debuffs to remove.");
 		else
-			s.Log($"[Cleanse] {casterUnit.Name}: cleared {toRemove.Count} debuff(s).");
+			s.Log($"[Cleanse] {casterUnit.Name}: cleared {string.Join(", ", lifted)}.");
 	}
 }
 

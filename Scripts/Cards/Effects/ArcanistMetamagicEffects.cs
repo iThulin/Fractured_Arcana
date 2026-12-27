@@ -89,7 +89,7 @@ public sealed class MetamagicModifier : PersistentEffect
         int bonus = BonusDamage;
         if (BonusPerBuff > 0 && single != null)
         {
-            int buffs = ChronoStatuses.Buffs.Count(single.HasStatus);
+            int buffs = single.HelpfulStatuses().Count;
             bonus += BonusPerBuff * buffs;
             if (buffs > 0) parts.Add($"+{BonusPerBuff * buffs} for {buffs} buff(s)");
         }
