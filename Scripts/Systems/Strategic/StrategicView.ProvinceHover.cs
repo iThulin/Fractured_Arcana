@@ -185,31 +185,13 @@ public partial class StrategicView
         _provinceHoverPanel.Position = new Vector2(Mathf.Max(0f, x), Mathf.Max(0f, y));
     }
 
-    /// <summary>"A woodland province of House Veyra.", or "..., its capital." for the
-    /// capital. The realm is named as the place card names it: the faction that rules
-    /// the kingdom.</summary>
+    /// <summary>"A woodland province of the Amber Downs.", or "..., its capital." for the
+    /// capital. The realm goes by its own name (ProvinceControl.RulerName).</summary>
     private string ProvinceKindLine(Province province)
     {
         string ground = province.Character.ToString().ToLowerInvariant();
         string article = "aeiou".IndexOf(ground[0]) >= 0 ? "An" : "A";
-        return $"{article} {ground} province of {ProvinceRealm(province)}" + (province.IsCapital ? ", its capital." : ".");
-    }
-
-    /// <summary>The province's realm as the place card names it: the faction that rules the
-    /// kingdom, or the kingdom's id when no faction is recorded.</summary>
-    private string ProvinceRealm(Province province)
-    {
-        if (string.IsNullOrEmpty(province.KingdomId))
-            return "no kingdom";
-        // Provinces PV3a: a realm fallen with its capital carries its taker's faction, so it
-        // is named by its own name.
-        var realmCycle = SaveManager.ActiveSave?.Cycle;
-        if (ProvinceControl.KingdomFallen(realmCycle, province.KingdomId))
-            return ProvinceControl.RealmName(realmCycle, province.KingdomId);
-        if (_kingdoms != null && _kingdoms.TryGetValue(province.KingdomId, out var ks) && ks != null
-            && !string.IsNullOrEmpty(ks.ControllingFactionId))
-            return FactionDisplay(ks.ControllingFactionId);
-        return province.KingdomId;
+        return $"{article} {ground} province of {ProvinceControl.RulerName(SaveManager.ActiveSave?.Cycle, province.KingdomId)}" + (province.IsCapital ? ", its capital." : ".");
     }
 
     /// <summary>The readout's stance line (FillProvinceStance).</summary>
@@ -246,7 +228,7 @@ public partial class StrategicView
             return;
         }
         var stance = CouncilQueries.StanceFor(cycle, ruler);
-        string realm = ruler == province.KingdomId ? ProvinceRealm(province) : RulerDisplay(ruler);
+        string realm = ProvinceControl.RulerName(cycle, ruler);
         label.Text = $"Stance of {realm} toward the guild: {stance}.";
         label.AddThemeColorOverride("font_color", StanceColor(stance));
     }

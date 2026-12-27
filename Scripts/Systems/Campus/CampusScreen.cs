@@ -40,9 +40,6 @@ public partial class CampusScreen : Control
     private Label _goldLabel;
     private readonly CampusGuildPanel _guildPanel = new();
 
-    // Companions panel
-    private readonly CampusCompanionsPanel _companionsPanel = new();
-
     /// <summary>Y offset where a panel begins, below the title bar.</summary>
     private const int PanelTop = 104;
 
@@ -55,9 +52,6 @@ public partial class CampusScreen : Control
     /// <summary>The one seam handed to extracted campus panels. Built in <see cref="BuildUI"/>
     /// before the panels are built. See docs/archive/campus_tab_extraction_v1.md.</summary>
     private CampusContext _ctx;
-
-    // Armory panel
-    private readonly CampusArmoryPanel _armoryPanel = new();
 
     // Training panel
     private readonly CampusTrainingPanel _trainingPanel = new();
@@ -201,8 +195,6 @@ public partial class CampusScreen : Control
                                  ShowCampusNarrativeThen);
 
         BuildPanel(CampusPanelId.Guild, _guildPanel);
-        BuildPanel(CampusPanelId.Companions, _companionsPanel);
-        BuildPanel(CampusPanelId.Armory, _armoryPanel);
         BuildPanel(CampusPanelId.Training, _trainingPanel);
         BuildPanel(CampusPanelId.Records, _recordsPanel);
         BuildPanel(CampusPanelId.Quests, _questsPanel);
@@ -362,9 +354,7 @@ public partial class CampusScreen : Control
         // panel and the entire Disciplines section had never rendered once.
         // "Always blank" in playtest was this line, not the section's layout.
         _guildPanel.Refresh();
-        _companionsPanel.Refresh();
         _trainingPanel.Refresh();
-        _armoryPanel.Refresh();
         RefreshGoldLabel();
     }
 

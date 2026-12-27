@@ -113,6 +113,4 @@ public static class TargetingSummary
         return sb.ToString();
     }
 
-    private static string Cap(string s)
-        => string.IsNullOrEmpty(s) ? "" : char.ToUpperInvariant(s[0]) + s.Substring(1);
 }

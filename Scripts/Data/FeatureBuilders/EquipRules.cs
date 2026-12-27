@@ -2,15 +2,14 @@
 // EquipRules.cs
 //
 // Purpose:        Who may equip what. One rule read by every equip
-//                 surface (Forces screen, Armory tab), so the two
+//                 surface (Forces screen, exam fitting), so they
 //                 cannot disagree. ArmoryData.Equip stays a plain
 //                 data write: save asserts and starting-weapon
 //                 grants call it directly and must not be refused.
 // Layer:          Data
 // Collaborators:  ItemDefinition.cs (UnitClass, WeaponClass),
 //                 CombatManager.Maneuvers.cs (WeaponClassAllowed,
-//                 spec v1 §6 access), ForcesScreen.cs,
-//                 CampusArmoryPanel.cs
+//                 spec v1 §6 access), ForcesScreen.cs
 // ============================================================
 
 public static class EquipRules

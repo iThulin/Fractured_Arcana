@@ -109,10 +109,8 @@ public static partial class KingdomTickSimulation
     // Lunation tick
     // ══════════════════════════════════════════════════════════════════════
 
-    /// <summary>Run one lunation of kingdom drift, then advance + resolve warfronts.
-    /// <paramref name="factionDisplay"/> maps a ControllingFactionId to a display
-    /// name for reports (pass StrategicView.FactionDisplay).</summary>
-    public static void Tick(CycleState cycle, Func<string, string> factionDisplay = null)
+    /// <summary>Run one lunation of kingdom drift, then advance + resolve warfronts.</summary>
+    public static void Tick(CycleState cycle)
     {
         if (cycle?.World == null || cycle.Campaign == null || cycle.Kingdoms == null)
             return;
@@ -204,7 +202,7 @@ public static partial class KingdomTickSimulation
             if (topAggressor != null && topPressure >= WarfrontOpenThreshold
                 && !HasOpenWarfrontFor(cycle, kid))
             {
-                OpenWarfront(cycle, k, kid, topAggressor, controlBefore[topAggressor], factionDisplay);
+                OpenWarfront(cycle, k, kid, topAggressor, controlBefore[topAggressor]);
                 k.BorderPressure[topAggressor] = 0; // tension converts into open war
             }
         }
@@ -212,14 +210,14 @@ public static partial class KingdomTickSimulation
         // Provinces PV3b (PR11, PR61 to PR63): the realms bordering land no one rules move
         // to annex it, before the fronts move, so land a fall leaves to no one this lunation
         // is bid for from the next.
-        TickAnnexation(cycle, factionDisplay);
+        TickAnnexation(cycle);
 
         // ── 4. Advance + resolve every open warfront ────────────────────────
-        AdvanceAndResolveWarfronts(cycle, corr, factionDisplay);
+        AdvanceAndResolveWarfronts(cycle, corr);
 
         // Provinces PV4 (X4, PR72): a front contesting the province the castle stands in
         // comes for its camp.
-        CastleInTheWar(cycle, factionDisplay);
+        CastleInTheWar(cycle);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -237,8 +235,7 @@ public static partial class KingdomTickSimulation
     }
 
     private static void OpenWarfront(CycleState cycle, KingdomState def, string defenderKid,
-                                     string aggressorKid, string aggressorFaction,
-                                     Func<string, string> fd)
+                                     string aggressorKid, string aggressorFaction)
     {
         // Provinces PV3a (PR53): a front contests one province.
         int contested = ContestedProvince(cycle, defenderKid, aggressorKid);
@@ -246,9 +243,7 @@ public static partial class KingdomTickSimulation
             return;
         var (fc, fr, sc, sr) = SiteProvinceFront(cycle, contested, aggressorKid);
         string defName = string.IsNullOrEmpty(def.DisplayName) ? defenderKid : def.DisplayName;
-        string aggName = cycle.Kingdoms.TryGetValue(aggressorKid, out var ak)
-            ? ResolveName(fd, ak.ControllingFactionId)
-            : ResolveName(fd, aggressorFaction);
+        string aggName = ProvinceControl.RulerName(cycle, aggressorKid);
 
         var wf = new Warfront
         {
@@ -273,8 +268,7 @@ public static partial class KingdomTickSimulation
         GD.Print($"[Warfront] {rep} (front {fc},{fr} · stronghold {sc},{sr})");
     }
 
-    private static void AdvanceAndResolveWarfronts(CycleState cycle, Dictionary<string, int> corr,
-                                                   Func<string, string> fd)
+    private static void AdvanceAndResolveWarfronts(CycleState cycle, Dictionary<string, int> corr)
     {
         var kingdoms = cycle.Kingdoms;
         foreach (var wf in cycle.Warfronts)
@@ -319,7 +313,7 @@ public static partial class KingdomTickSimulation
             if (CastleManeuvers.TakeFreeze(cycle, wf))
                 adv = 0;
             wf.Advance += adv;
-            ResolveProvinceFront(cycle, wf, def, fd);
+            ResolveProvinceFront(cycle, wf, def);
         }
         cycle.Warfronts.RemoveAll(w => w.Closed);
     }
@@ -332,7 +326,7 @@ public static partial class KingdomTickSimulation
     /// <paramref name="success"/> = the party extracted alive (held/took the field).
     /// Resolves the front immediately so the consequence is visible on return.</summary>
     public static void ApplyIntervention(CycleState cycle, string warfrontId, WarfrontSide side,
-                                         bool success, Func<string, string> fd = null)
+                                         bool success)
     {
         if (cycle?.Kingdoms == null)
             return;
@@ -355,7 +349,7 @@ public static partial class KingdomTickSimulation
         // controller flips, never the province. Delegated wholesale.
         if (wf.IsCacheSiege)
         {
-            SupplyCacheSystem.ApplyCacheIntervention(cycle, wf, side, success, fd);
+            SupplyCacheSystem.ApplyCacheIntervention(cycle, wf, side, success);
             cycle.Warfronts.RemoveAll(w => w.Closed);
             return;
         }
@@ -432,7 +426,7 @@ public static partial class KingdomTickSimulation
         }
 
         GD.Print($"[Warfront] Intervention ({side}, success={success}) at {defName}: Advance now {wf.Advance}.");
-        ResolveProvinceFront(cycle, wf, def, fd);
+        ResolveProvinceFront(cycle, wf, def);
         cycle.Warfronts.RemoveAll(w => w.Closed);
     }
 
@@ -468,29 +462,6 @@ public static partial class KingdomTickSimulation
             frontier = next;
         }
         return seen;
-    }
-
-    private static string ResolveName(Func<string, string> factionDisplay, string factionId)
-    {
-        if (factionDisplay != null)
-        {
-            string d = factionDisplay(factionId);
-            if (!string.IsNullOrEmpty(d))
-                return d;
-        }
-        return Prettify(factionId);
-    }
-
-    private static string Prettify(string factionId)
-    {
-        if (string.IsNullOrEmpty(factionId))
-            return "an unknown power";
-        var parts = factionId.Replace('_', ' ').Split(' ');
-        for (int i = 0; i < parts.Length; i++)
-            if (parts[i].Length > 0)
-                parts[i] = char.ToUpper(parts[i][0]) + parts[i].Substring(1);
-        string joined = string.Join(" ", parts);
-        return joined.StartsWith("The ", StringComparison.OrdinalIgnoreCase) ? joined : "The " + joined;
     }
 
     /// <summary>Every kingdom and the kingdoms whose land touches it, worked out once per world.

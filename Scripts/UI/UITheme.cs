@@ -67,7 +67,6 @@ public static class UITheme
 
     // ── Semantic ──────────────────────────────────────────────────
     public static readonly Color Success = new Color(0.22f, 0.72f, 0.38f, 1f); // #38B861
-    public static readonly Color SuccessDim = new Color(0.14f, 0.45f, 0.24f, 1f); // #24733D
     public static readonly Color Danger = new Color(0.85f, 0.25f, 0.25f, 1f); // #D94040
     public static readonly Color Warning = new Color(0.90f, 0.60f, 0.12f, 1f); // #E6991F
 
@@ -638,9 +637,7 @@ public static class UITheme
     public static readonly Color DebugPanelBorder = Danger;
 
     public static readonly Color CompanionCardBg = BgCard;
-    public static readonly Color CompanionCardBorderActive = Success;
     public static readonly Color CompanionCardBorderInactive = Neutral;
-    public static readonly Color CompanionSubText = TextSecondary;
 
 
     // ── Font sizes ────────────────────────────────────────────────
@@ -650,7 +647,6 @@ public static class UITheme
     public const int CampusSmallFontSize = 13;
     public const int CampusTinyFontSize = 12;
     public const int CampusStubFontSize = 14;
-    public const int CampusNameFontSize = 15;
     public const int CampusBuildSmallFontSize = 13;
 
     // ── Card library ──────────────────────────────────────────────

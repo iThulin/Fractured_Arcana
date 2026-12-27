@@ -1231,14 +1231,7 @@ public static class CouncilTick
     }
 
     public static string CourtDisplayName(CycleState cycle, string kingdomId)
-    {
-        if (cycle.Kingdoms.TryGetValue(kingdomId, out var ks) &&
-            !string.IsNullOrEmpty(ks.TemplateRegionId))
-        {
-            return Prettify(ks.TemplateRegionId);
-        }
-        return Prettify(kingdomId);
-    }
+        => ProvinceControl.RealmName(cycle, kingdomId);
 
     /// <summary>Insert spaces into CamelCase office ids for display
     /// ("CourtWizard" -> "Court Wizard"). The id itself stays CamelCase.</summary>
@@ -1258,19 +1251,6 @@ public static class CouncilTick
             sb.Append(office[i]);
         }
         return sb.ToString();
-    }
-
-    public static string Prettify(string id)
-    {
-        var parts = id.Split('_');
-        for (int i = 0; i < parts.Length; i++)
-        {
-            if (parts[i].Length > 0)
-            {
-                parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i].Substring(1);
-            }
-        }
-        return string.Join(" ", parts);
     }
 
     private static string FirstName(string display)

@@ -1658,7 +1658,7 @@ public partial class CombatManager : Node3D
         string note =
             !PlayerMayAct ? "Consumables can only be used on your turn." :
             selectedUnit == null ? "Select a unit first." :
-            entries.Count == 0 ? $"{selectedUnit.DisplayName}'s belt is empty. Belts are packed on the Forces screen or the Armory tab. Every item costs 1 AP." :
+            entries.Count == 0 ? $"{selectedUnit.DisplayName}'s belt is empty. Belts are packed on the Forces screen. Every item costs 1 AP." :
             selectedUnit.IsObjectiveWard
                 ? $"Target: {selectedUnit.DisplayName}. It cannot drink; tablets only." +
                   (_scrollReadThisTurn ? " The party's tablet is spent this turn." : "")

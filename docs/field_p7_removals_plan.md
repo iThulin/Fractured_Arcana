@@ -1,7 +1,9 @@
 # The field, P7: what to remove, and in what order (proposed 2026-11-10)
 
 Status: done. Tiers A to D are out of the code as of 2026-12-27 (see
-`claude/session_log_2026-12-27_cuts_round_2.md`). The text below is the plan as proposed. Stage P7 of `docs/province_field_v1.md`. Read from
+`claude/session_log_2026-12-27_cuts_round_2.md`). The text below is the plan as proposed.
+
+Stage P7 of `docs/province_field_v1.md`. Read from
 the code at `0c02f47` plus C1 and C2.
 
 ## Finding

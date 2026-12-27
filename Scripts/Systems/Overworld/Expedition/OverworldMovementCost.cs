@@ -107,8 +107,6 @@ public static class OverworldMovementCost
         _ => "The wilds bite",
     };
 
-    // ── Edge-adjusted step cost ──────────────────────────────────────────
-
     // ── Step 3 (convergence spec): WorldTile overloads ───────────────────
     // Same math, fed by the world's tile instead of a render node. WorldTile
     // carries the identical both-sides edge masks. The node overloads remain

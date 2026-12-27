@@ -25,7 +25,7 @@ Works through the Replace and Simplify lists of the 2026-12-27 audit, on top of
 - **A new save check**, `FightLaunchAssert`: it dirties every field on the
   router and checks that a new fight starts with none of it.
 
-## One change a player can meet
+## One more change a player can meet
 
 A campus event choice that promises a spell, a card or a map reveal now gives
 it. The campus copy of the applier used to drop those three.
@@ -42,16 +42,30 @@ it. The campus copy of the applier used to drop those three.
 ## Still to verify in the game
 
 Not played by hand. Worth a look: a district fight, a posting fight, a castle
-defence and a portal strike from the map, each ending back where it started.
+defence and a portal strike from the map, each ending back where it started. Also click the
+Armory and the Dormitory in the city and press Enter: the Forces screen and the
+card were checked in screenshots, the click itself was not.
 
-## Rulings needed
+## Rulings by Magos, 2026-12-27, and what was built for them
 
-- Retire the Armory and Dormitory panels for the Forces screen (CAMPUS-41)?
-  Forces does not list the wizard yet, so it would need that row first.
-- Three campus landmark choices show an HP cost (`CampusLandmarkData.cs` 267,
-  531 and 714) that is never taken at the campus. Take it, or drop the text?
-- Some panels name a realm by its ruling faction, others by the realm's own
-  name. Which one?
+- **The Armory and Dormitory panels are replaced by the Forces screen**
+  (CAMPUS-41, part of UI-36). Forces has a first row for the wizard, names the
+  armory items that fit someone else, and names the people not in the guild
+  yet. The two buildings keep their card and get Enter: the Armory opens Forces
+  on the wizard, the Dormitory on the campus bench. The first moon's equip step
+  goes to Forces.
+- **Campus choices lose the HP cost they never took**: the belfry, the
+  observatory and the library.
+- **A realm goes by its own name everywhere**: `ProvinceControl.RulerName`. The
+  callback that carried faction names through the war, annexation and supply
+  cache code is gone. War news, the province readout, the place card and the
+  court names changed.
+
+## Known, and older than this work
+
+About one headless campus case in ten ends with leaked Godot objects while the
+engine closes, after its expedition has finished. 252825f does the same: 3 of
+32 extra cases there. The cause is not known.
 
 ## Left for later
 
@@ -59,7 +73,7 @@ defence and a portal strike from the map, each ending back where it started.
   exact saves inside fights. `CombatManager.Sundering.cs` still clears its
   return by hand for that reason.
 - NEGOT-45 waits for exact saves inside negotiations.
-- UI-35, UI-36, STRAT-UI-30, STRAT-UI-31, ARCH-24, INFRA-30, STRAT-SIM-39 and
+- UI-35, the rest of UI-36, STRAT-UI-30, STRAT-UI-31, ARCH-24, INFRA-30, STRAT-SIM-39 and
   STRAT-SIM-40.
 - EXPED-51 needs nothing: the save fixes already left one capture of the run.
 - Winning a castle defence pays no gold, unlike a posting fight, but it hands

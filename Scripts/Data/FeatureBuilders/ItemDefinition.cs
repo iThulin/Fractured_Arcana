@@ -187,7 +187,7 @@ public class ItemDefinition
     public bool IsStaff => string.Equals(ActiveKind, "staff", System.StringComparison.OrdinalIgnoreCase);
     /// <summary>Belt items (R9): anything in the Consumable pseudo-slot: potions,
     /// scrolls, whetstones and spellglass alike. Two per unit, assigned on the
-    /// Forces screen or the Armory tab.</summary>
+    /// Forces screen.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsBeltItem => string.Equals(Slot, "Consumable", System.StringComparison.OrdinalIgnoreCase);
 }
