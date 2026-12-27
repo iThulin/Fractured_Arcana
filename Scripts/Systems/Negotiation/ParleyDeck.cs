@@ -37,7 +37,6 @@ public enum ParleyEffect
     Display,   // put a display of magic on your side (Amount = +npc over the table value, 1 = none)
     Hold,      // this turn's table action costs no patience
     Flip,      // turn one of their face-down cards face-up
-    Bundle,    // next Ask names two slips, judged on the sum
     Sweeten,   // +Amount to one of your slips' worth to them
     Bluff,     // threaten to walk: if the package is worth enough to them, they concede the cheapest open slip
     Draw,      // draw Amount
@@ -179,7 +178,6 @@ public class ParleyCard
         ParleyEffect.Display => "Put a display of your magic on your side of the table.",
         ParleyEffect.Hold => "Your next move won't tick their clock.",
         ParleyEffect.Flip => "Turn one of their face-down cards face-up.",
-        ParleyEffect.Bundle => "Your next ask takes everything they hold in that slip's category, judged as one.",
         ParleyEffect.Sweeten => $"{char.ToUpperInvariant(SweepWord[0])}{SweepWord.Substring(1)} slips of yours become worth more to them.",
         ParleyEffect.Bluff => "Threaten to walk. If the deal so far matters to them, they give up their cheapest slip; if not, goodwill falls.",
         ParleyEffect.Draw => $"Draw {Amount}. Doesn't spend the turn.",

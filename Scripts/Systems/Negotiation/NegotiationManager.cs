@@ -1094,7 +1094,6 @@ public partial class NegotiationManager : Control
 
         if (done) _hintLabel.Text = "The table is closed.";
         else if (_state.PendingCounter != null) _hintLabel.Text = "They've made a counter-offer.";
-        else if (_state.BundleArmed) _hintLabel.Text = "Bundle armed: your next Claim takes contested terms too.";
         else if (_state.ForceArmed) _hintLabel.Text = "Your next Claim goes through whether they like it or not.";
         else if (_state.IsWaiting) _hintLabel.Text = "Clock held. Your next card won't cost patience.";
 

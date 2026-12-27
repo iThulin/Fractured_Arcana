@@ -6,55 +6,8 @@
 	"atmosphere": "Hostile",
 	"baseDifficultyTier": 1,
 	"displayTier": "The Borderlands",
-	"gridWidth": 19,
-	"gridHeight": 19,
-	"stepBudget": 36,
-	"combatPOICount": 14,
-	"restPOICount": 5,
-	"outpostPOICount": 2,
-	"narrativePOICount": 5,
-	"negotiationPOICount": 4,
-	"hasRiver": true,
-	"hasMountainRange": false,
-	"hasRoads": true,
-	"riverCrossingCount": 4,
 	"enemyDifficultyMult": 1.0,
-	"goldRewardMult": 1.1,
 	"settlementDensity": 1.0,
-	"baseTerrain": {
-		"elevationFrequency": 0.09,
-		"moistureFrequency": 0.07,
-		"detailWeight": 0.12,
-		"palette": [
-			{
-				"terrainName": "Water",
-				"maxElevation": 0.16
-			},
-			{
-				"terrainName": "Mountain",
-				"minElevation": 0.85
-			},
-			{
-				"terrainName": "Swamp",
-				"maxElevation": 0.28,
-				"minMoisture": 0.58
-			},
-			{
-				"terrainName": "Ruins",
-				"minElevation": 0.45,
-				"maxElevation": 0.70,
-				"maxMoisture": 0.40
-			},
-			{
-				"terrainName": "Forest",
-				"minMoisture": 0.55,
-				"maxElevation": 0.65
-			},
-			{
-				"terrainName": "Grassland"
-			}
-		]
-	},
 	"affinity": {
 		"temperature": "temperate",
 		"moisture": "temperate",

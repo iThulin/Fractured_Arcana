@@ -51,7 +51,7 @@ public partial class HexGridManager : Node3D
     [Export] public int GridHeight = 6;
     [Export] public float HexRadius = 1f;
     [Export] public MapShape Shape = MapShape.Rectangle;
-    [Export] public int MapRadius = 4;                                  // hexagon / triangle / blob size
+    [Export] public int MapRadius = 4;                                  // hexagon / blob size
     [Export(PropertyHint.Range, "0,1,0.05")] public float BlobErosion = 0.5f;
 
     /// <summary>Deterministic map seed. 0 = randomise on generation (and write the chosen seed back here).</summary>

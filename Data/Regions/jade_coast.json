@@ -6,48 +6,8 @@
 	"atmosphere": "Hostile",
 	"baseDifficultyTier": 2,
 	"displayTier": "The Interior",
-	"gridWidth": 21,
-	"gridHeight": 19,
-	"stepBudget": 38,
-	"combatPOICount": 15,
-	"restPOICount": 4,
-	"outpostPOICount": 3,
-	"narrativePOICount": 5,
-	"negotiationPOICount": 2,
-	"hasRiver": true,
-	"hasMountainRange": false,
-	"hasRoads": false,
-	"riverCrossingCount": 3,
 	"enemyDifficultyMult": 1.25,
-	"goldRewardMult": 1.2,
 	"settlementDensity": 1.0,
-	"baseTerrain": {
-		"elevationFrequency": 0.10,
-		"moistureFrequency": 0.09,
-		"detailWeight": 0.18,
-		"palette": [
-			{
-				"terrainName": "Water",
-				"maxElevation": 0.22
-			},
-			{
-				"terrainName": "Swamp",
-				"maxElevation": 0.34,
-				"minMoisture": 0.62
-			},
-			{
-				"terrainName": "Mountain",
-				"minElevation": 0.84
-			},
-			{
-				"terrainName": "Forest",
-				"minMoisture": 0.45
-			},
-			{
-				"terrainName": "Grassland"
-			}
-		]
-	},
 	"affinity": {
 		"temperature": "warm",
 		"moisture": "wet",

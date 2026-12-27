@@ -43,8 +43,8 @@ public static class NegotiationTuning
     public const int SweetenNpcValueMax = 5;
     /// <summary>v3.2 sweeps: how many slips a Reach=Some card touches (random pick).</summary>
     public const int SweepSomeCount = 2;
-    /// <summary>Bundle: at most this many of their slips in one category-ask.</summary>
-    public const int BundleMaxSlips = 3;
+    /// <summary>Claim: at most this many of their slips locked by one card.</summary>
+    public const int ClaimMaxSlips = 3;
 
     // ── v3.3 The Contested Table (docs/negotiation_contested_table_spec_v3_3.md) ──
     /// <summary>v3.5: the track runs −TrackMax (theirs) … 0 (contested) … +TrackMax (yours).</summary>

@@ -33,8 +33,6 @@
       "goldCost": 300,
       "description": "The hall doubles its long tables and its ambitions. The active party grows to three, and a second charter is held.",
       "requiredBuildings": [],
-      "passiveEffects": [],
-      "activeEffects": [],
       "partySizeBonus": 1,
       "charterSlots": 1
     },
@@ -44,8 +42,6 @@
       "goldCost": 700,
       "description": "Banners, a dais, and room for every voice. The active party grows to four, a second field party is raised, and a third charter is held.",
       "requiredBuildings": [],
-      "passiveEffects": [],
-      "activeEffects": [],
       "partySizeBonus": 1,
       "fieldPartyBonus": 1,
       "charterSlots": 1

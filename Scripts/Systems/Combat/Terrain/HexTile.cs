@@ -69,8 +69,6 @@ public partial class HexTile : Node3D
     private Label3D _glyphLabel;
     private MeshInstance3D _glyphDecal;
     private ShaderMaterial _glyphDecalMaterial;
-    private MeshInstance3D _glyphAura;
-    private ShaderMaterial _glyphAuraMaterial;
     private Label3D _memorialLabel;
 
     /// <summary>Generic point-of-interest marker (see <see cref="SetPoiLabel"/>).
@@ -466,11 +464,6 @@ public partial class HexTile : Node3D
     private static readonly Color GlyphFriendlyPop    = new Color(0.80f, 0.62f, 1.00f, 1f);
     private static readonly Color GlyphHostilePop     = new Color(1.00f, 0.76f, 0.38f, 1f);
 
-    internal const bool GlyphAuraEnabled = false;
-    internal const string GlyphAuraShaderPath = "res://Assets/Shaders/glyph_aura.gdshader";
-    /// <summary>Height of the light column over a glyph, in world units.</summary>
-    private const float GlyphAuraHeight = 1.1f;
-
     /// <summary>
     /// Shows the tile's glyph marker. Pass the <see cref="GlyphData"/> when it is known and
     /// the tile draws that spell's generated cipher sigil; call it bare and it falls back to
@@ -509,11 +502,6 @@ public partial class HexTile : Node3D
         _glyphDecalMaterial.SetShaderParameter("accent_color", hostile ? UITheme.CipherFunction : GlyphFriendlyAccent);
         _glyphDecalMaterial.SetShaderParameter("core_color", hostile ? GlyphHostileCore : GlyphFriendlyCore);
         _glyphDecalMaterial.SetShaderParameter("pop_color", hostile ? GlyphHostilePop : GlyphFriendlyPop);
-        if (_glyphAuraMaterial != null)
-        {
-            _glyphAuraMaterial.SetShaderParameter("aura_color", hostile ? GlyphHostileLight : GlyphFriendlyLight);
-            _glyphAuraMaterial.SetShaderParameter("mote_color", hostile ? GlyphHostileCore : GlyphFriendlyCore);
-        }
 
         // The bake takes two frames cold and is cached, so a repeat placement of the
         // same spell resolves immediately. The nodes may be freed before the callback
@@ -521,8 +509,6 @@ public partial class HexTile : Node3D
         var decal = _glyphDecal;
         var mat = _glyphDecalMaterial;
         var label = _glyphLabel;
-        var aura = _glyphAura;
-        var auraMat = _glyphAuraMaterial;
         GlyphCipherTexture.Instance.RequestMaskForBlueprint(
             glyph.SourceCardId, glyph.SourceHalf, GlyphDecalPixels,
             tex =>
@@ -561,18 +547,6 @@ public partial class HexTile : Node3D
                   .From(1.0f)
                   .SetTrans(Tween.TransitionType.Expo)
                   .SetEase(Tween.EaseType.Out);
-
-                // The bound spell leaks: a faint column rises once the circle seals.
-                if (IsInstanceValid(aura) && auraMat != null)
-                {
-                    auraMat.SetShaderParameter("progress", 0f);
-                    aura.Visible = true;
-                    CreateTween()
-                        .TweenProperty(auraMat, "shader_parameter/progress", 1.0f, 1.2f)
-                        .SetDelay(GlyphInscribeSeconds * 0.85f)
-                        .SetTrans(Tween.TransitionType.Sine)
-                        .SetEase(Tween.EaseType.Out);
-                }
             });
     }
 
@@ -628,8 +602,6 @@ public partial class HexTile : Node3D
     {
         if (_glyphDecal != null)
             _glyphDecal.Visible = false;
-        if (_glyphAura != null)
-            _glyphAura.Visible = false;
 
         if (_glyphLabel == null)
         {
@@ -686,38 +658,6 @@ public partial class HexTile : Node3D
             Visible = false,
         };
         CallDeferred("add_child", _glyphDecal);
-
-        // The light column over the glyph. Built once beside the decal and only ever
-        // shown and hidden (the node lifetime rule).
-        // Light column removed (2026-10-04 playtest). _glyphAura stays null, and every
-        // use of it is already null-checked, so nothing else needs to change.
-        var auraShader = GlyphAuraEnabled ? GD.Load<Shader>(GlyphAuraShaderPath) : null;
-        if (auraShader != null)
-        {
-            _glyphAuraMaterial = new ShaderMaterial { Shader = auraShader };
-            _glyphAuraMaterial.SetShaderParameter("aura_height", GlyphAuraHeight);
-            _glyphAuraMaterial.SetShaderParameter("phase", Mathf.Abs(h % 1000) / 1000f * Mathf.Tau);
-            float radius = GlyphDecalSize * 0.5f * 0.88f;
-            _glyphAura = new MeshInstance3D
-            {
-                Name = "GlyphAura",
-                Mesh = new CylinderMesh
-                {
-                    TopRadius = radius * 1.04f,
-                    BottomRadius = radius,
-                    Height = GlyphAuraHeight,
-                    RadialSegments = 32,
-                    Rings = 1,
-                    CapTop = false,
-                    CapBottom = false,
-                },
-                Position = new Vector3(0f, MeasuredTileTopY() + GlyphDecalHeight + GlyphAuraHeight * 0.5f, 0f),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                MaterialOverride = _glyphAuraMaterial,
-                Visible = false,
-            };
-            CallDeferred("add_child", _glyphAura);
-        }
     }
 
     /// <summary>Hides the glyph marker without destroying it. Cheap to re-show via <see cref="ShowGlyph"/>.</summary>
@@ -733,9 +673,11 @@ public partial class HexTile : Node3D
             _glyphLabel.Visible = false;
         if (_glyphDecal != null)
             _glyphDecal.Visible = false;
-        if (_glyphAura != null)
-            _glyphAura.Visible = false;
     }
+
+    /// <summary>Current elemental imbuement displayed by the overlay child, or <see cref="TileElementType.None"/> if no overlay is present.</summary>
+    public TileElementType CurrentElement =>
+        imbuementOverlay?.CurrentElement ?? TileElementType.None;
 
     /// <summary>Rebuilds the debug coord label text from the paired <see cref="TileData"/>. No-op when <see cref="ShowDebugInfo"/> is false.</summary>
     public void RefreshLabel(TileData tileData)

@@ -378,7 +378,6 @@
 						"parallelogram",
 						"rectangle",
 						"hexagon",
-						"triangle",
 						"blob"
 					]
 				},
@@ -393,7 +392,7 @@
 				"radius": {
 					"type": "integer",
 					"minimum": 1,
-					"description": "Used by hexagon / triangle / blob."
+					"description": "Used by hexagon / blob."
 				},
 				"erosion": {
 					"type": "number",

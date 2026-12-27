@@ -83,10 +83,6 @@ public partial class ExpeditionManager : Node2D
     [Export] public int CacheRefuel = 8;
 
     // ── W1: sliding window (claude/expedition_window_sliding_v1) ─────────
-    /// <summary>Debug A/B lever: true restores the old fixed-perimeter window
-    /// (no sliding). Off by default. The wall is gone; range is governed by
-    /// the step/HP economy plus the W3 supply leash below.</summary>
-    [Export] public bool HardWindowMode = false;
 
     /// <summary>Hexes of party drift from the window center before the loaded
     /// window slides to follow. Small enough that the loaded edge always stays
@@ -420,8 +416,8 @@ public partial class ExpeditionManager : Node2D
 
         BuildEquipmentLoadouts();
 
-        // ── Build the window grid (WindowMode = no self-generation) ──────
-        _grid = new OverworldHexGrid { Name = "WindowGrid", WindowMode = true };
+        // ── Build the window grid ─────────────────────────────────────────
+        _grid = new OverworldHexGrid { Name = "WindowGrid" };
         AddChild(_grid);
 
         // P3 (province_field_v1, F5): the first field deploy into a province fills it with
@@ -454,10 +450,9 @@ public partial class ExpeditionManager : Node2D
         // On a combat/negotiation return the party may be far outside the base
         // disc. Build the initial window around where they'll actually be
         // placed, instead of 469 tiles at staging that the restore recenter
-        // would immediately free. (Fresh deploys, and HardWindowMode, where
-        // the party can never leave the base disc, build at staging.)
+        // would immediately free. (Fresh deploys build at staging.)
         bool pendingReturn = router != null && router.HasPendingReturn;
-        Vector2I initialCenter = (pendingReturn && !HardWindowMode)
+        Vector2I initialCenter = pendingReturn
             ? GridLocalOf(router.SavedPartyCoord)
             : _window.PartyStartLocal;
         _window.Build(_grid, initialCenter);
@@ -1993,10 +1988,7 @@ public partial class ExpeditionManager : Node2D
         {
             return false;
         }
-        if (!HardWindowMode)
-        {
-            RecenterWindow(home);
-        }
+        RecenterWindow(home);
         if (!_grid.Hexes.ContainsKey(home))
         {
             return false;
@@ -2018,10 +2010,7 @@ public partial class ExpeditionManager : Node2D
         }
         _hasMarch = false;
         StepsRemaining = Mathf.Max(StepsRemaining, _marchSteps);
-        if (!HardWindowMode)
-        {
-            RecenterWindow(_marchFrom);
-        }
+        RecenterWindow(_marchFrom);
         if (!_grid.Hexes.ContainsKey(_marchFrom))
         {
             return false;
@@ -3642,8 +3631,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // W1: slide the loaded window to follow the party once it drifts far
         // enough from the current center. Fires at move START (this handler),
         // so tiles stream in while the token animates across the hex.
-        if (!HardWindowMode &&
-            _grid.Distance(_party.CurrentCoord, _windowCenterLocal) >= RecenterThreshold)
+        if (_grid.Distance(_party.CurrentCoord, _windowCenterLocal) >= RecenterThreshold)
             RecenterWindow(_party.CurrentCoord);
 
         // Mobile Fortress weather (W1): fronts drift one wind-step per committed
@@ -4862,10 +4850,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // whose local-to-world lookup failed, stayed drawn on the staging
         // tile as if nothing were wrong. Convert properly.
         var local = _window.LocalOf(slot.X, slot.Y);
-        if (!HardWindowMode)
-        {
-            RecenterWindow(local);
-        }
+        RecenterWindow(local);
         if (!_grid.Hexes.ContainsKey(local))
         {
             GD.PrintErr($"[Sortie] Resumed position ({slot.X},{slot.Y}) is local {local}, which is not in the loaded window.");
@@ -4900,8 +4885,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // cheap idempotent safety net (adds/frees 0 tiles when Build did its
         // job) that also guarantees the tile exists before party placement.
         var savedLocal = GridLocalOf(router.SavedPartyCoord);
-        if (!HardWindowMode)
-            RecenterWindow(savedLocal);
+        RecenterWindow(savedLocal);
         _party.Initialize(_grid, _fog, savedLocal);
         _lastSupplyBand = SupplyBandAt(savedLocal);
         WriteVisibleToWorld();

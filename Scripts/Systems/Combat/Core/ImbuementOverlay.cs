@@ -598,4 +598,6 @@ public partial class ImbuementOverlay : Node3D
         });
     }
 
+    /// <summary>Currently displayed elemental imbuement. <see cref="TileElementType.None"/> when the overlay is hidden.</summary>
+    public TileElementType CurrentElement => _current;
 }

@@ -200,29 +200,6 @@ public class Clause
     [System.Text.Json.Serialization.JsonIgnore] public bool HasRider => !string.IsNullOrEmpty(Rider);
 }
 
-/// <summary>The v2 term shape, parsed ONLY so pre-v3 encounter JSON keeps
-/// loading. NegotiationEncounterLoader.MigrateLegacy turns these into
-/// Clauses (spec §10) and logs a warning so the file gets rewritten.</summary>
-public class LegacyDealTerm
-{
-    public string Id = "";
-    public string Description = "";
-    public string ShortName = "";
-    public string RumorText = "";
-    public bool FavorPlayer = true;
-    public bool IsHidden = false;
-    public int GoldDelta = 0;
-    public int ReputationDelta = 0;
-    public string FactionId = "";
-    public string LoreUnlock = "";
-    public int StepsDelta = 0;
-    public int SuppliesDelta = 0;
-    public bool RevealsSupplyCaches = false;
-    public string SpellId = "";
-    public int StartingPosition = -99;
-    public int Weight = 0;
-}
-
 /// <summary>Full definition of a negotiation encounter loaded from JSON.</summary>
 public class NegotiationEncounterData
 {
@@ -265,10 +242,6 @@ public class NegotiationEncounterData
     /// obligations live here now.</summary>
     public string Confidence = "";
 
-    /// <summary>v2 terms, parsed for the migration shim only. Empty in
-    /// rewritten files.</summary>
-    public List<LegacyDealTerm> Terms = new();
-
     /// <summary>Whether a collapse at this table becomes a fight. null = the
     /// archetype default resolved by <see cref="Escalates"/>.</summary>
     public bool? EscalatesToCombat = null;
@@ -277,19 +250,9 @@ public class NegotiationEncounterData
     public bool Escalates =>
         EscalatesToCombat ?? (Archetype == NpcArchetypeType.Commander);
 
-    // Legacy per-zone lines are still parsed (old files) but v3 only speaks
-    // Walkaway and Accept; Warm/Cold flavour comes from the bark tables.
-    public string DialogueCordial = "";
-    public string DialogueStrained = "";
-    public string DialogueHostile = "";
+    // The two closing lines. Warm and Cold flavour comes from the bark tables.
     public string DialogueWalkaway = "";
     public string DialogueAccept = "";
-
-    // Legacy v2 fields, parsed and ignored.
-    public int StartingTension = 4;
-    public int NpcResolve = -1;
-    public int NpcGuile = -1;
-    public int NpcPoise = -1;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public CounterStyle ResolvedCounterStyle =>

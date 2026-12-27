@@ -77,7 +77,7 @@ public class CounterProposal
     public Clause Ask;      // what the player asked for
     public Clause Demand;   // what they want added
     public Clause Rider;    // the Ask's rider, if any and still open
-    public List<Clause> Extras = new();   // v3.2 Bundle: the other slips of the category asked for
+    public List<Clause> Extras = new();   // the other slips claimed in the same category
     public List<Clause> ExtraRiders = new();
     public string Line;     // what they said, verbatim (the modal repeats it)
 }
@@ -148,9 +148,6 @@ public class NegotiationState
     private int _hardCardsPlayed = 0;
     private bool _warmToneBonusUsed = false;
     private bool _forceArmed = false;
-    private bool _bundleArmed = false;
-    /// <summary>Set by a Bundle card: the next Ask names two slips.</summary>
-    public bool BundleArmed => _bundleArmed;
     public bool ForceArmed => _forceArmed;
 
     // ── Pending interaction ──────────────────────────────────────────────
@@ -439,7 +436,6 @@ public class NegotiationState
             ParleyEffect.Pull => SweepCandidates(card).Any(),
             ParleyEffect.Sweeten => SweepCandidates(card).Any(),
             ParleyEffect.Force => OpenTheirs.Any() && !_forceArmed,
-            ParleyEffect.Bundle => OpenTheirs.Count() >= 2 && !_bundleArmed,
             ParleyEffect.Hold => !_waiting,
             ParleyEffect.Flip => NpcCards.Any(n => !n.Played && !n.FaceUp),
             ParleyEffect.Bluff => OpenTheirs.Any(),
@@ -511,7 +507,7 @@ public class NegotiationState
     {
         var cands = SweepCandidates(card).ToList();
         int threshold = NegotiationTuning.ClaimAtPosition - (card.Amount >= 2 ? 1 : 0);
-        var at = cands.Where(c => c.Position >= threshold).Take(NegotiationTuning.BundleMaxSlips).ToList();
+        var at = cands.Where(c => c.Position >= threshold).Take(NegotiationTuning.ClaimMaxSlips).ToList();
         if (at.Count > 0) return at;
         var nearest = cands.OrderByDescending(c => c.Position).ThenBy(c => c.NpcValue).FirstOrDefault();
         return nearest != null ? new List<Clause> { nearest } : new List<Clause>();
@@ -628,7 +624,6 @@ public class NegotiationState
         _showOfPowerArmed = false;
         bool forced = _forceArmed;
         _forceArmed = false;
-        _bundleArmed = false;
         int need = c.NpcValue + extras.Sum(e => e.NpcValue);
         int posBonus = ClaimBonus(c) + extras.Sum(ClaimBonus);
         int d = need - (Credit + bonus + posBonus) - (rider?.NpcValue ?? 0) - extraRiders.Sum(r => r.NpcValue);
@@ -824,7 +819,6 @@ public class NegotiationState
             case ParleyEffect.Display: EffectDisplay(card); break;
             case ParleyEffect.Hold: EffectHold(); break;
             case ParleyEffect.Flip: EffectFlip(); break;
-            case ParleyEffect.Bundle: EffectBundle(); break;
             case ParleyEffect.Sweeten: EffectSweeten(card); break;
             case ParleyEffect.Bluff: EffectBluff(); break;
             case ParleyEffect.Draw: DrawCards(card.Amount); break;
@@ -1090,13 +1084,6 @@ public class NegotiationState
         Emit(ReactionKind.Flip, (int)n.Kind, t?.Id);
     }
 
-    private void EffectBundle()
-    {
-        _bundleArmed = true;
-        AddLog("Your next ask takes everything they hold of that kind, judged as one.", NegotiationLogKind.Scene);
-        Emit(ReactionKind.Card, (int)ParleyEffect.Bundle);
-    }
-
     private void EffectSweeten(ParleyCard card)
     {
         var hit = PickSweep(card);
@@ -1349,7 +1336,6 @@ public class NegotiationState
         if (IsResolved) return;
         TurnNumber++;
         CardPlayedThisTurn = false;
-        _bundleArmed = false;
         if (_waiting)
         {
             _waiting = false;
@@ -1537,7 +1523,7 @@ public class NegotiationState
         public string NamedWantId;
         public List<ParleyCard> Deck, Hand, Discard;
         public ParleyCard LastPlayed;
-        public bool CardPlayed, ForceArmed, BundleArmed, WarmToneUsed;
+        public bool CardPlayed, ForceArmed, WarmToneUsed;
         public int HardCards;
         public List<(NpcCardKind Kind, bool FaceUp, bool Played, string Target)> NpcRows;
         public List<(string Id, ClauseState State, bool Revealed, bool BandKnown, bool Argued, bool Beguiled, int NpcValue, string Rider)> ClauseRows;
@@ -1556,7 +1542,7 @@ public class NegotiationState
             SqueezeSpent = SqueezeSpent, FinalTargetId = _finalTargetId, NamedWantId = _namedWantId,
             Deck = new List<ParleyCard>(Deck), Hand = new List<ParleyCard>(Hand), Discard = new List<ParleyCard>(Discard),
             LastPlayed = LastPlayed, CardPlayed = CardPlayedThisTurn, ForceArmed = _forceArmed,
-            BundleArmed = _bundleArmed, WarmToneUsed = _warmToneBonusUsed, HardCards = _hardCardsPlayed,
+            WarmToneUsed = _warmToneBonusUsed, HardCards = _hardCardsPlayed,
             NpcRows = NpcCards.Select(n => (n.Kind, n.FaceUp, n.Played, n.TargetClauseId)).ToList(),
             ClauseRows = Clauses.Select(c => (c.Id, c.State, c.Revealed, c.BandKnown, c.Argued, c.Beguiled, c.NpcValue, c.Rider)).ToList(),
             Positions = Clauses.Select(c => (c.Id, c.Position, c.PulledByThem)).ToList(),
@@ -1575,7 +1561,7 @@ public class NegotiationState
         SqueezeSpent = s.SqueezeSpent; _finalTargetId = s.FinalTargetId; _namedWantId = s.NamedWantId;
         Deck = new List<ParleyCard>(s.Deck); Hand = new List<ParleyCard>(s.Hand); Discard = new List<ParleyCard>(s.Discard);
         LastPlayed = s.LastPlayed; CardPlayedThisTurn = s.CardPlayed; _forceArmed = s.ForceArmed;
-        _bundleArmed = s.BundleArmed; _warmToneBonusUsed = s.WarmToneUsed; _hardCardsPlayed = s.HardCards;
+        _warmToneBonusUsed = s.WarmToneUsed; _hardCardsPlayed = s.HardCards;
         foreach (var row in s.NpcRows)
         {
             var n = NpcCards.FirstOrDefault(x => x.Kind == row.Kind);

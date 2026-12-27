@@ -10,13 +10,10 @@ using System.Text.Json;
 //                 encounter whose Unite / Coerce / Overthrow
 //                 choices are gated by CampaignState.
 //                 ResolutionOptions, plus the Overthrow boss
-//                 combat definition. Content is assembled from
-//                 ArchmageDefinition (description, personality
-//                 notes, faction identity) so no per-archmage
-//                 JSON authoring is required for v1; authored
-//                 resolution encounters can replace this later
-//                 by shipping encounters with ArchmageId +
-//                 ResolutionKind fields set.
+//                 combat definition. Audiences are authored in
+//                 Data/Encounters/resolutions.json, one per
+//                 archmage, with ArchmageId and ResolutionKind
+//                 fields set.
 // Layer:          System (Campaign)
 // Collaborators:  CampaignState.cs (gating + disposition),
 //                 ArchmageRegistry.cs (definitions),
@@ -24,7 +21,7 @@ using System.Text.Json;
 //                 CampusScreen.cs / ExpeditionManager.cs (hosts)
 // ============================================================
 
-/// <summary>Builds resolution audiences and their Overthrow boss combats from archmage definitions.</summary>
+/// <summary>Serves the authored resolution audiences and builds their Overthrow boss combats.</summary>
 public static class ResolutionEncounterBuilder
 {
     /// <summary>Difficulty multiplier base for archmage resolution boss fights,
@@ -32,8 +29,7 @@ public static class ResolutionEncounterBuilder
     private const float ResolutionDifficultyMult = 1.8f;
 
     // ── Authored audiences (Data/Encounters/resolutions.json) ───────────
-    // Authored encounters carry ArchmageId + choices with ResolutionKind and
-    // take precedence over the code-built fallback below. Standard encounter
+    // Authored encounters carry ArchmageId + choices with ResolutionKind. Standard encounter
     // JSON schema (camelCase, fields included), same as every other pool.
     private const string AuthoredPath = "res://Data/Encounters/resolutions.json";
     private static Dictionary<string, NarrativeEncounterData> _authored;
@@ -108,82 +104,19 @@ public static class ResolutionEncounterBuilder
     }
 
     /// <summary>Build the resolution audience encounter for an archmage, or null
-    /// when no definition exists / the archmage is already resolved.</summary>
+    /// when no definition exists or the archmage is already resolved. A missing
+    /// authored audience is a data error: it is logged and returns null.</summary>
     public static NarrativeEncounterData BuildAudience(CampaignState campaign, string archmageId)
     {
-        var def = ArchmageRegistry.Get(archmageId);
-        if (def == null || campaign == null) return null;
+        if (campaign == null || ArchmageRegistry.Get(archmageId) == null) return null;
         if (!CanSeekAudience(campaign, archmageId)) return null;
 
-        // Authored audience wins when one exists for this archmage.
         EnsureAuthoredLoaded();
         if (_authored.TryGetValue(archmageId, out var authored))
             return authored;
 
-        int sentiment = campaign.GetSentiment(archmageId);
-        string regionId = campaign.GetRegionForArchmage(archmageId);
-        int corruption = campaign.GetCorruption(regionId);
-
-        string standing = sentiment >= 40
-            ? "They receive you as something close to an ally."
-            : sentiment >= 0
-                ? "They receive you with guarded courtesy."
-                : sentiment >= -40
-                    ? "They receive you coldly; your deeds have not favored them."
-                    : "They receive you as a threat barely tolerated at the threshold.";
-
-        string corruptionLine = corruption <= 0 ? ""
-            : corruption == 1 ? " Something borrowed hangs at the edges of their speech."
-            : corruption == 2 ? " The Astrologer's phrasings surface in their sentences, and they do not seem to notice."
-            : " Their words are hardly their own any longer.";
-
-        // Keep the body tight: the reception (who they are to you right now),
-        // one line of the mentor's read on how they judge, and the stakes.
-        // The full dossier prose (def.Description) belongs to the mentor panel
-        // and dossier cards, not this moment.
-        string title = string.IsNullOrEmpty(def.Title) ? def.DisplayName : def.Title;
-        string body = $"{title}. {standing}{corruptionLine}";
-        if (def.PersonalityNotes != null && def.PersonalityNotes.Count > 0)
-            body += $"\n\n{def.PersonalityNotes[0]}";
-        body += "\n\nThis is the moment the campaign has been bending toward. " +
-                "However it ends, it ends today. Or you withdraw, and it waits.";
-
-        var enc = new NarrativeEncounterData
-        {
-            Id = $"resolution_{archmageId}",
-            Title = $"An Audience with {def.DisplayName}",
-            Body = body,
-            ArchmageId = archmageId,
-        };
-
-        enc.Choices.Add(new EncounterChoice
-        {
-            Label = $"Unite: pledge {def.FactionName} to the guild's cause",
-            ResultText = def.PostUniteDialogue != null && def.PostUniteDialogue.Count > 0
-                ? def.PostUniteDialogue[0]
-                : $"{def.DisplayName} takes your measure one last time, then extends a hand.",
-            ResolutionKind = "unite",
-        });
-        enc.Choices.Add(new EncounterChoice
-        {
-            Label = "Coerce: press them into a forced accord",
-            ResultText = $"{def.DisplayName} yields, hollow-eyed. The accord will hold. " +
-                         "It will never be forgiven.",
-            ResolutionKind = "coerce",
-        });
-        enc.Choices.Add(new EncounterChoice
-        {
-            Label = "Overthrow: take their seat by force",
-            ResultText = $"{def.DisplayName} rises. The room goes quiet the way a held breath is quiet.",
-            ResolutionKind = "overthrow",
-        });
-        enc.Choices.Add(new EncounterChoice
-        {
-            Label = "Withdraw: this is not the day",
-            ResultText = "You step back from the threshold. The question keeps.",
-        });
-
-        return enc;
+        GD.PushError($"[Resolution] No authored audience for '{archmageId}' in {AuthoredPath}.");
+        return null;
     }
 
     /// <summary>Build the Overthrow boss combat for an archmage. School-flavored

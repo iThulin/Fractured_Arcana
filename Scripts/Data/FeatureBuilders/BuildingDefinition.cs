@@ -186,7 +186,6 @@ public class BuildingTier
     public int ChartObjectiveRadius = 0;     // chart radius around the run objective at start
     public bool ScryingPortent = false;      // arms the once-per-run Ambush Portent
 
-    public bool UnlocksCardLibrary = false;  // Phase 2 stub
     public int DisenchantSplinterBonus = 0;
 
     /// <summary>Reduces the gold cost to slot a card into the active deck.
