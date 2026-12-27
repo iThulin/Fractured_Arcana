@@ -56,6 +56,25 @@ public static class CouncilMissions
     public const string SpreadRumor = "spread_rumor";
     public const string BrokerCompact = "broker_compact";
 
+    /// <summary>Charge for a mission and put the envoy on it. The caller has checked the gates
+    /// and set the price and the length: the council screen charges full, a force already at the
+    /// gate half, and a Courtier's rank lowers both.</summary>
+    public static void Dispatch(CycleState cycle, CouncilMissionDef def, string companionId, string kingdomId,
+                                string targetCourtierId, int gold, int moons)
+    {
+        cycle.Gold = System.Math.Max(0, cycle.Gold - gold);
+        cycle.Council.ActiveMissions.Add(new EnvoyMission
+        {
+            CompanionId = companionId,
+            KingdomId = kingdomId,
+            MissionType = def.Id,
+            LunationsRemaining = moons,
+            TargetCourtierId = targetCourtierId ?? "",
+            Recalled = false,
+        });
+        GD.Print($"[Council] {companionId} sent to {kingdomId} ({def.Id}, {moons} moon(s), {gold}g, target '{targetCourtierId}').");
+    }
+
     public static readonly List<CouncilMissionDef> All = new()
     {
         new CouncilMissionDef

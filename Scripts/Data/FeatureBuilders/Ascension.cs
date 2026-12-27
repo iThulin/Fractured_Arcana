@@ -107,7 +107,7 @@ public static class Ascension
 
     /// <summary>The least weight a new timeline's pact must carry: one for every two shards
     /// held, so it rises more slowly than the ceiling.</summary>
-    public static int Floor(GuildSaveData save) => Opened(save).Count / 2;
+    public static int Floor(GuildSaveData save) => RegaliaService.ShardsCollected(save) / 2;
 
     /// <summary>True when this timeline is played under the rule.</summary>
     public static bool Active(CycleState cycle, string key)

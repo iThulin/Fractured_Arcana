@@ -858,6 +858,14 @@ public static partial class CardScriptRegistry
 /// </summary>
 public static class JsonCardLoader
 {
+    /// <summary>The JSON text of every loaded card by id, so an upgrade can patch it without
+    /// reading the files again.</summary>
+    private static readonly Dictionary<string, string> _sources = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The JSON a loaded card was built from, or null when no file made it.</summary>
+    public static string SourceOf(string cardId)
+        => cardId != null && _sources.TryGetValue(cardId, out string json) ? json : null;
+
     // ── Status constants ────────────────────────────────────────────
     private const string STATUS_READY = "ready";
     private const string STATUS_WIP = "wip";
@@ -937,7 +945,11 @@ public static class JsonCardLoader
 
                 var card = BuildCard(root);
                 if (card != null)
+                {
                     cards.Add(card);
+                    if (card.BlueprintId != null)
+                        _sources[card.BlueprintId] = json;
+                }
             }
             catch (Exception ex)
             {

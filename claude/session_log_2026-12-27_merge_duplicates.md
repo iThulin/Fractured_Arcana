@@ -17,6 +17,11 @@ Works through the Replace and Simplify lists of the 2026-12-27 audit, on top of
 - **One of each on the map** (STRAT-UI-28, part of STRAT-UI-29, STRAT-SIM-42,
   part of ARCH-22). `CycleState.AddNews`, the province label, the capital
   lookup, realm borders, and the count of able members in `FieldPostings`.
+- **Small ones.** Envoys sent from the council and from the field go through
+  `CouncilMissions.Dispatch` (NEGOT-46); the field's half price is kept, since
+  it is deliberate. Card upgrades use the JSON the loader already read
+  (CAMPUS-46). Shards are counted in one place (CAMPUS-51). Three spell
+  descriptions lost their design notes (EXPED-25).
 - **A new save check**, `FightLaunchAssert`: it dirties every field on the
   router and checks that a new fight starts with none of it.
 
@@ -47,12 +52,15 @@ defence and a portal strike from the map, each ending back where it started.
   531 and 714) that is never taken at the campus. Take it, or drop the text?
 - Some panels name a realm by its ruling faction, others by the realm's own
   name. Which one?
-- Winning a castle defence pays nothing, unlike the other map fights. Intended?
 
 ## Left for later
 
 - Duplicates inside the combat classes (ARCH-17 and the combat items) wait for
   exact saves inside fights. `CombatManager.Sundering.cs` still clears its
   return by hand for that reason.
-- NEGOT-45, NEGOT-46, EXPED-51, CAMPUS-46, CAMPUS-51, UI-35, UI-36,
-  STRAT-UI-30, STRAT-UI-31, ARCH-24, STRAT-SIM-39 and STRAT-SIM-40.
+- NEGOT-45 waits for exact saves inside negotiations.
+- UI-35, UI-36, STRAT-UI-30, STRAT-UI-31, ARCH-24, INFRA-30, STRAT-SIM-39 and
+  STRAT-SIM-40.
+- EXPED-51 needs nothing: the save fixes already left one capture of the run.
+- Winning a castle defence pays no gold, unlike a posting fight, but it hands
+  back the resupply days the assault cost. Left as it is.

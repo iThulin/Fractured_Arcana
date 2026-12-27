@@ -586,23 +586,11 @@ public static class FieldPostings
                     ? CouncilMissions.GoldFor(SaveManager.ActiveSave, def) / Vocations.CourtierGoldDivisor
                     : opt.Gold;
                 int moons = courtier >= 2 ? Math.Max(1, def.Lunations - 1) : def.Lunations;
-                cycle.Gold = Math.Max(0, cycle.Gold - gold);
                 if (courtier >= 3 && cycle.Council.Courts.TryGetValue(kid, out var courtNow))
                 {
                     courtNow.HasContact = true;
                 }
-                // The same record the council screen writes, so CouncilTick
-                // resolves it with no idea where it was dispatched from.
-                cycle.Council.ActiveMissions.Add(new EnvoyMission
-                {
-                    CompanionId = envoyId,
-                    KingdomId = kid,
-                    MissionType = def.Id,
-                    LunationsRemaining = moons,
-                    TargetCourtierId = opt.TargetId ?? "",
-                    Recalled = false,
-                });
-                GD.Print($"[FieldPostings] {envoyId} dispatched from the field to {kid} ({def.Id}, {gold}g, target '{opt.TargetId}').");
+                CouncilMissions.Dispatch(cycle, def, envoyId, kid, opt.TargetId, gold, moons);
                 break;
             }
         }

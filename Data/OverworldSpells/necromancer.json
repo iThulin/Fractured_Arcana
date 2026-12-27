@@ -48,6 +48,6 @@
     "targetingType": "None",
     "effectKey": "pallid_bargain",
     "effectParams": { "hp": 4, "essence": 3 },
-    "description": "Sacrifice 4 party HP for 3 Essence. There is deliberately no necromantic healing."
+    "description": "Lose 4 party HP and gain 3 Essence."
   }
 ]
