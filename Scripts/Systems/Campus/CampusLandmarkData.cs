@@ -264,7 +264,6 @@ public static class CampusLandmarkRegistry
                                                  "is enormous and very still. Its clapper rests a " +
                                                  "finger's width from the rim, frozen in the moment " +
                                                  "before the note would have ended.",
-                                    HPDelta = -8,
                                     SetFlags = new List<string> { "campus_belfry_b1" },
                                     SetMetaFlags = new List<string> { "campus_belfry_b1" },
                                 },
@@ -528,7 +527,6 @@ public static class CampusLandmarkRegistry
                                                  "Kassian reads, held still for you to study at " +
                                                  "your own pace. It is both beautiful and " +
                                                  "deeply unsettling.",
-                                    HPDelta = -6,
                                     SetFlags = new List<string> { "campus_observatory_b1" },
                                     SetMetaFlags = new List<string> { "campus_observatory_b1" },
                                     LoreId = "the_frozen_sky",
@@ -711,7 +709,6 @@ public static class CampusLandmarkRegistry
                                                  "a text that existed for every timeline, gone in " +
                                                  "a breath of real time. You are more careful " +
                                                  "after that.",
-                                    HPDelta = -4,
                                     SetFlags = new List<string> { "campus_library_b1" },
                                     SetMetaFlags = new List<string> { "campus_library_b1" },
                                 },

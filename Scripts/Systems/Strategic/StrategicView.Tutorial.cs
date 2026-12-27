@@ -10,7 +10,7 @@ using Godot;
 //                 quiet moment (PollChronicle, TakePendingGo).
 //
 //                 Each step goes to the verb that does it, through the
-//                 hub's own controls: the Grand Hall's and the Armory's
+//                 hub's own controls: the Grand Hall's
 //                 panels open over the city, as a click on the building
 //                 opens them; the Forces screen; the Sanctum; up to the
 //                 world; the castle's sortie drawer; Pass time; the quest
@@ -49,7 +49,7 @@ public partial class StrategicView
                 OpenForcesScreen();
                 break;
             case FirstLunation.Equip:
-                OpenHomeRoom("armory", CampusPanelId.Armory);
+                OpenForcesScreen(ForcesScreen.WizardKey);
                 break;
             case FirstLunation.Deck:
                 // As the Sanctum's own door does: the deck editor's way back lands in the city.

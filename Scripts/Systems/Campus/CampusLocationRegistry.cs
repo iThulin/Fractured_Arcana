@@ -20,30 +20,29 @@
 public enum CampusPanelId
 {
     Guild = 0,
-    Companions = 1,
-    Campus = 2,
-    Expedition = 3,
-    Armory = 4,
-    Training = 5,
-    Records = 6,
-    Quests = 7,
-    Council = 8,
+    Campus = 1,
+    Expedition = 2,
+    Training = 3,
+    Records = 4,
+    Quests = 5,
+    Council = 6,
     // The Atlas (9) and Window (10) prototype tabs were removed once their 3D renderers
     // moved into the real strategic scene and expedition overlay. Neither was routed from
     // a campus building, so dropping them shifts nothing else.
     /// <summary>Q5: the Enchanter's Workshop (item enchanting + Cleanse).</summary>
-    Workshop = 9,
+    Workshop = 7,
     /// <summary>The Scribe's Tower (scrolls, spellglass, wands; spec D7).</summary>
-    Scribe = 10,
+    Scribe = 8,
     /// <summary>The school seats (facets, fronts, seat doctrines; design §8).</summary>
-    Seats = 11,
+    Seats = 9,
     /// <summary>The Undercroft (espionage: informants, secrets, the Concord; design §14).</summary>
-    Undercroft = 12,
+    Undercroft = 10,
 }
 
-/// <summary>What activating a campus location does. Two shapes, because the campus systems
+/// <summary>What activating a campus location does. Three shapes, because the campus systems
 /// are not uniform: most are panels on this screen, but the Sanctum's deck editor is a
-/// separate SCENE (<c>DeckEditor.tscn</c>), as are the card library and upgrade screens.
+/// separate SCENE (<c>DeckEditor.tscn</c>), as are the card library and upgrade screens,
+/// and the Armory and the Dormitory are doors to the Forces screen (2026-12-27).
 ///
 /// Modelling this as "open a panel OR change scene" rather than forcing everything into a
 /// panel id is the honest shape. Collapsing it would mean either inventing placeholder
@@ -59,16 +58,21 @@ public readonly struct CampusDestination
 
     /// <summary>False when a location has no authored destination, such as an ordinary constructed
     /// building. Those keep the existing select-and-label behaviour; they are not doors.</summary>
-    public bool IsValid => Panel.HasValue || !string.IsNullOrEmpty(ScenePath);
+    public bool IsValid => Panel.HasValue || !string.IsNullOrEmpty(ScenePath) || ForcesKey != null;
 
-    private CampusDestination(CampusPanelId? panel, string scenePath)
+    /// <summary>The row the Forces screen opens on, or null when this destination is not that screen.</summary>
+    public readonly string ForcesKey;
+
+    private CampusDestination(CampusPanelId? panel, string scenePath, string forcesKey = null)
     {
+        ForcesKey = forcesKey;
         Panel = panel;
         ScenePath = scenePath;
     }
 
     public static CampusDestination ToPanel(CampusPanelId id) => new(id, null);
     public static CampusDestination ToScene(string path) => new(null, path);
+    public static CampusDestination ToForces(string key) => new(null, null, key);
     public static readonly CampusDestination None = new(null, null);
 }
 
@@ -119,9 +123,9 @@ public static class CampusLocationRegistry
     public static CampusDestination ForSystemKey(string key) => key switch
     {
         "guild"      => CampusDestination.ToPanel(CampusPanelId.Guild),
-        "companions" => CampusDestination.ToPanel(CampusPanelId.Companions),
+        "companions" => CampusDestination.ToForces(ForcesScreen.CampusKey),
         "expedition" => CampusDestination.ToPanel(CampusPanelId.Expedition),
-        "armory"     => CampusDestination.ToPanel(CampusPanelId.Armory),
+        "armory"     => CampusDestination.ToForces(ForcesScreen.WizardKey),
         "training"   => CampusDestination.ToPanel(CampusPanelId.Training),
         "records"    => CampusDestination.ToPanel(CampusPanelId.Records),
         "quests"     => CampusDestination.ToPanel(CampusPanelId.Quests),

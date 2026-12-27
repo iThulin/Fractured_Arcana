@@ -53,8 +53,6 @@ public partial class CampusScreen : Control
     private Label _goldLabel;
     private readonly CampusGuildPanel _guildPanel = new();
 
-    // Companions tab
-    private readonly CampusCompanionsPanel _companionsPanel = new();
     private VBoxContainer _buildingContainer;
 
     // Campus tab (hex map)
@@ -104,9 +102,6 @@ public partial class CampusScreen : Control
     /// methods on this class; each one that moves out takes this as its build argument.
     /// See docs/archive/campus_tab_extraction_v1.md.</summary>
     private CampusContext _ctx;
-
-    // Armory tab
-    private readonly CampusArmoryPanel _armoryPanel = new();
 
     // Training tab
     private readonly CampusTrainingPanel _trainingPanel = new();
@@ -267,7 +262,7 @@ public partial class CampusScreen : Control
         tabBar.Visible = !DiegeticHubOnly;
         AddChild(tabBar);
 
-        string[] tabNames = { "Disciplines", "Companions", "Campus", "Expedition", "Armory", "Training", "Records", "Quests", "Council", "Workshop", "Scribe", "Seats", "Undercroft" };
+        string[] tabNames = { "Disciplines", "Campus", "Expedition", "Training", "Records", "Quests", "Council", "Workshop", "Scribe", "Seats", "Undercroft" };
         // CampusPanelId's values ARE these indices. The map routes by enum, the bar routes
         // by index, and nothing else ties them together. Reordering one without the other
         // would silently send every building on the campus to the wrong room.
@@ -350,19 +345,17 @@ public partial class CampusScreen : Control
                                  RefreshGoldLabel, EnterStrategicMap,
                                  ShowCampusNarrativeThen);
 
-        _guildPanel.Build((ScrollContainer)_tabPanels[0], _ctx);
-        _companionsPanel.Build((ScrollContainer)_tabPanels[1], _ctx);
-        BuildCampusTab((ScrollContainer)_tabPanels[2]);
-        _expeditionPanel.Build((ScrollContainer)_tabPanels[3], _ctx);
-        _armoryPanel.Build((ScrollContainer)_tabPanels[4], _ctx);
-        _trainingPanel.Build((ScrollContainer)_tabPanels[5], _ctx);
-        _recordsPanel.Build((ScrollContainer)_tabPanels[6], _ctx);
-        _questsPanel.Build((ScrollContainer)_tabPanels[7], _ctx);
-        _councilTab.Build((ScrollContainer)_tabPanels[8], _ctx);
-        _workshopPanel.Build((ScrollContainer)_tabPanels[9], _ctx);
-        _scribePanel.Build((ScrollContainer)_tabPanels[10], _ctx);
-        _seatPanel.Build((ScrollContainer)_tabPanels[11], _ctx);
-        _undercroftPanel.Build((ScrollContainer)_tabPanels[12], _ctx);
+        _guildPanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Guild], _ctx);
+        BuildCampusTab((ScrollContainer)_tabPanels[(int)CampusPanelId.Campus]);
+        _expeditionPanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Expedition], _ctx);
+        _trainingPanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Training], _ctx);
+        _recordsPanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Records], _ctx);
+        _questsPanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Quests], _ctx);
+        _councilTab.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Council], _ctx);
+        _workshopPanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Workshop], _ctx);
+        _scribePanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Scribe], _ctx);
+        _seatPanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Seats], _ctx);
+        _undercroftPanel.Build((ScrollContainer)_tabPanels[(int)CampusPanelId.Undercroft], _ctx);
 
         // Layered last. See the construction note above.
         AddChild(_campusNarrativePanel);
@@ -458,7 +451,7 @@ public partial class CampusScreen : Control
             _dimBackdrop.Visible = !mapMode;
         // Belt-and-braces alongside the viewport's own hover gating: with the map now
         // full-screen it sits under every panel, and camera keys must not keep steering it
-        // while the player is reading the Armory.
+        // while the player is reading a panel.
         if (!mapMode)
         {
             if (_campusCameraController != null) _campusCameraController.AcceptInput = false;
@@ -472,42 +465,39 @@ public partial class CampusScreen : Control
         }
 
         // Refresh the newly visible tab so it always shows current data
-        switch (index)
+        switch ((CampusPanelId)index)
         {
-            case 0:
+            case CampusPanelId.Guild:
                 // Guild tab. This was missing from the switch entirely, so the
                 // Disciplines section could go stale (or, before the RefreshAll
                 // fix, never render at all) when switching back to it.
                 _guildPanel.Refresh();
                 break;
-            case 3:
+            case CampusPanelId.Expedition:
                 _expeditionPanel.Refresh();
                 break;
-            case 4:
-                _armoryPanel.Refresh();
-                break;
-            case 5:
+            case CampusPanelId.Training:
                 _trainingPanel.Refresh();
                 break;
-            case 9:
+            case CampusPanelId.Workshop:
                 _workshopPanel.Refresh();
                 break;
-            case 10:
+            case CampusPanelId.Scribe:
                 _scribePanel.Refresh();
                 break;
-            case 11:
+            case CampusPanelId.Seats:
                 _seatPanel.Refresh();
                 break;
-            case 12:
+            case CampusPanelId.Undercroft:
                 _undercroftPanel.Refresh();
                 break;
-            case 6:
+            case CampusPanelId.Records:
                 _recordsPanel.Refresh();
                 break;
-            case 7:
+            case CampusPanelId.Quests:
                 _questsPanel.Refresh();
                 break;
-            case 8:
+            case CampusPanelId.Council:
                 _councilTab.Refresh();
                 break;
         }
@@ -800,10 +790,8 @@ public partial class CampusScreen : Control
         // panel and the entire Disciplines section had never rendered once.
         // "Always blank" in playtest was this line, not the section's layout.
         _guildPanel.Refresh();
-        _companionsPanel.Refresh();
         RefreshBuildingList();
         _trainingPanel.Refresh();
-        _armoryPanel.Refresh();
         RefreshGoldLabel();
     }
 

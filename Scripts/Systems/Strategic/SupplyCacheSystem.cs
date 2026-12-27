@@ -272,16 +272,7 @@ public static class SupplyCacheSystem
 
     /// <summary>Display name for a controller id ("guild" or kingdom id).</summary>
     public static string ControllerDisplay(CycleState cycle, string controllerId)
-    {
-        if (controllerId == GuildId)
-            return "the Guild";
-        if (controllerId == ProvinceControl.Neutral)
-            return "no one";   // provinces PV3a: a cache in a province no one rules
-        if (cycle?.Kingdoms != null && cycle.Kingdoms.TryGetValue(controllerId, out var k)
-            && !string.IsNullOrEmpty(k.DisplayName))
-            return k.DisplayName;
-        return controllerId;
-    }
+        => ProvinceControl.RulerName(cycle, controllerId);
 
     /// <summary>Materials this cache sends the guild per lunation: 0 unless the
     /// guild holds it; an overseer adds the bonus.</summary>
@@ -431,7 +422,7 @@ public static class SupplyCacheSystem
     /// province that just fell pays its new master), burn kingdom upkeep, let
     /// the AI open recapture sieges, then advance + resolve every open cache
     /// siege. Appends "Word from the frontier" report lines.</summary>
-    public static void Tick(CycleState cycle, Func<string, string> factionDisplay = null)
+    public static void Tick(CycleState cycle)
     {
         if (cycle?.World == null || cycle.Kingdoms == null)
             return;
@@ -502,7 +493,7 @@ public static class SupplyCacheSystem
                     continue; // friendly courts tolerate the guild's holdings
                 if (GD.Randi() % 100 >= RecaptureChancePct)
                     continue;
-                OpenAiCacheSiege(cycle, i, kid, factionDisplay);
+                OpenAiCacheSiege(cycle, i, kid);
                 break; // one new siege per kingdom per lunation
             }
         }
@@ -550,7 +541,7 @@ public static class SupplyCacheSystem
                 adv -= ck.SupplyStock / MusclePerAdvance;
 
             wf.Advance += adv;
-            ResolveCacheSiege(cycle, wf, poi, factionDisplay);
+            ResolveCacheSiege(cycle, wf, poi);
         }
         cycle.Warfronts.RemoveAll(w => w.Closed);
     }
@@ -567,13 +558,12 @@ public static class SupplyCacheSystem
     // Siege lifecycle
     // ══════════════════════════════════════════════════════════════════════
 
-    private static void OpenAiCacheSiege(CycleState cycle, int poiIndex, string aggressorKid,
-                                         Func<string, string> fd)
+    private static void OpenAiCacheSiege(CycleState cycle, int poiIndex, string aggressorKid)
     {
         var world = cycle.World;
         var poi = world.Pois[poiIndex];
         cycle.Kingdoms.TryGetValue(aggressorKid, out var aggK);
-        string aggName = ResolveName(fd, aggK?.ControllingFactionId ?? aggressorKid);
+        string aggName = ProvinceControl.RulerName(cycle, aggressorKid);
         string ctrlName = ControllerDisplay(cycle, ControllerOf(poi));
 
         var (sc, sr) = SiteSiegeCamp(world, poi);
@@ -644,12 +634,11 @@ public static class SupplyCacheSystem
 
     /// <summary>Boundary rules for a cache siege after its Advance moved:
     /// ≥100 the cache falls to the aggressor, ≤0 the siege breaks.</summary>
-    private static void ResolveCacheSiege(CycleState cycle, Warfront wf, WorldPoi poi,
-                                          Func<string, string> fd)
+    private static void ResolveCacheSiege(CycleState cycle, Warfront wf, WorldPoi poi)
     {
         if (wf.Advance >= 100)
         {
-            FlipCache(cycle, poi, wf.AggressorKingdomId, fd);
+            FlipCache(cycle, poi, wf.AggressorKingdomId);
             wf.Closed = true;
             wf.Resolution = "fell";
         }
@@ -672,8 +661,7 @@ public static class SupplyCacheSystem
     /// flips the cache to the guild on the spot. Only failures leave the bar
     /// running.</summary>
     public static void ApplyCacheIntervention(CycleState cycle, Warfront wf,
-                                              WarfrontSide side, bool success,
-                                              Func<string, string> fd = null)
+                                              WarfrontSide side, bool success)
     {
         var world = cycle.World;
         if (wf.TargetPoiIndex < 0 || wf.TargetPoiIndex >= world.Pois.Count)
@@ -697,14 +685,14 @@ public static class SupplyCacheSystem
                     wf.Advance += CacheInterventionSwing;
                     cycle.AddNews(
                         $"Your defence of the supply cache in {place} failed. The siege tightens.");
-                    ResolveCacheSiege(cycle, wf, poi, fd);
+                    ResolveCacheSiege(cycle, wf, poi);
                 }
                 break;
 
             case WarfrontSide.Seize:
                 if (success)
                 {
-                    FlipCache(cycle, poi, GuildId, fd);
+                    FlipCache(cycle, poi, GuildId);
                     wf.Closed = true;
                     wf.Resolution = "seized";
                     ShiftHostSentiment(cycle, poi, -8);
@@ -721,7 +709,7 @@ public static class SupplyCacheSystem
                     wf.Advance += CacheInterventionSwing / 2;
                     cycle.AddNews(
                         $"Your bid for the supply cache in {place} failed amid the fighting.");
-                    ResolveCacheSiege(cycle, wf, poi, fd);
+                    ResolveCacheSiege(cycle, wf, poi);
                 }
                 break;
 
@@ -730,7 +718,7 @@ public static class SupplyCacheSystem
                 cycle.AddNews(success
                     ? $"You spearhead the assault on the supply cache in {place}."
                     : $"Your assault on the supply cache in {place} stalled.");
-                ResolveCacheSiege(cycle, wf, poi, fd);
+                ResolveCacheSiege(cycle, wf, poi);
                 break;
         }
         GD.Print($"[SupplyCache] Intervention ({side}, success={success}) at cache " +
@@ -742,7 +730,7 @@ public static class SupplyCacheSystem
     /// (ProvinceControl.Neutral) when no one does. Caches of the guild or of a third realm
     /// stay theirs. Each flip reports itself, as a siege's does.</summary>
     public static void FollowProvince(CycleState cycle, int provinceIndex, string oldRuler,
-                                      string newRuler, Func<string, string> fd = null)
+                                      string newRuler)
     {
         var world = cycle?.World;
         if (world?.Pois == null || provinceIndex < 0 || string.IsNullOrEmpty(oldRuler)
@@ -753,14 +741,13 @@ public static class SupplyCacheSystem
             if (poi == null || poi.Kind != PoiKind.SupplyCache || ControllerOf(poi) != oldRuler
                 || world.ProvinceIndexAt(poi.X, poi.Y) != provinceIndex)
                 continue;
-            FlipCache(cycle, poi, newRuler, fd);
+            FlipCache(cycle, poi, newRuler);
         }
     }
 
     /// <summary>Control flips. If the guild loses an overseen cache, the overseer
     /// is injured in the rout (the user-ruled stake of the posting) and sent home.</summary>
-    private static void FlipCache(CycleState cycle, WorldPoi poi, string newController,
-                                  Func<string, string> fd)
+    private static void FlipCache(CycleState cycle, WorldPoi poi, string newController)
     {
         string old = ControllerOf(poi);
         string place = HostName(cycle, poi);
@@ -847,17 +834,6 @@ public static class SupplyCacheSystem
         string arch = cycle.Campaign.GetArchmageForRegion(k.TemplateRegionId);
         if (!string.IsNullOrEmpty(arch))
             cycle.Campaign.ShiftSentiment(arch, delta);
-    }
-
-    private static string ResolveName(Func<string, string> fd, string factionId)
-    {
-        if (fd != null)
-        {
-            string d = fd(factionId);
-            if (!string.IsNullOrEmpty(d))
-                return d;
-        }
-        return string.IsNullOrEmpty(factionId) ? "an unknown power" : factionId;
     }
 
     // ══════════════════════════════════════════════════════════════════════

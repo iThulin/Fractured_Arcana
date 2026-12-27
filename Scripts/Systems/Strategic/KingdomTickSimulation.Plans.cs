@@ -52,7 +52,7 @@ public static partial class KingdomTickSimulation
     /// <summary>Chooses every realm's plan for the moon. Call after Tick, so the fronts and
     /// annexation bids it reads are this moon's. A plan that turns to Expand or Hunt is
     /// reported, one line a realm.</summary>
-    public static void ChoosePlans(CycleState cycle, Func<string, string> fd = null)
+    public static void ChoosePlans(CycleState cycle)
     {
         if (cycle?.World == null || cycle.Kingdoms == null)
         {

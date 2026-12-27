@@ -201,6 +201,18 @@ public static class ProvinceControl
         return kingdomId ?? "";
     }
 
+    /// <summary>Who holds something, as every panel and report names them: "the guild", "no one", or
+    /// the realm by its own name. A realm is never named by the faction that rules it (ruled by Magos,
+    /// 2026-12-27), so its name stays the same when its ruler changes.</summary>
+    public static string RulerName(CycleState cycle, string ruler)
+    {
+        if (ruler == Guild)
+            return "the guild";
+        if (ruler == Neutral)
+            return "no one";
+        return string.IsNullOrEmpty(ruler) ? "no kingdom" : RealmName(cycle, ruler);
+    }
+
     /// <summary>A province's name, or its id when it has none; "" for no province.</summary>
     public static string Name(Province province)
         => province == null ? "" : string.IsNullOrEmpty(province.Name) ? province.Id : province.Name;
@@ -258,7 +270,7 @@ public static class ProvinceControl
     /// caches its old ruler held there follow it (PR58, SupplyCacheSystem.FollowProvince).
     /// A change of hands ends every bid to annex it (PV3b, PR63). The guild's influence
     /// there is the caller's to set (PR54).</summary>
-    public static void SetRuler(CycleState cycle, Province province, string ruler, Func<string, string> fd = null)
+    public static void SetRuler(CycleState cycle, Province province, string ruler)
     {
         if (province == null || string.IsNullOrEmpty(ruler))
             return;
@@ -274,7 +286,7 @@ public static class ProvinceControl
         if (before != ruler)
             province.Annexation?.Clear();
         if (before != ruler && cycle?.World != null)
-            SupplyCacheSystem.FollowProvince(cycle, province.Index, before, ruler, fd);
+            SupplyCacheSystem.FollowProvince(cycle, province.Index, before, ruler);
     }
 
     /// <summary>The guild's claim (PR10, ruled 2026-11-03): a province no one rules becomes the

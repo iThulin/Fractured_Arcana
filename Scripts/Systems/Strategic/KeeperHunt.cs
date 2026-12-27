@@ -203,7 +203,7 @@ public static class KeeperHunt
 
     /// <summary>The Keeper's new moon: it wakes (PR74), or plays its card (PR76), looks about,
     /// and falls on the castle if it stands in the castle's province (PR78). Returns the news.</summary>
-    public static List<string> NewMoon(CycleState cycle, Func<string, string> fd = null)
+    public static List<string> NewMoon(CycleState cycle)
     {
         var lines = new List<string>();
         if (!Walks(cycle))

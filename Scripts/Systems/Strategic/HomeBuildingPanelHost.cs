@@ -25,8 +25,8 @@ using System;
 ///
 /// <para><b>Why only some panels.</b> A floated panel is handed a <see cref="CampusContext"/>
 /// built here, NOT by <c>CampusScreen</c>, so it cannot reach the shell's cycle lifecycle. The
-/// panels whose context surface is fully satisfiable without that lifecycle (Guild, Companions,
-/// Armory, Training, Records, Quests and the rest listed in <see cref="CanFloat"/>) float here.
+/// panels whose context surface is fully satisfiable without that lifecycle (Guild,
+/// Training, Records, Quests and the rest listed in <see cref="CanFloat"/>) float here.
 /// Expedition (BeginNextCycle, EnterStrategicMap) and Council genuinely need the shell, so
 /// <see cref="CanFloat"/> rejects them and StrategicView keeps routing those to the full overlay
 /// until that machinery is generalized (Phase 3). Reconstructing half of it here would be a
@@ -64,8 +64,6 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     public static bool CanFloat(CampusPanelId id) => id switch
     {
         CampusPanelId.Guild
-            or CampusPanelId.Companions
-            or CampusPanelId.Armory
             or CampusPanelId.Training
             or CampusPanelId.Records
             or CampusPanelId.Workshop
@@ -234,7 +232,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
 
         // The seam. Host routes scene changes / confirm dialogs. For a single floated panel,
         // "refresh all" means "redraw me" (panels call it from button handlers after a mutation).
-        // refreshGold MUST be a no-op here: several panels (Armory, Training) call Ctx.RefreshGold
+        // refreshGold MUST be a no-op here: some panels (Training) call Ctx.RefreshGold
         // from INSIDE their Refresh(), so wiring it to _panel.Refresh() recurses to a stack
         // overflow. The float has no separate gold readout, so there is nothing to repaint;
         // gold-dependent widgets redraw via requestRefreshAll after a purchase. The lifecycle
@@ -387,8 +385,6 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     private static CampusPanel CreatePanel(CampusPanelId id) => id switch
     {
         CampusPanelId.Guild      => new CampusGuildPanel(),
-        CampusPanelId.Companions => new CampusCompanionsPanel(),
-        CampusPanelId.Armory     => new CampusArmoryPanel(),
         CampusPanelId.Training   => new CampusTrainingPanel(),
         CampusPanelId.Records    => new CampusRecordsPanel(),
         CampusPanelId.Workshop   => new CampusWorkshopPanel(),

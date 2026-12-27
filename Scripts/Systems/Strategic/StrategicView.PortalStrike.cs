@@ -33,7 +33,7 @@ public partial class StrategicView
             return;
         }
         _portalOfferOpen = true;
-        string who = FactionDisplay(cycle.PendingPortalStrikeKingdomId);
+        string who = ProvinceControl.RulerName(cycle, cycle.PendingPortalStrikeKingdomId);
 
         var dialog = new ConfirmationDialog
         {
@@ -69,7 +69,7 @@ public partial class StrategicView
         {
             return;
         }
-        string who = FactionDisplay(cycle.PendingPortalStrikeKingdomId);
+        string who = ProvinceControl.RulerName(cycle, cycle.PendingPortalStrikeKingdomId);
         string line = TeleportSigil.Resolve(cycle, save, "sealed", who);
         cycle.AddNews(line);
         SaveManager.SaveIfDirty();
@@ -86,7 +86,7 @@ public partial class StrategicView
             return;   // nothing owed any more (a stale dialog), or already under way
         }
         string kid = cycle.PendingPortalStrikeKingdomId;
-        string who = FactionDisplay(kid);
+        string who = ProvinceControl.RulerName(cycle, kid);
 
         string regionId = "";
         if (_kingdoms != null && !string.IsNullOrEmpty(kid) && _kingdoms.TryGetValue(kid, out var ks))
@@ -223,7 +223,7 @@ public partial class StrategicView
         bool won = router.CombatWon;
 
         var save = SaveManager.ActiveSave;
-        string who = FactionDisplay(cycle.PendingPortalStrikeKingdomId);
+        string who = ProvinceControl.RulerName(cycle, cycle.PendingPortalStrikeKingdomId);
         if (won && save != null)
         {
             router.PayInto(save);

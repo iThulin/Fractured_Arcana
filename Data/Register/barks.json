@@ -946,7 +946,7 @@
       "lines": [
         "A roll call. The Register approves of roll calls. They are the only lists anyone... finishes."
       ],
-      "note": "The Forces screen shows every force the guild has: the castle's crew, each field party, the campus bench, and anyone away. Each member's stats and gear are here, and people can be moved between forces."
+      "note": "The Forces screen shows every force the guild has: the castle's crew, each field party, the campus bench, and anyone away. Your own gear is on the first row. Each member's stats and gear are here too, and people can be moved between forces."
     },
     {
       "key": "campus.first_armory",

@@ -182,7 +182,7 @@ public static partial class KingdomTickSimulation
     /// bar to fill takes the province, its caches with it. A bid's first lunation and an
     /// annexation are news. Tick runs it before the fronts advance, so land a fall leaves to
     /// no one this lunation is bid for from the next.</summary>
-    internal static void TickAnnexation(CycleState cycle, Func<string, string> fd = null)
+    internal static void TickAnnexation(CycleState cycle)
     {
         if (!FrontsWalk(cycle))
             return;
@@ -208,7 +208,7 @@ public static partial class KingdomTickSimulation
                 int total = bid.Bar + bid.Gain;
                 province.Annexation[bid.KingdomId] = Math.Min(AnnexFill, total);
                 if (bid.Bar <= 0 && total > 0)
-                    Report(cycle, $"{AnnexerName(cycle, bid.KingdomId, fd)} moves to annex "
+                    Report(cycle, $"{ProvinceControl.RulerName(cycle, bid.KingdomId)} moves to annex "
                                   + $"{ProvinceControl.Name(province)}, which no one rules.");
                 if (total < AnnexFill || !Beats(total, bid.Borders, bid.KingdomId, winTotal, winBorders, winner))
                     continue;
@@ -217,7 +217,7 @@ public static partial class KingdomTickSimulation
                 winBorders = bid.Borders;
             }
             if (winner != null)
-                Annex(cycle, province, winner, fd);
+                Annex(cycle, province, winner);
         }
     }
 
@@ -225,20 +225,12 @@ public static partial class KingdomTickSimulation
     /// ends (ProvinceControl.SetRuler), and the caches no one held there pass to it. The
     /// guild's influence there is untouched: no force was used. The annexation's line goes
     /// before the caches' lines it caused.</summary>
-    private static void Annex(CycleState cycle, Province province, string kid, Func<string, string> fd)
+    private static void Annex(CycleState cycle, Province province, string kid)
     {
         int mark = ReportCount(cycle);
-        ProvinceControl.SetRuler(cycle, province, kid, fd);
-        ReportAt(cycle, mark, $"{AnnexerName(cycle, kid, fd)} annexes {ProvinceControl.Name(province)}, which no one ruled.");
+        ProvinceControl.SetRuler(cycle, province, kid);
+        ReportAt(cycle, mark, $"{ProvinceControl.RulerName(cycle, kid)} annexes {ProvinceControl.Name(province)}, which no one ruled.");
     }
-
-    /// <summary>An annexer's name, as the war's news names an aggressor: its ruling faction,
-    /// else its realm's name.</summary>
-    private static string AnnexerName(CycleState cycle, string kid, Func<string, string> fd)
-        => cycle.Kingdoms.TryGetValue(kid ?? "", out var kingdom) && kingdom != null
-           && !string.IsNullOrEmpty(kingdom.ControllingFactionId)
-            ? ResolveName(fd, kingdom.ControllingFactionId)
-            : ProvinceControl.RealmName(cycle, kid);
 
     // ══════════════════════════════════════════════════════════════════════
     // The debug lever
@@ -248,7 +240,7 @@ public static partial class KingdomTickSimulation
     /// whose leading bid is furthest along gains <paramref name="amount"/> on that bid, and it
     /// settles at once by the lunation's rule: a full bar annexes. Returns a line for the log
     /// with the news it made, or null when no province no one rules has a bidder.</summary>
-    public static string DebugAnnex(CycleState cycle, int amount, Func<string, string> fd = null)
+    public static string DebugAnnex(CycleState cycle, int amount)
     {
         if (!FrontsWalk(cycle))
             return null;
@@ -271,11 +263,11 @@ public static partial class KingdomTickSimulation
         int before = cycle.PendingSiegeReports.Count;
         int total = lead.Bar + amount;
         province.Annexation[lead.KingdomId] = Math.Min(AnnexFill, total);
-        string name = AnnexerName(cycle, lead.KingdomId, fd);
+        string name = ProvinceControl.RulerName(cycle, lead.KingdomId);
         if (lead.Bar <= 0 && total > 0)
             Report(cycle, $"{name} moves to annex {ProvinceControl.Name(province)}, which no one rules.");
         if (total >= AnnexFill)
-            Annex(cycle, province, lead.KingdomId, fd);
+            Annex(cycle, province, lead.KingdomId);
         var news = cycle.PendingSiegeReports.GetRange(before, cycle.PendingSiegeReports.Count - before);
         return $"Pushed {name}'s bid for {ProvinceControl.Name(province)} from {lead.Bar} by {amount}."
                + (news.Count > 0 ? " " + string.Join(" ", news) : $" It stands at {province.Annexation[lead.KingdomId]}.");
