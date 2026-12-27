@@ -182,7 +182,7 @@
 			"tier": 3,
 			"half": "bottom",
 			"bottom_name": "Last Line",
-			"description": "Last Line: Attackers take 4 damage and are pushed 1 tile.",
+			"description": "Last Line: Attackers take 6 damage.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -194,14 +194,13 @@
 						"damage": 0,
 						"speed": 0,
 						"weaken_adjacent": 2,
-						"on_hit_retaliate": 4,
-						"on_hit_push": 1
+						"on_hit_retaliate": 6
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 4 (HP 12). It cannot move or attack. Enemies adjacent to it deal 2 less damage. An enemy that attacks it takes 4 damage and is pushed 1 tile."
+					"value": "Summon a Spirit Wall on target memorial within 4 (HP 12). It cannot move or attack. Enemies adjacent to it deal 2 less damage. An enemy that attacks it takes 6 damage."
 				}
 			]
 		},
@@ -257,8 +256,7 @@
 						"damage": 0,
 						"speed": 0,
 						"weaken_adjacent": 2,
-						"on_hit_retaliate": 4,
-						"on_hit_push": 1,
+						"on_hit_retaliate": 6,
 						"one_hp_per_hit": true,
 						"regen": 3
 					}
@@ -266,7 +264,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 4 (HP 20). It cannot move or attack. Enemies adjacent to it deal 2 less damage. An enemy that attacks it takes 4 damage and is pushed 1 tile. It regains 3 HP at the start of your turn. No single hit can take it from above 1 HP to 0."
+					"value": "Summon a Spirit Wall on target memorial within 4 (HP 20). It cannot move or attack. Enemies adjacent to it deal 2 less damage. An enemy that attacks it takes 6 damage. It regains 3 HP at the start of your turn. No single hit can take it from above 1 HP to 0."
 				}
 			]
 		}

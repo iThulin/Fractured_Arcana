@@ -94,7 +94,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "The Chosen Moment",
-			"description": "The Chosen Moment: Survivors are pushed 2 tiles.",
+			"description": "The Chosen Moment: Survivors are Haunted for 1 turn.",
 			"changes": [
 				{
 					"half": "top",
@@ -120,9 +120,9 @@
 											"amount": 7
 										},
 										{
-											"type": "push",
-											"tiles": 2,
-											"collision_damage": 2
+											"type": "apply_status",
+											"status": "haunted",
+											"duration": 1
 										}
 									]
 								}
@@ -137,7 +137,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies adjacent to it take 7 damage and are pushed 2 tiles away from you (collision 2). Leave a Strong memorial there."
+					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies adjacent to it take 7 damage and are Haunted for 1 turn. Leave a Strong memorial there."
 				}
 			]
 		},
@@ -192,9 +192,9 @@
 											"amount": 7
 										},
 										{
-											"type": "push",
-											"tiles": 2,
-											"collision_damage": 2
+											"type": "apply_status",
+											"status": "haunted",
+											"duration": 1
 										}
 									]
 								}
@@ -214,7 +214,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies within 2 of it take 7 damage and are pushed 2 tiles away from you (collision 2). Leave a Strong memorial there. It raises a Spirit at the start of your next turn (HP 8 / DMG 4 / SPD 1)."
+					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies within 2 of it take 7 damage and are Haunted for 1 turn. Leave a Strong memorial there. It raises a Spirit at the start of your next turn (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -252,7 +252,7 @@
 			"tier": 4,
 			"half": "top",
 			"top_name": "The Grand Departure",
-			"description": "The Grand Departure: Dismisses all spirits. Each bursts for 7 damage + push 2 and leaves a Strong memorial.",
+			"description": "The Grand Departure: Dismisses all spirits. Each deals 7 damage around it, haunts the survivors and leaves a Strong memorial.",
 			"changes": [
 				{
 					"half": "top",
@@ -260,9 +260,8 @@
 					"value": {
 						"type": "mass_departure",
 						"damage": 7,
-						"push": 2,
-						"collision_damage": 2,
-						"memorial_strength": "strong"
+						"memorial_strength": "strong",
+						"haunt": 1
 					}
 				},
 				{
@@ -280,7 +279,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Dismiss all your spirits. Enemies adjacent to each take 7 damage and are pushed 2 tiles away from it (collision 2). Each leaves a Strong memorial."
+					"value": "Dismiss all your spirits. Enemies adjacent to each take 7 damage and are Haunted for 1 turn. Each leaves a Strong memorial."
 				}
 			]
 		},

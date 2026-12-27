@@ -8011,7 +8011,8 @@ public partial class CombatManager : Node3D
                 effect.Resolve(ctx.Game, ctx.Caster, ctx.Targets, ctx.Snapshot);
                 return true;
             case MarkOnDeathMemorialEffect:
-                return true;   // a mark deals nothing: the damage beside it still previews
+            case SpendMemorialToHealEffect:
+                return true;   // these deal nothing: the damage beside them still previews
             case SequenceEffect seq:
                 if (seq.Steps != null)
                     foreach (var step in seq.Steps)

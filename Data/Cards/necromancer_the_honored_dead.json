@@ -170,7 +170,7 @@
 			"tier": 2,
 			"half": "bottom",
 			"bottom_name": "The Great Wave",
-			"description": "The Great Wave: Surviving enemies are pushed 2 tiles from nearest memorial.",
+			"description": "The Great Wave: Surviving enemies are pulled 2 tiles toward their nearest memorial.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -183,9 +183,9 @@
 								"damage_per": 4
 							},
 							{
-								"type": "push_all_from_memorial",
-								"tiles": 2,
-								"collision_damage": 2
+								"type": "pull_all_to_memorial",
+								"range": 99,
+								"tiles": 2
 							},
 							{
 								"type": "consume_all_memorials",
@@ -198,7 +198,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage to every enemy per memorial on the board. Push each enemy 2 tiles away from its nearest memorial (collision 2). Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
+					"value": "Deal 4 damage to every enemy per memorial on the board. Pull each enemy 2 tiles toward its nearest memorial. Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
 				}
 			]
 		},
@@ -282,9 +282,9 @@
 								"damage_per": 4
 							},
 							{
-								"type": "push_all_from_memorial",
-								"tiles": 2,
-								"collision_damage": 2
+								"type": "pull_all_to_memorial",
+								"range": 99,
+								"tiles": 2
 							},
 							{
 								"type": "consume_all_memorials",
@@ -303,7 +303,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage to every enemy per memorial on the board. Push each enemy 2 tiles away from its nearest memorial (collision 2). Each memorial raises a Spirit (HP 6 / DMG 3 / SPD 1). Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
+					"value": "Deal 4 damage to every enemy per memorial on the board. Pull each enemy 2 tiles toward its nearest memorial. Each memorial raises a Spirit (HP 6 / DMG 3 / SPD 1). Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
 				}
 			]
 		},
@@ -363,9 +363,9 @@
 								"damage_per": 4
 							},
 							{
-								"type": "push_all_from_memorial",
-								"tiles": 2,
-								"collision_damage": 2
+								"type": "pull_all_to_memorial",
+								"range": 99,
+								"tiles": 2
 							},
 							{
 								"type": "draw_per_memorial_global",
@@ -380,7 +380,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage to every enemy per memorial on the board. Push each enemy 2 tiles away from its nearest memorial (collision 2). Draw 1 card per memorial. Each memorial grows one step stronger."
+					"value": "Deal 4 damage to every enemy per memorial on the board. Pull each enemy 2 tiles toward its nearest memorial. Draw 1 card per memorial. Each memorial grows one step stronger."
 				}
 			]
 		}

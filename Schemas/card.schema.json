@@ -386,6 +386,7 @@
 						"armor_per_grief",
 						"armor_per_grief_spent",
 						"heal_fraction_of_damage",
+						"spend_memorial_to_heal",
 						"gain_mana",
 						"gain_grief",
 						"grief_discharge_damage",
@@ -575,9 +576,7 @@
 						"mark_spirits_draw_on_kill",
 						"trigger_flood",
 						"walk_between",
-						"push_all_from_memorial",
 						"commune_all_memorials",
-						"grief_per_damage",
 						"heal_most_damaged_spirit",
 						"damage_equal_to_missing_hp",
 						"teleport_all_spirits_to_nearest_memorial",
@@ -663,7 +662,7 @@
 				},
 				"collision_damage": {
 					"type": "integer",
-					"description": "Bonus damage dealt when a pushed unit collides with an obstacle. Used by: push, dirge_pulse, mass_departure.",
+					"description": "Bonus damage dealt when a pushed unit collides with an obstacle. Used by: push.",
 					"minimum": 0
 				},
 				"turns": {
@@ -836,7 +835,7 @@
 				},
 				"fraction": {
 					"type": "number",
-					"description": "Fraction of a value (0.0\u20131.0). Used by: heal_fraction_of_damage.",
+					"description": "Fraction of a value (0.0\u20131.0). Used by: heal_fraction_of_damage, spend_memorial_to_heal.",
 					"minimum": 0,
 					"maximum": 1
 				},
@@ -918,9 +917,9 @@
 					"description": "Tile range of the spirit regen aura. Used by: ossuary_aura.",
 					"minimum": 1
 				},
-				"grief_per_turn": {
+				"grief_on_spirit_death": {
 					"type": "integer",
-					"description": "Grief gained per turn while the effect is active. Used by: hollow_mantle.",
+					"description": "Extra Grief when one of your spirits falls while the effect is active. Used by: hollow_mantle, ossuary_aura.",
 					"minimum": 1
 				},
 				"draw_per_turn": {
@@ -931,11 +930,6 @@
 				"summon_discount": {
 					"type": "integer",
 					"description": "Mana discount on summon spells cast targeting this tile. Used by: hallow_tile.",
-					"minimum": 1
-				},
-				"push": {
-					"type": "integer",
-					"description": "Tiles to push enemies away. Used by: dirge_pulse, mass_departure.",
 					"minimum": 1
 				},
 				"mana_per": {
@@ -1883,12 +1877,12 @@
 				},
 				"grief": {
 					"type": "integer",
-					"description": "Grief gained per card exiled. Used by: exile_discard_for_memorial.",
+					"description": "Grief the card gives for its loss. Used by: exile_discard_for_memorial, spend_memorial_to_heal.",
 					"minimum": 0
 				},
 				"haunt": {
 					"type": "integer",
-					"description": "Turns of Haunted applied to each enemy hit. Used by: dirge_pulse.",
+					"description": "Turns of Haunted applied to each enemy hit. Used by: dirge_pulse, mass_departure, memorial_strike_all.",
 					"minimum": 0
 				},
 				"heal": {
@@ -2005,10 +1999,18 @@
 					"type": "string",
 					"description": "Used by: summon_spirit."
 				},
-				"on_hit_push": {
-					"type": "integer",
-					"description": "Used by: summon_spirit.",
+				"strong_fraction": {
+					"type": "number",
+					"description": "Share of the damage healed when the memorial was Strong. Used by: spend_memorial_to_heal.",
 					"minimum": 0
+				},
+				"around_caster": {
+					"type": "boolean",
+					"description": "Look for the memorial around the caster, not the target. Used by: spend_memorial_to_heal."
+				},
+				"spirit_too": {
+					"type": "boolean",
+					"description": "The caster's most damaged spirit heals the same. Used by: spend_memorial_to_heal."
 				},
 				"on_hit_retaliate": {
 					"type": "integer",
@@ -2203,7 +2205,7 @@
 					"description": "Used by: create_phase_tiles.",
 					"minimum": 0
 				},
-				"strike_root": {
+				"strike_tether": {
 					"type": "integer",
 					"description": "Used by: last_rite_aoe.",
 					"minimum": 0
