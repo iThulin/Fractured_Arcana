@@ -37,7 +37,7 @@ public class ConvergenceState
     /// <summary>The finale step in progress (StrategicView.Convergence.cs): a chronicle step
     /// ("gathering", "commit") or a fight ("fight:fracture"). Written and saved before the
     /// step shows or its fight launches, so a reload resumes there. Empty before the first
-    /// step (docs/convergence_finale_spec_v2.md, section 4.1).</summary>
+    /// step (docs/convergence_finale_v3_siege.md).</summary>
     public string Step = "";
 
     /// <summary>The siege (docs/convergence_finale_v3_siege.md): the order the three fronts are
@@ -50,10 +50,20 @@ public class ConvergenceState
     /// <summary>The step prefix of a wall fight: "fight:front_1" is the first front fought.</summary>
     public const string FrontFightPrefix = "fight:front_";
 
+    /// <summary>The hall's first fight, where the Anchor is protected.</summary>
+    public const string FractureFight = "fight:fracture";
+
+    /// <summary>The breach itself: a different fight on each path.</summary>
+    public const string ThresholdFight = "fight:threshold";
+
+    /// <summary>The fight with Kassian, and the second one that only Synthesis has.</summary>
+    public const string ReckoningFight = "fight:reckoning";
+    public const string ReckoningSecondFight = "fight:reckoning_2";
+
     /// <summary>The fourth posting: the hall, where every fight after the walls is fought.</summary>
     public const string HallPosting = "hall";
 
-    /// <summary>Who stands where (siege spec, section 4): a front id or <see cref="HallPosting"/>,
+    /// <summary>Who stands where (siege spec, section 3): a front id or <see cref="HallPosting"/>,
     /// then the companion ids posted there. Written by the posting screen. A place with no
     /// entry was never posted to, and its fight fields the ordinary party.</summary>
     public Dictionary<string, List<string>> Postings = new();
@@ -163,12 +173,14 @@ public class ConvergenceState
     /// instead of the hardcoded "ConvergenceDefeat" it used before v102.</summary>
     public string Outcome = "";
 
-    /// <summary>Companion ids assigned to secondary fronts in Phase 2 (non-party).</summary>
-    public List<string> FrontAssignments = new();
+    /// <summary>Companion ids who disagree with the path: they lean another way and were below
+    /// Trusted when the answer was given (CF3-9). They fight, and leave the guild after a
+    /// victory. Null until the answer is given.</summary>
+    public List<string> Dissenters = null;
 
-    /// <summary>Aggregate morale from the Gathering, bounded ±3; applied as a
-    /// combat-multiplier tweak (spec §5).</summary>
-    public int Morale = 0;
+    /// <summary>The seventh light (CF3-11): the companion who stays in the glass on
+    /// Restoration, "wizard" when it is the player, "" until it is decided.</summary>
+    public string AnchorId = "";
 
     /// <summary>One-use shard invocations still unspent (archmage ids, from
     /// Overthrown seats).</summary>

@@ -167,7 +167,7 @@ public partial class StrategicView : Node2D
     public override void _Ready()
     {
 #if DEBUG
-        if (HeadlessCombat.OnCampaign)
+        if (HeadlessCombat.OnCampaign || FinaleWalk.Active)
             return;   // The test host calls Deploy and runs the calendar without atlas rendering.
 #endif
         // Expedition v2: the run is over. ExpeditionRunKind is a handoff static
@@ -212,6 +212,13 @@ public partial class StrategicView : Node2D
         // the wizard fights in PlayerSession.SelectedSchool.
         if (System.Enum.TryParse<CardSchool>(SaveManager.ActiveSave.SelectedSchool, true, out var savedSchool))
             PlayerSession.SelectedSchool = savedSchool;
+
+        // Closed inside a fight or a negotiation: straight back into it (docs/scene_moment_v1.md).
+        if (SceneMoments.Waiting)
+        {
+            CallDeferred(nameof(RouteToSceneMoment));
+            return;
+        }
 
         // C4: a save still inside the examination hall (P1 to P4) goes back to it,
         // and resumes where its flags say it stands.
@@ -504,6 +511,11 @@ public partial class StrategicView : Node2D
         EncounterRouter.Ensure(GetTree());
         GetTree().ChangeSceneToFile(SortieResume.Route(SaveManager.ActiveSave.Cycle));
     }
+
+    /// <summary>Back into the scene the game was closed in, or here again from the last full save when that
+    /// scene cannot be opened.</summary>
+    private void RouteToSceneMoment() =>
+        GetTree().ChangeSceneToFile(SceneMoments.Route(GetTree()) ?? SaveSlotsPanel.StrategicScenePath);
 
     /// <summary>C4: back to the examination hall (PrologueDirector.NeedsHall).</summary>
     private void RouteToPrologue() => GetTree().ChangeSceneToFile(PrologueDirector.ScenePath);
@@ -5766,6 +5778,15 @@ public partial class StrategicView : Node2D
         if (conv == null || !conv.Resolved)
             return;
         bool won = conv.Outcome == "Victory";
+        bool wizardStays = won && conv.AnchorId == ConvergenceWizardAnchor;   // CF3-11
+        string outcomeText = !won
+            ? "You lost the final battle. This timeline is over."
+            : wizardStays
+                ? "You won the final battle. You stayed in the Seal to hold it closed, so you cannot continue this timeline. You can only end it and start a new one."
+                : "You won the final battle. Continue this timeline into a harder year, or end it and start a new one.";
+        string departures = won ? ConvergenceDepartureLine(SaveManager.ActiveSave, conv) : "";
+        if (departures.Length > 0)
+            outcomeText += "\n\n" + departures;
 
         var panelLayer = new CanvasLayer { Name = "ConvergenceOutcomeUI" };
         AddChild(panelLayer);
@@ -5810,9 +5831,7 @@ public partial class StrategicView : Node2D
 
         var body = new Label
         {
-            Text = won
-                ? "You won the final battle. Continue this timeline into a harder year, or end it and start a new one."
-                : "You lost the final battle. This timeline is over.",
+            Text = outcomeText,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
@@ -5842,7 +5861,11 @@ public partial class StrategicView : Node2D
             GetTree().ChangeSceneToFile(TimelineEndScreen.ScenePath);
         }
 
-        if (won)
+        if (wizardStays)
+        {
+            vbox.AddChild(OutcomeButton("End This Timeline", true, ToCampus));
+        }
+        else if (won)
         {
             // R-F2: post-resolution, Continue is offered ONLY here, on a victory.
             int nextYear = (cycle?.CampaignYear ?? 1) + 1;

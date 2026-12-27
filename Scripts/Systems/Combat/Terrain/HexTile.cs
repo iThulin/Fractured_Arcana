@@ -825,6 +825,8 @@ public partial class HexTile : Node3D
     public void SetTerrainScar(string kind)
     {
         _terrainScar = kind ?? "";
+        if (Data != null)
+            Data.Scar = _terrainScar;
         RefreshVisualState();
     }
 

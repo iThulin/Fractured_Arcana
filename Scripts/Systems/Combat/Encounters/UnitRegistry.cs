@@ -193,6 +193,8 @@ public static class UnitRegistry
             "skirmisher", "pinner",
             // 2026-10-27: a ranged shot that always finds its mark (the trial's Examiner).
             "unerring",
+            // Doors, foundations and the castle's heart: things that stand and never act.
+            "structure",
         };
         // U3: ability audit. Keys against the trigger-bus handler map, triggers
         // against the bounded taxonomy (units doc §5), hard cap two per unit.
@@ -262,7 +264,8 @@ public static class UnitRegistry
         };
         foreach (var def in _cache.Values)
         {
-            if (!knownKeys.Contains(def.BehaviorKey))
+            bool inertStructure = def.HasTag("structure") && string.IsNullOrEmpty(def.BehaviorKey);
+            if (!inertStructure && !knownKeys.Contains(def.BehaviorKey))
             {
                 sb.AppendLine(cycleOnlyKeys.Contains(def.BehaviorKey)
                     ? $"  {def.Id}: '{def.BehaviorKey}' is CYCLE-ONLY, illegal as a BehaviorKey"

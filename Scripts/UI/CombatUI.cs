@@ -14,7 +14,8 @@ using System.Collections.Generic;
 //   Top-left      the selected unit: name, HP, MP, stats, stance and
 //                 action rows, status icons, attunement (280 px).
 //   Top-right     one column (300 px): the enemy roster, and under it
-//                 the turn panel (phase, objective or checklist, hint).
+//                 the turn panel (phase, objective or checklist, hint, and
+//                 the key that shows element tiles while there are any).
 //                 It moved off the top center, where it covered the
 //                 board, and it grows downward with the roster.
 //   Top-center    the party strip: a chip per unit with a portrait, name,
@@ -90,6 +91,7 @@ public partial class CombatUI : CanvasLayer
 	private VBoxContainer _logBox;
 	private Label[] _logLines;
 	private Label _hintLabel;
+	private Label _elementHintLabel;
 	private HBoxContainer _playerUnitBar;
 	private Button _deckButton;
 	private Button _graveButton;
@@ -367,6 +369,14 @@ public partial class CombatUI : CanvasLayer
 		_hintLabel.HorizontalAlignment = HorizontalAlignment.Left;
 		_hintLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		vbox.AddChild(_hintLabel);
+
+		// A line of its own, because every action rewrites the hint above.
+		_elementHintLabel = MakeLabel($"Hold {UIContent.AltKey} to show element tiles.",
+			UITheme.FontSizeSmall, UITheme.GlassTextDim);
+		_elementHintLabel.Name = "ElementHintLabel";
+		_elementHintLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+		_elementHintLabel.Visible = false;
+		vbox.AddChild(_elementHintLabel);
 	}
 
 	// ════════════════════════════════════════════════════════════════════
@@ -769,6 +779,14 @@ public partial class CombatUI : CanvasLayer
 		_lastHintText = text;
 		if (_hintLabel != null)
 			_hintLabel.Text = text;
+	}
+
+	/// <summary>Shows or hides the line about holding Alt. CombatManager repeats this on its
+	/// slow tick, so a call before the build needs no replay.</summary>
+	public void SetElementHintVisible(bool visible)
+	{
+		if (_elementHintLabel != null)
+			_elementHintLabel.Visible = visible;
 	}
 
 	// ── V3: the stack panel (§7c); replaces the U3 interim prompt ──────────

@@ -62,6 +62,11 @@ public sealed class Card
     /// <summary>Rarity tier. Drives draft odds and UI border color.</summary>
     public CardRarity Rarity;
 
+    /// <summary>The upgrades each half was built with (CardUpgradeApplier). With the card's id they name a
+    /// half, which is how a saved fight finds it again (SaveNames).</summary>
+    public int TopTier;
+    public int BottomTier;
+
     /// <summary>Martial Maneuvers & Edge spec v1 §11b (M7): a staff's bound card.
     /// Always in the opening hand (UnitDeckData.Initialize puts it on top of the
     /// shuffled pile), then it shuffles and discards like any other card. Set per

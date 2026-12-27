@@ -168,7 +168,7 @@ public partial class CombatManager
     }
 
     private readonly HashSet<Vector2I> _arrivalTiles = new();
-    private bool _refreshMarksQueued;
+    [NotSaved] private bool _refreshMarksQueued;
 
     private void UpdateFieldMarks(Unit mover, TileData entered, MovementKind kind)
     {

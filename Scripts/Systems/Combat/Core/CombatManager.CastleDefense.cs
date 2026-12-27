@@ -97,6 +97,7 @@ public partial class CombatManager
         NextCombatIsCastleDefense = false;
         _heartPulsed = false;
         _siegeRoleAssigned.Clear();
+        _siegeRolesGiven = 0;
         _castleWizard = null;
         _wizardShockRound = -1;
         _castleAnimator = null;
@@ -283,6 +284,7 @@ public partial class CombatManager
     // ── Siege pressure ───────────────────────────────────────────────────────
 
     private readonly HashSet<Unit> _siegeRoleAssigned = new();
+    private int _siegeRolesGiven;   // the fallen count too, and a saved fight forgets who they were
 
     /// <summary>Every second melee attacker is a sapper: it runs the hunt_ward
     /// routine and goes for the Heart through everything, so the fight has the
@@ -293,7 +295,7 @@ public partial class CombatManager
     {
         if (!IsCastleDefense)
             return;
-        int meleeSeen = _siegeRoleAssigned.Count;
+        int meleeSeen = _siegeRolesGiven;
         int sappers = 0;
         foreach (var e in enemyUnits)
         {
@@ -301,6 +303,7 @@ public partial class CombatManager
                 continue;
             if (!_siegeRoleAssigned.Add(e))
                 continue;
+            _siegeRolesGiven++;
             bool melee = e.AttackRange <= 1
                 && (e.BehaviorKey == "melee_advance" || e.BehaviorKey == "melee_target_highest_hp"
                     || e.BehaviorKey == "hold_until_near");
@@ -481,9 +484,9 @@ public partial class CombatManager
             // Shots reset at turn start (log false); stepping on mid-turn loads it fresh,
             // stepping off and back on does not reload it.
             u.StationShotsLeft = !log ? st.Shots : (was ? shotsLeft : st.Shots);
-            u.StationLabel = $"{st.Label.ToUpperInvariant()} rng {st.Range} dmg {st.Damage} ({st.Ap} AP, Alt+click)";
+            u.StationLabel = $"{st.Label.ToUpperInvariant()} rng {st.Range} dmg {st.Damage} ({st.Ap} AP, {UIContent.AltKey}+click)";
             if (log && !was)
-                combatUI?.AppendActionLog($"{u.DisplayName} mans the {st.Label}: Alt+click an enemy to fire (range {st.Range}, {st.Damage} damage, {st.Ap} AP, {st.Shots} shot(s) a round).");
+                combatUI?.AppendActionLog($"{u.DisplayName} mans the {st.Label}: {UIContent.AltKey}+click an enemy to fire (range {st.Range}, {st.Damage} damage, {st.Ap} AP, {st.Shots} shot(s) a round).");
         }
         else if (log && was)
         {

@@ -78,15 +78,15 @@ public partial class NegotiationManager : Control
     private HBoxContainer _handRow;
     private Label _deckLabel;
     private HBoxContainer _npcCardRow;
-    private readonly Dictionary<string, Control> _slipNodes = new();
-    private readonly Dictionary<string, Color> _slipRestModulate = new();   // what each term looks like when nothing is hovered
-    private readonly Dictionary<string, Control> _trackMarkers = new();     // the sliding marker on each open term's track
-    private readonly Dictionary<string, int> _shownPositions = new();        // position each marker was last drawn at
-    private readonly Dictionary<string, int> _prevPositions = new();         // ...and before this refresh (for the slide)
-    private readonly Dictionary<NpcCardKind, Control> _npcCardNodes = new();
+    [NotSaved] private readonly Dictionary<string, Control> _slipNodes = new();
+    [NotSaved] private readonly Dictionary<string, Color> _slipRestModulate = new();   // what each term looks like when nothing is hovered
+    [NotSaved] private readonly Dictionary<string, Control> _trackMarkers = new();     // the sliding marker on each open term's track
+    [NotSaved] private readonly Dictionary<string, int> _shownPositions = new();        // position each marker was last drawn at
+    [NotSaved] private readonly Dictionary<string, int> _prevPositions = new();         // ...and before this refresh (for the slide)
+    [NotSaved] private readonly Dictionary<NpcCardKind, Control> _npcCardNodes = new();
     private static readonly Font BoldFont = GD.Load<Font>("res://Assets/Fonts/Carlito-Bold.ttf");
-    private ParleyCard _hoverCard = null;
-    private readonly Dictionary<int, Control> _cardNodes = new();
+    [NotSaved] private ParleyCard _hoverCard = null;
+    [NotSaved] private readonly Dictionary<int, Control> _cardNodes = new();
 
     private Label _hintLabel;
     private NegotiationReaction _lastReaction;   // drives the "what now" prompt
@@ -116,14 +116,22 @@ public partial class NegotiationManager : Control
     private readonly List<(string Text, NegotiationLogKind Kind)> _logRecent = new();
     private CheckButton _detailsToggle;
     private bool _showDetails = false;
+    private string _spokenLine = "";   // the last line the portrait was given
 
     // Reactions queued during a state call, played after the rebuild.
-    private readonly List<NegotiationReaction> _pendingFx = new();
+    [NotSaved] private readonly List<NegotiationReaction> _pendingFx = new();
 
     public override void _Ready()
     {
+        SceneMoments.Opening();
+        bool reopening = SceneMoments.Waiting && SceneMoments.Current.Kind == SceneMoment.Table;
         BuildUI();
         InitializeNegotiation();
+        if (reopening)
+        {
+            RestoreMoment();
+            return;
+        }
         RegisterManager.Fire("strategic.first_negotiation");
     }
 
@@ -138,7 +146,10 @@ public partial class NegotiationManager : Control
         if (_data == null)
         {
             GD.PrintErr($"NegotiationScene: Could not load encounter '{encounterId}'");
-            ReturnToOverworld();
+            if (!SceneMoments.Waiting)
+            {
+                ReturnToOverworld();
+            }
             return;
         }
 
@@ -1556,8 +1567,12 @@ public partial class NegotiationManager : Control
         if (_state == null || _state.IsResolved || !_state.CanShake) return;
         StartLogTurn();
         _pendingSqueeze = _state.BeginShake();
-        if (_pendingSqueeze == null) { RefreshAll(); return; }   // signed
+        if (_pendingSqueeze != null) ShowSqueezeModal();   // otherwise it is signed
+        RefreshAll();
+    }
 
+    private void ShowSqueezeModal()
+    {
         string want = NegotiationState.ShortName(_pendingSqueeze.Target);
         _squeezeLabel.Text =
             $"{_data.NpcName} holds your handshake. One last demand: the {want} (worth {_pendingSqueeze.Target.Value} to you).\n" +
@@ -1568,7 +1583,6 @@ public partial class NegotiationManager : Control
         _squeezeConcedeBtn.Text = "Concede & sign";
         _squeezeHoldBtn.Text = $"Hold firm ({_pendingSqueeze.OddsPercent}%)";
         _squeezePanel.Visible = true;
-        RefreshAll();
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -1857,6 +1871,7 @@ public partial class NegotiationManager : Control
             string prefix = $"{_data?.NpcName}: ";
             if (!string.IsNullOrEmpty(_data?.NpcName) && spoken.StartsWith(prefix))
                 spoken = spoken.Substring(prefix.Length).Trim('"');
+            _spokenLine = spoken;
             _portrait.Say(spoken, s => _barkLabel.Text = s);
         }
         RenderLog();
@@ -1902,18 +1917,21 @@ public partial class NegotiationManager : Control
         if (_portrait != null && _state != null) _portrait.SetMood(_state.Mood);
     }
 
-    private void OnNegotiationResolved()
+    private void ShowResult(string spellGranted)
     {
         _counterPanel.Visible = false;
         _squeezePanel.Visible = false;
         _settlePanel.Visible = false;
-
-        string spellGranted = _state.GetSpellOutcome();
-
         foreach (var child in _resultContent.GetChildren()) child.QueueFree();
         if (_state.DealAccepted) BuildDealReceipt(spellGranted);
         else BuildNoDealResult();
         _resultPanel.Visible = true;
+    }
+
+    private void OnNegotiationResolved()
+    {
+        string spellGranted = _state.GetSpellOutcome();
+        ShowResult(spellGranted);
 
         NegotiationContext.SetResult(
             _state.DealAccepted,
@@ -2209,6 +2227,8 @@ public partial class NegotiationManager : Control
 
     private void ReturnToOverworld()
     {
+        // The field map pays the result and saves. Until then the last record, with this result in it, stands.
+        SceneMoments.Forget();
         if (PlayerSession.DebugNegotiation)
         {
             NegotiationDebugLauncher.ReturnToCampus(this);

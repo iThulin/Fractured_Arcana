@@ -184,6 +184,9 @@ public class TileData
     /// <summary>Free-text key identifying any obstacle on the tile ("boulder", "wall", etc.). Empty when no obstacle.</summary>
     public string ObstacleKind = "";
 
+    /// <summary>The scar the tile shows ("" for none; see HexTile.SetTerrainScar).</summary>
+    public string Scar = "";
+
     /// <summary>The unit currently standing on this tile, if any. Null means unoccupied.</summary>
     public Unit Occupant = null;
 

@@ -34,7 +34,8 @@ the campaign gives the same result as before the change. The tactics lines of
 on a software renderer.
 
 Two drawing checks needed edits, because their boards are now recipe maps:
-`verify_canopy.gd` looks up the middle tile instead of assuming one, and
+`verify_canopy.gd` looks up the middle tile instead of assuming one and uses a
+forest that starts without elements, and
 `verify_meadow.gd` allows for a rock that already pressed the grass.
 
 The posting sheet and the waystone's card were looked at on a rendered map.

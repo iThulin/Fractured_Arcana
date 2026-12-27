@@ -100,6 +100,36 @@ public partial class CombatManager
         ConvergenceState.LastFightParty = standing;
     }
 
+    /// <summary>F-3 and CF3-12: without Aurel's annotation the Astrologer's spell finds the
+    /// Anchor, which starts the Fracture at two thirds of its health (20 of 30).</summary>
+    private void WoundConvergenceAnchor(Unit ward)
+    {
+        GuildSaveData save = SaveManager.ActiveSave;
+        if (ward == null || PlayerSession.DebugCombat || save == null || save.HasFlag("aurel_annotation"))
+            return;
+        ConvergenceState conv = save.Cycle?.Convergence;
+        if (conv == null || !conv.InProgress || conv.Step != ConvergenceState.FractureFight)
+            return;
+        ward.Stats.Health = Math.Max(1, ward.Stats.MaxHealth * 2 / 3);
+        ward.RefreshHealthBar();
+        combatUI?.AppendActionLog($"The Astrologer's spell hit the Anchor before the fight. " +
+                                  $"It starts at {ward.Stats.Health} of {ward.Stats.MaxHealth} health.");
+    }
+
+    /// <summary>Kassian changes form: the chronicle's line, then what the new form does.</summary>
+    private void AnnounceConvergenceForm(UnitDefinition form)
+    {
+        ConvergenceState conv = ConvergenceFightState();
+        if (conv == null || !form.IsBoss
+            || conv.Step is not (ConvergenceState.ReckoningFight or ConvergenceState.ReckoningSecondFight))
+            return;
+        string line = ChronicleScheduler.Line("chronicle_finale", "reckoning_shift",
+            new Dictionary<string, string> { ["path"] = (conv.Path ?? "").ToLowerInvariant() });
+        if (!string.IsNullOrEmpty(line))
+            combatUI?.AppendActionLog($"── {line} ──");
+        combatUI?.AppendActionLog(form.IntelDescription);
+    }
+
     // ── Pressure by order ────────────────────────────────────────────────
 
     /// <summary>The third front's gate is already down: SpawnGateDoors bars nothing.</summary>
@@ -110,6 +140,13 @@ public partial class CombatManager
     /// the way it does.</summary>
     private void ApplyConvergencePressure()
     {
+        ConvergenceState finale = ConvergenceFightState();
+        if (finale?.Step == ConvergenceState.ThresholdFight && finale.Path == "Restoration")
+            combatUI?.AppendActionLog($"── {StrategicView.ConvergenceFirstActivation(SaveManager.ActiveSave)} ──");
+        // The second fight opens on the form that goes on unread: nothing changes mid-fight.
+        if (finale?.Step == ConvergenceState.ReckoningSecondFight
+            && enemyUnits.Find(u => UnitRegistry.Get(u.DefinitionId)?.IsBoss == true) is Unit kassian)
+            AnnounceConvergenceForm(UnitRegistry.Get(kassian.DefinitionId));
         int order = ConvergenceWallOrder();
         if (order <= 0 || grid == null)
             return;

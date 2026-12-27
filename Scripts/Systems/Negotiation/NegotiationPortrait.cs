@@ -245,7 +245,7 @@ public partial class NegotiationPortrait : Control
         t.Timeout += () =>
         {
             if (_rig != null) { _rig.EyesClosed = false; _rig.QueueRedraw(); }
-            _blinkTimer.WaitTime = 2.6 + GD.Randf() * 2.2;
+            _blinkTimer.WaitTime = 2.6 + Random.Shared.NextDouble() * 2.2;
             _blinkTimer.Start();
         };
     }
@@ -335,12 +335,12 @@ public partial class NegotiationPortrait : Control
         if (_lastBlipAt >= 0 && now - _lastBlipAt < MinBlipGapSec) return;
         _lastBlipAt = now;
 
-        int idx = (int)(GD.Randi() % (uint)_bank.Count);
+        int idx = Random.Shared.Next(_bank.Count);
         if (_bank.Count > 1 && idx == _lastClip) idx = (idx + 1) % _bank.Count;
         _lastClip = idx;
 
         bool vowel = "aeiouyAEIOUY".IndexOf(ch) >= 0;
-        float wobble = 0.94f + GD.Randf() * 0.12f;
+        float wobble = 0.94f + Random.Shared.NextSingle() * 0.12f;
         _voice.Stream = _bank[idx];
         _voice.PitchScale = PitchFor(_archetype) * (vowel ? 1f : 1.06f) * wobble;
         _voice.Play();

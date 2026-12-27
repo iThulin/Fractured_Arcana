@@ -49,7 +49,7 @@ public partial class CombatManager
     private bool _objectiveDefeat;
 
     /// <summary>Guard so the banner does not re-announce every phase change.</summary>
-    private string _lastObjectiveBanner = "";
+    [NotSaved] private string _lastObjectiveBanner = "";
 
     // ── hold_zone (O4) state ─────────────────────────────────────────────
     /// <summary>Fixed once built (spec: "a fixed HashSet built once at map
@@ -65,7 +65,7 @@ public partial class CombatManager
     /// <summary>Latch: the gold zone overlay has been handed to the renderer.
     /// Attempted from RefreshObjectiveBanner (which re-fires on every phase
     /// change) so it lands as soon as grid + renderer both exist.</summary>
-    private bool _objectiveZoneShown;
+    [NotSaved] private bool _objectiveZoneShown;
 
     // ── protect (O3) state ───────────────────────────────────────────────
     /// <summary>The protect objective's ward, spawned player-side in
@@ -262,6 +262,7 @@ public partial class CombatManager
         GD.Print($"[Objective] Ward '{ward.DisplayName}' fielded " +
                  $"({def.MaxHealth} HP, {def.Armor} armor). Its death is the defeat.");
         combatUI?.AppendActionLog($"── Protect {ward.DisplayName}. ──");
+        WoundConvergenceAnchor(ward);
     }
 
     /// <summary>Called from HandleUnitDeath right after QueueDeathTriggers, so the

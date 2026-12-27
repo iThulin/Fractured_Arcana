@@ -27,7 +27,7 @@ public partial class CombatManager
     private MovementZoneRenderer _castZone;     // envelope outline
     private MovementZoneRenderer _aimZone;      // cursor-follow shape
     private TrajectoryTrace _trace;             // caster to hovered target
-    private readonly List<Unit> _markedUnits = new();
+    [NotSaved] private readonly List<Unit> _markedUnits = new();
 
     // Contrast rule: the envelope must win against the move zone. Saturated amber at
     // near-full alpha with a taller lip and a whisper of fill; the move zone is
@@ -210,7 +210,7 @@ public partial class CombatManager
 
     // ── Martial attack preview ───────────────────────────────────────────────
 
-    private bool _martialPreviewUp;
+    [NotSaved] private bool _martialPreviewUp;
 
     /// <summary>Effective martial reach, mirroring TryMartialAttack: stance bonus,
     /// and +1 for a ranged shot from above the target.</summary>
@@ -290,7 +290,7 @@ public partial class CombatManager
         var aim = hovered.CurrentTile.Axial;
         string strike = crew.IsMartial && MartialBlockReason(crew, hovered) == null ? $"  ·  Click: strike ({crew.AttackDamage})" : "";
         string shots = crew.StationShotsLeft <= 0 ? " (spent this round)" : "";
-        combatUI?.SetHintText($"Alt+click: fire the {st.Label} ({st.Damage}, {st.Ap} AP, throws {st.Push}){shots}{strike}");
+        combatUI?.SetHintText($"{UIContent.AltKey}+click: fire the {st.Label} ({st.Damage}, {st.Ap} AP, throws {st.Push}){shots}{strike}");
         _martialHintSet = true;
         if (grid.Distance(center, aim) >= 1)
         {
@@ -366,7 +366,7 @@ public partial class CombatManager
             string into = land.Count > 0 ? (next != null && next.IsHazardous ? "into the fire" : "back one tile")
                         : next?.Occupant != null ? $"into {next.Occupant.DisplayName}"
                         : "into the wall";
-            combatUI?.SetHintText($"Click: strike ({attacker.AttackDamage})  ·  Ctrl+click: shove {into}");
+            combatUI?.SetHintText($"Click: strike ({attacker.AttackDamage})  ·  {UIContent.CtrlKey}+click: shove {into}");
             _martialHintSet = true;
             if (land.Count > 0)
                 _aimZone.ShowOutline(new HashSet<Vector2I>(land), grid, AimBurstColor, 0.16f);
@@ -379,7 +379,7 @@ public partial class CombatManager
         }
     }
 
-    private bool _martialHintSet;
+    [NotSaved] private bool _martialHintSet;
 
     private void ClearMartialPreview()
     {

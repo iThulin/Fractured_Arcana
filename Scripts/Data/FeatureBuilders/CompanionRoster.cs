@@ -183,7 +183,7 @@ public static class CompanionRoster
             return new List<string>();
         }
 
-        // The finale (docs/convergence_finale_v3_siege.md, section 4): whoever is posted
+        // The finale (docs/convergence_finale_v3_siege.md, section 3): whoever is posted
         // where the fight in progress is fought. Null outside a finale fight, and for a
         // place the posting screen never wrote.
         List<string> posted = save.Cycle?.Convergence?.PostedNow();
@@ -241,7 +241,7 @@ public static class CompanionRoster
         if (save == null || string.IsNullOrEmpty(companionId)) return null;
 
         var c = save.Companions.FirstOrDefault(x => x.Id == companionId);
-        if (c == null || c.IsPermadead || c.IsRecruited) return null;
+        if (c == null || c.IsPermadead || c.IsRecruited || c.HasLeftGuild) return null;
 
         c.IsAvailable = true;
         c.IsRecruited = true;
@@ -296,7 +296,7 @@ public static class CompanionRoster
         if (save == null) return false;
 
         var c = save.Companions.FirstOrDefault(x => x.Id == companionId);
-        if (c == null || c.IsRecruited || !c.IsAvailable || c.IsPermadead)
+        if (c == null || c.IsRecruited || !c.IsAvailable || c.IsPermadead || c.HasLeftGuild)
             return false;
 
         if (save.Gold < c.RecruitmentCost) return false;
@@ -342,6 +342,46 @@ public static class CompanionRoster
         c.FieldPartyId = "";
         SaveManager.Save();
         return true;
+    }
+
+    /// <summary>A companion leaves the guild for the rest of this timeline: alive, off every
+    /// force and errand, their equipment back in the stores, and not for hire again. Safe to
+    /// call twice. The caller saves.</summary>
+    public static void LeaveGuild(GuildSaveData save, string companionId)
+    {
+        var c = save?.Companions?.FirstOrDefault(x => x != null && x.Id == companionId);
+        if (c == null || c.HasLeftGuild) return;
+
+        c.HasLeftGuild = true;
+        c.IsRecruited = false;
+        c.IsAvailable = false;
+        c.Posting = CompanionPosting.Campus;
+        c.FieldPartyId = "";
+        save.ActivePartyCompanionIds.Remove(c.Id);
+        ExpeditionAnchors.ReconcilePostings(save.Cycle);
+        save.Cycle.Council?.ActiveMissions?.RemoveAll(m => m.CompanionId == c.Id);
+        foreach (var poi in save.Cycle.World?.Pois ?? new List<WorldPoi>())
+        {
+            if (poi != null && poi.OverseerCompanionId == c.Id)
+            {
+                poi.OverseerCompanionId = "";
+            }
+        }
+
+        if (save.Armory != null)
+        {
+            foreach (EquipmentSlot slot in System.Enum.GetValues<EquipmentSlot>())
+            {
+                save.Armory.Unequip(c.Id, slot);
+            }
+            save.Armory.UnequipSecondWeapon(c.Id);
+            foreach (var item in save.Armory.GetBelt(c.Id).ToList())
+            {
+                save.Armory.UnequipBelt(c.Id, item.InstanceId);
+            }
+        }
+        SaveManager.MarkDirty();
+        GD.Print($"[Companion] {c.Name} has left the guild.");
     }
 
     public static bool RemoveFromParty(string companionId)

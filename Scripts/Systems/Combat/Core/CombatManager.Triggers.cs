@@ -391,6 +391,7 @@ public partial class CombatManager
                 return new RegrowthEffect(t.Carrier, t.Def.GetIntParam("threshold", 20), this);
             case "mode_shift":
                 return new ModeShiftEffect(t.Carrier, t.Def.GetIntParam("threshold", 25),
+                                           t.Def.GetIntParam("healthPercent", 0),
                                            t.Def.GetStringParam("profile", ""), this);
             // ── U3d composition ──
             // bodyguard is an AURA (Unit.BodyguardedBy, recomputed in ApplyEnemyAuras)
@@ -597,8 +598,16 @@ public partial class CombatManager
     {
         if (unit.FieldProfile is not ("korro_practice_dummy" or "korro_dummy_rack"))
             return;
-        unit.OnTileLeft += _ => RefreshBodyguards(roster);
+        unit.OnTileLeft += new PracticeGuard(roster).OnTileLeft;
         RefreshBodyguards(roster);
+    }
+
+    /// <summary>A named listener, because a saved fight has to find it again in a newer build.</summary>
+    private sealed class PracticeGuard
+    {
+        private readonly List<Unit> _roster;
+        public PracticeGuard(List<Unit> roster) => _roster = roster;
+        public void OnTileLeft(TileData left) => RefreshBodyguards(_roster);
     }
 
     private static void RefreshBodyguards(List<Unit> roster)
@@ -1538,8 +1547,9 @@ public sealed class RegrowthEffect : IEffect
 }
 
 /// <summary>Mode Shift (U3c): once cumulative combat damage crosses `threshold`, the
-/// unit adopts another UnitDefinition's profile: stats, behaviour key and tags. Once
-/// per combat. The swap is QUEUED here and applied at the head of the unit's next
+/// unit adopts another UnitDefinition's profile: stats, behaviour key and tags. With
+/// `healthPercent` it goes by the health it has left instead, so the point moves with the
+/// fight's difficulty. Once per combat. The swap is QUEUED here and applied at the head of the unit's next
 /// activation (CombatManager.EnemyIntents), never mid-turn: §7a P2 says the UI states
 /// rules and never lies about the turn in progress, and a unit that transformed
 /// between telegraph and execution would be exactly that lie.</summary>
@@ -1547,10 +1557,16 @@ public sealed class ModeShiftEffect : IEffect
 {
     private readonly Unit _carrier;
     private readonly int _threshold;
+    private readonly int _healthPercent;
     private readonly string _profile;
     private readonly CombatManager _cm;
-    public ModeShiftEffect(Unit carrier, int threshold, string profile, CombatManager cm)
-    { _carrier = carrier; _threshold = threshold; _profile = profile; _cm = cm; }
+    public ModeShiftEffect(Unit carrier, int threshold, int healthPercent, string profile, CombatManager cm)
+    { _carrier = carrier; _threshold = threshold; _healthPercent = healthPercent; _profile = profile; _cm = cm; }
+
+    /// <summary>How much more damage the carrier takes before it changes.</summary>
+    internal static int DamageLeft(Unit unit, int threshold, int healthPercent) => Math.Max(0, healthPercent > 0
+        ? unit.Stats.Health - unit.Stats.MaxHealth * healthPercent / 100
+        : threshold - unit.DamageTakenThisCombat);
 
     public string[] Tags { get; private set; } = { "Ability", "Buff" };
     public IEffect WithTag(string tag) { Tags = new[] { tag }; return this; }
@@ -1562,7 +1578,7 @@ public sealed class ModeShiftEffect : IEffect
             return;
         if (_carrier.HasModeShifted || !string.IsNullOrEmpty(_carrier.PendingProfileId))
             return;                                   // already shifted, or already armed
-        if (_carrier.DamageTakenThisCombat < _threshold)
+        if (DamageLeft(_carrier, _threshold, _healthPercent) > 0)
             return;
         if (string.IsNullOrEmpty(_profile) || UnitRegistry.Get(_profile) == null)
         {
@@ -1571,7 +1587,7 @@ public sealed class ModeShiftEffect : IEffect
         }
         _carrier.PendingProfileId = _profile;
         string msg = UIContent.FormatLogLine(_carrier.Name, "Mode Shift",
-            "something gives way", $"{_carrier.DamageTakenThisCombat}/{_threshold}, it changes next turn");
+            "changes form on its next turn", $"{_carrier.Stats.Health}/{_carrier.Stats.MaxHealth} HP");
         GD.Print(msg);
         _cm?.AppendCombatLog(msg);
     }
@@ -1607,7 +1623,6 @@ public sealed class RedactEffect : IEffect
     private readonly Unit _carrier, _victim;
     private readonly int _count;
     private readonly CombatManager _cm;
-    private static readonly Random Rng = new();
 
     public RedactEffect(Unit carrier, Unit victim, int count, CombatManager cm)
     { _carrier = carrier; _victim = victim; _count = count; _cm = cm; }
@@ -1644,7 +1659,7 @@ public sealed class RedactEffect : IEffect
         var names = new List<string>();
         for (int i = 0; i < _count && hand.Count > 0; i++)
         {
-            var card = hand[Rng.Next(hand.Count)];
+            var card = hand[(int)(GD.Randi() % (uint)hand.Count)];
             names.Add(card.CardName ?? card.TopHalf?.Name ?? "a card");
             if (!_victim.DeckData.ExileFromHand(card))
             {

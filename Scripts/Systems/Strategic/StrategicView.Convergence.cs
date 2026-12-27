@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // StrategicView.Convergence.cs  (partial of StrategicView)
@@ -18,11 +19,11 @@ using System.Collections.Generic;
 //                 Line), ConvergenceState.cs (Step, Phase, Path),
 //                 EncounterRouter.cs (the fight round trip),
 //                 TimelineAnchors.cs (a lost finale fight)
-// See:            docs/convergence_finale_spec_v2.md (sections 3 to 5),
+// See:            docs/convergence_finale_v3_siege.md,
 //                 docs/chronicle_finale_v1.md (How it plays, Appendix D)
 //
 // Built so far: every panel step, the path choice with the Restoration
-// gate, the Fracture, a placeholder Reckoning (stage 1), and the Walls:
+// gate, the Fracture, the Reckoning (stage 2), and the Walls:
 // three front fights on windows compiled from the player's campus, their
 // results, and a Fracture whose reinforcements come only through lost
 // fronts (docs/convergence_finale_v3_siege.md, stage 2, first increment),
@@ -34,10 +35,9 @@ using System.Collections.Generic;
 // companions: damage carried, the downed out, a lost front's survivors
 // falling back to the hall and the muster that chooses among them
 // (fourth and fifth increments).
-// Not yet: the Teleport Sigil's move, posted
-// archmagi and their powers, the Grounds, the Thresholds,
-// the Reckoning's own units, and the council, fates and seventh light,
-// whose arguments are passed empty until then.
+// The council, dissent, the seventh light, the fates and the minutes
+// (StrategicView.ConvergenceCouncil.cs, spec stage 1).
+// Not yet: posted archmagi and one-use powers (stage 4).
 // ============================================================
 
 public partial class StrategicView
@@ -51,14 +51,19 @@ public partial class StrategicView
     private const string ConvergenceHallRecipe = "ceremony_hall_sundering";
 
     private const string FightFrontPrefix = ConvergenceState.FrontFightPrefix;
-    private const string FightFracture = "fight:fracture";
-    private const string FightThreshold = "fight:threshold";
-    private const string FightReckoning = "fight:reckoning";
+    private const string FightFracture = ConvergenceState.FractureFight;
+    private const string FightThreshold = ConvergenceState.ThresholdFight;
+    private const string FightReckoning = ConvergenceState.ReckoningFight;
+    private const string FightReckoningSecond = ConvergenceState.ReckoningSecondFight;
 
-    // Spec v2 section 3.2: the wall is fixed (R-F1). No year escalation is applied.
+    // CF3-13: the wall is fixed (R-F1). No year escalation is applied.
     private const float WallMult = 1.6f;
     private const float FractureMult = 2.0f;
+    private const float ThresholdMult = 2.2f;
     private const float ReckoningMult = 2.4f;
+    /// <summary>F-17: added to the Reckoning for each of Synthesis's three questions answered
+    /// without what the question asks for.</summary>
+    private const float MissedAnswerMult = 0.1f;
     /// <summary>S6, revised: a wall is a six-round hold. It ends sooner if the attackers break.</summary>
     private const int WallHoldRounds = 6;
 
@@ -70,7 +75,7 @@ public partial class StrategicView
         "walls", "posting", FightFrontPrefix + "1", FightFrontPrefix + "2", FightFrontPrefix + "3", "muster",
         "fracture", "mirror", FightFracture, "fracture_won",
         "threshold", FightThreshold, "question_1", "question_2", "question_3",
-        "reckoning", FightReckoning, "reckoning_won",
+        "reckoning", FightReckoning, "reckoning_mid", FightReckoningSecond, "reckoning_won",
         "aftermath", "anchor", "fates", "conferral", "minutes",
     };
 
@@ -211,9 +216,10 @@ public partial class StrategicView
     private static bool ConvergenceIsFight(string step) =>
         step != null && step.StartsWith("fight:", StringComparison.Ordinal);
 
-    /// <summary>The Threshold has no fight yet (siege spec, stage 4).</summary>
-    private static bool ConvergenceHasFight(string step) =>
-        step == FightFracture || step == FightReckoning || ConvergenceFrontSlot(step) >= 0;
+    /// <summary>The second fight with Kassian is Synthesis's alone.</summary>
+    private static bool ConvergenceHasFight(ConvergenceState conv, string step) =>
+        step == FightFracture || step == FightThreshold || step == FightReckoning || ConvergenceFrontSlot(step) >= 0
+        || (step == FightReckoningSecond && conv.Path == "Synthesis");
 
     /// <summary>Which of the three wall fights a step is (0 to 2), or -1.</summary>
     private static int ConvergenceFrontSlot(string step)
@@ -260,7 +266,7 @@ public partial class StrategicView
             string step = ConvergenceSteps[i];
             if (ConvergenceIsFight(step))
             {
-                if (!ConvergenceHasFight(step))
+                if (!ConvergenceHasFight(conv, step))
                 {
                     i++;
                     continue;
@@ -304,6 +310,9 @@ public partial class StrategicView
             {
                 // A reload at this step asks again, so an earlier answer must not linger.
                 ConvergenceClearPathFlags(save);
+                conv.Path = "";
+                conv.Dissenters = null;
+                conv.AnchorId = "";
             }
             var panel = step == "walls"
                 ? ConvergenceWallsPanel()
@@ -317,6 +326,19 @@ public partial class StrategicView
             if (step == "commit")
             {
                 ConvergenceGateRestoration(save, panel);
+                ConvergenceStateAnswerCosts(save, panel);
+            }
+            else if (step == "question_1")
+            {
+                panel.Body += "\n\nThere are three questions. Some answers appear only if you learned something this timeline, or because of your school. Each question you answer without one of those makes the last fights harder.";
+            }
+            else if (step == "reckoning" && conv.Path == "Synthesis")
+            {
+                panel.Body += ConvergenceMissedAnswersLine(save);
+            }
+            else if (step == "reckoning_mid")
+            {
+                panel.Body += "\n\nYou must fight Kassian once more. Everyone keeps the health they have now.";
             }
             int next = i + 1;
             int same = i;
@@ -327,6 +349,10 @@ public partial class StrategicView
                     ConvergenceRunIndex(same);   // no answer was recorded: ask again
                     return;
                 }
+                if (step == "fates")
+                {
+                    ConvergenceApplyFates(save, conv);
+                }
                 ConvergenceRunIndex(next);
             });
             return;
@@ -335,7 +361,7 @@ public partial class StrategicView
     }
 
     /// <summary>Record the step in progress before it shows or launches, so a reload resumes
-    /// here (spec v2 section 4.1).</summary>
+    /// here.</summary>
     private static void ConvergenceMark(ConvergenceState conv, string step)
     {
         conv.Step = step;
@@ -376,13 +402,14 @@ public partial class StrategicView
             case FightThreshold:
                 return "threshold";
             case FightReckoning:
+            case FightReckoningSecond:
                 return "reckoning";
         }
         return "none";
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  The path (spec v2 section 3.1)
+    //  The path
     // ══════════════════════════════════════════════════════════════════════
 
     private static int ConvergenceShardsHeld(GuildSaveData save)
@@ -408,6 +435,10 @@ public partial class StrategicView
         bool changed = flags.Remove("convergence_path_restoration");
         changed |= flags.Remove("convergence_path_harness");
         changed |= flags.Remove("convergence_path_synthesis");
+        for (int n = 1; n <= SynthesisQuestions; n++)
+        {
+            changed |= flags.Remove($"synthesis_kept_{n}");   // an earlier year's answers
+        }
         if (changed)
         {
             SaveManager.MarkDirty();
@@ -514,6 +545,9 @@ public partial class StrategicView
         var campaign = save.Cycle.Campaign;
         string traitor = save.Ledger?.CoConspiratorId ?? "";
         string traitorDisp = ConvergenceDisposition(campaign, traitor);
+        string councilVotes = ConvergenceCouncilVotes(save, out string councilSplit);
+        List<string> dissenters = ConvergenceDissenters(save, conv);
+        string anchor = ConvergenceAnchorAt(save, conv, step);
 
         var args = new Dictionary<string, string>
         {
@@ -522,16 +556,14 @@ public partial class StrategicView
             ["traitor_disp"] = traitorDisp,
             ["fragments_home"] = ConvergenceShardsHeld(save).ToString(),
             ["lost_phase"] = lostPhase,
-            // Composed in stage 4 (spec v2 section 3.3). Until then nobody votes, nobody
-            // dissents, and the anchor step has no anchor and is skipped.
-            ["council_split"] = "empty",
-            ["dissent"] = "false",
-            ["anchor"] = "none",
-            ["council_votes"] = "",
-            ["dissenter_names"] = "",
+            ["council_split"] = councilSplit,
+            ["dissent"] = dissenters.Count > 0 ? "true" : "false",
+            ["anchor"] = anchor,
+            ["council_votes"] = councilVotes,
+            ["dissenter_names"] = ConvergenceNames(save, dissenters),
             ["front_news"] = ConvergenceFrontNews(save, conv),
-            ["companion_fates"] = "",
-            ["reading_recap"] = "",
+            ["companion_fates"] = ConvergenceFates(save, conv, anchor),
+            ["reading_recap"] = ConvergenceRecap(save),
         };
 
         int seatsPresent = 0;
@@ -575,7 +607,7 @@ public partial class StrategicView
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  The fights (spec v2 section 3.2)
+    //  The fights
     // ══════════════════════════════════════════════════════════════════════
 
     private static string ConvergenceLine(string key, Dictionary<string, string> args) =>
@@ -669,32 +701,216 @@ public partial class StrategicView
         return def;
     }
 
-    /// <summary>The Reckoning, stage 1 form: the old I1 roster with the Foregone as the leader
-    /// to slay. Kassian and his per-path forms replace this in stage 3.</summary>
-    private static EncounterDefinition ConvergenceBuildReckoning(out string problem)
+    private const int SynthesisQuestions = 3;
+
+    private static int ConvergenceMissedAnswers(GuildSaveData save)
     {
+        int missed = 0;
+        for (int n = 1; n <= SynthesisQuestions; n++)
+        {
+            if (!save.Cycle.HasFlag($"synthesis_kept_{n}"))
+            {
+                missed++;
+            }
+        }
+        return save.Cycle.Convergence.Path == "Synthesis" ? missed : 0;
+    }
+
+    private static float ConvergenceReckoningMult(GuildSaveData save) =>
+        ReckoningMult + MissedAnswerMult * ConvergenceMissedAnswers(save);
+
+    /// <summary>What the three answers did to the Reckoning, in numbers. Damage takes all of the
+    /// multiplier and health its square root (CombatManager.QueueEncounterFromContext).</summary>
+    private static string ConvergenceMissedAnswersLine(GuildSaveData save)
+    {
+        int missed = ConvergenceMissedAnswers(save);
+        if (missed == 0)
+        {
+            return "\n\nYou had what all three questions asked for. The last fights are no harder.";
+        }
+        float ratio = ConvergenceReckoningMult(save) / ReckoningMult;
+        return $"\n\nYou answered {missed} of the three questions without what they asked for. In the last fights "
+             + $"enemies deal {Mathf.RoundToInt((ratio - 1f) * 100f)}% more damage "
+             + $"and have {Mathf.RoundToInt((Mathf.Sqrt(ratio) - 1f) * 100f)}% more health.";
+    }
+
+    /// <summary>Restoration's Threshold: what comes up through the breach as each shard goes
+    /// home, by the shard's key.</summary>
+    private static readonly Dictionary<string, string[]> ConvergenceShardForces = new()
+    {
+        [Pinnacles.Hearth] = new[] { "gale_caller" },
+        [Pinnacles.Athenaeum] = new[] { "veil_warper", "veil_warper" },
+        [Pinnacles.StilledHour] = new[] { "astrologer_read_ahead", "astrologer_read_ahead" },
+        [Pinnacles.Oathhall] = new[] { "carrion_hound", "carrion_hound" },
+        [Pinnacles.PatternFoundry] = new[] { "clockwork_bulwark" },
+        [Pinnacles.Ossuary] = new[] { "caster_grave_caller", "carrion_hound" },
+    };
+
+    /// <summary>The shards held, in the order the guild collected them: the permanent ledger
+    /// keeps its flags in the order they were set.</summary>
+    private static List<string> ConvergenceShardsInOrder(GuildSaveData save)
+    {
+        List<string> flags = save.Ledger?.MetaNarrativeFlags ?? new List<string>();
+        return ConvergenceShardKeys.Where(key => Pinnacles.Has(save, key))
+            .OrderBy(key => flags.IndexOf($"fragment_{key}_collected") is int at && at >= 0 ? at : int.MaxValue)
+            .ToList();
+    }
+
+    /// <summary>The Threshold (docs/convergence_finale_v3_siege.md, section 4): survive while
+    /// the shards go home, take the breach, or hold the place between, by the path.</summary>
+    private static EncounterDefinition ConvergenceBuildThreshold(GuildSaveData save, out string problem)
+    {
+        string path = save.Cycle.Convergence.Path ?? "";
         var def = new EncounterDefinition
         {
-            Id = "reckoning_placeholder",
-            DisplayName = "The Reckoning",
+            Id = $"threshold_{path.ToLowerInvariant()}",
+            DisplayName = "The Threshold",
             Tier = EncounterTier.Siege,
             TerrainType = "Plains",
             MapRecipe = ConvergenceHallRecipe,
-            DifficultyMult = ReckoningMult,
+            DifficultyMult = ThresholdMult,
             Objective = new CombatObjectiveDef
             {
-                Kind = CombatObjectiveDef.KindSlay,
-                Description = ConvergenceLine("objective", new Dictionary<string, string> { ["phase"] = "reckoning" }),
+                Description = ConvergenceLine("objective", new Dictionary<string, string>
+                {
+                    ["phase"] = "threshold", ["path"] = path.ToLowerInvariant(),
+                }),
             },
         };
-        if (!ConvergenceAddUnits(def.Enemies, ReckoningMult, out problem,
-                "astrologer_foregone",
-                "astrologer_sealkeeper", "astrologer_sealkeeper",
+        string[] opening;
+        switch (path)
+        {
+            case "Restoration":
+            {
+                List<string> shards = ConvergenceShardsInOrder(save);
+                if (shards.Count < ConvergenceShardKeys.Length)
+                {
+                    problem = $"Restoration needs all six shards and {shards.Count} are held.";
+                    return null;
+                }
+                def.Objective.Kind = CombatObjectiveDef.KindSurvive;
+                def.Objective.Rounds = shards.Count;
+                opening = new[] { "astrologer_sealkeeper", "astrologer_sealkeeper" }
+                    .Concat(ConvergenceShardForces[shards[0]]).ToArray();
+                for (int i = 1; i < shards.Count; i++)
+                {
+                    if (!ConvergenceAddWave(def, i + 1, ConvergenceActivation(shards[i]), out problem,
+                            ConvergenceShardForces[shards[i]]))
+                    {
+                        return null;
+                    }
+                }
+                break;
+            }
+            case "Harness":
+                def.Objective.Kind = CombatObjectiveDef.KindCapture;
+                def.Objective.Rounds = 8;
+                def.Objective.ZoneAnchor = "enemy_anchor";
+                def.Objective.ZoneRadius = 1;
+                opening = new[] { "astrologer_foregone", "astrologer_sealkeeper", "astrologer_sealkeeper", "caster_grave_caller" };
+                break;
+            case "Synthesis":
+                def.Objective.Kind = CombatObjectiveDef.KindHoldZone;
+                def.Objective.Rounds = 5;
+                def.Objective.BreachLimit = 2;
+                def.Objective.Outnumber = true;
+                def.Objective.ZoneAnchor = "center";
+                def.Objective.ZoneRadius = 1;
+                opening = new[] { "veil_warper", "veil_warper", "mirage_hunter", "mirage_hunter" };
+                break;
+            default:
+                problem = $"No path was chosen ('{path}'), so the Threshold has no fight.";
+                return null;
+        }
+        if (path != "Restoration" && !ConvergenceAddWave(def, 3, "Two more Read-Ahead come into the hall.", out problem,
                 "astrologer_read_ahead", "astrologer_read_ahead"))
         {
             return null;
         }
-        return def;
+        return ConvergenceAddUnits(def.Enemies, ThresholdMult, out problem, opening) ? def : null;
+    }
+
+    private static string ConvergenceActivation(string shard) =>
+        ConvergenceLine("activation", new Dictionary<string, string> { ["piece"] = shard });
+
+    /// <summary>The first shard goes home as the fight opens, so its line is said then
+    /// (CombatManager.ConvergencePressure.cs). The rest are said by their waves.</summary>
+    internal static string ConvergenceFirstActivation(GuildSaveData save) =>
+        ConvergenceActivation(ConvergenceShardsInOrder(save)[0]);
+
+    private static bool ConvergenceAddWave(EncounterDefinition def, int round, string announce, out string problem,
+        params string[] ids)
+    {
+        var wave = new ReinforcementWave { Round = round, Announce = announce };
+        def.Waves.Add(wave);
+        return ConvergenceAddUnits(wave.Enemies, def.DifficultyMult, out problem, ids);
+    }
+
+    /// <summary>Kassian's first form on each path, by the code's path id. On Restoration and
+    /// Dominion the form he changes into is named in the unit's own data.</summary>
+    private static readonly Dictionary<string, string> ConvergenceKassian = new()
+    {
+        ["Restoration"] = "kassian_restoration",
+        ["Harness"] = "kassian_dominion",
+        ["Synthesis"] = "kassian_synthesis",
+    };
+    private const string KassianUnread = "kassian_unread";
+
+    /// <summary>CF3-5: at most this many Corrupted seats' elites stand with Kassian.</summary>
+    private const int ReckoningElites = 2;
+
+    /// <summary>The Corrupted seats whose elite joins Kassian: those whose column came through
+    /// a front that was lost, in the fronts' own order.</summary>
+    private static List<string> ConvergenceReckoningSeats(GuildSaveData save)
+    {
+        var seats = new List<string>();
+        Dictionary<string, string> results = save.Cycle.Convergence.FrontResults;
+        foreach (string front in ConvergenceFronts)
+        {
+            if (results != null && results.TryGetValue(front, out string result) && result == "lost")
+            {
+                seats.AddRange(ConvergenceColumnsAt(save, front).FindAll(ConvergenceColumns.ContainsKey));
+            }
+        }
+        return seats.Count > ReckoningElites ? seats.GetRange(0, ReckoningElites) : seats;
+    }
+
+    /// <summary>The Reckoning (docs/convergence_finale_v3_siege.md, section 5): kill Kassian.
+    /// On Synthesis there is a second fight, against the form that goes on unread.</summary>
+    private static EncounterDefinition ConvergenceBuildReckoning(GuildSaveData save, bool second, out string problem)
+    {
+        var def = new EncounterDefinition
+        {
+            Id = second ? "reckoning_second" : "reckoning",
+            DisplayName = "The Reckoning",
+            Tier = EncounterTier.Siege,
+            TerrainType = "Plains",
+            MapRecipe = ConvergenceHallRecipe,
+            DifficultyMult = ConvergenceReckoningMult(save),
+            Objective = new CombatObjectiveDef
+            {
+                Kind = CombatObjectiveDef.KindSlay,
+                Description = ConvergenceLine("objective",
+                    new Dictionary<string, string> { ["phase"] = second ? "reckoning_2" : "reckoning" }),
+            },
+        };
+        string path = save.Cycle.Convergence.Path ?? "";
+        if (!ConvergenceKassian.TryGetValue(path, out string kassian))
+        {
+            problem = $"No path was chosen ('{path}'), so Kassian has no form.";
+            return null;
+        }
+        var ids = second
+            ? new List<string> { KassianUnread, "astrologer_sealkeeper", "astrologer_read_ahead" }
+            : new List<string> { kassian, "astrologer_sealkeeper", "astrologer_sealkeeper", "astrologer_read_ahead" };
+        if (!second)
+        {
+            foreach (string seat in ConvergenceReckoningSeats(save))
+            {
+                ids.Add(ConvergenceColumns[seat].elite);
+            }
+        }
+        return ConvergenceAddUnits(def.Enemies, def.DifficultyMult, out problem, ids.ToArray()) ? def : null;
     }
 
     /// <summary>Hand the step's fight to the router and leave for the battlefield. The return
@@ -713,9 +929,13 @@ public partial class StrategicView
         {
             def = ConvergenceBuildFracture(save, out problem);
         }
-        else if (step == FightReckoning)
+        else if (step == FightThreshold)
         {
-            def = ConvergenceBuildReckoning(out problem);
+            def = ConvergenceBuildThreshold(save, out problem);
+        }
+        else if (step == FightReckoning || step == FightReckoningSecond)
+        {
+            def = ConvergenceBuildReckoning(save, step == FightReckoningSecond, out problem);
         }
 
         var router = EncounterRouter.Ensure(GetTree());
@@ -725,6 +945,14 @@ public partial class StrategicView
             return;
         }
 
+#if DEBUG
+        if (FinaleWalk.Active)
+        {
+            FinaleWalk.NoteFight(step, def);
+            ConvergenceWalkFight();
+            return;
+        }
+#endif
         router.BeginFight(def, StrategicScenePath);
         ConvergenceState.LastFightParty = null;   // only this fight's own report is read on return
 
@@ -752,7 +980,7 @@ public partial class StrategicView
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  The Walls (docs/convergence_finale_v3_siege.md, sections 4 and 5)
+    //  The Walls (docs/convergence_finale_v3_siege.md, section 3)
     // ══════════════════════════════════════════════════════════════════════
 
     /// <summary>The panel that sends the player out to the walls (C2: the Second lets go from
@@ -926,7 +1154,7 @@ public partial class StrategicView
 
     /// <summary>A wall fight came back. Held or lost, it is decided and never fought again (S3).
     /// A wall lost on its objective costs nothing but the wall. Only the wizard falling there
-    /// costs an Anchor, and the last Anchor ends the finale (siege spec, section 5).</summary>
+    /// costs an Anchor, and the last Anchor ends the finale (siege spec, section 3).</summary>
     private void ConvergenceAfterFront(GuildSaveData save, ConvergenceState conv, int slot, int index)
     {
         string front = ConvergenceFrontAt(conv, slot);
@@ -982,10 +1210,22 @@ public partial class StrategicView
         {
             Id = "convergence_front_lost",
             Title = $"{name} Is Lost",
-            Body = $"{how}{partyNews}\n\n{line}\n\n{ConvergenceHealthLine(conv)}",
+            Body = $"{how}{partyNews}{ConvergenceBrokeThrough(save, front)}\n\n{line}\n\n{ConvergenceHealthLine(conv)}",
         };
         panel.Choices.Add(new EncounterChoice { Label = "Fall back." });
         ShowFloatedPanelNarrative(panel, () => ConvergenceRunIndex(index + 1));
+    }
+
+    /// <summary>CF3-5, said when it happens: whose elite came through this lost front and will
+    /// stand with Kassian. "" when nobody's did.</summary>
+    private static string ConvergenceBrokeThrough(GuildSaveData save, string front)
+    {
+        List<string> here = ConvergenceColumnsAt(save, front);
+        var names = ConvergenceReckoningSeats(save).FindAll(here.Contains)
+            .ConvertAll(seat => UnitRegistry.Get(ConvergenceColumns[seat].elite).ThreatLabel);
+        return names.Count == 0
+            ? ""
+            : $"\n\nBecause this front fell, Kassian will have more help in the last fight: {string.Join(" and ", names)}.";
     }
 
     /// <summary>The news of the three fronts for the panel after the Fracture, one paragraph

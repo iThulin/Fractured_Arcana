@@ -1,0 +1,24 @@
+{
+  "id": "kassian_unread",
+  "threatLabel": "Kassian, Unread",
+  "role": "boss",
+  "factionId": "astrologer",
+  "intelDescription": "His plan is always shown. It changes every turn: he shoots the nearest unit, then your healthiest unit, then charges a blast at a marked tile and releases it on the turn after.",
+  "maxHealth": 60,
+  "baseSpeed": 1,
+  "readiness": 5,
+  "armor": 0,
+  "attackRange": 5,
+  "attackDamage": 5,
+  "preferredDistance": 4,
+  "behaviorKey": "ranged_kite",
+  "intentCycle": [
+    "ranged_kite",
+    "melee_target_highest_hp",
+    "ranged_charge"
+  ],
+  "cycleLoops": true,
+  "colorR": 0.62,
+  "colorG": 0.6,
+  "colorB": 0.7
+}

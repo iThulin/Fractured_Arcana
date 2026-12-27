@@ -41,7 +41,7 @@ func run():
 	grid.Theme = 1
 	grid.GridWidth = 14
 	grid.GridHeight = 12
-	grid.MapSeed = 422
+	grid.MapSeed = 425 # a forest with no leyline, so no tile starts with an element
 	root.add_child(field)
 	await frames(20)
 	field.get_node("CameraController").set_process(false)
@@ -192,7 +192,9 @@ func run():
 	# Holding Alt draws the element marks. Arcane has no mark, but the trees still open over it.
 	var zone: Node3D = load("res://Scripts/Systems/Combat/Core/MovementZoneRenderer.cs").new()
 	field.add_child(zone)
+	check(not zone.HasElementsToShow(grid), "Alt hint without elements")
 	grid.MapEventImbuePatch(coord, 0, 5)
+	check(zone.HasElementsToShow(grid), "Alt hint for arcane ground on a map with trees")
 	await frames(18)
 	check(opening(center) < 0.01, "Element without Alt")
 	zone.RefreshGroundMarks(grid)
@@ -201,12 +203,15 @@ func run():
 	zone.ClearGroundMarks()
 	await frames(18)
 	check(opening(center) < 0.01, "Element after Alt")
-	zone.free()
 	grid.EnableCanopyProps = false
 	grid.SpawnCanopyProps()
 	await frames(3)
 	check(get_nodes_in_group("canopy_props").is_empty(), "Disabled canopy still rendered")
 	check(not manager.is_processing(), "Disabled feeder")
+	check(not zone.HasElementsToShow(grid), "Alt hint for arcane ground without trees")
+	grid.MapEventImbuePatch(coord, 1, 1)
+	check(zone.HasElementsToShow(grid), "Alt hint for fire without trees")
+	zone.free()
 	check(ground != null and ground.get_width() == 1 and ground.get_image().get_pixel(0, 0).g == 0.0,
 		"Contact wash survived canopy removal")
 	grid.EnableCanopyProps = true

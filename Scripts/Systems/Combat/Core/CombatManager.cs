@@ -90,16 +90,16 @@ public partial class CombatManager : Node3D
 
     // ── Selection state ─────────────────────────────────────────────────────
     private Unit selectedUnit = null;
-    private Unit inspectedEnemyUnit = null;
-    private HashSet<Vector2I> currentMoveTiles = new();
-    private Unit _hoveredUnit = null;
+    [NotSaved] private Unit inspectedEnemyUnit = null;
+    [NotSaved] private HashSet<Vector2I> currentMoveTiles = new();   // drawn again when the unit is selected
+    [NotSaved] private Unit _hoveredUnit = null;
     private SchoolAttunementUI schoolAttunementUI;
 
     // ── Tile highlighting state ─────────────────────────────────────────────
     private HashSet<Vector2I> _targetHighlightTiles = new();
     // combat_ui §8 aura hover extents: tiles ringed to show a selected player
     // construct's aura radius (Sentinel armor / Lattice / Foundry damage).
-    private readonly HashSet<Vector2I> _auraHighlightTiles = new();
+    [NotSaved] private readonly HashSet<Vector2I> _auraHighlightTiles = new();
     private bool _isCardBeingDragged = false;
     private CardHalf _draggedHalf = null;
 
@@ -124,7 +124,7 @@ public partial class CombatManager : Node3D
     /// dropped or cancelled) cleared the aim set before the player could click it, and
     /// every two-step card in the game was silently uncastable. Owned start to end by
     /// BeginTwoStep / ClearTwoStepHighlight; nothing in the highlight system may touch it.</summary>
-    private readonly HashSet<Vector2I> _twoStepLegalTiles = new();
+    [NotSaved] private readonly HashSet<Vector2I> _twoStepLegalTiles = new();
 
     // ── Choose-one mode pick (2026-07-29): "Choose one: A or B" ──────────────
     // Same replay discipline as two-step targeting: the drop pauses, a mode picker
@@ -169,6 +169,8 @@ public partial class CombatManager : Node3D
 
     public override void _Ready()
     {
+        OpenMoment();   // before anything is used up (CombatManager.Moment.cs)
+
         // Ensure card database is loaded before any gameplay logic that relies on it.
         CardLoaderV2.LoadCardsFromJson("res://Data/Cards");
 
@@ -398,6 +400,7 @@ public partial class CombatManager : Node3D
         RefreshAimLines();    // ranged intents: arc from the enemy to its locked tile
         RefreshFacingArrows(); // direction-locked intents: which way, on the ground
         RefreshGuardTethers(); // who a braced defender will take a blow for
+        KeepMoment();          // save the fight once it stands still (CombatManager.Moment.cs)
 
         if (_pruneNeeded)
         {
@@ -717,6 +720,12 @@ public partial class CombatManager : Node3D
                 deckManager.DrawCards(0);
         };
 
+        if (_reopening)
+        {
+            _ = ReopenAsync();   // CombatManager.Moment.cs
+            return;
+        }
+
         // Skip-deploy handoff: decks now exist, so Round 1 can actually draw.
         if (_pendingSkipDeployTurnStart)
         {
@@ -934,7 +943,7 @@ public partial class CombatManager : Node3D
         combatUI?.RefreshEnemyRoster(enemyUnits);
     }
 
-    private bool _unitBarRefreshQueued;
+    [NotSaved] private bool _unitBarRefreshQueued;
 
     /// <summary>Rebuilds the unit bar at the end of the frame, once, however many units
     /// changed in it. It used to rebuild per call: a field of spirits dismissed together
@@ -2704,6 +2713,7 @@ public partial class CombatManager : Node3D
 
     private void StartPlayerTurn()
     {
+        _momentDue = true;
         bool extraTurn = _isExtraTurn;     // limited mana and draw, and no second round of upkeep
         _endingPlayerTurn = false;
         State.EnemyPhaseContext = false;   // Time Bank: reaction costs revert to pure mana
@@ -3264,6 +3274,7 @@ public partial class CombatManager : Node3D
         }
 
         _endTurnConfirmPending = false;
+        RecordMoment();   // closing the game in the enemy turn comes back to here
         EndPlayerTurn();
     }
 
@@ -5271,79 +5282,11 @@ public partial class CombatManager : Node3D
         // doctrine flags land on each Elementalist before the first turn.
         SchoolSeats.ApplyCombatStart(playerUnits, LoadoutKeyFor);
 
-        // Wilding Riot fires per-unit; the attunement doesn't know its owner, so bind it here.
         foreach (var unit in playerUnits)
-        {
-            if (unit.Attunement is WildingAttunement w)
-            {
-                Unit owner = unit;   // capture per-iteration
-                w.OnRiotTriggered += () => State.Growth?.ApplyRiot(owner);
-            }
-        }
+            WireAttunement(unit);
 
-        // ── wire school-specific attunement event subscriptions ─────────
-        foreach (var unit in playerUnits)
-        {
-            if (unit?.Attunement is ArcaneAttunement arcane)
-            {
-                arcane.OnChargeOverflow += overflowAmount =>
-                {
-                    if (unit.DeckData == null)
-                        return;
-                    unit.DeckData.Draw(overflowAmount);
-                    State.OnDrawCards?.Invoke(unit);
-                    GD.Print($"[Arcanist] Overflow: drew {overflowAmount}.");
-                    schoolAttunementUI?.Refresh();
-                };
-            }
-
-            if (unit?.Attunement is GriefAttunement grief)
-            {
-                grief.OnFloodTriggered += () =>
-                {
-                    // Refresh all living friendly spirits by resetting their turns
-                    // so they act again this round (the Flood effect).
-                    foreach (var u in State.UnitsInPlay)
-                    {
-                        if (u == null || !u.IsSpirit || !u.Stats.IsAlive)
-                            continue;
-                        if (u.SummonerTeamId != unit.TeamId)
-                            continue;
-                        u.StartTurn();
-                    }
-                    GD.Print("[Necromancer] Flood: all spirits refreshed.");
-                    schoolAttunementUI?.Refresh();
-                };
-            }
-
-            if (unit?.Attunement is WeaveAttunement weave)
-            {
-                weave.OnSeventhLayer += () =>
-                {
-                    // Name the nearest living enemy by applying the "named" status.
-                    Unit target = null;
-                    float closest = float.MaxValue;
-                    foreach (var u in State.UnitsInPlay)
-                    {
-                        if (u == null || !u.Stats.IsAlive || u.TeamId == unit.TeamId)
-                            continue;
-                        float dist = unit.CurrentTile != null && u.CurrentTile != null
-                            ? State.Grid?.Distance(unit.CurrentTile.Axial, u.CurrentTile.Axial) ?? 99
-                            : 99;
-                        if (dist < closest)
-                        { closest = dist; target = u; }
-                    }
-                    if (target != null)
-                    {
-                        target.ApplyStatus("named", 2);
-                        GD.Print($"[Enchanter] Seventh Layer: {target.Name} is Named.");
-                    }
-                    schoolAttunementUI?.Refresh();
-                };
-            }
-        }
-
-        if (EnableDeploymentPhase)
+        // A saved fight brings its own phase. It is laid over this scene once the decks and panels exist.
+        if (EnableDeploymentPhase && !_reopening)
         {
             bool autoDeploy = PlayerSession.DebugMode && PlayerSession.SkipDeployment;
 #if DEBUG
@@ -5368,6 +5311,72 @@ public partial class CombatManager : Node3D
             {
                 StartDeploymentPhase();
             }
+        }
+    }
+
+    /// <summary>What a full attunement sets off in this fight. Each one belongs to its unit, and a fight put
+    /// back from a save connects them again (CombatManager.Moment.cs).</summary>
+    private void WireAttunement(Unit unit)
+    {
+        if (unit?.Attunement is WildingAttunement wilding)
+            wilding.OnRiotTriggered += () => State.Growth?.ApplyRiot(unit);
+
+        if (unit?.Attunement is ArcaneAttunement arcane)
+        {
+            arcane.OnChargeOverflow += overflowAmount =>
+            {
+                if (unit.DeckData == null)
+                    return;
+                unit.DeckData.Draw(overflowAmount);
+                State.OnDrawCards?.Invoke(unit);
+                GD.Print($"[Arcanist] Overflow: drew {overflowAmount}.");
+                schoolAttunementUI?.Refresh();
+            };
+        }
+
+        if (unit?.Attunement is GriefAttunement grief)
+        {
+            grief.OnFloodTriggered += () =>
+            {
+                // Refresh all living friendly spirits by resetting their turns
+                // so they act again this round (the Flood effect).
+                foreach (var u in State.UnitsInPlay)
+                {
+                    if (u == null || !u.IsSpirit || !u.Stats.IsAlive)
+                        continue;
+                    if (u.SummonerTeamId != unit.TeamId)
+                        continue;
+                    u.StartTurn();
+                }
+                GD.Print("[Necromancer] Flood: all spirits refreshed.");
+                schoolAttunementUI?.Refresh();
+            };
+        }
+
+        if (unit?.Attunement is WeaveAttunement weave)
+        {
+            weave.OnSeventhLayer += () =>
+            {
+                // Name the nearest living enemy by applying the "named" status.
+                Unit target = null;
+                float closest = float.MaxValue;
+                foreach (var u in State.UnitsInPlay)
+                {
+                    if (u == null || !u.Stats.IsAlive || u.TeamId == unit.TeamId)
+                        continue;
+                    float dist = unit.CurrentTile != null && u.CurrentTile != null
+                        ? State.Grid?.Distance(unit.CurrentTile.Axial, u.CurrentTile.Axial) ?? 99
+                        : 99;
+                    if (dist < closest)
+                    { closest = dist; target = u; }
+                }
+                if (target != null)
+                {
+                    target.ApplyStatus("named", 2);
+                    GD.Print($"[Enchanter] Seventh Layer: {target.Name} is Named.");
+                }
+                schoolAttunementUI?.Refresh();
+            };
         }
     }
 
@@ -5834,6 +5843,7 @@ public partial class CombatManager : Node3D
         {
             int leader = SlayActive && sorted.Count >= SlayMinEnemies
                 ? SlayLeaderIndex(sorted.Count, i => sorted[i].Def.IsElite || sorted[i].Def.IsBoss,
+                    i => sorted[i].Def.IsBoss,
                     i => sorted[i].MaxHealth, out _)
                 : -1;
             List<TileData> plan = PlanEnemyPositions(sorted.ConvertAll(p => p.Def), leader);
@@ -7778,7 +7788,7 @@ public partial class CombatManager : Node3D
 
     /// <summary>Every unit currently showing a flashing HP-bar preview segment
     /// (primary + chain / AoE / retarget victims).</summary>
-    private readonly List<Unit> _previewedVictims = new();
+    [NotSaved] private readonly List<Unit> _previewedVictims = new();
 
     private void ClearDamagePreview()
     {
@@ -7794,7 +7804,7 @@ public partial class CombatManager : Node3D
     }
 
     /// <summary>Tiles currently showing a predicted element reaction (cast preview).</summary>
-    private readonly List<TileData> _previewedReactionTiles = new();
+    [NotSaved] private readonly List<TileData> _previewedReactionTiles = new();
 
     /// <summary>Marks every tile the last preview run predicted a reaction on
     /// (class_identity_elementalist_v1 §2a, item 1: the player sees a reaction

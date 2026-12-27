@@ -68,16 +68,16 @@ public class ArcaneAttunement : ISchoolAttunement
 
     // ── Events for UI and card effects ──────────────────────────────
     /// <summary>Fired whenever Charge changes. Carries the new value.</summary>
-    public event Action<int> OnChargeChanged;
+    [field: NotSaved] public event Action<int> OnChargeChanged;
 
     /// <summary>Fired when Charge crosses a <see cref="ChargeTier"/> boundary upward. Carries the tier just entered.</summary>
-    public event Action<ChargeTier> OnTierReached;
+    [field: NotSaved] public event Action<ChargeTier> OnTierReached;
 
     /// <summary>Fired when a Charge gain is wasted against the cap. Carries the overflow amount. CombatManager listens and converts overflow to card draw (the attunement must not touch the deck directly).</summary>
-    public event Action<int> OnChargeOverflow;
+    [field: NotSaved] public event Action<int> OnChargeOverflow;
 
     /// <summary>Fired when the Grimoire records a spell cast this turn. Carries the new <see cref="SpellsCastThisTurn"/> count.</summary>
-    public event Action<int> OnSpellRecorded;
+    [field: NotSaved] public event Action<int> OnSpellRecorded;
 
     // ── ISchoolAttunement ────────────────────────────────────────────
     public void OnCombatStart()

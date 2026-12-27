@@ -3001,7 +3001,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         // Durability flush: THROTTLED. The cycle file is large (the whole world
         // array), so saving every move stutters. Autosave at most once every few
-        // seconds; real checkpoints (combat entry, outpost, extract) save directly.
+        // seconds on a long march; the tile it ends on is saved as the party stands
+        // still (GameExit.KeepUp). Real checkpoints (combat entry, outpost, extract)
+        // save directly.
+        SaveManager.MarkDirty();
         ThrottledAutosave();
 
         // The dry-furnace decision. "Dry" means CANNOT MOVE, not "reads zero"

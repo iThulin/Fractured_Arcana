@@ -1,0 +1,29 @@
+{
+  "id": "kassian_titan",
+  "threatLabel": "Kassian in the Titan",
+  "role": "boss",
+  "factionId": "astrologer",
+  "intelDescription": "Fights in melee. Every hit on him deals 2 less damage, so a few large hits are better than many small ones.",
+  "maxHealth": 90,
+  "baseSpeed": 2,
+  "readiness": 4,
+  "armor": 0,
+  "attackRange": 1,
+  "attackDamage": 6,
+  "preferredDistance": 1,
+  "behaviorKey": "melee_advance",
+  "abilities": [
+    {
+      "key": "chitin",
+      "trigger": "aura",
+      "name": "The Titan",
+      "intelDescription": "Every hit on him deals 2 less damage.",
+      "params": {
+        "amount": "2"
+      }
+    }
+  ],
+  "colorR": 0.42,
+  "colorG": 0.24,
+  "colorB": 0.5
+}
