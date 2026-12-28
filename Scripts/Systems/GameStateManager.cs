@@ -26,6 +26,9 @@ public sealed class GameState
     public Resolver Resolver;
 
     public List<PersistentEffect> ActiveEffects = new();
+
+    /// <summary>A spell ended the field's own weather: its events stop for this fight.</summary>
+    public bool FieldWeatherEnded;
     public MemorialManager Memorials;
     public GlyphManager Glyphs;
     public GrowthManager Growth;

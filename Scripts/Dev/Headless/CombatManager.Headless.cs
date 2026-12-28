@@ -198,6 +198,11 @@ public partial class CombatManager
                 await WaitForPlayStack();
                 await RunTinkerDrill();
             }
+            if (test.Drill == "elementalist" && !_playReopened)
+            {
+                await WaitForPlayStack();
+                await RunElementalistDrill();
+            }
 
             while (!PlayFinished && roundNumber <= test.RoundLimit)
             {

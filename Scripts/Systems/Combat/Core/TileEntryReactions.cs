@@ -60,6 +60,9 @@ public sealed class MoveContext
     /// that wants the current shove to stop. Movers break their loop on it.</summary>
     public bool HaltForced = false;
 
+    /// <summary>Frost carries no further in this resolution (a slide of a set length).</summary>
+    public bool NoSlide = false;
+
     /// <summary>Pull sets this: being pulled is positioning, not a hazard, so it
     /// deals no falling damage (mirrors pull's existing no-collision asymmetry).</summary>
     public bool SuppressFalling = false;
@@ -135,6 +138,8 @@ public static class TileEntryReactions
                         }
                     }
                 }
+                else if (kind == MovementKind.Walked)
+                    ElementalOaths.ConductWalk(unit, tile, ctx?.Grid);   // Oath of the Gale
                 break;
 
             case TileElementType.Earth: // Stone
@@ -210,7 +215,7 @@ public static class TileEntryReactions
             return;
         if (!tile.IsSlick)
             return;   // Frost ground or Ice terrain
-        if (ctx.HaltForced || ctx.ForcedTilesRemaining <= 0)
+        if (ctx.NoSlide || ctx.HaltForced || ctx.ForcedTilesRemaining <= 0)
             return;
         if (previousTile == null || unit.CurrentTile != tile || !unit.Stats.IsAlive)
             return;
@@ -223,6 +228,9 @@ public static class TileEntryReactions
         if (dir == Vector2I.Zero
             || HexGridManager.AxialDistance(previousTile.Axial, tile.Axial) != 1)
             return;
+
+        if (ElementalOaths.CatchSlide(unit, ctx))
+            return;   // Black Ice: the slide ran to the caster instead
 
         var next = ctx.Grid.GetTile(tile.Axial + dir);
         if (next == null || !next.CanEnter(unit))

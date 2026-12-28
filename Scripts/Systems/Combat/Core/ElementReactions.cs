@@ -227,6 +227,7 @@ public static class ElementReactions
         }
 
         WriteRaw(tile, element, strength);
+        tile.ElementTeam = source?.TeamId ?? -1;
     }
 
     /// <summary>Plain element write with no reaction (data, hazard flag, visual).
@@ -238,6 +239,7 @@ public static class ElementReactions
 
         tile.FieldRevision++;
         tile.ElementType = element;
+        tile.ElementTeam = -1;
         tile.ElementStrength = element == TileElementType.None ? 0f : strength;
         if (element == TileElementType.Fire)
             tile.IsHazardous = true;
@@ -306,6 +308,7 @@ public static class ElementReactions
 
             case ElementReaction.Wildfire:
                 WriteRaw(tile, TileElementType.Fire);
+                tile.ElementTeam = source?.TeamId ?? -1;
                 rounds = WildfireRounds;
                 break;
 
@@ -468,7 +471,7 @@ public static class ElementReactions
         {
             if (tile.Reaction != ElementReaction.Wildfire)
                 continue;
-            var target = PickWildfireTarget(s, grid, tile, claimed);
+            var target = PickSpreadTarget(s, grid, tile, tile.ReactionTeam, claimed);
             if (target != null)
             {
                 claimed.Add(target);
@@ -536,11 +539,13 @@ public static class ElementReactions
     }
 
     /// <summary>
-    /// The adjacent tile Wildfire spreads to: open, walkable, not already Fire, not a
+    /// The adjacent tile Fire spreads to (Wildfire, Oath of the Pyre): open, walkable, not already Fire, not a
     /// wall or Magma, not claimed this round. Nearest to a unit hostile to the team
     /// that lit it (any unit when the team is unknown); ties break by neighbour order.
+    /// <paramref name="spareTeam"/> passes over tiles that team stands on.
     /// </summary>
-    private static TileData PickWildfireTarget(GameState s, HexGridManager grid, TileData from, HashSet<TileData> claimed)
+    public static TileData PickSpreadTarget(GameState s, HexGridManager grid, TileData from, int team,
+        HashSet<TileData> claimed, bool spareTeam = false)
     {
         TileData best = null;
         int bestDistance = int.MaxValue;
@@ -554,10 +559,12 @@ public static class ElementReactions
                 continue;
             if (n.ElementType == TileElementType.Fire)
                 continue;
+            if (spareTeam && n.Occupant != null && n.Occupant.TeamId == team)
+                continue;
             if (n.Reaction == ElementReaction.Glacier || n.Reaction == ElementReaction.Magma)
                 continue;
 
-            int d = NearestUnitDistance(s, grid, n, from.ReactionTeam);
+            int d = NearestUnitDistance(s, grid, n, team);
             if (best == null || d < bestDistance)
             {
                 best = n;
