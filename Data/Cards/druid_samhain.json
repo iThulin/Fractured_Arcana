@@ -8,7 +8,7 @@
 		"name": "Samhain",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Trigger a Riot now: your living tiles advance a stage, Old Growth calls up to 2 wildlife, and your Wilding returns to 0. Tiles that were already Old Growth fall as Deadwood instead.",
+		"rules_text": "Riot now: your growth advances, up to 2 wildlife come and Wilding becomes 0. Old Growth falls as Deadwood.",
 		"tags": [
 			"growth"
 		],
@@ -71,7 +71,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Trigger a Riot now: your living tiles advance a stage, Old Growth calls up to 2 wildlife, and your Wilding returns to 0. Tiles that were already Old Growth fall as Deadwood instead. Draw 1 card."
+					"value": "Riot now: your growth advances, up to 2 wildlife come and Wilding becomes 0. Old Growth falls as Deadwood. Draw 1 card."
 				},
 				{
 					"half": "bottom",
@@ -119,7 +119,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Trigger a Riot now: your living tiles advance a stage, Old Growth calls up to 2 wildlife, and your Wilding returns to 0. Tiles that were already Old Growth fall as Deadwood instead. Draw 1 card. Then gain 1 Wilding."
+					"value": "Riot now: your growth advances, up to 2 wildlife come and Wilding becomes 1. Old Growth falls as Deadwood. Draw 1 card."
 				}
 			]
 		},
@@ -213,7 +213,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Trigger a Riot now: your living tiles advance a stage, Old Growth calls up to 2 wildlife, and your Wilding returns to 0. Tiles that were already Old Growth fall as Deadwood instead. Enemies on them are Poisoned 3 (lose 3 max HP each turn for the rest of the fight). Draw 1 card. Then gain 1 Wilding."
+					"value": "Riot now: your growth advances, up to 2 wildlife come and Wilding becomes 1. Old Growth falls as Deadwood and enemies on it are Poisoned 3. Draw 1 card."
 				}
 			]
 		},

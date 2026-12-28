@@ -8,7 +8,7 @@
 		"name": "Woad",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Paint yourself, an ally or one of your wildlife with Woad for 3 turns: it deals +2 damage while it stands on living ground of your side, or +3 on Old Growth.",
+		"rules_text": "Paint yourself or an ally with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth.",
 		"tags": [
 			"growth"
 		],
@@ -66,7 +66,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Paint yourself, an ally or one of your wildlife with Woad for 4 turns: it deals +2 damage while it stands on living ground of your side, or +3 on Old Growth."
+					"value": "Paint yourself or an ally with Woad for 4 turns: +2 damage on your living ground, +3 on Old Growth."
 				},
 				{
 					"half": "bottom",
@@ -110,7 +110,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Paint yourself, an ally or one of your wildlife with Woad for 4 turns: it deals +2 damage while it stands on living ground of your side, or +3 on Old Growth. It gains 3 armor."
+					"value": "Paint yourself or an ally with Woad for 4 turns: +2 damage on your living ground, +3 on Old Growth. It gains 3 armor."
 				}
 			]
 		},
@@ -175,7 +175,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Paint yourself, an ally or one of your wildlife with Woad for 4 turns: it deals +2 damage while it stands on living ground of your side, or +3 on Old Growth. It gains 3 armor. Draw 1 card."
+					"value": "Paint yourself or an ally with Woad for 4 turns: +2 damage on your living ground, +3 on Old Growth. It gains 3 armor. Draw 1 card."
 				}
 			]
 		},
@@ -240,7 +240,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Paint yourself, an ally or one of your wildlife with Woad for the rest of the fight: it deals +2 damage while it stands on living ground of your side, or +3 on Old Growth. It gains 3 armor. Draw 1 card."
+					"value": "Paint yourself or an ally with Woad for the rest of the fight: +2 damage on your living ground, +3 on Old Growth. It gains 3 armor. Draw 1 card."
 				}
 			]
 		},
