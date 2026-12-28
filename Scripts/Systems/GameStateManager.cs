@@ -221,6 +221,18 @@ public sealed class GameState
     /// <summary>Raises a fallen enemy for the player: its record, its HP (0 is half its own) and
     /// its turns (0 is the rest of the fight). Null when it cannot rise.</summary>
     public Func<FallenRecord, int, int, Unit> RaiseFallen;
+    /// <summary>One attack by a construct at this enemy, with bonus damage. False when it cannot
+    /// attack or cannot reach. Set by CombatManager.</summary>
+    public Func<Unit, Unit, int, bool> ConstructFire;
+    /// <summary>The nearest enemy this construct could attack from where it stands, or null.</summary>
+    public Func<Unit, Unit> ConstructTarget;
+    /// <summary>A construct takes its end of turn action now, Burnout included.</summary>
+    public Action<Unit> ConstructActNow;
+    /// <summary>Destroys a construct in a blast that deals this much to every unit next to it. True
+    /// spares its own side.</summary>
+    public Action<Unit, int, bool> ConstructBurnout;
+    /// <summary>The last construct lost this fight, for Write It Down.</summary>
+    public LostConstruct LastLostConstruct;
     /// <summary>Maze of Mirrors: copies of this unit were just summoned. CombatManager
     /// re-plans the intents of enemies that had chosen it.</summary>
     public Action<Unit> OnIllusionsSummoned;

@@ -1,0 +1,226 @@
+{
+	"id": "tinker_ground_fault",
+	"status": "ready",
+	"name": "Ground Fault",
+	"school": "Tinker",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Ground Fault",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Deal 3 damage to every Linked enemy, plus 1 for each Conduit Link you control (at most +4).",
+		"tags": [],
+		"requires": [
+			"any_linked_enemy"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "ground_fault",
+			"amount": 3,
+			"per_link": 1,
+			"max": 4
+		}
+	},
+	"bottom": {
+		"name": "Trip the Breaker",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Break the newest Conduit Link on you or an ally within 5. The two units it joined each gain 4 shield.",
+		"tags": [],
+		"requires": [
+			"linked_target"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 5,
+			"friendlies_only": true
+		},
+		"effect": {
+			"type": "break_link",
+			"shield": 4
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Ground Fault+",
+			"bottom_name": "Trip the Breaker+",
+			"description": "A harder shock. A bigger spark.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "ground_fault",
+						"amount": 5,
+						"per_link": 1,
+						"max": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 5 damage to every Linked enemy, plus 1 for each Conduit Link you control (at most +4)."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "break_link",
+						"shield": 6
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Break the newest Conduit Link on you or an ally within 5. The two units it joined each gain 6 shield."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Crossed Wires",
+			"description": "Every wire adds to it.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "ground_fault",
+						"amount": 5,
+						"per_link": 2,
+						"max": 6
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 5 damage to every Linked enemy, plus 2 for each Conduit Link you control (at most +6)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Quick Release",
+			"description": "One clip, no tools.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Dead Short",
+			"description": "Straight to earth.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "ground_fault",
+						"amount": 7,
+						"per_link": 2,
+						"max": 6
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 7 damage to every Linked enemy, plus 2 for each Conduit Link you control (at most +6)."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Arc Guard",
+			"description": "The last charge goes to both ends.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "break_link",
+						"shield": 9
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Break the newest Conduit Link on you or an ally within 5. The two units it joined each gain 9 shield."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Blackout",
+			"description": "Then it goes quiet.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "ground_fault",
+								"amount": 7,
+								"per_link": 2,
+								"max": 8
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 7 damage to every Linked enemy, plus 2 for each Conduit Link you control (at most +8). Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Clean Disconnect",
+			"description": "Nothing is wasted.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "break_link",
+								"shield": 9
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Break the newest Conduit Link on you or an ally within 5. The two units it joined each gain 9 shield. Draw 1 card."
+				}
+			]
+		}
+	]
+}

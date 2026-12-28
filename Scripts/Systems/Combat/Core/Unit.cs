@@ -564,8 +564,8 @@ public partial class Unit : Node3D
 
     /// <summary>
     /// Adept Riposte: damage dealt back to any attacker that hits this unit until the
-    /// start of the owner's next turn. Consumed per hit in PerformAttack /
-    /// PerformRangedAttack; reset in StartPlayerTurn.
+    /// start of the owner's next turn. Read by
+    /// ResolveRetaliation; reset in StartPlayerTurn.
     /// </summary>
     public int RetaliateDamage = 0;
 
@@ -683,6 +683,30 @@ public partial class Unit : Node3D
     /// <summary>Grand Turret: fires a piercing line that hits every enemy along a chosen direction instead of a single target.</summary>
     public bool LineAttack = false;
 
+    /// <summary>Disruptor: one attack strikes every enemy in range, and each is Slowed for 1 turn.</summary>
+    public bool PulseAttack = false;
+
+    /// <summary>The summon kind this construct was deployed as ("turret", "mortar").</summary>
+    public string ConstructKind = "";
+
+    /// <summary>It does not act in the coming construct phase (Chainflex's Redeploy). Cleared by the phase.</summary>
+    public bool SitsOut = false;
+
+    // ── Parts (ConstructParts.cs) ───────────────────────────────────
+    public System.Collections.Generic.List<ConstructPart> Parts = new();
+    public int PartSlots = 2;
+    /// <summary>Prototype: every part counts twice.</summary>
+    public bool DoublesParts = false;
+    /// <summary>Enemies this close prefer to attack this unit (FindNearestPlayerUnit). 0 = no pull.</summary>
+    public int DrawsWithin = 0;
+
+    /// <summary>Capacitor: damage stored from Linked units, 0 to <see cref="MaxVolts"/>. MaxVolts 0 = not a capacitor.</summary>
+    public int Volts = 0;
+    public int MaxVolts = 0;
+
+    /// <summary>It is being destroyed by its own Burnout.</summary>
+    public bool BurnedOut = false;
+
     /// <summary>Colossus: deploys a free Drone on an adjacent empty tile at the end of each of its activations.</summary>
     public bool SpawnsDronesEachTurn = false;
 
@@ -719,6 +743,8 @@ public partial class Unit : Node3D
     /// Corrupted-variant flag. When true the construct gains 1 Heat each time it acts, with no opt-in required; the safety governor is gone.
     /// </summary>
     public bool PassiveHeat = false;
+
+    public bool IsOverheated => BurnoutThreshold > 0 && Heat >= BurnoutThreshold;
 
     /// <summary>
     /// Raises Heat. Burnout itself is resolved by the construct phase, not here, so this never kills the unit directly.
@@ -1903,7 +1929,7 @@ public partial class Unit : Node3D
     /// Weakened: −2 damage, floor 0. Named: half damage (Enchanter; the status
     /// existed with appliers but ZERO consumers until 2026-08-04, so every
     /// "Name an enemy" card was a silent no-op; see binding_chains' own text).
-    /// Called by PerformAttack/PerformRangedAttack
+    /// Called by ResolveStrike, ConstructFire
     /// and the spirit attack in AdvanceAllSpiritsEffect.
     /// </summary>
     /// <summary>Attack damage the board adds to or takes from a unit: spirit auras, spirit

@@ -113,6 +113,36 @@
       "note": "A Conduit Link joins two units. While both stand, damage either one takes is split evenly between them. Some Tinker cards also arc through links."
     },
     {
+      "key": "tinker.first_part",
+      "category": "explain",
+      "once": true,
+      "title": "A part",
+      "lines": [
+        "It has been given something it did not have this morning. The Register amends the inventory... again."
+      ],
+      "note": "A part stays on its construct until the construct is destroyed. A construct holds 2 parts, and a Prototype holds 3. Each part shows as a chip on its nameplate. A part lost with its construct gives 1 more Schematics."
+    },
+    {
+      "key": "tinker.first_burnout",
+      "category": "explain",
+      "once": true,
+      "title": "Burnout",
+      "lines": [
+        "It was warned. The Register has the warning on file. It is... slightly singed."
+      ],
+      "note": "A construct whose Heat reaches its Burnout threshold detonates after it acts. The blast deals 4 damage to everyone next to it, you and your allies included, and the construct is destroyed. Its tooltip shows the threshold."
+    },
+    {
+      "key": "tinker.first_schematics",
+      "category": "explain",
+      "once": true,
+      "title": "Schematics",
+      "lines": [
+        "One machine fewer, one page more. The Register approves of the... page."
+      ],
+      "note": "Each construct you lose gives you 1 Schematics, up to 5. Every construct you deploy after that gets +1 HP and +1 damage for each one. Schematics last until the fight ends."
+    },
+    {
       "key": "arc.first_charge",
       "category": "explain",
       "once": true,

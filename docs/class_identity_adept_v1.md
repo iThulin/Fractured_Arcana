@@ -151,11 +151,12 @@ ladders as well.
 - The filter reads the rules text for the names of the resources, plus a short
   list of effect types whose text names none. The text is what the player
   reads, and `--verify-cards` already holds text and effects together. No card
-  is tagged by hand. On 2026-12-28, 111 of 226 ready cards pass. The Arcanist
+  is tagged by hand. On 2026-12-28, 118 of 238 ready cards pass. The Arcanist
   has only 5, because nearly all of its cards touch Charge.
 - The draft shows "Needs memorials", or "Bottom half needs glyphs", under an
   off-school card. A line that only adds a bonus is not a need.
-- A party with an Adept and no Tinker can keep 2 constructs. For every
+- A party without a Tinker can keep 2 constructs. That came with the Tinker
+  redesign (`docs/class_identity_tinker_v1.md`) and covers the Adept. For every
   school, a deploy card cast at the limit is now refused and costs nothing. It
   used to be paid for and do nothing.
 

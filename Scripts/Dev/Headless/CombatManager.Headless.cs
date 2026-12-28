@@ -198,6 +198,11 @@ public partial class CombatManager
                 await WaitForPlayStack();
                 await RunAdeptDrill();
             }
+            if (test.Drill == "tinker" && !_playReopened)
+            {
+                await WaitForPlayStack();
+                await RunTinkerDrill();
+            }
             if (test.Drill == "druid" && !_playReopened)
             {
                 await WaitForPlayStack();

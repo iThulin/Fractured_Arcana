@@ -1187,6 +1187,12 @@ public partial class SchoolAttunementUI : PanelContainer
 			_tinkerEffectLabel.Text = tier == 0
 				? $"Lose constructs to advance ({capText})"
 				: $"New constructs +{tier} HP / +{tier} DMG ({capText})";
+			if (_boundTinker.DoublesGains)
+				_tinkerEffectLabel.Text += ". Schematics gains are doubled";
+			if (_boundTinker.WaitingParts.Count > 0)
+				_tinkerEffectLabel.Text += $". {_boundTinker.WaitingParts.Count} part(s) wait for your next construct";
+			if (_boundTinker.SafeBurnout)
+				_tinkerEffectLabel.Text += $". Burnout spares your side and gives {_boundTinker.BurnoutGain} Schematics";
 		}
 	}
 

@@ -1,0 +1,244 @@
+{
+	"id": "tinker_firing_solution",
+	"status": "ready",
+	"name": "Firing Solution",
+	"school": "Tinker",
+	"rarity": "Common",
+	"top": {
+		"name": "Firing Solution",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Each of your turrets (constructs that shoot and cannot move) fires at target enemy now. Each shot deals +1 damage.",
+		"tags": [],
+		"requires": [
+			"any_turret"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 6,
+			"los": false,
+			"enemies_only": true
+		},
+		"effect": {
+			"type": "turrets_fire",
+			"bonus": 1
+		}
+	},
+	"bottom": {
+		"name": "Sight Adjustment",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Reduce the setup of a construct you control within 4 by 1 turn.",
+		"tags": [],
+		"requires": [
+			"setup_target"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "reduce_setup",
+			"turns": 1
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Firing Solution+",
+			"bottom_name": "Sight Adjustment+",
+			"description": "Better numbers for every barrel. Setup goes faster.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "turrets_fire",
+						"bonus": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Each of your turrets (constructs that shoot and cannot move) fires at target enemy now. Each shot deals +2 damage."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "reduce_setup",
+						"turns": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Reduce the setup of a construct you control within 4 by 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Ranged Table",
+			"description": "The sums are done in advance.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "turrets_fire",
+						"bonus": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Each of your turrets (constructs that shoot and cannot move) fires at target enemy now. Each shot deals +3 damage."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Pre-Levelled",
+			"description": "The adjustment costs nothing.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Second Page",
+			"description": "The working leads somewhere.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "turrets_fire",
+								"bonus": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Each of your turrets (constructs that shoot and cannot move) fires at target enemy now. Each shot deals +3 damage. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Dug In",
+			"description": "Ready, and behind cover.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "reduce_setup",
+								"turns": 2
+							},
+							{
+								"type": "repair_construct",
+								"amount": 0,
+								"armor": 4
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Reduce the setup of a construct you control within 4 by 2 turns. It gains 4 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Solved Field",
+			"description": "Every angle is already on paper.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "turrets_fire",
+								"bonus": 5
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Each of your turrets (constructs that shoot and cannot move) fires at target enemy now. Each shot deals +5 damage. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Drilled Crew",
+			"description": "The crew has done this before.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "reduce_setup",
+								"turns": 2
+							},
+							{
+								"type": "repair_construct",
+								"amount": 0,
+								"armor": 4
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Reduce the setup of a construct you control within 4 by 2 turns. It gains 4 armor. Draw 1 card."
+				}
+			]
+		}
+	]
+}

@@ -30,8 +30,8 @@ public static class ConstructRegistry
     /// <summary>Fallback simultaneous-construct cap when no TinkerAttunement is present.</summary>
     public const int DefaultCap = TinkerAttunement.BaseConstructCap;
 
-    /// <summary>A party with an Adept and no Tinker (docs/class_identity_adept_v1.md section 9).</summary>
-    public const int AdeptCap = 2;
+    /// <summary>The player side's cap when nobody in the party is a Tinker.</summary>
+    public const int GuestCap = 2;
 
     /// <summary>Live constructs owned by the given team.</summary>
     public static IEnumerable<Unit> All(GameState s, int team)

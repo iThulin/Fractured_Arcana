@@ -216,8 +216,7 @@ public sealed class TutorAllyEffect : EffectBase
 				wilding.GainCharges(amount);
 				return true;
 			case TinkerAttunement tinker:
-				for (int i = 0; i < amount; i++)
-					tinker.RegisterConstructDestroyed();   // one more Schematics
+				tinker.Gain(amount);
 				return true;
 			default:
 				return false;

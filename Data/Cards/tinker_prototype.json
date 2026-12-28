@@ -1,0 +1,243 @@
+{
+	"id": "tinker_prototype",
+	"status": "ready",
+	"name": "Prototype",
+	"school": "Tinker",
+	"rarity": "Rare",
+	"top": {
+		"name": "Prototype",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "Deploy a Prototype on an empty tile within 2 (HP 10 / DMG 4 / SPD 1 / RNG 3). It has 3 part slots, and parts attached to it have double effect.",
+		"tags": [
+			"construct"
+		],
+		"targeting": {
+			"type": "empty_tile",
+			"range": 2
+		},
+		"effect": {
+			"type": "summon",
+			"unit": "prototype",
+			"count": 1,
+			"hp_bonus": 0,
+			"damage_bonus": 0
+		}
+	},
+	"bottom": {
+		"name": "Field Notes",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Gain 1 Schematics.",
+		"tags": [],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "gain_schematics",
+			"amount": 1
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Prototype+",
+			"bottom_name": "Field Notes+",
+			"description": "A sturdier frame. The notebook stops a blade.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "prototype",
+						"count": 1,
+						"hp_bonus": 4,
+						"damage_bonus": 0
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Prototype on an empty tile within 2 (HP 14 / DMG 4 / SPD 1 / RNG 3). It has 3 part slots, and parts attached to it have double effect."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_schematics",
+								"amount": 1
+							},
+							{
+								"type": "armor",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 1 Schematics. Gain 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Second Draft",
+			"description": "The arm works now.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "prototype",
+						"count": 1,
+						"hp_bonus": 4,
+						"damage_bonus": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Prototype on an empty tile within 2 (HP 14 / DMG 6 / SPD 1 / RNG 3). It has 3 part slots, and parts attached to it have double effect."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Margin Notes",
+			"description": "Written on the move.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Third Draft",
+			"description": "It no longer falls over.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "prototype",
+						"count": 1,
+						"hp_bonus": 8,
+						"damage_bonus": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Prototype on an empty tile within 2 (HP 18 / DMG 6 / SPD 1 / RNG 3). It has 3 part slots, and parts attached to it have double effect."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Cross-Reference",
+			"description": "One page leads to another.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_schematics",
+								"amount": 1
+							},
+							{
+								"type": "armor",
+								"amount": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 1 Schematics. Gain 3 armor. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Working Model",
+			"description": "It does what the drawing says.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "prototype",
+						"count": 1,
+						"hp_bonus": 8,
+						"damage_bonus": 5
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Prototype on an empty tile within 2 (HP 18 / DMG 9 / SPD 1 / RNG 3). It has 3 part slots, and parts attached to it have double effect."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Full Record",
+			"description": "All of it, in order.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_schematics",
+								"amount": 2
+							},
+							{
+								"type": "armor",
+								"amount": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 2 Schematics. Gain 3 armor. Draw 1 card."
+				}
+			]
+		}
+	]
+}

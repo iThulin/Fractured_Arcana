@@ -97,7 +97,6 @@ public partial class CombatManager
     private static readonly StaticRoot[] FightStatics =
     {
         new(typeof(ConduitLinkSystem), "ActiveLinks"),
-        new(typeof(EtchingSystem), "Wards"),
         new(typeof(ElementReactions), "FormedCount"),
         new(typeof(HumaneClause), "ActiveCaster"),
         new(typeof(Names), "Round", "LastBreakRound", "CompoundGrowth", "DrawOnBreak", "SeventhName"),

@@ -1,0 +1,218 @@
+{
+	"id": "tinker_capacitor_bank",
+	"status": "ready",
+	"name": "Capacitor Bank",
+	"school": "Tinker",
+	"rarity": "Rare",
+	"top": {
+		"name": "Capacitor Bank",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "Deploy a Capacitor on an empty tile within 2 (HP 10). It does not attack. Each time a Linked unit is hit, it stores 1 Volt (at most 6).",
+		"tags": [
+			"construct"
+		],
+		"targeting": {
+			"type": "empty_tile",
+			"range": 2
+		},
+		"effect": {
+			"type": "summon",
+			"unit": "capacitor",
+			"count": 1,
+			"hp_bonus": 0,
+			"damage_bonus": 0
+		}
+	},
+	"bottom": {
+		"name": "Discharge",
+		"mana": 2,
+		"speed": "Reflex",
+		"rules_text": "Empty your Capacitor with the most Volts. Deal twice its Volts to the enemy nearest to it, and to each enemy Linked to that one.",
+		"tags": [],
+		"requires": [
+			"charged_capacitor"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "discharge_capacitor",
+			"per_volt": 2
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Capacitor Bank+",
+			"bottom_name": "Discharge+",
+			"description": "Thicker glass. Less lost on the way.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "capacitor",
+						"count": 1,
+						"hp_bonus": 4,
+						"damage_bonus": 0
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Capacitor on an empty tile within 2 (HP 14). It does not attack. Each time a Linked unit is hit, it stores 1 Volt (at most 6)."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "discharge_capacitor",
+						"per_volt": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Empty your Capacitor with the most Volts. Deal 3 times its Volts to the enemy nearest to it, and to each enemy Linked to that one."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Compact Bank",
+			"description": "The same bank in a smaller box.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 2
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Fast Discharge",
+			"description": "The switch is closer.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 1
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Armored Bank",
+			"description": "A cage around the jars.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "capacitor",
+						"count": 1,
+						"hp_bonus": 9,
+						"damage_bonus": 0
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Capacitor on an empty tile within 2 (HP 19). It does not attack. Each time a Linked unit is hit, it stores 1 Volt (at most 6)."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Overvoltage",
+			"description": "More than it was rated for.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "discharge_capacitor",
+						"per_volt": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Empty your Capacitor with the most Volts. Deal 4 times its Volts to the enemy nearest to it, and to each enemy Linked to that one."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Grid Reserve",
+			"description": "Power for whatever comes next.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon",
+								"unit": "capacitor",
+								"count": 1,
+								"hp_bonus": 9,
+								"damage_bonus": 0
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Capacitor on an empty tile within 2 (HP 19). It does not attack. Each time a Linked unit is hit, it stores 1 Volt (at most 6). Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Total Release",
+			"description": "Everything, and a clear head.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "discharge_capacitor",
+								"per_volt": 4
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Empty your Capacitor with the most Volts. Deal 4 times its Volts to the enemy nearest to it, and to each enemy Linked to that one. Draw 1 card."
+				}
+			]
+		}
+	]
+}

@@ -157,6 +157,7 @@ machines. Keep the project and Debug build unchanged during a batch.
 | attrition | 12 | Up to 36 fights across quarry, village and forest, carrying both heroes' HP |
 | elementalist | 7 | Every half of the Oaths, Call the Front and Raise the Glacier on a staged board, then six ordinary fights |
 | druid | 7 | Every half of every Druid card at every tier on a staged board, then six ordinary fights |
+| tinker | 9 | Three staged boards that check every new and reworded Tinker half and cast every Tinker card at every tier, then six ordinary fights |
 | expedition | 3 | Three worlds, seeking a fight before a useful site |
 | forage | 2 | Two worlds, seeking two loot sites with no planned fight |
 | recovery | 4 | Two trips, crossing rest policy with waiting for injuries, skipping drafts |

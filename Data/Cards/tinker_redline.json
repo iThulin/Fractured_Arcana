@@ -1,0 +1,221 @@
+{
+	"id": "tinker_redline",
+	"status": "ready",
+	"name": "Redline",
+	"school": "Tinker",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Redline",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Your constructs gain 2 Heat and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent.",
+		"tags": [],
+		"requires": [
+			"any_construct"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "redline",
+			"heat": 2
+		}
+	},
+	"bottom": {
+		"name": "Blow the Valve",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Destroy a construct you control within 5 that is at its Burnout threshold. It deals twice its Heat to each adjacent enemy.",
+		"tags": [],
+		"requires": [
+			"overheated_target"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 5,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "detonate_construct",
+			"per_heat": 2
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Redline+",
+			"bottom_name": "Blow the Valve+",
+			"description": "The seams hold a little longer. A bigger bang.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "redline",
+						"heat": 2,
+						"repair": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your constructs gain 2 Heat, repair 2 HP and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "detonate_construct",
+						"per_heat": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Destroy a construct you control within 5 that is at its Burnout threshold. It deals 3 times its Heat to each adjacent enemy."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Governor Off",
+			"description": "It runs hot and holds together.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "redline",
+						"heat": 2,
+						"repair": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your constructs gain 2 Heat, repair 4 HP and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Short Fuse",
+			"description": "No delay at all.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Controlled Burn",
+			"description": "The same speed at half the Heat.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "redline",
+						"heat": 1,
+						"repair": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your constructs gain 1 Heat, repair 4 HP and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Boiler Bomb",
+			"description": "It was always going to.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "detonate_construct",
+						"per_heat": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Destroy a construct you control within 5 that is at its Burnout threshold. It deals 4 times its Heat to each adjacent enemy."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Full Throttle",
+			"description": "The floor shakes. You take notes.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "redline",
+								"heat": 1,
+								"repair": 4
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your constructs gain 1 Heat, repair 4 HP and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Useful Failure",
+			"description": "You learn something from every one.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "detonate_construct",
+								"per_heat": 4
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Destroy a construct you control within 5 that is at its Burnout threshold. It deals 4 times its Heat to each adjacent enemy. Draw 1 card."
+				}
+			]
+		}
+	]
+}

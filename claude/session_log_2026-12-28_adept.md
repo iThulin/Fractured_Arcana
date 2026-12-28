@@ -16,7 +16,8 @@ pictures of the draft screen and the row of symbols. Nobody has played it yet.
 - **Breadth**: the number of schools the party has played from this turn, with a
   row of school symbols under the Adept's name.
 - **The off-school draft slot**, its filter and the "Needs" line.
-- **A limit of 2 constructs** for a party with an Adept and no Tinker.
+- **The construct limit** for a party without a Tinker is 2. The Tinker redesign
+  brought the same rule, so its version is the one kept.
 - **Test suite** `adept` in the headless player: two staged fights that cast
   every half at every tier, one with an arcane companion and one with a martial,
   and two ordinary fights.

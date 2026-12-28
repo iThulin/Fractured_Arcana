@@ -45,6 +45,10 @@ public static partial class CardVerifier
         "spirit_or_memorial", "memorial_within_1", "memorial_within_2", "memorial_near_target",
         "memorial_by_target", "spirit_pair", "spirit_by_ally", "discard_pile",
         "enemy_died_this_turn", "any_risen", "growth_tile", "old_growth_tile", "any_growth",
+        "part_room", "attacker_part_room", "part_on_target", "setup_target",
+        "overheated_target", "heated_target", "linked_target", "any_construct",
+        "any_turret", "any_linked_enemy", "any_linked_construct", "charged_capacitor",
+        "construct_in_hand", "lost_construct",
         "any_harvest", "adjacent_growth", "growth_within_3", "any_old_growth", "old_growth_near_target",
         "ally_on_young_growth", "any_deadwood", "any_carcass", "any_wildlife", "wildlife_nearby",
         "alpha_target", "boar_can_charge", "painted_ally_on_growth", "ally_with_deck"
