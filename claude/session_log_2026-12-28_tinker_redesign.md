@@ -10,9 +10,9 @@ with a mouse yet.
 
 - **Construct parts**: Grapple, Furnace, Plating and Spare Part, shown as chips.
   Each part lost with its construct gives 1 more Schematics.
-- **13 new cards** with four upgrade tiers each. The pool is 37, one of them
-  (Conductor's Baton) still held as unfinished.
-- **The rewordings** of section 4. Conductor's Baton has its new text.
+- **13 new cards** with four upgrade tiers each. The pool is 37.
+- **The rewordings** of section 4. Conductor's Baton is finished, with
+  four upgrade tiers.
 - **One path for every construct action**: the end of turn, Redline, Full Salvo,
   Firing Solution and Daisy Chain all use the same targeting and the same shot.
 - **Register lines** for the first part, the first Burnout and the first
@@ -50,8 +50,8 @@ with a mouse yet.
 ## Ruled by Magos this session
 
 - Burnout hurts everyone next to the construct, your side included.
+- Conductor's Baton is finished and available.
 
 ## Rulings needed
 
-1. Whether Conductor's Baton leaves the unfinished list now that it works.
-2. Whether the upgrade steps suit you.
+1. Whether the upgrade steps suit you.
