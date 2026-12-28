@@ -73,6 +73,7 @@ root, named by date. They record what was built and what was left unverified.
 - `class_identity_arcanist_v1.md`: Class identity: Arcanist v1
 - `class_identity_chronomancer_v1.md`: Class identity: Chronomancer v1
 - `class_identity_druid_v1.md`: Class identity: Druid v1
+- `druid_poison_rework_proposal_v1.md`: Hexweed and Spores: poison rework proposal v1 (not ruled)
 - `class_identity_elementalist_v1.md`: Class identity: Elementalist v1
 - `class_identity_enchanter_v1.md`: Class identity: Enchanter v1
 - `class_identity_necromancer_v1.md`: Class identity: Necromancer v1

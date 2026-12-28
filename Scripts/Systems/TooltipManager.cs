@@ -188,7 +188,7 @@ public partial class TooltipManager : Control
     /// Empty for elements with no entry rule.</summary>
     private static string ElementRuleLine(TileElementType element) => element switch
     {
-        TileElementType.Fire => "Burns a unit that enters or ends its turn here.",
+        TileElementType.Fire => "Burns a unit that enters or ends its turn here. Destroys living growth.",
         TileElementType.Frost => "Ice. A unit that enters keeps sliding the same way.",
         TileElementType.Lightning => "A unit pushed here is shocked, and so is every unit beside it.",
         TileElementType.Earth => "A pushed unit stops here.",
