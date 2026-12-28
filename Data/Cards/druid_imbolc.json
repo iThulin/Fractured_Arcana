@@ -1,0 +1,231 @@
+{
+	"id": "druid_imbolc",
+	"status": "ready",
+	"name": "Imbolc",
+	"school": "Druid",
+	"rarity": "Rare",
+	"top": {
+		"name": "Imbolc",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "For the next 3 rounds your growth does not spread or recede, and your Wilding does not fall. Growth still matures. When it ends, gain 1 Wilding for each living tile you have (max 4).",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "imbolc",
+			"turns": 3,
+			"max": 4
+		},
+		"requires": [
+			"any_growth"
+		]
+	},
+	"bottom": {
+		"name": "Something Under the Snow",
+		"mana": 2,
+		"speed": "Reflex",
+		"rules_text": "Seed Saplings on every carcass tile on the board.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "seed_carcasses",
+			"stage": 1
+		},
+		"requires": [
+			"any_carcass"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Imbolc+",
+			"bottom_name": "Something Under the Snow+",
+			"description": "Both halves cost less.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 2
+				},
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 1
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Milk and Ash",
+			"description": "Milk and Ash: the quiet mends you.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "imbolc",
+						"turns": 3,
+						"max": 4,
+						"heal": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the next 3 rounds your growth does not spread or recede, and your Wilding does not fall. Growth still matures. At the start of each of those turns heal 3 HP. When it ends, gain 1 Wilding for each living tile you have (max 4)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Snowdrops",
+			"description": "Snowdrops: the thaw stirs the wild.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_carcasses",
+								"stage": 1
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed Saplings on every carcass tile on the board. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "The First Lambs",
+			"description": "The First Lambs: it mends you more.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "imbolc",
+						"turns": 3,
+						"max": 4,
+						"heal": 5
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the next 3 rounds your growth does not spread or recede, and your Wilding does not fall. Growth still matures. At the start of each of those turns heal 5 HP. When it ends, gain 1 Wilding for each living tile you have (max 4)."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "The Thaw",
+			"description": "The Thaw: it comes up thick.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_carcasses",
+								"stage": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed Thickets on every carcass tile on the board. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Hearth Kept",
+			"description": "The Hearth Kept: and the fire keeps you company.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "imbolc",
+						"turns": 3,
+						"max": 4,
+						"heal": 5,
+						"draw": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the next 3 rounds your growth does not spread or recede, and your Wilding does not fall. Growth still matures. At the start of each of those turns heal 5 HP and draw 1 card. When it ends, gain 1 Wilding for each living tile you have (max 4)."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Everything It Fed",
+			"description": "Everything It Fed: draw from what was buried.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_carcasses",
+								"stage": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed Thickets on every carcass tile on the board. Gain 1 Wilding. Draw 1 card."
+				}
+			]
+		}
+	]
+}

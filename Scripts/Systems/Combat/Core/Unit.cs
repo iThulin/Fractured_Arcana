@@ -320,8 +320,12 @@ public partial class Unit : Node3D
     /// UnitDefinition.ImbueOnHit at spawn. Applied in CombatManager.ResolveStrike.</summary>
     public TileElementType ImbueOnHit = TileElementType.None;
 
-    /// <summary>Case-insensitive behavior tag test.</summary>
+    /// <summary>Case-insensitive behavior tag test, traits borrowed from an Alpha included.</summary>
     public bool HasBehaviorTag(string tag)
+        => HasOwnBehaviorTag(tag) || (BorrowedTag != null && BorrowedTag(this, tag));
+
+    /// <summary>The same for the unit's own tags alone.</summary>
+    public bool HasOwnBehaviorTag(string tag)
     {
         foreach (var t in BehaviorTags)
             if (string.Equals(t, tag, StringComparison.OrdinalIgnoreCase))
@@ -1042,6 +1046,7 @@ public partial class Unit : Node3D
         HasAttackedThisTurn = false;
         HasUsedConsumableThisTurn = false;     // consumables: one per unit per turn
         TilesMovedThisTurn = 0;
+        FreeStrikes = FreeMoveTiles = 0;
         MovementInterrupted = false;   // Edge M4: also cleared per activation in ExecuteIntent
         Stats.BonusMoveRange = 0;   // movespeed grants last one turn
         RefreshCoverArmor();        // cover is re-read each turn: walls fall, rubble forms
@@ -1278,7 +1283,7 @@ public partial class Unit : Node3D
             return false;
         if (dest.Axial == CurrentTile.Axial)
             return false;
-        if (!CanSpendAP(1))
+        if (!CanSpendAP(1) && FreeMoveTiles <= 0)
             return false;
 
         // Edge M4: Set Against Charge ended this activation's movement on the
@@ -1290,7 +1295,10 @@ public partial class Unit : Node3D
         if (pathCost < 0 || pathCost > EffectiveMoveRange)
             return false;
 
-        TrySpendAP(1);
+        if (FreeMoveTiles > 0 && pathCost <= EffectiveMovement(FreeMoveTiles))
+            FreeMoveTiles = 0;            // Pack Tactics pays for this one
+        else if (!TrySpendAP(1))
+            return false;
         TilesMovedThisTurn += pathCost;   // Charge rider: distance covered this turn
         Stats.HasActed = true;            // walking is acting; both teams, one seam
 
@@ -1835,6 +1843,10 @@ public partial class Unit : Node3D
         if (status == "weakened" && global::Names.ImmuneToWeakened(this))
             return;
 
+        // Permitted to Close (Druid): Poison takes no hold.
+        if (status == "poisoned" && HasStatus("poison_ward"))
+            return;
+
         // A harmful status gained during the unit's own turn does not spend that turn:
         // "for 1 turn" covers the whole of its NEXT one (ruling 2026-12-27).
         int held = Stats.StatusEffects.TryGetValue(status, out int left) ? left : 0;
@@ -1892,6 +1904,8 @@ public partial class Unit : Node3D
         }
 
         GD.Print($"{Name} gains {status} for {duration} turn(s).");
+        if (status == "woad")
+            RefreshWoadLook();
         _healthBar?.RefreshStatuses(Stats.StatusEffects);
     }
 
@@ -1939,6 +1953,8 @@ public partial class Unit : Node3D
         }
         if (HasStatus("weakened"))
             damage = Math.Max(0, damage - 2);
+        if (damage > 0)
+            damage += WoadBonus;
         if (damage > 0 && AttackShift != null)
             damage = Math.Max(0, damage + AttackShift(this));
         if (HasStatus("named"))
@@ -1961,6 +1977,7 @@ public partial class Unit : Node3D
         Stats.StatusEffects?.Remove(statusName);
         if (statusName == "poisoned")
             Stats.PoisonDrainPerTurn = 0;   // or the next, weaker poison would drain as much as this one
+        RefreshWoadLook();
         RefreshHealthBar();
     }
 
@@ -2020,6 +2037,7 @@ public partial class Unit : Node3D
             Stats.StatusEffects.Remove(key);
             GD.Print($"{Name}: {key} expired.");
         }
+        RefreshWoadLook();
 
         _healthBar?.RefreshStatuses(Stats.StatusEffects);
     }
@@ -2046,7 +2064,7 @@ public partial class Unit : Node3D
         return true;
     }
 
-    public bool CanMove() => CurrentActionPoints >= 1 && Stats.IsAlive;
+    public bool CanMove() => (CurrentActionPoints >= 1 || FreeMoveTiles > 0) && Stats.IsAlive;
 
     /// <summary>
     /// Single source of truth for how far this unit may move right now, given a
@@ -2082,9 +2100,11 @@ public partial class Unit : Node3D
     /// <summary>The unit's status-adjusted per-move reach (base `MoveRange` + movespeed
     /// grants). This is the single per-move-reach value ALL movement paths read: the
     /// highlight (`GetReachableTiles`), the cost map (`GetReachableTilesWithCost`), the
-    /// commit (`TryMoveTo`), and the SPD stat. `BaseSpeed` drives the AP count, not reach.</summary>
+    /// commit (`TryMoveTo`), and the SPD stat. `BaseSpeed` drives the AP count, not reach.
+    /// With no AP left, a free move (Pack Tactics) is the only move there is.</summary>
     public int EffectiveMoveRange
-        => EffectiveMovement(MoveRange + (HasBehaviorTag("charge") ? ChargeMoveRangeBonus : 0));
+        => CurrentActionPoints < 1 && FreeMoveTiles > 0 ? EffectiveMovement(FreeMoveTiles)
+            : EffectiveMovement(MoveRange + (HasBehaviorTag("charge") ? ChargeMoveRangeBonus : 0));
 
     /// <summary>Extra per-move reach the `charge` behaviour tag grants (2026-07-27).
     /// Tier-2 movement erased charge's identity: once every mover spent its whole AP
@@ -2269,6 +2289,7 @@ public partial class Unit : Node3D
             ShowSpiritLook();
         if (IsRisen)
             ApplyRisenAppearance();
+        RefreshWoadLook();
         if (CurrentTile?.TileView != null)
             GlobalPosition = CurrentTile.TileView.GlobalPosition;
         _healthBar?.Initialize(IsPlayerControlled);

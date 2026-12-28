@@ -2,7 +2,7 @@
 
 Spec: `docs/class_identity_tinker_v1.md`. Section 7 is the as-built record.
 Branch `claude/project-thread-hu7wal`, from `combat/c3-posts`, with the
-Elementalist cards of the same day merged in. Compiled with
+Elementalist and Druid cards of the same day merged in. Compiled with
 `tools/build-check.sh`: exit code 0. Run headless only. Nobody has played it
 with a mouse yet.
 
@@ -29,7 +29,7 @@ with a mouse yet.
 - Every half of every Tinker card casts at every tier it has.
 - The staged results of each new and reworded half match its text.
 - Card and content verifiers and the save assertions pass.
-- The Necromancer and Elementalist suites still pass.
+- The Necromancer, Elementalist and Druid suites still pass.
 - Closing and reopening the fight after every action ends the same as leaving it
   open, both on the siege map and with parts, a Daisy Chain and a Capacitor in play.
 

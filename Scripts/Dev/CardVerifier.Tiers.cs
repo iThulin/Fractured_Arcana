@@ -48,7 +48,10 @@ public static partial class CardVerifier
         "part_room", "attacker_part_room", "part_on_target", "setup_target",
         "overheated_target", "heated_target", "linked_target", "any_construct",
         "any_turret", "any_linked_enemy", "any_linked_construct", "charged_capacitor",
-        "construct_in_hand", "lost_construct"
+        "construct_in_hand", "lost_construct",
+        "any_harvest", "adjacent_growth", "growth_within_3", "any_old_growth", "old_growth_near_target",
+        "ally_on_young_growth", "any_deadwood", "any_carcass", "any_wildlife", "wildlife_nearby",
+        "alpha_target", "boar_can_charge", "painted_ally_on_growth"
     };
 
     /// <summary>Keys JsonCardLoader.BuildHalf reads from a half.</summary>

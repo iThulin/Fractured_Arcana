@@ -479,7 +479,7 @@ public partial class CombatManager : Node3D
             if (!_isCardBeingDragged && !AnyCardArmed)
             {
                 if (hitUnit != null && !hitUnit.IsPlayerControlled && hitUnit.Stats.IsAlive
-                    && selectedUnit != null && (selectedUnit.IsMartial || selectedUnit.StationWeapon != null)
+                    && selectedUnit != null && (CanStrike(selectedUnit) || selectedUnit.StationWeapon != null)
                     && PlayerMayAct)
                     ShowMartialPreview(selectedUnit, hitUnit);
                 else
@@ -1153,6 +1153,14 @@ public partial class CombatManager : Node3D
                     return;
                 }
 
+                // Steer Growth armed: a click picks the tile, or lets go of it.
+                if (_armedAction == UnitAction.SteerGrowth && selectedUnit != null)
+                {
+                    if (TrySteerGrowth(selectedUnit, tile.Axial))
+                        DisarmAction();
+                    return;
+                }
+
                 // Interact armed: a click on a breakable wall is a blow, not a move.
                 if (_armedAction == UnitAction.Interact && selectedUnit != null)
                 {
@@ -1598,7 +1606,7 @@ public partial class CombatManager : Node3D
     {
         if (u == null || !IsInstanceValid(u) || !u.Stats.IsAlive)
             return false;
-        if (u.CurrentActionPoints > 0)
+        if (u.CurrentActionPoints > 0 || u.FreeStrikes > 0 || u.FreeMoveTiles > 0)
             return true;
         return !u.IsMartial
             && u.Stats.Mana > 0
@@ -1895,13 +1903,13 @@ public partial class CombatManager : Node3D
     }
 
     /// <summary>A shot rather than a swing, by the weapon (or manned station) alone.</summary>
-    private static bool IsRangedWeapon(Unit u) => u.AttackRange + u.StationRangeBonus > 1;
+    private static bool IsRangedWeapon(Unit u) => !FightsBareHanded(u) && u.AttackRange + u.StationRangeBonus > 1;
 
     private void TryMartialAttack(Unit attacker, Unit target)
     {
         if (attacker == null || target == null)
             return;
-        if (!attacker.IsMartial)
+        if (!CanStrike(attacker))
             return;
         if (!attacker.CanAct())
         {
@@ -1924,8 +1932,7 @@ public partial class CombatManager : Node3D
         }
 
         // ── AP cost ───────────────────────────────────────────────────────
-        bool isRanged = IsRangedWeapon(attacker);
-        int apCost = isRanged ? MartialAPCosts.AttackRanged : MartialAPCosts.AttackMelee;
+        int apCost = StrikeCost(attacker);
 
         if (!attacker.TrySpendAP(apCost))
         {
@@ -1952,6 +1959,8 @@ public partial class CombatManager : Node3D
             return;
         }
 
+        if (attacker.FreeStrikes > 0)
+            attacker.FreeStrikes--;
         ResolveMartialAttack(attacker, target);
 
         // Refresh move tiles, since AP changed and reachable range may shrink
@@ -2066,7 +2075,9 @@ public partial class CombatManager : Node3D
             ReplanEnemy(enemy);
     }
 
-    private void ResolveMartialAttack(Unit attacker, Unit target)
+    /// <param name="cardDamage">Set when a card swings the weapon: the damage it prints, in place
+    /// of the attacker's own.</param>
+    private void ResolveMartialAttack(Unit attacker, Unit target, int? cardDamage = null)
     {
         var stance = attacker.ActiveStance;
         int edgeBeforeAttack = attacker.Edge;   // M5 measurement
@@ -2076,23 +2087,14 @@ public partial class CombatManager : Node3D
         var delivery = StrikeDelivery(attacker, target);
 
         // ── Compute base damage ───────────────────────────────────────────
-        int damage = attacker.AttackDamage;
+        int damage = cardDamage ?? StrikeBase(attacker);
 
         // Equipment bonus: ALREADY inside AttackDamage. ApplyEquipmentLoadout adds
         // loadout.BonusAttackDamage to unit.AttackDamage at spawn (and the Q1
         // parity assert checks exactly that), so the add that used to sit here
         // counted every weapon twice. Removed 2026-09-27 with Edge M2, which
         // prices maneuvers off AttackDamage and needs one truth for ATK.
-        damage += attacker.StationDamageBonus;   // castle_defense_v1: a manned ballista
-
-        // BonusDamageAboveHalfHP (implemented 2026-08-13; the tag existed
-        // since Q1 with no consumer): the healthy fighter hits harder.
-        if (attacker.Stats.Health * 2 > attacker.Stats.MaxHealth)
-        {
-            foreach (var (tag, value, _) in attacker.EquipmentPassives)
-                if (tag == ItemPassiveTag.BonusDamageAboveHalfHP)
-                    damage += value;
-        }
+        damage += StrikeBonus(attacker);   // station, equipment, Woad (CombatManager.Druid.cs)
 
         // Stance passive damage bonus
         if (stance != null)
@@ -2152,6 +2154,16 @@ public partial class CombatManager : Node3D
             combatUI?.AppendActionLog($"[Charge] {attacker.Name} slams in with momentum for +3 damage.");
         }
 
+        // Hunted (Druid, Scent of Blood): the pack knows this one.
+        int hunt = attacker.HuntBonusAgainst(target);
+        int huntHeal = attacker.IsWildlife && target.HasStatus("hunted") ? target.HuntedHeal : 0;
+        if (hunt > 0)
+        {
+            damage += hunt;
+            combatUI?.AppendActionLog($"[Hunted] {attacker.Name} deals +{hunt} damage to {target.Name}.");
+        }
+        var struckGround = target.CurrentTile;   // a lethal hit clears it
+
         // Edge (spec v1 §5): every enemy this action will hit, read BEFORE damage
         // and before on-hit statuses, so "full HP" and "already Vulnerable" are the
         // pre-hit facts. Reckless splash and the rest of a Volley's line count.
@@ -2198,6 +2210,13 @@ public partial class CombatManager : Node3D
         else
         {
             target.ApplyDamage(damage, attacker, delivery);
+        }
+
+        PayHuntKill(attacker, target, huntHeal);
+        if (attacker.HasStatus("riastrad") && target.Stats.IsAlive && struckGround?.GrowthStage > 0)
+        {
+            State.Growth?.RootUnit(target, attacker.FuryRoot);
+            combatUI?.AppendActionLog($"[Ríastrad] {target.Name} is Rooted for {attacker.FuryRoot} turn(s).");
         }
 
         if (honed && attacker.WeaponClass == WeaponClass.SwordShield)
@@ -2319,14 +2338,17 @@ public partial class CombatManager : Node3D
         if (target.Stats.IsAlive)
         {
             QueueItemAttackTriggers(attacker, target);
-            if (!_priorityWindowOpen)
+            if (cardDamage != null)
+                CallDeferred(nameof(DrainAfterCardStrike));   // the card itself is still resolving
+            else if (!_priorityWindowOpen)
                 KickTriggerDrain();
         }
 
         RefreshSelectedUnitUI();
         RefreshEnemyRoster();
         RefreshPlayerUnitBar();
-        MaybeAdvanceToReadyUnit();   // the strike may have spent this unit's last AP
+        if (cardDamage == null)
+            MaybeAdvanceToReadyUnit();   // the strike may have spent this unit's last AP
 
         // Check combat end, since the attack may have killed the target
         _pruneNeeded = true;
@@ -2525,7 +2547,8 @@ public partial class CombatManager : Node3D
             if (EdgeRules.UsesEdge(unit))
                 CombatTelemetry.RecordMartialTurn(unit.Name, roundNumber);   // M5 measurement denominator
 
-            unit.Attunement?.Decay();
+            if (unit.Attunement is not WildingAttunement || State.Growth?.IsHeld(unit) != true)
+                unit.Attunement?.Decay();
             unit.RetaliateDamage = 0;   // Riposte lasts through the enemy turn only
 
             int wildHeal = State.Growth?.GetUpkeepHeal(unit) ?? 0;
@@ -2725,6 +2748,7 @@ public partial class CombatManager : Node3D
         ApplyItemAuras();
         ApplyEnemyAuras();   // U3d radius auras (bodyguard, tithe_aura); idempotent
 
+        State.Growth?.RotUnder(playerUnits);
         ProcessStatusEffects(playerUnits);
         ApplyHazardDamage(playerUnits);
 
@@ -3437,6 +3461,7 @@ public partial class CombatManager : Node3D
             }
         }
 
+        State.Growth?.RotUnder(enemyUnits);   // Deadwood, before the poison drains
         ProcessStatusEffects(enemyUnits);
         ApplyHazardDamage(enemyUnits);
 
@@ -3811,7 +3836,7 @@ public partial class CombatManager : Node3D
             }
 
             // ── Poison (max HP drain per turn) ───────────────────────────────
-            if (unit.HasStatus("poisoned") && unit.Stats.PoisonDrainPerTurn > 0)
+            if (unit.HasStatus("poisoned") && unit.Stats.PoisonDrainPerTurn > 0 && !unit.HasStatus("poison_ward"))
             {
                 int drain = unit.Stats.PoisonDrainPerTurn;
 
@@ -4847,9 +4872,10 @@ public partial class CombatManager : Node3D
         State.Memorials.OnMemorialChanged += tile => tile.TileView?.SetMemorial(tile.Memorial);
         State.Memorials.OnMemorialRemoved += tile => tile.TileView?.SetMemorial(null);
 
+        State.Growth.OnRulesChanged += QueueGrowthPreview;
         State.Growth.OnGrowthChanged += tile =>
         {
-            tile.TileView?.SetGrowth(tile.GrowthStage);
+            tile.TileView?.SetGrowth(tile.IsDeadwood ? 4 : tile.GrowthStage);
             QueueGrowthPreview();   // BoardForecast: one repaint per frame, however many tiles changed
         };
 
@@ -5905,6 +5931,7 @@ public partial class CombatManager : Node3D
             if (isWildlife)
             {
                 unit.ApplyStatus("wildlife", 999);
+                unit.WildlifeKind = kindKey;
                 if (!isPlayerControlled && !SunderingArmed && ConvergenceFightState() == null)
                 {
                     unit.FieldProfile = "wildlife_" + kindKey;
@@ -6555,6 +6582,23 @@ public partial class CombatManager : Node3D
                 case "lost_construct":
                     failReason = ConstructGate(req.ToLowerInvariant(), FirstTargetTile(targets)?.Occupant);
                     if (failReason != null)
+                        return false;
+                    break;
+
+                case "any_harvest":
+                case "adjacent_growth":
+                case "growth_within_3":
+                case "any_old_growth":
+                case "old_growth_near_target":
+                case "ally_on_young_growth":
+                case "any_deadwood":
+                case "any_carcass":
+                case "any_wildlife":
+                case "wildlife_nearby":
+                case "alpha_target":
+                case "boar_can_charge":
+                case "painted_ally_on_growth":
+                    if (!MeetsDruidRequirement(req, targets, out failReason))   // CombatManager.Druid.cs
                         return false;
                     break;
 
@@ -7536,6 +7580,7 @@ public partial class CombatManager : Node3D
             case null:
                 return true;
             case DealDamageEffect:
+            case DruidStrikeEffect:   // the swing records its hit and touches nothing else
             case ImbueTileEffect:
             case ImbueAreaEffect:   // writes go through ElementReactions, which is sim-safe
             case ApplyStatusEffect:

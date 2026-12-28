@@ -27,7 +27,7 @@ using System.Collections.Generic;
 // ============================================================
 
 /// <summary>What a bar button does when armed.</summary>
-public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, FastForward, PhaseStep, FreeDefer, MageSight, GreaterMageSight }
+public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, FastForward, PhaseStep, FreeDefer, MageSight, GreaterMageSight, SteerGrowth }
 
 /// <summary>One button on the action bar.</summary>
 public sealed class UnitActionDef
@@ -53,20 +53,23 @@ public partial class CombatManager
             return list;
         bool myTurn = PlayerMayAct && !isInDeploymentPhase;
 
-        if (unit.IsMartial)
+        if (CanStrike(unit))
         {
-            int baseReach = unit.AttackRange + (unit.ActiveStance?.AttackRangeBonus ?? 0);
+            int baseReach = FightsBareHanded(unit) ? 1 : unit.AttackRange + (unit.ActiveStance?.AttackRangeBonus ?? 0);
             bool ranged = IsRangedWeapon(unit);
-            int cost = ranged ? MartialAPCosts.AttackRanged : MartialAPCosts.AttackMelee;
+            int cost = StrikeCost(unit);
             int shownReach = baseReach + HonedRangeBonus(unit, baseReach);   // Edge M2
             list.Add(new UnitActionDef
             {
                 Kind = UnitAction.Strike,
-                Label = $"{(ranged ? "Shoot" : "Strike")} ({cost} AP)",
-                Tooltip = $"{unit.AttackDamage} damage, range {shownReach}. Click a target. Plain click on an enemy does the same.",
+                Label = $"{(ranged ? "Shoot" : "Strike")} ({(cost == 0 ? "free" : $"{cost} AP")})",
+                Tooltip = $"{StrikeShown(unit, null)} damage, range {shownReach}. Click a target. Plain click on an enemy does the same.",
                 Enabled = myTurn && unit.CurrentActionPoints >= cost && unit.CanAct(),
                 Armed = _armedAction == UnitAction.Strike,
             });
+        }
+        if (unit.IsMartial)
+        {
             list.Add(new UnitActionDef
             {
                 Kind = UnitAction.Shove,
@@ -175,6 +178,8 @@ public partial class CombatManager
                 Armed = _armedAction == UnitAction.FreeDefer,
             });
         }
+        if (SteerAction(unit, myTurn) is { } steer)   // The River Goes Where It Wants
+            list.Add(steer);
         if (HasPhaseStep(unit))
         {
             list.Add(new UnitActionDef
@@ -230,11 +235,17 @@ public partial class CombatManager
                 UnitAction.FreeDefer => "Defer (The Fixed Hour)",
                 UnitAction.MageSight => "Mage Sight",
                 UnitAction.GreaterMageSight => "Greater Mage Sight",
+                UnitAction.SteerGrowth => "Steer Growth",
                 _ => "",
             };
-            combatUI?.SetHintText(_armedAction == UnitAction.PhaseStep
-                ? "Phase Step: click a marked Phase tile. Right-click or Esc to cancel."
-                : $"{what}: click a target. Right-click or Esc to cancel.");
+            combatUI?.SetHintText(_armedAction switch
+            {
+                UnitAction.PhaseStep => "Phase Step: click a marked Phase tile. Right-click or Esc to cancel.",
+                UnitAction.SteerGrowth => "Steer Growth: click a marked tile next to your growth. Click a chosen tile to let it go. Right-click or Esc to cancel.",
+                _ => $"{what}: click a target. Right-click or Esc to cancel.",
+            });
+            if (_armedAction == UnitAction.SteerGrowth)
+                QueueGrowthPreview();   // shows where it can go
         }
         else
             combatUI?.SetHintText("Select a unit, move, cast, then end turn.");
@@ -245,6 +256,8 @@ public partial class CombatManager
     {
         if (_armedAction == UnitAction.None)
             return;
+        if (_armedAction == UnitAction.SteerGrowth)
+            QueueGrowthPreview();
         _armedAction = UnitAction.None;
         combatUI?.SetHintText("Select a unit, move, cast, then end turn.");
         if (refresh)
@@ -270,7 +283,7 @@ public partial class CombatManager
                 kind = UnitAction.Station;
             else if ((Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Meta)) && selectedUnit.IsMartial)
                 kind = UnitAction.Shove;
-            else if (selectedUnit.IsMartial)
+            else if (CanStrike(selectedUnit))
                 kind = UnitAction.Strike;
             else if (selectedUnit.StationWeapon != null)
                 kind = UnitAction.Station;   // a caster on the ballista: the only thing a click can mean
@@ -288,7 +301,7 @@ public partial class CombatManager
                 TryMartialShove(selectedUnit, target);
                 break;
             case UnitAction.Strike:
-                if (!selectedUnit.IsMartial) return false;
+                if (!CanStrike(selectedUnit)) return false;
                 TryMartialAttack(selectedUnit, target);
                 break;
             case UnitAction.Interact:

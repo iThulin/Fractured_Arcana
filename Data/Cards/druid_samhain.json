@@ -1,0 +1,246 @@
+{
+	"id": "druid_samhain",
+	"status": "ready",
+	"name": "Samhain",
+	"school": "Druid",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Samhain",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Trigger a Riot now: your living tiles advance a stage, Old Growth calls up to 2 wildlife, and your Wilding returns to 0. Tiles that were already Old Growth fall as Deadwood instead.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "riot",
+			"old_growth_falls": true
+		},
+		"requires": [
+			"any_growth"
+		]
+	},
+	"bottom": {
+		"name": "Clear the Fallen",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Harvest all Deadwood: draw 1 card per tile (max 3).",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "harvest_deadwood",
+			"draw_per": 1,
+			"draw_cap": 3
+		},
+		"requires": [
+			"any_deadwood"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Samhain+",
+			"bottom_name": "Clear the Fallen+",
+			"description": "Draw as the year turns; clear more at once.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "riot",
+								"old_growth_falls": true
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Trigger a Riot now: your living tiles advance a stage, Old Growth calls up to 2 wildlife, and your Wilding returns to 0. Tiles that were already Old Growth fall as Deadwood instead. Draw 1 card."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "harvest_deadwood",
+						"draw_per": 1,
+						"draw_cap": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Harvest all Deadwood: draw 1 card per tile (max 4)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "The Door Stands Open",
+			"description": "The Door Stands Open: the wild is not done.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "riot",
+								"old_growth_falls": true
+							},
+							{
+								"type": "draw",
+								"count": 1
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Trigger a Riot now: your living tiles advance a stage, Old Growth calls up to 2 wildlife, and your Wilding returns to 0. Tiles that were already Old Growth fall as Deadwood instead. Draw 1 card. Then gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Stack It High",
+			"description": "Stack It High: the wood warms you.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "harvest_deadwood",
+						"draw_per": 1,
+						"draw_cap": 4,
+						"heal_per": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Harvest all Deadwood: draw 1 card per tile (max 4). Heal 2 HP per tile."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Summer's End",
+			"description": "Summer's End: it costs you less.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 1
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Winter Store",
+			"description": "Winter Store: a fuller store.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "harvest_deadwood",
+						"draw_per": 1,
+						"draw_cap": 5,
+						"heal_per": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Harvest all Deadwood: draw 1 card per tile (max 5). Heal 3 HP per tile."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Dark Half",
+			"description": "The Dark Half: what falls, falls on someone.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "riot",
+								"old_growth_falls": true,
+								"poison": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Trigger a Riot now: your living tiles advance a stage, Old Growth calls up to 2 wildlife, and your Wilding returns to 0. Tiles that were already Old Growth fall as Deadwood instead. Enemies on them are Poisoned 3 (lose 3 max HP each turn for the rest of the fight). Draw 1 card. Then gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Bonfire",
+			"description": "Bonfire: it burns well.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "harvest_deadwood",
+						"draw_per": 1,
+						"draw_cap": 5,
+						"heal_per": 3,
+						"mana_per": 1,
+						"mana_cap": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Harvest all Deadwood: draw 1 card per tile (max 5). Heal 3 HP per tile. Gain 1 mana per tile (max 3)."
+				}
+			]
+		}
+	]
+}

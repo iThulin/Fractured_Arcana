@@ -436,7 +436,7 @@ public partial class CombatManager
         {
             view.SetReaction(tile.Reaction, tile.ReactionRounds);
         }
-        view.SetGrowth(tile.GrowthStage);
+        view.SetGrowth(tile.IsDeadwood ? 4 : tile.GrowthStage);
         if (tile.Memorial != null)
         {
             view.SetMemorial(tile.Memorial);

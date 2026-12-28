@@ -87,6 +87,7 @@ public static partial class CardVerifier
         "dancing",
         // spirit-flag statuses (apply_status_to_all_spirits special-cases)
         "undying_turn", "undying_full_restore", "invulnerable", "vigil",
+        "woad", "hunted", "riastrad", "poison_ward", "alpha",   // Druid (Unit.Druid.cs)
         // sanctioned markers
         "delayed", "named"
     };

@@ -8,7 +8,7 @@
 		"name": "The Wood Provides",
 		"mana": 2,
 		"speed": "Sorcery",
-		"rules_text": "Harvest living tiles within 2: heal 2 HP per tile consumed. Then look at the top 3 cards. Keep 1, bottom the rest.",
+		"rules_text": "Harvest living tiles and Deadwood within 2: heal 2 HP per tile consumed. Gain 1 Wilding.",
 		"tags": [],
 		"targeting": {
 			"type": "self"
@@ -22,9 +22,8 @@
 					"heal_per": 2
 				},
 				{
-					"type": "scry",
-					"look": 3,
-					"keep": 1
+					"type": "gain_wilding",
+					"amount": 1
 				}
 			]
 		}
@@ -69,7 +68,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Harvest living tiles within 2: heal 3 HP per tile consumed. Then look at the top 3 cards. Keep 1, bottom the rest."
+					"value": "Harvest living tiles and Deadwood within 2: heal 3 HP per tile consumed. Gain 1 Wilding."
 				}
 			]
 		}

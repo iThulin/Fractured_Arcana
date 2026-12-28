@@ -36,7 +36,10 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
 - The Necromancer redesign is built (2026-12-27). Record and open rulings:
   `claude/session_log_2026-12-27_necromancer_redesign.md`.
 
-- The Tinker redesign is built (2026-12-28). Record and open rulings:
+- The Druid redesign is built (2026-12-28), not played by hand. Record and open rulings:
+  `claude/session_log_2026-12-28_druid_redesign.md`.
+
+- The Tinker redesign is built (2026-12-28), not played by hand. Record and open rulings:
   `claude/session_log_2026-12-28_tinker_redesign.md`.
 
 - The Convergence finale: spec ruled 2026-12-27

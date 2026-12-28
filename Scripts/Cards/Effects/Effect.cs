@@ -286,6 +286,7 @@ public sealed class DealDamageEffect : EffectBase
 		int bonus = 0;
 		if (casterUnit != null && casterUnit.HasStatus("empowered"))
 			bonus += 3;
+		bonus += casterUnit?.WoadBonus ?? 0;   // painted, and on living ground (Druid)
 
 		var avatarAura = s.GetActiveEffect<AvatarAuraEffect>(caster);
 		if (avatarAura != null)
