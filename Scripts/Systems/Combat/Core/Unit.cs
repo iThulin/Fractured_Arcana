@@ -435,6 +435,14 @@ public partial class Unit : Node3D
     /// <summary>Enchanter Names on this unit (EnchanterEngine.cs): conditions that punish.</summary>
     public List<NameCondition> Names = new();
 
+    // ── Elementalist: what this unit has sworn or called (ElementalOaths.cs) ──
+    public List<ElementalOath> Oaths = new();
+    /// <summary>The weather this unit called over the fight, or null.</summary>
+    public CalledWeather Weather;
+    /// <summary>What Black Ice does to the slide it catches, while the status holds.</summary>
+    public int BlackIceDamage;
+    public bool BlackIceFreezes;
+
     /// <summary>The enemy whose intent is being planned right now (null otherwise).</summary>
     public static Unit PlanningFor;
 
@@ -1488,6 +1496,8 @@ public partial class Unit : Node3D
         // Brittle ground (element reaction): +3 per hit, a Frozen unit shatters.
         // Ordered after bodyguard (the guard's own tile decides for the guard) and
         // before mitigation and the sim gate, so the preview prices it.
+        // Oath of the Rime reads Frozen first, since the shatter thaws it.
+        amount += ElementalOaths.FrozenBonus(this);
         amount = ElementReactions.ApplyBrittle(this, amount);
 
         // Vulnerable (Duelist, Killing Feint): every hit from the other side bites deeper.

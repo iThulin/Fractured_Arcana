@@ -2592,6 +2592,9 @@ public partial class CombatManager : Node3D
         // this method was already outside the loop; these two were the exception.
         if (!extraTurn)
         {
+            foreach (var unit in playerUnits.ToList())
+                if (unit != null && IsInstanceValid(unit) && unit.Stats.IsAlive)
+                    ElementalOaths.TurnStart(State, unit, m => combatUI?.AppendActionLog(m));
             TickHallowedGround();
             State.Memorials.Tick();
             State.Glyphs?.Tick(State);
@@ -3490,6 +3493,8 @@ public partial class CombatManager : Node3D
         // E4: scheduled map events resolve BEFORE objectives/waves so waves land
         // on updated terrain and zones read against reality.
         EvaluateMapEvents();
+        if (BattleWeather.Caller(State) is { } caller)
+            BattleWeather.Strike(State, caller);   // Call the Front
         RunStationRoundEffects();   // castle_defense_v1: winch mends, braziers tip
         AssignSiegeRoles();         // castle_defense_v1: new arrivals pick a target
         HeartPulse();               // castle_defense_v2: the Heart answers its wounds
@@ -4956,6 +4961,9 @@ public partial class CombatManager : Node3D
     {
         if (unit?.Attunement is WildingAttunement wilding)
             wilding.OnRiotTriggered += () => State.Growth?.ApplyRiot(unit);
+
+        if (unit?.Attunement is ElementalAttunement elemental)
+            elemental.OnChargeChanged += (_, _) => unit.RefreshHealthBar();   // an Oath wakes or sleeps
 
         if (unit?.Attunement is ArcaneAttunement arcane)
         {

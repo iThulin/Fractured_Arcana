@@ -669,7 +669,7 @@ public class MaelstromEffect : PersistentEffect
             var tile = kvp.Value;
             if (tile == null)
                 continue;
-            ElementReactions.Imbue(tile, TileElementType.Lightning);
+            ElementReactions.Imbue(tile, TileElementType.Lightning, 1f, ownerUnit);
             s.Grid.ApplyVisualToTile(tile);
         }
 

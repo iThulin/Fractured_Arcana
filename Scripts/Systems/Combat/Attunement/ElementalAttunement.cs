@@ -237,8 +237,8 @@ public class ElementalAttunement : ISchoolAttunement
 		return effects;
 	}
 
-	/// <summary>Monoelement: empty every element but <paramref name="keep"/>.</summary>
-	private void ClearOthers(ElementTag keep)
+	/// <summary>Monoelement, and an Oath sworn at tier 2: empty every element but <paramref name="keep"/>.</summary>
+	public void ClearOthers(ElementTag keep)
 	{
 		foreach (var key in new[] { ElementTag.Fire, ElementTag.Ice, ElementTag.Storm, ElementTag.Earth })
 		{

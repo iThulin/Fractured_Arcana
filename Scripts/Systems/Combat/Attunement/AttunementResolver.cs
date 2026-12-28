@@ -109,11 +109,12 @@ public static class AttunementResolver
 
 			case ElementTag.Ice:
 				log.Add("ICE BURST: Freeze Wave!");
+				int freeze = ElementalOaths.Working(castingUnit, ElementTag.Ice)?.FreezeTurns ?? 1;   // Oath of the Rime
 				foreach (var unit in state.UnitsInPlay)
 				{
 					if (unit == null || !unit.Stats.IsAlive) continue;
 					if (unit.TeamId == castingUnit.TeamId) continue;
-					unit.ApplyStatus("frozen", 1);
+					unit.ApplyStatus("frozen", freeze);
 					log.Add($"  Freeze Wave freezes {unit.Name}");
 				}
 				break;

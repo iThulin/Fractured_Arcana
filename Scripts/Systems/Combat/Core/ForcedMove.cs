@@ -95,6 +95,7 @@ public static class ForcedMove
             if (--tiles <= 0) return r;
         }
         ctx ??= new MoveContext(grid);
+        var start = victim.CurrentTile.Axial;
 
         for (int i = 0; i < tiles; i++)
         {
@@ -141,6 +142,8 @@ public static class ForcedMove
                 break;   // Stone Anchors, or the cap
         }
 
+        ElementalOaths.PushTrail(grid, victim, start, dir, r.Pushed);   // Oath of the Gale
+
         if (r.Collided && !string.IsNullOrEmpty(r.HitWhat))
         {
             int remaining = tiles - r.Pushed;
@@ -169,7 +172,9 @@ public static class ForcedMove
                             && chainNext.Height - r.HitUnit.CurrentTile.Height < 2)
                         {
                             ctx.ForcedTilesRemaining--;
+                            var chainFrom = r.HitUnit.CurrentTile.Axial;
                             r.HitUnit.PlaceOnTile(chainNext, MovementKind.Forced, ctx);
+                            ElementalOaths.PushTrail(grid, r.HitUnit, chainFrom, dir, 1);
                             log?.Invoke($"[Push] chain: {r.HitUnit.Name} shoved 1 tile further.");
                         }
                     }
