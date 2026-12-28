@@ -1,0 +1,342 @@
+{
+	"id": "elementalist_raise_the_glacier",
+	"status": "ready",
+	"name": "Raise the Glacier",
+	"school": "Elementalist",
+	"rarity": "Common",
+	"top": {
+		"name": "Raise the Glacier",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Imbue an empty tile with Frost, then Earth. If it held no Fire or Storm, a Glacier rises: a wall with 8 HP that lasts 2 rounds.",
+		"tags": [
+			"ice",
+			"earth"
+		],
+		"targeting": {
+			"type": "empty_tile",
+			"range": 4
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "imbue_tile",
+					"element": "ice"
+				},
+				{
+					"type": "imbue_tile",
+					"element": "earth"
+				}
+			]
+		}
+	},
+	"bottom": {
+		"name": "Glissade",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Gain 5 shield. If you stand on Frost, slide to the adjacent tile you choose.",
+		"tags": [
+			"ice"
+		],
+		"targeting": {
+			"type": "tile",
+			"range": 1
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "shield",
+					"amount": 5
+				},
+				{
+					"type": "slide_to_tile"
+				}
+			]
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Raise the Glacier+",
+			"bottom_name": "Glissade+",
+			"description": "A longer reach. A thicker frost.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "empty_tile",
+						"range": 5
+					}
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "imbue_tile",
+								"element": "ice"
+							},
+							{
+								"type": "imbue_tile",
+								"element": "earth"
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Imbue an empty tile with Frost, then Earth. If it held no Fire or Storm, a Glacier rises: a wall with 8 HP that lasts 2 rounds."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "shield",
+								"amount": 6
+							},
+							{
+								"type": "slide_to_tile"
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 6 shield. If you stand on Frost, slide to the adjacent tile you choose."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Ice Shelf",
+			"description": "It shelters you.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "empty_tile",
+						"range": 5
+					}
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "imbue_tile",
+								"element": "ice"
+							},
+							{
+								"type": "imbue_tile",
+								"element": "earth"
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Imbue an empty tile with Frost, then Earth. If it held no Fire or Storm, a Glacier rises: a wall with 8 HP that lasts 2 rounds. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Long Glide",
+			"description": "Thicker frost.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "shield",
+								"amount": 7
+							},
+							{
+								"type": "slide_to_tile"
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 7 shield. If you stand on Frost, slide to the adjacent tile you choose."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Pressure Ridge",
+			"description": "Better shelter.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "empty_tile",
+						"range": 5
+					}
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "imbue_tile",
+								"element": "ice"
+							},
+							{
+								"type": "imbue_tile",
+								"element": "earth"
+							},
+							{
+								"type": "shield",
+								"amount": 5
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Imbue an empty tile with Frost, then Earth. If it held no Fire or Storm, a Glacier rises: a wall with 8 HP that lasts 2 rounds. Gain 5 shield."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Hoar Mantle",
+			"description": "Thicker still.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "shield",
+								"amount": 9
+							},
+							{
+								"type": "slide_to_tile"
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 9 shield. If you stand on Frost, slide to the adjacent tile you choose."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Glacier Remembers",
+			"description": "It teaches.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "empty_tile",
+						"range": 6
+					}
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "imbue_tile",
+								"element": "ice"
+							},
+							{
+								"type": "imbue_tile",
+								"element": "earth"
+							},
+							{
+								"type": "shield",
+								"amount": 5
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Imbue an empty tile with Frost, then Earth. If it held no Fire or Storm, a Glacier rises: a wall with 8 HP that lasts 2 rounds. Gain 5 shield. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Untouched Snow",
+			"description": "It teaches.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "shield",
+								"amount": 9
+							},
+							{
+								"type": "slide_to_tile"
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 9 shield. If you stand on Frost, slide to the adjacent tile you choose. Draw 1 card."
+				}
+			]
+		}
+	]
+}

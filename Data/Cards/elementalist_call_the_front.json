@@ -1,0 +1,415 @@
+{
+	"id": "elementalist_call_the_front",
+	"status": "ready",
+	"name": "Call the Front",
+	"school": "Elementalist",
+	"rarity": "Rare",
+	"top": {
+		"name": "Call the Front",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "Choose Thunderstorm (3 damage, Storm tiles), Blizzard (Slowed, Frost tiles) or Ashfall (Fire tiles). Strikes the 3 nearest enemies for 3 rounds.",
+		"tags": [
+			"fire",
+			"ice",
+			"storm"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "choose_one",
+			"options": [
+				{
+					"label": "Thunderstorm",
+					"description": "For 3 rounds, starting now, each of the 3 enemies nearest you takes 3 damage and its tile becomes Storm.",
+					"effect": {
+						"type": "call_weather",
+						"weather": "storm",
+						"turns": 3,
+						"count": 3
+					}
+				},
+				{
+					"label": "Blizzard",
+					"description": "For 3 rounds, starting now, each of the 3 enemies nearest you is Slowed for 1 turn and its tile becomes Frost.",
+					"effect": {
+						"type": "call_weather",
+						"weather": "snow",
+						"turns": 3,
+						"count": 3
+					}
+				},
+				{
+					"label": "Ashfall",
+					"description": "For 3 rounds, starting now, each of the 3 enemies nearest you has its tile turned to Fire.",
+					"effect": {
+						"type": "call_weather",
+						"weather": "ash",
+						"turns": 3,
+						"count": 3
+					}
+				}
+			]
+		}
+	},
+	"bottom": {
+		"name": "Break the Weather",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "End the current weather. If there was any, gain 2 attunement in its element.",
+		"tags": [],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "end_weather",
+			"attunement": 2
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Call the Front+",
+			"bottom_name": "Break the Weather+",
+			"description": "Every weather bites. Breaking it shelters you.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "choose_one",
+						"options": [
+							{
+								"label": "Thunderstorm",
+								"description": "For 3 rounds, starting now, each of the 3 enemies nearest you takes 4 damage and its tile becomes Storm.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "storm",
+									"turns": 3,
+									"count": 3,
+									"damage": 1
+								}
+							},
+							{
+								"label": "Blizzard",
+								"description": "For 3 rounds, starting now, each of the 3 enemies nearest you takes 1 damage, is Slowed for 1 turn and its tile becomes Frost.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "snow",
+									"turns": 3,
+									"count": 3,
+									"damage": 1
+								}
+							},
+							{
+								"label": "Ashfall",
+								"description": "For 3 rounds, starting now, each of the 3 enemies nearest you takes 1 damage and its tile becomes Fire.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "ash",
+									"turns": 3,
+									"count": 3,
+									"damage": 1
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Choose Thunderstorm (4 damage, Storm tiles), Blizzard (1 damage, Slowed, Frost tiles) or Ashfall (1 damage, Fire tiles). Strikes the 3 nearest enemies for 3 rounds."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "end_weather",
+								"attunement": 2
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "End the current weather. If there was any, gain 2 attunement in its element. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Wide Front",
+			"description": "It reaches more enemies.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "choose_one",
+						"options": [
+							{
+								"label": "Thunderstorm",
+								"description": "For 3 rounds, starting now, each of the 4 enemies nearest you takes 4 damage and its tile becomes Storm.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "storm",
+									"turns": 3,
+									"count": 4,
+									"damage": 1
+								}
+							},
+							{
+								"label": "Blizzard",
+								"description": "For 3 rounds, starting now, each of the 4 enemies nearest you takes 1 damage, is Slowed for 1 turn and its tile becomes Frost.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "snow",
+									"turns": 3,
+									"count": 4,
+									"damage": 1
+								}
+							},
+							{
+								"label": "Ashfall",
+								"description": "For 3 rounds, starting now, each of the 4 enemies nearest you takes 1 damage and its tile becomes Fire.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "ash",
+									"turns": 3,
+									"count": 4,
+									"damage": 1
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Choose Thunderstorm (4 damage, Storm tiles), Blizzard (1 damage, Slowed, Frost tiles) or Ashfall (1 damage, Fire tiles). Strikes the 4 nearest enemies for 3 rounds."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Eye of the Storm",
+			"description": "You keep more of it.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "end_weather",
+								"attunement": 3
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "End the current weather. If there was any, gain 3 attunement in its element. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Stalled Front",
+			"description": "It stays longer.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "choose_one",
+						"options": [
+							{
+								"label": "Thunderstorm",
+								"description": "For 4 rounds, starting now, each of the 4 enemies nearest you takes 4 damage and its tile becomes Storm.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "storm",
+									"turns": 4,
+									"count": 4,
+									"damage": 1
+								}
+							},
+							{
+								"label": "Blizzard",
+								"description": "For 4 rounds, starting now, each of the 4 enemies nearest you takes 1 damage, is Slowed for 1 turn and its tile becomes Frost.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "snow",
+									"turns": 4,
+									"count": 4,
+									"damage": 1
+								}
+							},
+							{
+								"label": "Ashfall",
+								"description": "For 4 rounds, starting now, each of the 4 enemies nearest you takes 1 damage and its tile becomes Fire.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "ash",
+									"turns": 4,
+									"count": 4,
+									"damage": 1
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Choose Thunderstorm (4 damage, Storm tiles), Blizzard (1 damage, Slowed, Frost tiles) or Ashfall (1 damage, Fire tiles). Strikes the 4 nearest enemies for 4 rounds."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Clear Skies",
+			"description": "Better shelter.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "end_weather",
+								"attunement": 3
+							},
+							{
+								"type": "shield",
+								"amount": 5
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "End the current weather. If there was any, gain 3 attunement in its element. Gain 5 shield."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Season Turns",
+			"description": "Cheaper.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 2
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "choose_one",
+						"options": [
+							{
+								"label": "Thunderstorm",
+								"description": "For 4 rounds, starting now, each of the 4 enemies nearest you takes 4 damage and its tile becomes Storm.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "storm",
+									"turns": 4,
+									"count": 4,
+									"damage": 1
+								}
+							},
+							{
+								"label": "Blizzard",
+								"description": "For 4 rounds, starting now, each of the 4 enemies nearest you takes 1 damage, is Slowed for 1 turn and its tile becomes Frost.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "snow",
+									"turns": 4,
+									"count": 4,
+									"damage": 1
+								}
+							},
+							{
+								"label": "Ashfall",
+								"description": "For 4 rounds, starting now, each of the 4 enemies nearest you takes 1 damage and its tile becomes Fire.",
+								"effect": {
+									"type": "call_weather",
+									"weather": "ash",
+									"turns": 4,
+									"count": 4,
+									"damage": 1
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Choose Thunderstorm (4 damage, Storm tiles), Blizzard (1 damage, Slowed, Frost tiles) or Ashfall (1 damage, Fire tiles). Strikes the 4 nearest enemies for 4 rounds."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Sky Obeys",
+			"description": "Free.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "end_weather",
+								"attunement": 3
+							},
+							{
+								"type": "shield",
+								"amount": 5
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "End the current weather. If there was any, gain 3 attunement in its element. Gain 5 shield."
+				}
+			]
+		}
+	]
+}

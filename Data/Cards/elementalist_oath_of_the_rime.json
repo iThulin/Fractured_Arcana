@@ -1,0 +1,256 @@
+{
+	"id": "elementalist_oath_of_the_rime",
+	"status": "ready",
+	"name": "Oath of the Rime",
+	"school": "Elementalist",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Oath of the Rime",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "This fight, while you hold no attunement but Ice: Frozen enemies take +2 damage from every hit, and your Ice burst freezes for 2 turns.",
+		"tags": [
+			"ice"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "swear_oath",
+			"element": "ice",
+			"frozen_bonus": 2,
+			"freeze_turns": 2
+		},
+		"once_per_fight": true
+	},
+	"bottom": {
+		"name": "Black Ice",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "The next enemy that slides on Frost before your next turn keeps sliding toward you and stops next to you. It is Slowed for 1 turn.",
+		"tags": [
+			"ice"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "black_ice"
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Oath of the Rime+",
+			"bottom_name": "Black Ice+",
+			"description": "Frozen enemies break easier. Black Ice shields you.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "ice",
+						"frozen_bonus": 3,
+						"freeze_turns": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "This fight, while you hold no attunement but Ice: Frozen enemies take +3 damage from every hit, and your Ice burst freezes for 2 turns."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "black_ice"
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "The next enemy that slides on Frost before your next turn keeps sliding toward you and stops next to you. It is Slowed for 1 turn. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Oath of One Winter",
+			"description": "Swearing it empties your other elements.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "ice",
+						"frozen_bonus": 3,
+						"freeze_turns": 2,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Ice attunement. While you hold no other this fight, Frozen enemies take +3 damage from every hit, and your Ice burst freezes for 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Thin Ice",
+			"description": "It hurts.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "black_ice",
+								"damage": 3
+							},
+							{
+								"type": "shield",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "The next enemy that slides on Frost before your next turn keeps sliding toward you and stops next to you. It is Slowed for 1 turn and takes 3 damage. Gain 3 shield."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Oath of the Deep Cold",
+			"description": "The cold cracks deeper.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "ice",
+						"frozen_bonus": 4,
+						"freeze_turns": 2,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Ice attunement. While you hold no other this fight, Frozen enemies take +4 damage from every hit, and your Ice burst freezes for 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Glass Lake",
+			"description": "A firmer footing.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "black_ice",
+								"damage": 4
+							},
+							{
+								"type": "shield",
+								"amount": 5
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "The next enemy that slides on Frost before your next turn keeps sliding toward you and stops next to you. It is Slowed for 1 turn and takes 4 damage. Gain 5 shield."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Unbroken Winter",
+			"description": "Cheaper.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 1
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "ice",
+						"frozen_bonus": 4,
+						"freeze_turns": 2,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Ice attunement. While you hold no other this fight, Frozen enemies take +4 damage from every hit, and your Ice burst freezes for 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Lake Takes Them",
+			"description": "It freezes.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "black_ice",
+								"damage": 4,
+								"freezes": true
+							},
+							{
+								"type": "shield",
+								"amount": 5
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "The next enemy that slides on Frost before your next turn keeps sliding toward you and stops next to you. It is Frozen for 1 turn and takes 4 damage. Gain 5 shield."
+				}
+			]
+		}
+	]
+}

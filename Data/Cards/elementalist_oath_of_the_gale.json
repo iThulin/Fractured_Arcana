@@ -1,0 +1,223 @@
+{
+	"id": "elementalist_oath_of_the_gale",
+	"status": "ready",
+	"name": "Oath of the Gale",
+	"school": "Elementalist",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Oath of the Gale",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "This fight, while you hold no attunement but Storm: pushed enemies trail Storm, and walking onto it deals 2 damage to an enemy and enemies beside it.",
+		"tags": [
+			"storm"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "swear_oath",
+			"element": "storm",
+			"conduct_damage": 2
+		},
+		"once_per_fight": true
+	},
+	"bottom": {
+		"name": "Squall",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Push an adjacent enemy 2 tiles.",
+		"tags": [
+			"storm"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 1,
+			"los": true,
+			"enemies_only": true
+		},
+		"effect": {
+			"type": "push",
+			"tiles": 2
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Oath of the Gale+",
+			"bottom_name": "Squall+",
+			"description": "The storm bites. Squall throws enemies into things.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "storm",
+						"conduct_damage": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "This fight, while you hold no attunement but Storm: pushed enemies trail Storm, and walking onto it deals 3 damage to an enemy and enemies beside it."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "push",
+						"tiles": 2,
+						"collision_damage": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Push an adjacent enemy 2 tiles. Collisions deal 3 damage."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Oath of One Wind",
+			"description": "Swearing it empties your other elements.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "storm",
+						"conduct_damage": 3,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Storm attunement. While you hold no other this fight, pushed enemies trail Storm, and walking onto it deals 3 damage to an enemy and enemies beside it."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Headwind",
+			"description": "It pushes further.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "push",
+						"tiles": 3,
+						"collision_damage": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Push an adjacent enemy 3 tiles. Collisions deal 3 damage."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Oath of the Tempest",
+			"description": "The air bites harder.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "storm",
+						"conduct_damage": 4,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Storm attunement. While you hold no other this fight, pushed enemies trail Storm, and walking onto it deals 4 damage to an enemy and enemies beside it."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Microburst",
+			"description": "Harder landings.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "push",
+						"tiles": 3,
+						"collision_damage": 5
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Push an adjacent enemy 3 tiles. Collisions deal 5 damage."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Endless Gale",
+			"description": "Cheaper.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 1
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "storm",
+						"conduct_damage": 4,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Storm attunement. While you hold no other this fight, pushed enemies trail Storm, and walking onto it deals 4 damage to an enemy and enemies beside it."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Open Door",
+			"description": "It pushes further.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "push",
+						"tiles": 4,
+						"collision_damage": 6
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Push an adjacent enemy 4 tiles. Collisions deal 6 damage."
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,275 @@
+{
+	"id": "elementalist_oath_of_the_mountain",
+	"status": "ready",
+	"name": "Oath of the Mountain",
+	"school": "Elementalist",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Oath of the Mountain",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "This fight, while you hold no attunement but Earth: each turn, raise your tile by 1 (max height 3), then gain armor equal to its height.",
+		"tags": [
+			"earth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "swear_oath",
+			"element": "earth",
+			"max_height": 3
+		},
+		"once_per_fight": true
+	},
+	"bottom": {
+		"name": "Stand Fast",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Gain 4 armor. Forced movement can't move you until your next turn.",
+		"tags": [
+			"earth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "armor",
+					"amount": 4
+				},
+				{
+					"type": "apply_status",
+					"status": "anchored",
+					"duration": 1
+				}
+			]
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Oath of the Mountain+",
+			"bottom_name": "Stand Fast+",
+			"description": "Thicker stone. A firmer stance.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "earth",
+						"max_height": 3,
+						"bonus_armor": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "This fight, while you hold no attunement but Earth: each turn, raise your tile by 1 (max height 3), then gain armor equal to its height plus 1."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 5
+							},
+							{
+								"type": "apply_status",
+								"status": "anchored",
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 5 armor. Forced movement can't move you until your next turn."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Oath of One Stone",
+			"description": "Swearing it empties your other elements.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "earth",
+						"max_height": 3,
+						"bonus_armor": 1,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Earth attunement. While you hold no other this fight, each turn, raise your tile by 1 (max height 3), then gain armor equal to its height plus 1."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Bedrock",
+			"description": "Heavier.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 6
+							},
+							{
+								"type": "apply_status",
+								"status": "anchored",
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 6 armor. Forced movement can't move you until your next turn."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Oath of the High Peak",
+			"description": "Thicker stone.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "earth",
+						"max_height": 3,
+						"bonus_armor": 2,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Earth attunement. While you hold no other this fight, each turn, raise your tile by 1 (max height 3), then gain armor equal to its height plus 2."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Immovable",
+			"description": "Heavier still.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 8
+							},
+							{
+								"type": "apply_status",
+								"status": "anchored",
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 8 armor. Forced movement can't move you until your next turn."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Mountain Entire",
+			"description": "Cheaper.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 1
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "earth",
+						"max_height": 3,
+						"bonus_armor": 2,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Earth attunement. While you hold no other this fight, each turn, raise your tile by 1 (max height 3), then gain armor equal to its height plus 2."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The World's Weight",
+			"description": "It answers.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 8
+							},
+							{
+								"type": "apply_status",
+								"status": "anchored",
+								"duration": 1
+							},
+							{
+								"type": "gain_attunement",
+								"element": "earth",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 8 armor. Forced movement can't move you until your next turn. Gain 1 Earth attunement."
+				}
+			]
+		}
+	]
+}

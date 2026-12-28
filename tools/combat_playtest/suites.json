@@ -214,6 +214,17 @@
       "school": "Necromancer"
     }
   ],
+  "elementalist": [
+    {
+      "school": "Elementalist",
+      "drill": "elementalist"
+    },
+    {
+      "map": ["quarry_clear", "village_square", "oldgrowth_capture"],
+      "seed": [2, 5],
+      "school": "Elementalist"
+    }
+  ],
   "druid": [
     {
       "school": "Druid",

@@ -72,6 +72,8 @@ public partial class CombatManager : Node3D
         {
             if (ev == null || string.IsNullOrEmpty(ev.Kind) || ev.Spent)
                 continue;
+            if (ev.Kind == "weather_turns" && BattleWeather.FieldWeatherHeld(State))
+                continue;   // a wizard's weather is over the field, or a spell ended it
 
             // Sleeping events wake when their condition first holds.
             if (!string.IsNullOrEmpty(ev.When) && ev.AwakenedRound < 0)

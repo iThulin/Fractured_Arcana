@@ -512,6 +512,12 @@
 						"clear_reactions",
 						"long_argument",
 						"imbue_opposed_near_enemies",
+						"swear_oath",
+						"damage_on_element",
+						"black_ice",
+						"call_weather",
+						"end_weather",
+						"slide_to_tile",
 						"gain_charge",
 						"spend_charge_damage",
 						"damage_per_spell_cast",
@@ -1296,6 +1302,43 @@
 				"label": {
 					"type": "string",
 					"description": "metamagic: the name shown in the combat log."
+				},
+				"clear_others": {
+					"type": "boolean",
+					"description": "swear_oath: also empties the caster's attunement in every other element."
+				},
+				"spread_damage": {
+					"type": "integer",
+					"description": "swear_oath fire: damage to an enemy on a tile the Oath sets alight."
+				},
+				"frozen_bonus": {
+					"type": "integer",
+					"description": "swear_oath ice: extra damage a Frozen enemy takes from each hit."
+				},
+				"freeze_turns": {
+					"type": "integer",
+					"description": "swear_oath ice: turns the caster's Ice burst freezes for."
+				},
+				"conduct_damage": {
+					"type": "integer",
+					"description": "swear_oath storm: damage when an enemy walks onto Storm."
+				},
+				"max_height": {
+					"type": "integer",
+					"description": "swear_oath earth: the height the caster's tile stops rising at."
+				},
+				"bonus_armor": {
+					"type": "integer",
+					"description": "swear_oath earth: armor each turn on top of the tile's height."
+				},
+				"attunement": {
+					"type": "integer",
+					"description": "end_weather: attunement gained in the ended weather's element."
+				},
+				"weather": {
+					"type": "string",
+					"description": "call_weather: which weather.",
+					"enum": ["storm", "snow", "ash"]
 				},
 				"reaction_damage": {
 					"type": "integer",

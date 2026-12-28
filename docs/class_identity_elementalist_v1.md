@@ -119,3 +119,36 @@ Ties in highest attunement go Fire > Ice > Storm > Earth, a fixed order shown in
 1. Reactions engine plus the full §2a communication set (no reaction ships without its preview and form).
 2. Deterministic conversions and the fall-on-lower rule.
 3. The 14 cards, Weaver and Oathbound first, since they back the existing Crucible doctrines.
+
+## 7. As built: the Oaths, Call the Front and Raise the Glacier (2026-12-28)
+
+All 14 cards of section 3 are now in the game. These six were the last, and they were built together with the rules they needed: lasting Oaths, weather called during a fight, and slides that go where they are sent. Backdraft and Cinder Cone are separate unfinished cards and stay in debug builds (ruled 2026-12-27).
+
+Where section 3 left a question open, the choices below were made while building. None of them is ruled. Every number is a starting value for the balance pass.
+
+**Every Oath**
+- It works while you hold attunement in no other element. If you gain another element it sleeps, and it wakes when that element is gone. The chip over the wizard says which.
+- Each Oath can be sworn once per fight. You may swear several, but each needs its own element alone, so only one works at a time.
+- From the second upgrade of the top half, swearing also empties your other elements.
+
+**Each Oath**
+- *Pyre:* only Fire your own side made spreads, never the map's own fires and never onto a tile one of your side stands on. Every such tile spreads each turn, so one tile can become 2, then 4, then 8. This is the largest balance risk of the six.
+- *Rime:* the bonus is added to each hit on a Frozen enemy. The Ice burst freezes for 2 turns.
+- *Gale:* the tile where the push ends becomes Storm too. A walk onto Storm hurts only enemies: the walker and each enemy beside it, 2 damage each.
+- *Mountain:* the armor is added every turn and stays, so it grows through a long fight.
+
+**Black Ice:** the caught enemy keeps sliding toward you, tile by tile, until it is beside you or something blocks it. It waits until your next turn, not only until the end of the round.
+
+**Call the Front**
+- It strikes at once and again at the start of each later round, for 3 strikes in all. Each strike picks the 3 nearest enemies afresh.
+- Thunderstorm: 3 damage and a Storm tile. Blizzard: Slowed for 1 turn and a Frost tile. Ashfall: a Fire tile. The tiles set off reactions as any imbue does.
+- It takes the place of the map's own weather while it lasts. A second one replaces the first. It ends if its caster falls.
+- *Break the Weather* also ends the map's own weather, for the rest of the fight. Rain counts as Ice. Under a clear sky it gives nothing.
+
+**Raise the Glacier:** a tile that already holds Fire or Storm reacts with the Frost first, so no Glacier rises. *Glissade* moves you exactly one tile. Choose your own tile to stay where you are.
+
+**Two older cards corrected on the way:** the fires that Ragnarok and Maelstrom start now belong to the caster, so a Wildfire they cause runs toward the caster's enemies.
+
+**Known differences left alone:** Ashfall met on the world map still brings lightning to a fight, while the card's Ashfall brings fire.
+
+**Check:** `tools/combat_playtest/run.py elementalist`. Its first case plays every half at every tier on a staged board.

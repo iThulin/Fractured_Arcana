@@ -149,6 +149,7 @@ public static class StatusCatalog
         { "woad",          new("Woad",         "WOAD", StatusTone.Buff,   "Deals +2 damage while it stands on living ground of its side, or +3 on Old Growth.") },
         { "riastrad",      new("Ríastrad",     "FURY", StatusTone.Buff,   "Can strike an adjacent enemy for 1 AP. An enemy it strikes on living ground is Rooted.") },
         { "poison_ward",   new("Poison Ward",  "PWRD", StatusTone.Buff,   "Poison takes no hold on it, and the Poison it already has does nothing.") },
+        { "black_ice",     new("Black Ice",    "BICE", StatusTone.Buff,   "The next enemy that slides on Frost keeps sliding toward this unit and stops beside it.") },
         { "red_ink",       new("Red Ink",      "INK",  StatusTone.Buff,   "The next enemy spell landing within 3 deals less damage, and the cut becomes Charge.") },
         { "chaining",      new("Chaining",     "CHN",  StatusTone.Buff,   "Its damage spells chain to extra targets.") },
         { "shrouded",      new("Shrouded",     "SHRD", StatusTone.Buff,   "Each hit against it deals at most 5 damage.") },
@@ -265,6 +266,19 @@ public static class StatusCatalog
                                       name.Describe() + " {n} turn(s) left.");
             list.Add(new UnitCondition($"name:{(int)name.Triggers}:{name.Damage}:{chip.GetHashCode()}", info, name.TurnsRemaining));
         }
+
+        // Elementalist Oaths and called weather (ElementalOaths.cs): unit fields.
+        foreach (var oath in u.Oaths)
+        {
+            bool active = ElementalOaths.IsActive(u, oath);
+            string label = oath.Name.Replace("Oath of the ", "") + (active ? " Oath" : " Oath (asleep)");
+            var info = new StatusInfo(label, active ? "OATH" : "(OATH)", active ? StatusTone.Buff : StatusTone.Trait, oath.Describe()
+                + (active ? "" : $" Asleep now: it works only while you hold attunement in no element but {oath.Element}."));
+            list.Add(new UnitCondition("oath:" + oath.Element, info, 0));
+        }
+        if (u.Weather is { } weather)
+            list.Add(new UnitCondition("weather:" + weather.Kind,
+                new StatusInfo(weather.Name, "WTHR", StatusTone.Buff, weather.Describe()), weather.Rounds));
 
         if (u.ArmedReaction != null)
         {
