@@ -47,8 +47,11 @@ with a mouse yet.
 - Let a turret burn out beside you, with and without Controlled Demolition.
 - Cast Clear the Site with two construct cards in hand.
 
+## Ruled by Magos this session
+
+- Burnout hurts everyone next to the construct, your side included.
+
 ## Rulings needed
 
-1. Whether Burnout should hurt your own side. The spec's card text implies it.
-2. Whether Conductor's Baton leaves the unfinished list now that it works.
-3. Whether the upgrade steps suit you.
+1. Whether Conductor's Baton leaves the unfinished list now that it works.
+2. Whether the upgrade steps suit you.

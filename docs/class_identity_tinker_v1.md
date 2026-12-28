@@ -130,7 +130,7 @@ The 2026-09-29 action audit found weapon oil and smoke **missing from the code**
 Sections 2 to 4 are built, and so are the Register lines of section 6. Section 5 (items) is not. Where the text above left a gap, this is what the code does. These are working choices, not rulings.
 
 **Burnout**
-- Burnout hurts everyone next to the construct, your side included. Before this it hurt only enemies. Controlled Demolition's ruled text ("Burnout does not damage your units") means nothing otherwise.
+- Burnout hurts everyone next to the construct, your side included (RULED by Magos, 2026-12-28). Before this it hurt only enemies. Controlled Demolition's ruled text ("Burnout does not damage your units") means nothing otherwise.
 - Blow the Valve and Emergency Scuttle hurt only enemies, as their texts say.
 - Redline makes each construct act at once and then checks its Heat. The construct still takes its normal action at the end of your turn.
 
