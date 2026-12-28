@@ -134,6 +134,31 @@ public static partial class CardScriptRegistry
             { Radius = I(n, "radius", 4), Damage = I(n, "damage", 3), AttunementPer = I(n, "attunement_per", 1) }.WithTag("Buff"));
         // { "type": "imbue_opposed_near_enemies" }
         RegisterEffect("imbue_opposed_near_enemies", _ => new ImbueOpposedNearEnemiesEffect().WithTag("Terrain"));
+
+        // ── The Oathbound and the Stormcaller ────────────────────────────
+        // { "type": "swear_oath", "element": "fire"|"ice"|"storm"|"earth", "clear_others": bool, ... }
+        RegisterEffect("swear_oath", n => new SwearOathEffect
+        {
+            Element = S(n, "element", "fire"), ClearOthers = B(n, "clear_others"),
+            SpreadDamage = I(n, "spread_damage", 0),
+            FrozenBonus = I(n, "frozen_bonus", 2), FreezeTurns = I(n, "freeze_turns", 2),
+            ConductDamage = I(n, "conduct_damage", 2),
+            MaxHeight = I(n, "max_height", 3), BonusArmor = I(n, "bonus_armor", 0),
+        }.WithTag("Buff"));
+        // { "type": "damage_on_element", "element": "fire", "amount": n, "status": "burn", "duration": n }
+        RegisterEffect("damage_on_element", n => new DamageOnElementEffect
+            { Element = S(n, "element", "fire"), Amount = I(n, "amount", 2), Status = S(n, "status", ""), Duration = I(n, "duration", 1) }.WithTag("Damage"));
+        // { "type": "black_ice", "damage": n, "freezes": bool }
+        RegisterEffect("black_ice", n => new BlackIceEffect
+            { Damage = I(n, "damage", 0), Freezes = B(n, "freezes") }.WithTag("Control"));
+        // { "type": "call_weather", "weather": "storm"|"snow"|"ash", "turns": n, "count": n, "damage": n }
+        RegisterEffect("call_weather", n => new CallWeatherEffect
+            { Weather = S(n, "weather", "storm"), Turns = I(n, "turns", 3), Count = I(n, "count", 3), Damage = I(n, "damage", 0) }.WithTag("Terrain"));
+        // { "type": "end_weather", "attunement": n }
+        RegisterEffect("end_weather", n => new EndWeatherEffect
+            { Attunement = I(n, "attunement", 2) }.WithTag("Attunement"));
+        // { "type": "slide_to_tile" }
+        RegisterEffect("slide_to_tile", _ => new SlideToTileEffect().WithTag("Movement"));
         // { "type": "target_frozen_or_brittle" }
         RegisterPredicate("target_frozen_or_brittle", _ => new TargetFrozenOrBrittlePredicate());
     }

@@ -1415,12 +1415,12 @@ public sealed class ImbueAllTilesOpposedEffect : EffectBase
 			var opposed = ElementPick.Opposed(tile.ElementType);
 			if (opposed != TileElementType.None)
 			{
-				ElementPick.Imbue(tile, opposed);
+				ElementPick.Imbue(tile, opposed, FindCasterUnit(s, caster));
 				flipped++;
 			}
 			else
 			{
-				ElementPick.Imbue(tile, fallback);
+				ElementPick.Imbue(tile, fallback, FindCasterUnit(s, caster));
 				filled++;
 			}
 		}
