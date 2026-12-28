@@ -26,7 +26,28 @@ Magos can play it. The other six archmages keep the old overthrow fight.
 
 ## Checked
 
-CHECKS_GO_HERE
+Compiled, and run headless and on a software renderer. Not played by hand. The
+checks below were run again after merging PR 36 (the last four cards).
+
+- `tools/build-check.sh` ends in exit code 0.
+- `--verify-saves` (round trip of `SetPieceState`, `SetPieceGuest` and the gate record),
+  `--verify-maps` (walks the three stages and their marked tiles), `--verify-moments`
+  (a restart after the save moved on, and no Anchor spent), `--verify-cards`,
+  `--verify-cipher`, `--verify-enemy-field`, `verify_content.py`,
+  `verify_negotiations.py`, `--verify-card-fit` and `verify_finale.py` all pass.
+- The drill (`run.py set_piece`, drill `set_piece`): recovery, standing up, names, held
+  gate, graves, defeat and restart, the marked seat, victory. Passes for two schools.
+- Two fights closed and reopened after every action (`--moments reload`).
+- Headless fights, starter deck, no gear. The player that clears the porch first was run
+  before that merge only: it won all 15 finished fights, 7 of them at 1.3, in 9 to 14
+  rounds (a 16th case hit the known engine error at shutdown). The player that runs for
+  the winch won 6 of 6 with Brannoc and 1 of 6 with Kael at 1.0, and 4 of 12 at 1.3.
+- The `circuit`, `arcane_time` and `moments` suites finish without errors; `circuit` still
+  wins 12 of 12.
+- `python3 -m unittest discover -s tools/combat_playtest` has 2 failures in
+  `test_balance`. Both fail the same way on `30d5e4e`, before this work.
+- Photographed: the opening panel in stages one and two, the graves, the objective line
+  in all three stages, and the defeat choice.
 
 ## Not done
 

@@ -1,6 +1,6 @@
 {
 	"id": "chronomancer_undertow",
-	"status": "wip",
+	"status": "ready",
 	"name": "Undertow",
 	"school": "Chronomancer",
 	"rarity": "Uncommon",
@@ -8,7 +8,7 @@
 		"name": "Undertow",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Defer target enemy's attack or spell to the end of the round. Gain 1 Foresight.",
+		"rules_text": "Defer target enemy's attack. Your scheduled spells mature by 1 turn (+2 damage).",
 		"tags": [
 			"temporal"
 		],
@@ -25,8 +25,8 @@
 					"type": "defer_intent"
 				},
 				{
-					"type": "gain_foresight",
-					"amount": 1
+					"type": "mature_scheduled",
+					"turns": 1
 				}
 			]
 		}
@@ -35,7 +35,7 @@
 		"name": "Riptide",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Choose one: advance one of your scheduled spells, or Defer target enemy's attack.",
+		"rules_text": "Your soonest scheduled spell resolves 1 turn sooner. If you have one, Defer target enemy's attack.",
 		"tags": [
 			"temporal"
 		],
@@ -46,23 +46,21 @@
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "choose_one",
-			"options": [
-				{
-					"label": "Advance",
-					"description": "Your soonest scheduled spell moves one turn closer (it resolves now if it was due next turn).",
-					"effect": {
+			"type": "conditional",
+			"if": {
+				"type": "has_scheduled"
+			},
+			"then": {
+				"type": "sequence",
+				"steps": [
+					{
+						"type": "defer_intent"
+					},
+					{
 						"type": "advance"
 					}
-				},
-				{
-					"label": "Defer",
-					"description": "Defer target enemy's attack to the end of the round.",
-					"effect": {
-						"type": "defer_intent"
-					}
-				}
-			]
+				]
+			}
 		}
 	},
 	"upgrades": [
@@ -71,7 +69,7 @@
 			"half": "both",
 			"top_name": "Undertow+",
 			"bottom_name": "Riptide+",
-			"description": "A wider current; Riptide does both.",
+			"description": "A wider current. Riptide no longer needs a scheduled spell to Defer.",
 			"changes": [
 				{
 					"half": "top",
@@ -84,8 +82,8 @@
 								"radius": 1
 							},
 							{
-								"type": "gain_foresight",
-								"amount": 1
+								"type": "mature_scheduled",
+								"turns": 1
 							}
 						]
 					}
@@ -93,7 +91,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Defer the attack of target enemy and every enemy within 1 of it. Gain 1 Foresight."
+					"value": "Defer the attack of target enemy and every enemy within 1 of it. Your scheduled spells mature by 1 turn (+2 damage)."
 				},
 				{
 					"half": "bottom",
@@ -113,7 +111,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Advance one of your scheduled spells AND Defer target enemy's attack."
+					"value": "Your soonest scheduled spell resolves 1 turn sooner. Defer target enemy's attack."
 				}
 			]
 		},
@@ -121,7 +119,7 @@
 			"tier": 2,
 			"half": "top",
 			"top_name": "Riptide Current",
-			"description": "More banked.",
+			"description": "Riptide Current: your scheduled spells gain more.",
 			"changes": [
 				{
 					"half": "top",
@@ -134,8 +132,8 @@
 								"radius": 1
 							},
 							{
-								"type": "gain_foresight",
-								"amount": 2
+								"type": "mature_scheduled",
+								"turns": 2
 							}
 						]
 					}
@@ -143,7 +141,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Defer the attack of target enemy and every enemy within 1 of it. Gain 2 Foresight."
+					"value": "Defer the attack of target enemy and every enemy within 1 of it. Your scheduled spells mature by 2 turns (+4 damage)."
 				}
 			]
 		},
@@ -172,7 +170,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Advance one of your scheduled spells. Defer the attack of target enemy and every enemy within 1 of it."
+					"value": "Your soonest scheduled spell resolves 1 turn sooner. Defer the attack of target enemy and every enemy within 1 of it."
 				}
 			]
 		},
@@ -193,8 +191,8 @@
 								"radius": 2
 							},
 							{
-								"type": "gain_foresight",
-								"amount": 2
+								"type": "mature_scheduled",
+								"turns": 2
 							}
 						]
 					}
@@ -202,7 +200,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Defer the attack of target enemy and every enemy within 2 of it. Gain 2 Foresight."
+					"value": "Defer the attack of target enemy and every enemy within 2 of it. Your scheduled spells mature by 2 turns (+4 damage)."
 				}
 			]
 		},
@@ -235,7 +233,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Advance one of your scheduled spells. Defer the attack of target enemy and every enemy within 1 of it. Gain 1 Foresight."
+					"value": "Your soonest scheduled spell resolves 1 turn sooner. Defer the attack of target enemy and every enemy within 1 of it. Gain 1 Foresight."
 				}
 			]
 		},
@@ -256,8 +254,8 @@
 								"radius": 2
 							},
 							{
-								"type": "gain_foresight",
-								"amount": 2
+								"type": "mature_scheduled",
+								"turns": 2
 							},
 							{
 								"type": "draw",
@@ -269,7 +267,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Defer the attack of target enemy and every enemy within 2 of it. Gain 2 Foresight. Draw 1 card."
+					"value": "Defer the attack of target enemy and every enemy within 2 of it. Your scheduled spells mature by 2 turns (+4 damage). Draw 1 card."
 				}
 			]
 		},

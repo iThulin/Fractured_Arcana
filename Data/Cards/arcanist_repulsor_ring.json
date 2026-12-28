@@ -1,6 +1,6 @@
 {
 	"id": "arcanist_repulsor_ring",
-	"status": "wip",
+	"status": "ready",
 	"name": "Repulsor Ring",
 	"school": "Arcanist",
 	"rarity": "Common",
@@ -33,7 +33,7 @@
 		"name": "Inward Pulse",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Gain 3 shield. Gain 1 Charge.",
+		"rules_text": "Gain 3 shield. Gain 1 Charge for each enemy exactly 2 tiles from you (max 3).",
 		"tags": [
 			"arcane"
 		],
@@ -48,8 +48,9 @@
 					"amount": 3
 				},
 				{
-					"type": "gain_charge",
-					"amount": 1
+					"type": "gain_charge_per_enemy",
+					"radius": 2,
+					"max": 3
 				}
 			]
 		}
@@ -92,8 +93,9 @@
 								"amount": 4
 							},
 							{
-								"type": "gain_charge",
-								"amount": 1
+								"type": "gain_charge_per_enemy",
+								"radius": 2,
+								"max": 3
 							}
 						]
 					}
@@ -101,7 +103,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 4 shield. Gain 1 Charge."
+					"value": "Gain 4 shield. Gain 1 Charge for each enemy exactly 2 tiles from you (max 3)."
 				}
 			],
 			"top_name": "Repulsor Ring+",
@@ -139,7 +141,7 @@
 		{
 			"tier": 2,
 			"half": "bottom",
-			"description": "Warding Pulse.",
+			"description": "Warding Pulse: enemies closer in count too.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -152,8 +154,10 @@
 								"amount": 5
 							},
 							{
-								"type": "gain_charge",
-								"amount": 1
+								"type": "gain_charge_per_enemy",
+								"radius": 2,
+								"max": 3,
+								"within": true
 							}
 						]
 					}
@@ -161,7 +165,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 5 shield. Gain 1 Charge."
+					"value": "Gain 5 shield. Gain 1 Charge for each enemy within 2 of you (max 3)."
 				}
 			],
 			"bottom_name": "Warding Pulse"
@@ -211,8 +215,10 @@
 								"amount": 6
 							},
 							{
-								"type": "gain_charge",
-								"amount": 1
+								"type": "gain_charge_per_enemy",
+								"radius": 2,
+								"max": 3,
+								"within": true
 							},
 							{
 								"type": "draw",
@@ -224,7 +230,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 6 shield. Gain 1 Charge. Draw 1 card."
+					"value": "Gain 6 shield. Gain 1 Charge for each enemy within 2 of you (max 3). Draw 1 card."
 				}
 			],
 			"bottom_name": "Calm Center"
@@ -261,7 +267,7 @@
 		{
 			"tier": 4,
 			"half": "bottom",
-			"description": "Eye of the Ring.",
+			"description": "Eye of the Ring: a wider reach.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -274,8 +280,10 @@
 								"amount": 7
 							},
 							{
-								"type": "gain_charge",
-								"amount": 2
+								"type": "gain_charge_per_enemy",
+								"radius": 3,
+								"max": 4,
+								"within": true
 							},
 							{
 								"type": "draw",
@@ -287,7 +295,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 7 shield. Gain 2 Charge. Draw 1 card."
+					"value": "Gain 7 shield. Gain 1 Charge for each enemy within 3 of you (max 4). Draw 1 card."
 				}
 			],
 			"bottom_name": "Eye of the Ring"

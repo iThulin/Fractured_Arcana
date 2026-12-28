@@ -50,6 +50,9 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   shared parts and Ondria's fight are built, not played by hand. The other six
   wait until Magos has played it. Record and open rulings:
   `claude/session_log_2026-12-28_archmage_set_pieces.md`.
+- The last four unfinished cards are in the draft pool, and every card text fits its
+  card (2026-12-28). Not played by hand. Record and open rulings:
+  `claude/session_log_2026-12-28_last_cards_and_card_text.md`.
 
 - The Convergence finale: spec ruled 2026-12-27
   (`docs/convergence_finale_v3_siege.md`). All 4 stages are built, not played by hand. Records:

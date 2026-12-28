@@ -239,7 +239,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 15 shield. While it holds, your HP cannot drop below its value now. If a hit breaks it, your HP returns to its value now, your mana returns too, and you gain 2 Foresight."
+					"value": "Gain 15 shield. While it holds, your HP cannot drop below its value now. If a hit breaks it, your HP and mana return to their values now and you gain 2 Foresight."
 				}
 			]
 		}

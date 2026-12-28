@@ -8,7 +8,7 @@
 		"name": "Mana Vortex",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Open a Mana Vortex on a tile within 4. It covers every tile within 1 and lasts 2 turns. Spells enemies start inside it land 1 turn later. Spells you and allies cast from inside it deal +2 damage.",
+		"rules_text": "Open a Mana Vortex covering tiles within 1 for 2 turns. Enemy spells started inside land 1 turn later. Your side's spells cast inside deal +2 damage.",
 		"tags": [
 			"arcane"
 		],
@@ -96,7 +96,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Open a Mana Vortex on a tile within 4. It covers every tile within 1 and lasts 3 turns. Spells enemies start inside it land 1 turn later. Spells you and allies cast from inside it deal +2 damage."
+					"value": "Open a Mana Vortex covering tiles within 1 for 3 turns. Enemy spells started inside land 1 turn later. Your side's spells cast inside deal +2 damage."
 				},
 				{
 					"half": "bottom",
@@ -164,7 +164,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Open a Mana Vortex on a tile within 4. It covers every tile within 2 and lasts 3 turns. Spells enemies start inside it land 1 turn later. Spells you and allies cast from inside it deal +2 damage."
+					"value": "Open a Mana Vortex covering tiles within 2 for 3 turns. Enemy spells started inside land 1 turn later. Your side's spells cast inside deal +2 damage."
 				}
 			]
 		},
@@ -241,7 +241,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Open a Mana Vortex on a tile within 4. It covers every tile within 2 and lasts 3 turns. Spells enemies start inside it land 2 turns later. Spells you and allies cast from inside it deal +2 damage and give you 1 Charge."
+					"value": "Open a Mana Vortex covering tiles within 2 for 3 turns. Enemy spells started inside land 2 turns later. Your side's spells cast inside deal +2 damage and give you 1 Charge."
 				}
 			]
 		},
@@ -320,7 +320,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Open a Mana Vortex on a tile within 4. It covers every tile within 2 and lasts for the rest of the fight. Spells enemies start inside it land 2 turns later. Spells you and allies cast from inside it deal +3 damage and give you 1 Charge. Enemies inside take 3 damage at the start of your turn."
+					"value": "Open a Mana Vortex covering tiles within 2 for the rest of the fight. Enemy spells started inside land 2 turns later. Your side's spells cast inside deal +3 damage and give you 1 Charge. At the start of your turn, enemies inside take 3 damage."
 				}
 			]
 		},

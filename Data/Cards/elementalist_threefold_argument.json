@@ -8,7 +8,7 @@
 		"name": "Threefold Argument",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Choose one. Fire: deal 4 damage. Storm: push the target 2 tiles (collisions deal 2). Earth: its tile becomes Earth and it can't be force-moved this round. The mode gives 1 attunement in its element.",
+		"rules_text": "Choose one. Fire: deal 4 damage. Storm: push 2 tiles (collisions deal 2). Earth: its tile becomes Earth and it can't be force-moved this round. Gain 1 attunement in that element.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
@@ -184,7 +184,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose one. Fire: deal 5 damage. Storm: push the target 3 tiles (collisions deal 2). Earth: its tile becomes Earth and it can't be force-moved this round. The mode gives 1 attunement in its element."
+					"value": "Choose one. Fire: deal 5 damage. Storm: push 3 tiles (collisions deal 2). Earth: its tile becomes Earth and it can't be force-moved this round. Gain 1 attunement in that element."
 				},
 				{
 					"half": "bottom",
@@ -291,7 +291,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose one. Fire: deal 6 damage. Storm: push the target 3 tiles (collisions deal 3). Earth: its tile becomes Earth and it can't be force-moved this round; deal 3 damage. The mode gives 1 attunement in its element."
+					"value": "Choose one. Fire: deal 6 damage. Storm: push 3 tiles (collisions deal 3). Earth: deal 3 damage, its tile becomes Earth and it can't be force-moved this round. Gain 1 attunement in that element."
 				}
 			]
 		},
@@ -406,7 +406,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose one. Fire: deal 7 damage. Storm: push the target 4 tiles (collisions deal 3). Earth: its tile becomes Earth and it can't be force-moved this round; deal 4 damage. The mode gives 1 attunement in its element."
+					"value": "Choose one. Fire: deal 7 damage. Storm: push 4 tiles (collisions deal 3). Earth: deal 4 damage, its tile becomes Earth and it can't be force-moved this round. Gain 1 attunement in that element."
 				}
 			]
 		},
@@ -526,7 +526,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose one. Fire: deal 8 damage. Storm: push the target 4 tiles (collisions deal 4). Earth: its tile becomes Earth and it can't be force-moved this round; deal 5 damage. The mode gives 1 attunement in its element."
+					"value": "Choose one. Fire: deal 8 damage. Storm: push 4 tiles (collisions deal 4). Earth: deal 5 damage, its tile becomes Earth and it can't be force-moved this round. Gain 1 attunement in that element."
 				}
 			]
 		},

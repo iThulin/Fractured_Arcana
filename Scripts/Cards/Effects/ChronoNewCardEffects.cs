@@ -139,6 +139,38 @@ public sealed class DelayScheduledEffect : EffectBase
 }
 
 /// <summary>
+/// Your scheduled spells mature as if they had waited N more turns. Repeating strikes on a
+/// tile do not mature (class_identity_chronomancer_v1 §4, Time Walk).
+/// JSON: { "type": "mature_scheduled", "turns": n }
+/// </summary>
+public sealed class MatureScheduledEffect : EffectBase
+{
+    public int Turns;
+    public MatureScheduledEffect(int turns) { Turns = Math.Max(1, turns); }
+
+    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+    {
+        if (CombatSim.Active)
+            return;
+        var mine = Schedules.Mine(s, caster);
+        foreach (var entry in mine)
+            entry.TurnsMatured += Turns;
+        s?.Log($"[MatureScheduled] {mine.Count} scheduled spell(s) deal {Turns * AlmanacEntry.MaturityPerTurn} more damage.");
+    }
+}
+
+/// <summary>
+/// True when the caster has a scheduled spell or a foreseen strike waiting.
+/// JSON predicate: { "type": "has_scheduled" }
+/// </summary>
+public sealed class HasScheduledPredicate : IPredicate
+{
+    public bool Evaluate(PredicateContext ctx)
+        => Schedules.Mine(ctx?.Game, ctx?.Caster).Count > 0
+           || ScheduledStrikes.Soonest(ctx?.Game, ctx?.Caster) is { } strike && strike.Owner == ctx.Caster;
+}
+
+/// <summary>
 /// Re-aim one of your scheduled spells (or a foreseen strike) onto the target tile. It
 /// must currently be aimed within <see cref="Reach"/> of that tile; the nearest wins.
 /// JSON: { "type": "move_scheduled", "reach": n }

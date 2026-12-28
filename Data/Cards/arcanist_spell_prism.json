@@ -120,7 +120,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Draw a casting circle on a tile within 4. The next spell you cast while standing on it gains +3 damage per Charge you have, then consumes half your Charge (rounded up)."
+					"value": "Draw a casting circle on a tile within 4. Your next spell cast on it gains +3 damage per Charge you have, then consumes half your Charge (rounded up)."
 				}
 			]
 		},
@@ -167,7 +167,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Draw a casting circle on a tile within 4. The next spell you cast while standing on it gains +3 damage per Charge you have, then consumes half your Charge (rounded up), then gives back half of that."
+					"value": "Draw a casting circle on a tile within 4. Your next spell cast on it gains +3 damage per Charge you have, then consumes half your Charge (rounded up), then gives back half of that."
 				}
 			]
 		},
@@ -214,7 +214,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Draw a casting circle on a tile within 4. The next spell you cast while standing on it gains +4 damage per Charge you have, then consumes half your Charge (rounded up), then gives all of it back."
+					"value": "Draw a casting circle on a tile within 4. Your next spell cast on it gains +4 damage per Charge you have, then consumes half your Charge (rounded up), then gives all of it back."
 				}
 			]
 		}

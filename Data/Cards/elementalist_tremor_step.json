@@ -211,7 +211,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "+3 move range this turn. Imbue path with Stone. Gain 4 armor for each of the first 3 tiles moved. On arrival, push enemies within 2 outward (collisions deal 3 damage) and deal 3 damage."
+					"value": "+3 move range this turn. Imbue path with Stone. Gain 4 armor for each of the first 3 tiles moved. On arrival, push enemies within 2 outward (collisions deal 3) and deal 3 damage to them."
 				}
 			]
 		},

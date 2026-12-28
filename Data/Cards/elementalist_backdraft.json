@@ -1,6 +1,6 @@
 {
 	"id": "elementalist_backdraft",
-	"status": "wip",
+	"status": "ready",
 	"name": "Backdraft",
 	"school": "Elementalist",
 	"rarity": "Common",
@@ -8,7 +8,7 @@
 		"name": "Backdraft",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Deal 3 damage. If the target stands on a Fire tile: deal 6 instead and push it 2 (collision 3).",
+		"rules_text": "Deal 3 damage. If the target stands on Fire, deal 6 instead and push it 2 tiles (collisions deal 3).",
 		"tags": [
 			"fire"
 		],
@@ -45,21 +45,332 @@
 		}
 	},
 	"bottom": {
-		"name": "Kindle",
+		"name": "Indraft",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Imbue target tile with Fire. It deals 3 to an enemy standing there.",
+		"rules_text": "Deal 2 damage to target enemy. Pull it 2 tiles toward the nearest empty Fire tile.",
 		"tags": [
 			"fire"
 		],
 		"targeting": {
-			"type": "tile",
-			"range": 4
+			"type": "unit",
+			"range": 4,
+			"los": true,
+			"enemies_only": true
 		},
 		"effect": {
-			"type": "imbue_tile",
-			"element": "fire",
-			"bonus_damage": 3
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "damage",
+					"amount": 2
+				},
+				{
+					"type": "pull_to_element",
+					"element": "fire",
+					"tiles": 2
+				}
+			]
 		}
-	}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Backdraft+",
+			"bottom_name": "Indraft+",
+			"description": "A hotter blast. A stronger pull.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "target_on_tile",
+							"tile": "fire"
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "damage",
+									"amount": 7
+								},
+								{
+									"type": "push",
+									"tiles": 2,
+									"collision_damage": 3
+								}
+							]
+						},
+						"else": {
+							"type": "damage",
+							"amount": 4
+						}
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 4 damage. If the target stands on Fire, deal 7 instead and push it 2 tiles (collisions deal 3)."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 3
+							},
+							{
+								"type": "pull_to_element",
+								"element": "fire",
+								"tiles": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 3 damage to target enemy. Pull it 3 tiles toward the nearest empty Fire tile."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Flash Fire",
+			"description": "Flash Fire: a harder shove.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "target_on_tile",
+							"tile": "fire"
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "damage",
+									"amount": 8
+								},
+								{
+									"type": "push",
+									"tiles": 3,
+									"collision_damage": 4
+								}
+							]
+						},
+						"else": {
+							"type": "damage",
+							"amount": 4
+						}
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 4 damage. If the target stands on Fire, deal 8 instead and push it 3 tiles (collisions deal 4)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Hungry Air",
+			"description": "Hungry Air: the enemies beside it are dragged too.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 3
+							},
+							{
+								"type": "pull_to_element",
+								"element": "fire",
+								"tiles": 3,
+								"radius": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 3 damage to target enemy. Pull it and enemies adjacent to it 3 tiles toward the nearest empty Fire tile."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Blowback",
+			"description": "Blowback: the target keeps burning.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "target_on_tile",
+							"tile": "fire"
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "damage",
+									"amount": 9
+								},
+								{
+									"type": "push",
+									"tiles": 3,
+									"collision_damage": 4
+								},
+								{
+									"type": "apply_status",
+									"status": "burn",
+									"duration": 2
+								}
+							]
+						},
+						"else": {
+							"type": "damage",
+							"amount": 4
+						}
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 4 damage. If the target stands on Fire, deal 9 instead and push it 3 tiles (collisions deal 4). It is Burned for 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Firewind",
+			"description": "Firewind: hits harder and drags farther.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 4
+							},
+							{
+								"type": "pull_to_element",
+								"element": "fire",
+								"tiles": 4,
+								"radius": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 4 damage to target enemy. Pull it and enemies adjacent to it 4 tiles toward the nearest empty Fire tile."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Door Opens",
+			"description": "The Door Opens: the whole room goes up.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "target_on_tile",
+							"tile": "fire"
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "damage",
+									"amount": 13
+								},
+								{
+									"type": "push",
+									"tiles": 4,
+									"collision_damage": 6
+								},
+								{
+									"type": "apply_status",
+									"status": "burn",
+									"duration": 2
+								}
+							]
+						},
+						"else": {
+							"type": "damage",
+							"amount": 6
+						}
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 6 damage. If the target stands on Fire, deal 13 instead and push it 4 tiles (collisions deal 6). It is Burned for 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Fire Breathes In",
+			"description": "The Fire Breathes In: a wide drag.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 6
+							},
+							{
+								"type": "pull_to_element",
+								"element": "fire",
+								"tiles": 4,
+								"radius": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 6 damage to target enemy. Pull it and enemies within 2 of it 4 tiles toward the nearest empty Fire tile."
+				}
+			]
+		}
+	]
 }

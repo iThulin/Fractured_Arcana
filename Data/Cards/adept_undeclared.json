@@ -191,7 +191,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "For the rest of the fight, the first time each turn your party has played from 3 schools, draw 2 cards, gain 4 shield and gain 1 mana. At 2 schools, gain 2 shield. At 4 schools, gain 1 mana and draw 1 card."
+          "value": "For the rest of the fight, the first time each turn your party has played from: 2 schools, gain 2 shield. 3 schools, draw 2 cards, gain 4 shield and 1 mana. 4 schools, gain 1 mana and draw 1 card."
         }
       ]
     }

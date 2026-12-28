@@ -33,7 +33,7 @@
 		"name": "Living Spell",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Memorize a spell from your hand onto your leaf's fourth page for the rest of the fight. At the end of each of your turns, the leaf recites its top half at the nearest enemy for 1 Charge (skipped if you have none).",
+		"rules_text": "Memorize a spell from your hand onto your leaf's fourth page. For the rest of the fight, at the end of your turn, the leaf recites its top half at the nearest enemy for 1 Charge, if you have it.",
 		"tags": [
 			"arcane"
 		],
@@ -100,7 +100,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Memorize a spell from your hand onto your leaf's fourth page for the rest of the fight. At the end of each of your turns, the leaf recites its top half at the nearest enemy for 1 Charge (skipped if you have none). Gain 1 Charge."
+					"value": "Memorize a spell from your hand onto your leaf's fourth page. For the rest of the fight, at the end of your turn, the leaf recites its top half at the nearest enemy for 1 Charge, if you have it. Gain 1 Charge."
 				}
 			]
 		},
@@ -166,7 +166,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Memorize a spell from your hand onto your leaf's fourth page for the rest of the fight. At the end of each of your turns, the leaf recites its top half at the nearest enemy for 1 Charge (skipped if you have none). Gain 2 Charge."
+					"value": "Memorize a spell from your hand onto your leaf's fourth page. For the rest of the fight, at the end of your turn, the leaf recites its top half at the nearest enemy for 1 Charge, if you have it. Gain 2 Charge."
 				}
 			]
 		},
@@ -240,7 +240,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Memorize a spell from your hand onto your leaf's fourth page for the rest of the fight. At the end of each of your turns, the leaf recites its top half at the nearest enemy for 1 Charge (skipped if you have none). Gain 2 Charge. Draw 1 card."
+					"value": "Memorize a spell from your hand onto your leaf's fourth page. For the rest of the fight, at the end of your turn, the leaf recites its top half at the nearest enemy for 1 Charge, if you have it. Gain 2 Charge. Draw 1 card."
 				}
 			]
 		},
@@ -318,7 +318,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Memorize a spell from your hand onto your leaf's fourth page for the rest of the fight. At the end of each of your turns, the leaf recites its top half at the nearest enemy for 1 Charge (skipped if you have none). Gain 3 Charge. Draw 1 card."
+					"value": "Memorize a spell from your hand onto your leaf's fourth page. For the rest of the fight, at the end of your turn, the leaf recites its top half at the nearest enemy for 1 Charge, if you have it. Gain 3 Charge. Draw 1 card."
 				}
 			]
 		}

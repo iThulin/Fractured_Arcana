@@ -8,7 +8,7 @@
 		"name": "Pallbearers",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Target spirit and the strongest spirit adjacent to it each move up to 2 tiles toward the nearest enemy and attack. If both hit the same enemy, it takes 4 more damage.",
+		"rules_text": "Target spirit and its strongest adjacent spirit move 2 tiles toward the nearest enemy and attack. If both hit one enemy, deal it 4 more damage.",
 		"tags": [
 			"spirit"
 		],
@@ -70,7 +70,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target spirit and the strongest spirit adjacent to it each move up to 2 tiles toward the nearest enemy and attack. If both hit the same enemy, it takes 6 more damage."
+					"value": "Target spirit and its strongest adjacent spirit move 2 tiles toward the nearest enemy and attack. If both hit one enemy, deal it 6 more damage."
 				},
 				{
 					"half": "bottom",
@@ -108,7 +108,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target spirit and the strongest spirit adjacent to it each move up to 3 tiles toward the nearest enemy and attack. If both hit the same enemy, it takes 6 more damage."
+					"value": "Target spirit and its strongest adjacent spirit move 3 tiles toward the nearest enemy and attack. If both hit one enemy, deal it 6 more damage."
 				}
 			]
 		},
@@ -164,7 +164,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target spirit and the strongest spirit adjacent to it each move up to 3 tiles toward the nearest enemy and attack. If both hit the same enemy, it takes 8 more damage. Each enemy your spirits kill this turn draws you 1 card."
+					"value": "Target spirit and its strongest adjacent spirit move 3 tiles toward the nearest enemy and attack. If both hit one enemy, deal it 8 more damage. Each spirit kill this turn draws 1 card."
 				}
 			]
 		},
@@ -226,7 +226,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target spirit and the strongest spirit adjacent to it each move up to 3 tiles toward the nearest enemy and attack. If both hit the same enemy, it takes 10 more damage. Each of your spirits then advances up to 2 tiles toward its nearest enemy. One already adjacent to an enemy attacks it instead. Each enemy your spirits kill this turn draws you 1 card."
+					"value": "Target spirit and its strongest adjacent spirit move 3 tiles toward the nearest enemy and attack. If both hit one enemy, deal it 10 more damage. Your spirits then attack an adjacent enemy or advance 2. Each spirit kill this turn draws 1 card."
 				}
 			]
 		},
@@ -253,7 +253,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 3 (HP 20). It cannot move or attack. An enemy that attacks it takes 3 damage. It regains 3 HP at the start of your turn. When it falls, it leaves a memorial."
+					"value": "Summon a Spirit Wall on target memorial (HP 20). It cannot move or attack. Enemies that attack it take 3 damage. It regains 3 HP each turn. When it falls, it leaves a memorial."
 				}
 			]
 		}

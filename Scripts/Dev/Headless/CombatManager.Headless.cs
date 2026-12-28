@@ -231,6 +231,11 @@ public partial class CombatManager
                 if (_playLeft)
                     return;
             }
+            if (test.Drill is "arcanist" or "chronomancer" && !_playReopened)
+            {
+                await WaitForPlayStack();
+                await RunArcaneTimeDrill();
+            }
 
             while (!PlayFinished && roundNumber <= test.RoundLimit)
             {

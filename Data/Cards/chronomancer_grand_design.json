@@ -189,7 +189,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The next 3 spells you cast this turn resolve again at the start of each of your next 3 turns. You may spend 1 Foresight on the action bar to resolve the soonest one now. Gain 1 Foresight."
+					"value": "The next 3 spells you cast this turn resolve again at the start of each of your next 3 turns. You may spend 1 Foresight (action bar) to resolve the soonest now. Gain 1 Foresight."
 				}
 			]
 		},

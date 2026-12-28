@@ -8,7 +8,7 @@
 		"name": "Ephemeris",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "For the rest of the fight, the first spell you cast each turn is copied: the copy resolves again, on the same targets, at the start of your next turn.",
+		"rules_text": "For the rest of the fight, the first spell you cast each turn resolves again on the same targets at the start of your next turn.",
 		"tags": [
 			"temporal"
 		],
@@ -64,7 +64,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, the first spell you cast each turn is copied: the copy resolves again, on the same targets, at the start of your next turn. Gain 1 Foresight."
+					"value": "For the rest of the fight, the first spell you cast each turn resolves again on the same targets at the start of your next turn. Gain 1 Foresight."
 				},
 				{
 					"half": "bottom",
@@ -116,7 +116,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, the first spell you cast each turn is copied: the copy resolves again, on the same targets, at the start of your next turn. Gain 1 Foresight."
+					"value": "For the rest of the fight, the first spell you cast each turn resolves again on the same targets at the start of your next turn. Gain 1 Foresight."
 				},
 				{
 					"half": "top",
@@ -190,7 +190,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, the first spell you cast each turn is copied: the copy resolves again, on the same targets, at the start of your next turn. Gain 1 Foresight. Draw 1 card."
+					"value": "For the rest of the fight, the first spell you cast each turn resolves again on the same targets at the start of your next turn. Gain 1 Foresight. Draw 1 card."
 				},
 				{
 					"half": "top",
@@ -264,7 +264,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, the first spell you cast each turn is copied: the copy resolves again, on the same targets, at the start of your next turn. Gain 1 Foresight. Draw 1 card."
+					"value": "For the rest of the fight, the first spell you cast each turn resolves again on the same targets at the start of your next turn. Gain 1 Foresight. Draw 1 card."
 				},
 				{
 					"half": "top",

@@ -8,7 +8,7 @@
 		"name": "Alchemy of Ruin",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Every imbued tile within 3 of you is imbued with the element you hold the most attunement in, and reacts unless it already holds that element.",
+		"rules_text": "Imbue every imbued tile within 3 of you with your highest element. Tiles holding a different element react.",
 		"tags": [
 			"fire",
 			"ice",
@@ -58,7 +58,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Every imbued tile within 3 of you is imbued with the element you hold the most attunement in, and reacts unless it already holds that element. An enemy on a tile that reacts takes 3 damage."
+					"value": "Imbue every imbued tile within 3 of you with your highest element. Tiles holding a different element react. Enemies on tiles that react take 3 damage."
 				},
 				{
 					"half": "bottom",
@@ -103,7 +103,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Every imbued tile within 4 of you is imbued with the element you hold the most attunement in, and reacts unless it already holds that element. An enemy on a tile that reacts takes 3 damage."
+					"value": "Imbue every imbued tile within 4 of you with your highest element. Tiles holding a different element react. Enemies on tiles that react take 3 damage."
 				}
 			]
 		},
@@ -156,7 +156,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Every imbued tile within 4 of you is imbued with the element you hold the most attunement in, and reacts unless it already holds that element. An enemy on a tile that reacts takes 5 damage."
+					"value": "Imbue every imbued tile within 4 of you with your highest element. Tiles holding a different element react. Enemies on tiles that react take 5 damage."
 				}
 			]
 		},
@@ -218,7 +218,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Every imbued tile within 4 of you is imbued with the element you hold the most attunement in, and reacts unless it already holds that element. An enemy on a tile that reacts takes 5 damage."
+					"value": "Imbue every imbued tile within 4 of you with your highest element. Tiles holding a different element react. Enemies on tiles that react take 5 damage."
 				}
 			]
 		},

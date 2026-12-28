@@ -238,6 +238,16 @@
       "school": "Elementalist"
     }
   ],
+  "arcane_time": [
+    {
+      "school": "Arcanist",
+      "drill": "arcanist"
+    },
+    {
+      "school": "Chronomancer",
+      "drill": "chronomancer"
+    }
+  ],
   "druid": [
     {
       "school": "Druid",

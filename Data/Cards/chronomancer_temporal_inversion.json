@@ -198,7 +198,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Make 4 Phase tiles for 4 turns: the target tile, your own, and two near the target. Phase Step between them from the action bar: free, once per turn."
+					"value": "Make 4 Phase tiles for 4 turns: the target, your own and 2 near the target. Phase Step between them from the action bar: free, once per turn."
 				}
 			]
 		},
@@ -255,7 +255,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Make 4 Phase tiles for the fight: the target tile, your own, and two near the target. Phase Step between them (free, once per turn) and gain 1 Foresight each time."
+					"value": "Make 4 Phase tiles for the fight: the target, your own and 2 near the target. Phase Step between them (free, once per turn) and gain 1 Foresight each time."
 				}
 			]
 		}

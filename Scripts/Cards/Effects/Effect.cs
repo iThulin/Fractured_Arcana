@@ -86,7 +86,10 @@ public class AlmanacEntry
 	/// <summary>Matured schedules (class_identity_chronomancer_v1 §2c): +2 damage for
 	/// each turn waited beyond the first. Damage only, through BonusSpellDamage.</summary>
 	public const int MaturityPerTurn = 2;
-	public int MaturityBonus => Math.Max(0, TurnsWaited - 1) * MaturityPerTurn;
+	public int MaturityBonus => (Math.Max(0, TurnsWaited - 1) + TurnsMatured) * MaturityPerTurn;
+
+	/// <summary>Turns of maturity a card added without the wait (Undertow).</summary>
+	public int TurnsMatured;
 
 	/// <summary>Decrement the counter. Call once per player turn.</summary>
 	public void Tick()

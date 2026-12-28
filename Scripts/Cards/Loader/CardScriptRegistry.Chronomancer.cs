@@ -334,6 +334,7 @@ public static partial class CardScriptRegistry
         RegisterEffect("gain_foresight_per_deferred", n => new GainForesightPerDeferredEffect(I(n, "max", 3)).WithTag("Foresight"));
         RegisterEffect("cancel_deferred", n => new CancelDeferredEffect(I(n, "foresight_cost", 2)).WithTag("Control"));
         RegisterEffect("delay_scheduled", n => new DelayScheduledEffect(I(n, "turns", 1)).WithTag("Foresight"));
+        RegisterEffect("mature_scheduled", n => new MatureScheduledEffect(I(n, "turns", 1)).WithTag("Foresight"));
         RegisterEffect("move_scheduled", n => new MoveScheduledEffect(I(n, "reach", 1)).WithTag("Foresight"));
         RegisterEffect("ephemeris", _ => new EphemerisEffect().WithTag("Foresight"));
         RegisterEffect("damage_per_overdraft", n => new DamagePerOverdraftEffect(I(n, "per", 3), I(n, "min", 3)).WithTag("Damage"));

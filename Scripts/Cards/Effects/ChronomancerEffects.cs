@@ -628,7 +628,9 @@ public sealed class AdvanceEffect : EffectBase
 {
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
 	{
-		if (s.Almanac == null || s.Almanac.Count == 0)
+		// Only spells the player scheduled count: a decoy's expiry timer also sits in the Almanac.
+		var entry = Schedules.Mine(s, caster).FirstOrDefault();
+		if (entry == null)
 		{
 			// A foreseen strike on a tile (Foregone Conclusion, Time Walk) lives in
 			// ActiveEffects, not the Almanac: advancing it lands its next strike now.
@@ -641,13 +643,6 @@ public sealed class AdvanceEffect : EffectBase
 			s.Log("[Advance] Nothing scheduled to advance.");
 			return;
 		}
-
-		// Find the soonest entry belonging to the caster
-		var entry = s.Almanac
-			.Where(e => e.Caster == caster)
-			.OrderBy(e => e.TurnsRemaining)
-			.FirstOrDefault()
-			?? s.Almanac.OrderBy(e => e.TurnsRemaining).First();
 
 		entry.TurnsRemaining = Math.Max(0, entry.TurnsRemaining - 1);
 

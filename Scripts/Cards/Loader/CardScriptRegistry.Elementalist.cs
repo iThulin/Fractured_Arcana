@@ -157,6 +157,9 @@ public static partial class CardScriptRegistry
         // { "type": "end_weather", "attunement": n }
         RegisterEffect("end_weather", n => new EndWeatherEffect
             { Attunement = I(n, "attunement", 2) }.WithTag("Attunement"));
+        // { "type": "pull_to_element", "element": "fire", "tiles": n, "radius": n }
+        RegisterEffect("pull_to_element", n => new PullToElementEffect
+            { Element = S(n, "element", "fire"), Tiles = I(n, "tiles", 2), Radius = I(n, "radius", 0) }.WithTag("Movement"));
         // { "type": "slide_to_tile" }
         RegisterEffect("slide_to_tile", _ => new SlideToTileEffect().WithTag("Movement"));
         // { "type": "target_frozen_or_brittle" }

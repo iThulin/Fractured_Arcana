@@ -164,7 +164,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target cannot move away from the nearest memorial or spirit for 2 turns. The target is Haunted for 2 turns. When it dies, it leaves a Strong memorial. Requires a memorial or spirit within 2 of it."
+					"value": "For 2 turns, the target is Haunted and cannot move away from the nearest memorial or spirit. When it dies, it leaves a Strong memorial. Requires a memorial or spirit within 2 of it."
 				}
 			]
 		},

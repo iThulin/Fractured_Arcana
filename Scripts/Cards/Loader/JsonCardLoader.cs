@@ -630,6 +630,9 @@ public static partial class CardScriptRegistry
         RegisterPredicate("foresight_at_least", n =>
             new ForesightAtLeastPredicate(n.TryGetProperty("value", out var v) ? v.GetInt32() : 2));
 
+        // Chronomancer: a scheduled spell is waiting: { "type": "has_scheduled" }
+        RegisterPredicate("has_scheduled", _ => new HasScheduledPredicate());
+
         // Chronomancer: the Time Bank is below zero: { "type": "overdrawn" }
         RegisterPredicate("overdrawn", _ => new OverdrawnPredicate());
 
