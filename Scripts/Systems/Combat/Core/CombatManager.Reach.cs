@@ -57,7 +57,7 @@ public partial class CombatManager
         if (!reach)
         {
             grid.BoardGrow = 0;
-            grid.EnemySpawnOverride = "";
+            grid.EnemySpawnOverride = SetPieceFight ? "midpoint" : "";   // a set piece's first stage, before its gate
             grid.MustReachToken = "";
             return;
         }

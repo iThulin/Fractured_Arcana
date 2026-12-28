@@ -302,6 +302,8 @@ public partial class EncounterRouter : Node
             return;
         }
         SceneMoments.Forget();   // the fight's record goes stale with the save below
+        // An archmage's set piece costs nothing to lose or leave (docs/archmage_set_pieces_v1.md, AF-3).
+        bool setPiece = !string.IsNullOrEmpty(EncounterContextCarrier.Current?.SetPieceId);
         EncounterContextCarrier.Clear();
         CombatWon = playerWon;
         bool wizardFielded = WizardFieldedThisFight;
@@ -378,9 +380,10 @@ public partial class EncounterRouter : Node
             var lossSave = SaveManager.ActiveSave;
             string lossLine = withdrew
                 ? "You withdrew from the fight. No rewards. No Anchor was spent."
+                : setPiece ? "You lost the fight. No rewards. No Anchor was spent."
                 : "You lost the fight. No rewards.";
             bool unmade = false;
-            if (!withdrew && wizardFielded && ExamFitting == null && lossSave?.Cycle?.Convergence?.InProgress != true
+            if (!withdrew && !setPiece && wizardFielded && ExamFitting == null && lossSave?.Cycle?.Convergence?.InProgress != true
                 && !Interval.Walking(lossSave?.Cycle))
             {
                 unmade = TimelineAnchors.SpendOnDefeat(lossSave, out lossLine);

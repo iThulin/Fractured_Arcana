@@ -96,6 +96,7 @@ public static class SceneMomentAssert
         bool ok = AssertGraph(sb);
         ok &= AssertRefusals(sb);
         ok &= AssertFile(sb);
+        ok &= AssertSetPiece(sb);
         sb.AppendLine(ok ? "RESULT: ALL PASSED." : "RESULT: FAILURES ABOVE.");
         GD.Print(sb.ToString());
         if (!ok)
@@ -225,6 +226,30 @@ public static class SceneMomentAssert
         ok &= Check(sb, "power lost while writing one leaves the last whole one", SaveFiles.ReadMoment(Path, 4)?.State == "[2]");
         SaveFiles.Delete(Path);
         ok &= Check(sb, "power lost while swapping leaves the one before", SaveFiles.ReadMoment(Path, 4)?.State == "[1]");
+        Wipe();
+        return ok;
+    }
+
+    /// <summary>docs/archmage_set_pieces_v1.md: the state of a set piece, and the record it starts again from.</summary>
+    private static bool AssertSetPiece(StringBuilder sb)
+    {
+        var src = new SetPieceState { Id = "conductor", StageRounds = 3, CheckpointDue = false, Marked = 1, NextGuest = 2 };
+        src.Names.AddRange(new[] { "Pell", "Vane" });
+        src.Guests.Add(new SetPieceGuest { Name = "Tam", Site = new Vector2I(4, -2), Settled = true });
+        src.Guests.Add(new SetPieceGuest { Name = "Kate", Site = new Vector2I(5, 1) });
+        string json = StateGraph.Write(new Names(null), new object[] { src }, Array.Empty<StaticRoot>()).Json;
+        var back = new SetPieceState();
+        StateGraph.Read(json, new Names(null), new object[] { back }, 1);
+        bool ok = Check(sb, "a set piece's state comes back", back.Id == "conductor" && back.StageRounds == 3 && !back.CheckpointDue
+            && back.Marked == 1 && back.NextGuest == 2 && back.Names.SequenceEqual(src.Names) && back.Guests.Count == 2
+            && back.Guests[0].Name == "Tam" && back.Guests[0].Settled && back.Guests[0].Site == new Vector2I(4, -2)
+            && back.Guests[1].Name == "Kate" && !back.Guests[1].Settled && back.Guests[1].Unit == null
+            && StateGraph.Write(new Names(null), new object[] { back }, Array.Empty<StaticRoot>()).Json == json);
+
+        Wipe();
+        SaveFiles.WriteMoment(Path, new SceneMoment { Kind = SceneMoment.Fight, LaunchDice = 11, State = "[gate]" }.ToText());
+        ok &= Check(sb, "a gate is used by the fight that made it", SaveFiles.ReadMoment(Path, m => m.LaunchDice == 11)?.State == "[gate]");
+        ok &= Check(sb, "and by no other", SaveFiles.ReadMoment(Path, m => m.LaunchDice == 12) == null);
         Wipe();
         return ok;
     }

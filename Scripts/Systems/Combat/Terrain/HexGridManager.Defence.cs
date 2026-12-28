@@ -27,7 +27,7 @@ public partial class HexGridManager
     internal Vector2I? DefencePost(int stage)
     {
         if (stage < PlaceGatedStages)
-            return PlaceStageWinch(stage + 1);
+            return PlaceStageHasWinch(stage + 1) ? PlaceStageWinch(stage + 1) : null;
         if (stage > 0)
             return EnemyLayoutAnchor;
         if (PlaceObjectiveKind == CombatObjectiveDef.KindCapture)
@@ -63,7 +63,8 @@ public partial class HexGridManager
                 reserved.Add(obj.coord);
         }
         for (int i = stage + 1; i <= PlaceGatedStages; i++)
-            reserved.Add(PlaceStageWinch(i));
+            if (PlaceStageHasWinch(i))
+                reserved.Add(PlaceStageWinch(i));
 
         // Distances from the actual party. A narrow piece of water can add
         // ten steps to a walk while leaving a short line of sight.
@@ -81,6 +82,7 @@ public partial class HexGridManager
             if (zone.Side == SpawnSide.Player)
                 excluded.UnionWith(zone.Tiles);
         excluded.UnionWith(ObstructionGateTiles);
+        excluded.UnionWith(PlaceStageSites(stage));   // the stage's own rule fills these
         for (int i = 1; i <= stage; i++)
             excluded.UnionWith(PlaceStageGate(i));
 

@@ -54,6 +54,8 @@ public sealed class SceneMoment
     [System.Text.Json.Serialization.JsonIgnore] public string Launch = "";
     /// <summary>The save, the statics and the scene now (StateGraph).</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string State = "";
+    /// <summary>A debug fight's record: it is never written to a slot.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool InMemory;
 
     private const string End = "end";
 
@@ -124,6 +126,10 @@ public static class SceneMoments
     /// <summary>A load found a moment and its scene has not taken it yet.</summary>
     public static bool Waiting { get; private set; }
 
+    /// <summary>The set piece being fought, as it stood when its last gate opened
+    /// (docs/archmage_set_pieces_v1.md section 2.3). Null in every other scene.</summary>
+    public static SceneMoment Gate { get; private set; }
+
     /// <summary>False when the last record could not be written to disk.</summary>
     public static bool Written { get; private set; } = true;
 
@@ -139,6 +145,14 @@ public static class SceneMoments
     /// <summary>Whether the scene now opening belongs to a guild that is being saved.</summary>
     public static bool Keeping => SaveManager.ActiveSave != null && SaveManager.ActiveSlot >= 0
         && !SaveManager.Rehearsing && (Tested || !PlayerSession.DebugCombat && !PlayerSession.DebugNegotiation);
+
+    /// <summary>A set piece from the debug launcher. It belongs to no guild's save, but it can still start
+    /// again from its last gate, so it is recorded in memory.</summary>
+    private static bool Rehearsing => !Keeping && !SaveManager.Rehearsing && PlayerSession.DebugCombat
+        && EncounterDirector.DebugTemplate(PlayerSession.DebugTemplateId)?.SetPiece.Length > 0;
+
+    /// <summary>The scene is recorded, to the slot or in memory.</summary>
+    public static bool Keeps => Keeping || Rehearsing;
 
     /// <summary>The headless player saves its debug fights too when it tests this.</summary>
 #if DEBUG
@@ -159,9 +173,10 @@ public static class SceneMoments
         else
         {
             Current = null;
+            Gate = null;
             _launchDice = ((ulong)GD.Randi() << 32) | GD.Randi();
             _launch = "";
-            if (Keeping)
+            if (Keeping || Rehearsing)
             {
                 try
                 {
@@ -182,11 +197,11 @@ public static class SceneMoments
     public static bool Record(string kind, string scene, IStateNames names, IEnumerable<object> sceneRoots,
                               IEnumerable<StaticRoot> sceneStatics, Action<SceneMoment> describe = null)
     {
-        if (_launch.Length == 0 || !Keeping)
+        if (_launch.Length == 0 || !Keeping && !Rehearsing)
         {
             return false;
         }
-        var roots = new List<object>(Roots()) { SaveManager.ActiveSave };
+        var roots = new List<object>(Roots()) { SaveRoot() };
         roots.AddRange(sceneRoots);
         var statics = new List<StaticRoot>(Session);
         statics.AddRange(sceneStatics);
@@ -210,6 +225,7 @@ public static class SceneMoments
             Routed = EncounterRouter.Instance != null,
             Launch = _launch,
             State = record.Json,
+            InMemory = !Keeping,
         };
         describe?.Invoke(moment);
         Current = moment;
@@ -251,6 +267,7 @@ public static class SceneMoments
     public static void Forget()
     {
         Current = null;
+        Gate = null;
         Waiting = false;
         Written = true;
     }
@@ -273,6 +290,10 @@ public static class SceneMoments
 
     private static void WriteCurrent()
     {
+        if (Current.InMemory)
+        {
+            return;
+        }
         Current.SaveSerial = SaveManager.ActiveSave.Cycle.SaveSerial;
         string path = SaveManager.ActiveFiles.Moment;
         Written = SaveFiles.WriteMoment(path, Current.ToText());
@@ -280,6 +301,65 @@ public static class SceneMoments
         {
             GD.PushError($"SceneMoments: {path} could not be written. The last one stands.");
         }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // Starting again from a gate
+    // ═══════════════════════════════════════════════════════════════════
+
+    /// <summary>The fight as last recorded is where a lost set piece starts again.</summary>
+    public static void KeepGate()
+    {
+        if (Current?.Kind != SceneMoment.Fight)
+        {
+            return;
+        }
+        Gate = Current;
+        if (!Gate.InMemory && !SaveFiles.WriteMoment(SaveManager.ActiveFiles.Gate, Gate.ToText()))
+        {
+            GD.PushError($"SceneMoments: {SaveManager.ActiveFiles.Gate} could not be written. The gate is kept until you quit.");
+        }
+    }
+
+    /// <summary>Open the set piece again as it stood at its last gate. Everything since is undone, in the save
+    /// too. False when there is no such record or it cannot be opened.</summary>
+    public static bool RestartFromGate(SceneTree tree)
+    {
+        if (Gate == null)
+        {
+            return false;
+        }
+        _serialBeforeRestart = SaveManager.ActiveSave?.Cycle?.SaveSerial ?? 0;
+        Current = Gate;
+        Waiting = true;
+        string scene = Route(tree);
+        if (scene == null)
+        {
+            _serialBeforeRestart = -1;
+            scene = SaveSlotsPanel.StrategicScenePath;   // Route has gone back to the last full save
+        }
+        SceneTransition.Go(tree, scene, "The last gate", "You start again as you were when it opened.");
+        return true;
+    }
+
+    /// <summary>The save on disk is at least this new: a restarted fight must not carry an older number, or
+    /// the next load would not find it. -1 when no restart is under way.</summary>
+    private static long _serialBeforeRestart = -1;
+
+    private static void AfterRestart()
+    {
+        if (_serialBeforeRestart < 0)
+        {
+            return;
+        }
+        GuildSaveData save = SaveManager.ActiveSave;
+        if (save?.Cycle != null && save.Ledger != null)
+        {
+            save.Cycle.SaveSerial = save.Ledger.SaveSerial = Math.Max(_serialBeforeRestart, save.Cycle.SaveSerial);
+            SaveManager.MarkDirty();   // what the pair on disk learned since the gate has not happened
+        }
+        _serialBeforeRestart = -1;
+        WriteCurrent();
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -307,6 +387,12 @@ public static class SceneMoments
         }
         Current = moment;
         Waiting = true;
+        if (moment.Kind == SceneMoment.Fight)
+        {
+            Gate = SaveFiles.ReadMoment(SaveManager.ActiveFiles.Gate, m => m.LaunchDice == moment.LaunchDice
+                && m.SaveVersion == SaveManager.CURRENT_VERSION
+                && StateGraph.WhyUnreadable(m.State, m.Build).Length == 0);
+        }
         GD.Print($"SceneMoments: Slot {SaveManager.ActiveSlot} was closed inside a {moment.Kind}.");
     }
 
@@ -350,12 +436,13 @@ public static class SceneMoments
     /// scene's own objects back.</summary>
     public static void Restore(IStateNames names, IEnumerable<object> sceneRoots)
     {
-        var roots = new List<object>(Roots(Current.Routed)) { SaveManager.ActiveSave };
+        var roots = new List<object>(Roots(Current.Routed)) { SaveRoot() };
         roots.AddRange(sceneRoots);
         StateGraph.Read(Current.State, names, roots, Current.Dice);
         Waiting = false;
         _dice = Current.Dice;
         GD.Seed(_dice);
+        AfterRestart();
     }
 
     /// <summary>The record could not be put back: load the last full save, which is where the scene began.</summary>
@@ -363,11 +450,23 @@ public static class SceneMoments
     {
         string kind = Current?.Kind ?? SceneMoment.Fight;
         int slot = SaveManager.ActiveSlot;
-        SaveFiles.Delete(SaveManager.ActiveFiles.Moment);
-        SaveFiles.Delete(SaveManager.ActiveFiles.Moment + SaveFiles.NewSuffix);
-        SaveFiles.Delete(SaveManager.ActiveFiles.Moment + SaveFiles.BackupSuffix);
+        bool inMemory = Current?.InMemory == true;   // then the slot's files belong to another fight
+        foreach (string path in new[] { SaveManager.ActiveFiles.Moment, SaveManager.ActiveFiles.Gate })
+        {
+            foreach (string suffix in new[] { "", SaveFiles.NewSuffix, SaveFiles.BackupSuffix })
+            {
+                if (!inMemory)
+                {
+                    SaveFiles.Delete(path + suffix);
+                }
+            }
+        }
+        _serialBeforeRestart = -1;
         Forget();
-        SaveManager.Load(slot);
+        if (slot >= 0)
+        {
+            SaveManager.Load(slot);
+        }
         if (change)
         {
             SceneTransition.Go(tree, SaveSlotsPanel.StrategicScenePath, "");
@@ -401,6 +500,9 @@ public static class SceneMoments
 
     private static object[] Roots(bool routed = true) =>
         new object[] { routed && EncounterRouter.Instance != null ? EncounterRouter.Instance : new NoRouter() };
+
+    /// <summary>The save, or a stand-in for a debug fight launched with no guild loaded.</summary>
+    private static object SaveRoot() => SaveManager.ActiveSave != null ? SaveManager.ActiveSave : new NoRouter();
 
     /// <summary>Stands in for the router in a guild that has not fought yet.</summary>
     private sealed class NoRouter { }

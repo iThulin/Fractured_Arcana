@@ -82,6 +82,10 @@ public class EncounterDefinition
     /// <summary>What this fight is FOR. Null = annihilate.</summary>
     public CombatObjectiveDef Objective = null;
 
+    /// <summary>The set piece this fight is (SetPieceRegistry), or empty. A set piece decides its own
+    /// ground, rosters and goals, so every roll that dresses an ordinary fight stands down.</summary>
+    public string SetPieceId = "";
+
     /// <summary>Reinforcement groups, sorted by round. Empty = none.</summary>
     public List<ReinforcementWave> Waves = new();
 }

@@ -28,7 +28,7 @@ public partial class CombatManager
     /// exactly as authored, and a siege is fought on a compiled city map.</summary>
     private BiomeKit ResolveBiomeKit()
     {
-        if (grid == null || ScriptedFight || grid.ActiveSiege != null)
+        if (grid == null || ScriptedFight || SetPieceFight || grid.ActiveSiege != null)
             return null;
         return BiomeKits.For(EncounterContextCarrier.SourceTerrain);
     }

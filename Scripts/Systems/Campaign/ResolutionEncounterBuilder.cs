@@ -98,7 +98,8 @@ public static class ResolutionEncounterBuilder
         return null;
     }
 
-    /// <summary>Build the Overthrow boss combat for an archmage. School-flavored
+    /// <summary>Build the Overthrow boss combat for an archmage. An archmage with a set piece
+    /// (docs/archmage_set_pieces_v1.md) gets that. The rest still get a school-flavored
     /// archetype composition scaled by the archmage's boss health multiplier
     /// (betrayal variant when the player faces their own school) and the
     /// campaign-year escalation. Returns null if no units resolve.</summary>
@@ -108,6 +109,19 @@ public static class ResolutionEncounterBuilder
     {
         var def = ArchmageRegistry.Get(archmageId);
         if (def == null) return null;
+
+        bool betrayal = campaign != null && campaign.IsSchoolBetrayal(archmageId, playerSchool);
+        if (SetPieceRegistry.Get(archmageId) is SetPieceDef setPiece)
+        {
+            var staged = new EncounterDefinition
+            {
+                Id = $"resolution_boss_{archmageId}",
+                Tier = EncounterTier.Boss,
+                RegionId = campaign?.GetRegionForArchmage(archmageId) ?? "",
+            };
+            SetPieceRegistry.Apply(staged, setPiece, betrayal ? SetPieceRegistry.OwnSchoolStrength : 1f);
+            return staged;
+        }
 
         string[] arch = (def.School ?? "").ToLowerInvariant() switch
         {
@@ -121,7 +135,6 @@ public static class ResolutionEncounterBuilder
             _              => new[] { "Wizard", "Brute", "Soldier" },
         };
 
-        bool betrayal = campaign != null && campaign.IsSchoolBetrayal(archmageId, playerSchool);
         float healthMult = betrayal ? def.BetrayalBossHealthMult : def.StandardBossHealthMult;
         float mult = ResolutionDifficultyMult * healthMult *
                      CampaignEscalation.CombatDifficultyMult(SaveManager.ActiveSave?.Cycle);

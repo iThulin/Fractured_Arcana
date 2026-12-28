@@ -37,6 +37,8 @@ public partial class CombatManager
             b += 80;
         if (!PlayClearing && PlayDefending && _objectiveZone.Contains(PlayPosition(v)))
             b += 25;
+        if (PlaySetPiece && SetPieceStage == 2 && GuestMarks().Any(m => m.At == PlayPosition(v)))
+            b += 40;
         if (!PlayClearing && IsValidActor(_wardUnit))
             b += Math.Max(0, 20 - 4 * PlayDistance(_wardUnit, v));
         if (v.AttackRange > 3)
@@ -65,6 +67,10 @@ public partial class CombatManager
                 return PlayFoes().Select(PlayPosition);
             return new[] { grid.RecipeMidpoint };
         }
+        if (PlaySetPiece && SetPieceStage == 1 && IsValidActor(PlayWinch()))
+            return new[] { PlayPosition(PlayWinch()) };
+        if (PlaySetPiece && SetPieceStage == 2)
+            return PlayGraves(u);
         if (!PlayClearing)
         {
             if (PlayDefending)
@@ -155,7 +161,7 @@ public partial class CombatManager
         Vector2I at = PlayPosition(u);
         Dictionary<Vector2I, int> field = PlayDistanceField(u, PlayGoals(u));
         List<Unit> enemies = PlayTargets(u);
-        bool normal = (PlayClearing || !(PlayDefending || ReachActive || SeizeActive || RitualActive || DestroyActive || IsValidActor(_slayTarget) || IsValidActor(_wardUnit)));
+        bool normal = (PlayClearing || !(PlaySetPiece || PlayDefending || ReachActive || SeizeActive || RitualActive || DestroyActive || IsValidActor(_slayTarget) || IsValidActor(_wardUnit)));
         if (!u.IsMartial && normal && enemies.Any(e => PlayDistance(u, e) <= 4) && u.Stats.Mana < 1)
             return false;
         double Score(Vector2I a)

@@ -904,6 +904,11 @@ public partial class HexGridManager
     private readonly List<Vector2I> _placeStageWinch = new();
     private readonly List<Vector2I> _placeStagePost = new();
     private readonly List<HashSet<Vector2I>> _placeStageSealed = new();
+    private readonly List<List<Vector2I>> _placeStageSites = new();
+
+    /// <summary>What a set piece says about a marked tile, for the hover text. Drawn state:
+    /// CombatManager.SetPieces.cs fills it whenever it draws its marks.</summary>
+    internal static readonly Dictionary<TileData, string> PlaceMarkNotes = new();
 
     /// <summary>Every tile sealed right now, for the hover text. One grid is live at a time.</summary>
     private static readonly HashSet<TileData> PlaceSealedTiles = new();
@@ -921,6 +926,14 @@ public partial class HexGridManager
     public Vector2I PlaceStagePost(int stage) =>
         stage >= 1 && stage < _placeStagePost.Count ? _placeStagePost[stage] : Vector2I.Zero;
 
+    /// <summary>False when only the fight's own rule opens this stage's gate.</summary>
+    public bool PlaceStageHasWinch(int stage) =>
+        stage >= 1 && stage < PlaceGatedStages + 1 && !_activeFight.Stages[stage].Held;
+
+    /// <summary>The tiles a stage's own rule uses, in the place file's order. Stage 0 has none.</summary>
+    public IReadOnlyList<Vector2I> PlaceStageSites(int stage) =>
+        stage >= 1 && stage < _placeStageSites.Count ? _placeStageSites[stage] : new List<Vector2I>();
+
     /// <summary>Hover text for a sealed tile, or null for any other tile. Instruction
     /// text: it says what the ground is and what changes it.</summary>
     public static string PlaceSealedNote(TileData tile) =>
@@ -935,7 +948,9 @@ public partial class HexGridManager
         _placeStageWinch.Clear();
         _placeStagePost.Clear();
         _placeStageSealed.Clear();
+        _placeStageSites.Clear();
         PlaceSealedTiles.Clear();
+        PlaceMarkNotes.Clear();
     }
 
     /// <summary>From PaintActivePlace. Works out each tile's stage, and lists the gate
@@ -961,6 +976,7 @@ public partial class HexGridManager
             _placeStageWinch.Add(Vector2I.Zero);
             _placeStagePost.Add(Vector2I.Zero);
             _placeStageSealed.Add(new HashSet<Vector2I>());
+            _placeStageSites.Add(new List<Vector2I>());
         }
 
         foreach (Vector2I coord in Tiles.Keys)
@@ -993,13 +1009,25 @@ public partial class HexGridManager
             }
 
             // The winch stands on ground that is open before this gate is.
-            Vector2I winch = NearestTileTo(PlaceToLocal(stage.Winch));
-            _placeStageWinch[i] = winch;
-            _placeStageOf[winch] = Math.Min(_placeStageOf.TryGetValue(winch, out int was) ? was : i - 1, i - 1);
-            PendingMapObjects.Add((winch, "gate_winch", 1));
+            if (!stage.Held)
+            {
+                Vector2I winch = NearestTileTo(PlaceToLocal(stage.Winch));
+                _placeStageWinch[i] = winch;
+                _placeStageOf[winch] = Math.Min(_placeStageOf.TryGetValue(winch, out int was) ? was : i - 1, i - 1);
+                PendingMapObjects.Add((winch, "gate_winch", 1));
+            }
+
+            foreach (Vector2 point in stage.Sites)
+            {
+                Vector2I at = NearestTileTo(PlaceToLocal(point));
+                if (!Tiles[at].IsWalkable || Tiles[at].IsBlocked || _placeStageSites[i].Contains(at))
+                    GD.PushWarning($"[Place] '{_activePlace.Id}' fight '{_activeFight.Id}': site {point} of stage {i + 1} is not free ground.");
+                _placeStageSites[i].Add(at);
+            }
 
             _placeStagePost[i] = NearestTileTo(PlaceToLocal(stage.Post));
-            GD.Print($"[Place] stage {i + 1}: gate of {_placeStageGates[i].Count} tile(s), winch at {winch}, post at {_placeStagePost[i]}.");
+            GD.Print($"[Place] stage {i + 1}: gate of {_placeStageGates[i].Count} tile(s), " +
+                     $"{(!stage.Held ? $"winch at {_placeStageWinch[i]}" : "no winch")}, post at {_placeStagePost[i]}.");
         }
     }
 

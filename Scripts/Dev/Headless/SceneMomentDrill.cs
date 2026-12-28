@@ -165,6 +165,7 @@ public partial class SceneMomentDrill : Node
         });
         await SpecialFight("an exam", () => PrologueDirector.LaunchExam(GetTree(), "Druid", SaveManager.ActiveSave,
             SaveSlotsPanel.StrategicScenePath, null));
+        await SetPieceGate();
         await SpecialFight("the Convergence", () =>
             ((StrategicView)GetTree().CurrentScene).LaunchTestConvergence(), async fight =>
         {
@@ -342,6 +343,50 @@ public partial class SceneMomentDrill : Node
         int gold = SaveManager.ActiveSave.Gold;
         await CloseAndLoad<StrategicView>();
         Check("the result is paid once", SaveManager.ActiveSave.Gold == gold && EncounterRouter.Instance?.HasPendingReturn != true);
+    }
+
+    /// <summary>docs/archmage_set_pieces_v1.md section 2.3: the gate outlives a closed game, starting again undoes
+    /// what the save learned since, and a loss spends no Anchor.</summary>
+    private async Task SetPieceGate()
+    {
+        await CloseAndLoad<StrategicView>();
+        string before = Path.Combine(_copy, "..", "saves_special");
+        CopyFolder(Folder, before);
+        GuildSaveData save = SaveManager.ActiveSave;
+        EncounterDefinition def = ResolutionEncounterBuilder.BuildOverthrowCombat(save.Cycle.Campaign, "conductor", save.Cycle.SelectedSchool);
+        Check("overthrowing Ondria is her set piece", def.SetPieceId == "conductor" && def.Enemies.Count == 4 && def.DifficultyMult == 1f);
+        EncounterRouter.Ensure(GetTree()).BeginFight(def, SaveSlotsPanel.StrategicScenePath);
+        EncounterRouter.Instance.EnterFight(GetTree(), "Drill", "");
+        await Arrive<CombatManager>();
+        for (int i = 0; i < 1200 && SceneMoments.Gate == null; i++)
+        {
+            await Frames(1);
+        }
+        Check("a set piece is kept where it opens", SceneMoments.Gate != null);
+        string gate = SceneMoments.Gate?.State;
+        await CloseAndLoad<CombatManager>();
+        Check("its gate comes back after a restart", gate != null && SceneMoments.Gate?.State == gate);
+
+        save = SaveManager.ActiveSave;
+        int gold = save.Gold;
+        save.Gold += 5;
+        SaveManager.Save();
+        long serial = SaveManager.ActiveSave.Cycle.SaveSerial;
+        SceneMoments.RestartFromGate(GetTree());
+        await Arrive<CombatManager>();
+        save = SaveManager.ActiveSave;
+        Check("starting again undoes what was saved since", save.Gold == gold, $"{gold} gold became {save.Gold}");
+        Check("and the save is never older than the one on disk", save.Cycle.SaveSerial >= serial, $"{serial} became {save.Cycle.SaveSerial}");
+        await CloseAndLoad<CombatManager>();
+        Check("closing the game after starting again comes back to the fight", SceneMoments.Current?.Kind == SceneMoment.Fight
+            && SceneMoments.Gate?.State == gate && SaveManager.ActiveSave.Gold == gold, $"{SaveManager.ActiveSave.Gold} gold");
+
+        int anchors = TimelineAnchors.Left(SaveManager.ActiveSave);
+        EncounterRouter.Instance.OnCombatFinished(playerWon: false);
+        Check("losing it spends no Anchor", TimelineAnchors.Left(SaveManager.ActiveSave) == anchors,
+            $"{anchors} became {TimelineAnchors.Left(SaveManager.ActiveSave)}");
+        await Frames(5);
+        CopyFolder(before, Folder);
     }
 
     /// <summary>A fight with a launcher and rules of its own: it must come back the same after a restart.</summary>

@@ -46,6 +46,10 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
 - The Tinker redesign is built (2026-12-28), not played by hand. Record and open rulings:
   `claude/session_log_2026-12-28_tinker_redesign.md`.
 
+- Archmage set pieces (`docs/archmage_set_pieces_v1.md`, ruled 2026-12-28): the
+  shared parts and Ondria's fight are built, not played by hand. The other six
+  wait until Magos has played it. Record and open rulings:
+  `claude/session_log_2026-12-28_archmage_set_pieces.md`.
 - The last four unfinished cards are in the draft pool, and every card text fits its
   card (2026-12-28). Not played by hand. Record and open rulings:
   `claude/session_log_2026-12-28_last_cards_and_card_text.md`.

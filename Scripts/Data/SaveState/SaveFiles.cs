@@ -65,6 +65,8 @@ public sealed class SaveSlotFiles
     public readonly string Info;
     /// <summary>Where the player stands inside a fight or a negotiation (SceneMoment).</summary>
     public readonly string Moment;
+    /// <summary>A set piece as it stood when its last gate opened (SceneMoments.Gate).</summary>
+    public readonly string Gate;
     private readonly string _legacy;
 
     public SaveSlotFiles(string folder, int slot)
@@ -73,6 +75,7 @@ public sealed class SaveSlotFiles
         Cycle = $"{folder}slot_{slot}_cycle.json";
         Info = $"{folder}slot_{slot}_info.json";
         Moment = $"{folder}slot_{slot}_moment.json";
+        Gate = $"{folder}slot_{slot}_gate.json";
         _legacy = $"{folder}slot_{slot}.json";
     }
 
@@ -87,6 +90,7 @@ public sealed class SaveSlotFiles
         foreach (string suffix in new[] { "", SaveFiles.NewSuffix, SaveFiles.BackupSuffix })
         {
             yield return Moment + suffix;
+            yield return Gate + suffix;
         }
         yield return Info;
         yield return _legacy;
@@ -353,12 +357,15 @@ public static class SaveFiles
     }
 
     /// <summary>The newest whole moment that belongs to this save, or null.</summary>
-    public static SceneMoment ReadMoment(string path, long serial)
+    public static SceneMoment ReadMoment(string path, long serial) => ReadMoment(path, m => m.SaveSerial == serial);
+
+    /// <summary>The newest whole moment that <paramref name="fits"/>, or null.</summary>
+    public static SceneMoment ReadMoment(string path, Predicate<SceneMoment> fits)
     {
         foreach (string suffix in new[] { NewSuffix, "", BackupSuffix })
         {
             SceneMoment moment = FileAccess.FileExists(path + suffix) ? SceneMoment.FromText(ReadText(path + suffix)) : null;
-            if (moment != null && moment.SaveSerial == serial)
+            if (moment != null && fits(moment))
             {
                 return moment;
             }

@@ -271,6 +271,22 @@
       "school": "Tinker"
     }
   ],
+  "set_piece": [
+    {
+      "map": "ondria_table",
+      "school": ["Elementalist", "Necromancer"],
+      "companion": "brannoc_helm",
+      "drill": "set_piece"
+    },
+    {
+      "map": "ondria_table",
+      "seed": [1, 2],
+      "school": ["Elementalist", "Arcanist", "Druid"],
+      "companion": ["brannoc_helm", "kael_ashblade"],
+      "difficulty": [1, 1.3],
+      "roundLimit": 60
+    }
+  ],
   "moments": [
     { "map": "village_square", "seed": 9, "school": "Elementalist", "companion": "kael_ashblade", "roster": "wenna" },
     { "map": "oldgrowth_capture", "seed": 2, "school": "Necromancer", "companion": "maren_gravesong" },

@@ -16,6 +16,7 @@ root, named by date. They record what was built and what was left unverified.
 ## Combat overhaul and procedural combat
 
 - `advancing_fights_v1.md`: Advancing fights (spec v1.1, 2026-12-10)
+- `archmage_set_pieces_v1.md`: Archmage set pieces, the staged overthrow fights (spec v1, 2026-12-28)
 - `battlefield_playtest_alpha_v1.md` covers the test circuit, comparison pairs and deadlines.
 - `balance_dashboard_v1.md` covers baseline cohorts, offline reports, paired comparisons and exclusions.
 - `headless_combat_v1.md` covers automated combat, expedition and campaign playtests, including gear, recruitment, campus investment and quests.

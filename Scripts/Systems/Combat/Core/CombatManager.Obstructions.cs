@@ -39,7 +39,7 @@ public partial class CombatManager
             grid.ObstructionKind = PlayerSession.DebugObstruction;
             return;
         }
-        if (ScriptedFight || EncounterRouter.Instance?.ExamFitting != null)
+        if (ScriptedFight || SetPieceFight || EncounterRouter.Instance?.ExamFitting != null)
             return;
 
         // PC1: an encounter template may say there is a barrier, or that there is none.
