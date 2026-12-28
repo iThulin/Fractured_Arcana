@@ -1,6 +1,6 @@
 {
 	"id": "druid_nettle_bed",
-	"status": "wip",
+	"status": "ready",
 	"name": "Nettle Bed",
 	"school": "Druid",
 	"rarity": "Common",
@@ -8,7 +8,7 @@
 		"name": "Nettle Bed",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Enemies standing on your growth within 3 are dragged 2 tiles toward you by the roots, then Rooted for 1 turn.",
+		"rules_text": "Enemies standing on your growth within 3 are dragged 2 tiles toward you, then Rooted for 1 turn.",
 		"tags": [
 			"growth"
 		],
@@ -60,5 +60,320 @@
 				"amount": 3
 			}
 		}
-	}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Nettle Bed+",
+			"bottom_name": "Thorn Verge+",
+			"description": "A wider bed and a sharper thorn.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "root_drag",
+						"radius": 4,
+						"tiles": 2,
+						"duration": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Enemies standing on your growth within 4 are dragged 2 tiles toward you, then Rooted for 1 turn."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "target_adjacent_to_caster"
+						},
+						"then": {
+							"type": "sequence",
+							"steps": [
+								{
+									"type": "damage",
+									"amount": 4
+								},
+								{
+									"type": "apply_status",
+									"status": "rooted",
+									"duration": 1
+								}
+							]
+						},
+						"else": {
+							"type": "damage",
+							"amount": 4
+						}
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 4 damage. If the target is adjacent to you, it is Rooted for 1 turn."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Stinging Bed",
+			"description": "Stinging Bed: the bed stirs as it pulls.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "root_drag",
+								"radius": 4,
+								"tiles": 2,
+								"duration": 1
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Enemies standing on your growth within 4 are dragged 2 tiles toward you, then Rooted for 1 turn. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Thorn Hem",
+			"description": "Thorn Hem: something takes root under them.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 1,
+								"radius": 0,
+								"wilding": 0
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "target_adjacent_to_caster"
+								},
+								"then": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 4
+										},
+										{
+											"type": "apply_status",
+											"status": "rooted",
+											"duration": 1
+										}
+									]
+								},
+								"else": {
+									"type": "damage",
+									"amount": 4
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed a Sapling beneath the target. Deal 4 damage. If the target is adjacent to you, it is Rooted for 1 turn."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Bed of Hooks",
+			"description": "Bed of Hooks: the hooks hold longer.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "root_drag",
+								"radius": 4,
+								"tiles": 2,
+								"duration": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Enemies standing on your growth within 4 are dragged 2 tiles toward you, then Rooted for 2 turns. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Hooked Hem",
+			"description": "Hooked Hem: the thorn goes deeper.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 1,
+								"radius": 0,
+								"wilding": 0
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "target_adjacent_to_caster"
+								},
+								"then": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 6
+										},
+										{
+											"type": "apply_status",
+											"status": "rooted",
+											"duration": 1
+										}
+									]
+								},
+								"else": {
+									"type": "damage",
+									"amount": 6
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed a Sapling beneath the target. Deal 6 damage. If the target is adjacent to you, it is Rooted for 1 turn."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Nothing Leaves the Bed",
+			"description": "Nothing Leaves the Bed: it pulls harder, and you draw.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "root_drag",
+								"radius": 4,
+								"tiles": 3,
+								"duration": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Enemies standing on your growth within 4 are dragged 3 tiles toward you, then Rooted for 2 turns. Gain 1 Wilding. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Verge Closes",
+			"description": "The Verge Closes: a Thicket, a deep wound and a longer hold.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 2,
+								"radius": 0,
+								"wilding": 0
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "target_adjacent_to_caster"
+								},
+								"then": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 8
+										},
+										{
+											"type": "apply_status",
+											"status": "rooted",
+											"duration": 2
+										}
+									]
+								},
+								"else": {
+									"type": "damage",
+									"amount": 8
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed a Thicket beneath the target. Deal 8 damage. If the target is adjacent to you, it is Rooted for 2 turns."
+				}
+			]
+		}
+	]
 }

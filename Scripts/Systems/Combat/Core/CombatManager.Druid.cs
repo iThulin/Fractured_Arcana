@@ -30,6 +30,7 @@ public partial class CombatManager
     {
         Unit.BorrowedTag = BorrowsTrait;
         State.WeaponStrike = CardStrike;
+        ElementReactions.OnFireTook = tile => State?.Growth?.Burn(tile);
     }
 
     // ── Strikes ─────────────────────────────────────────────────────────

@@ -133,8 +133,8 @@ Existing cards that fit: The Wild Wakes, Spores, Hexweed.
 The other 20 cards stay as they are. **Starter deck:** unchanged.
 **Pool:** 39 cards, roughly 14 C / 15 U / 7 R / 3 L.
 
-## 5. Open, later
-Does Fire destroy growth? It would give Elementalist enemies a natural counter to Druid, and Elementalist players a Druid matchup. Decide once both schools are built.
+## 5. Fire and growth
+Does Fire destroy growth? **Ruled 2026-12-28 (Magos): yes, Fire destroys living growth.** See section 7.
 
 ## 6. Build order
 1. Deterministic growth plus preview; deterministic Riot wildlife. Verify the wildlife `OnDied` gap.
@@ -160,12 +160,19 @@ Sections 2 to 4 are built. Growth on a fixed rule and its forecast were already 
 - The River: Saplings spread too. "You choose the direction" is a Steer Growth button on the action bar: click an open tile next to your growth, and the next tick spreads there. It is free, and it is chosen again for each tick. Unsteered spreads follow the usual rule.
 - Samhain resets Wilding to 0, as any Riot does. Only ground that was Old Growth before the Riot falls.
 
+**Fire** (ruled 2026-12-28)
+- Living growth of any stage is destroyed the moment Fire or Magma takes its tile, whoever lit it. Before this it burned at the next growth tick, so a tile could still be harvested or healed from first.
+- Burned ground leaves no carcass, and nothing grows there while the Fire or Magma lasts.
+- Imbolc does not protect growth from Fire.
+- Frost and Fire on one tile make Steam, which destroys nothing.
+- Deadwood does not burn: the ruling named living growth.
+
 **Woad**
 - +2 on living ground of your side, +3 on Old Growth. It counts for strikes, techniques, reactions and damage spells, and for wildlife. The body is tinted blue.
 
 **Strikes**
 - Golden Sickle strikes through the martial attack path, so Woad and equipment count. The card pays for it, not AP.
-- While Ríastrad runs, the Druid has the Strike button: melee, 1 AP. Its armor is ordinary armor and does not leave when the fury ends.
+- While Ríastrad runs, the Druid has the Strike button: melee, 1 AP. Its armor is ordinary armor and does not leave when the fury ends (ruled 2026-12-28).
 
 **The Pack**
 - Pack Tactics: you still direct each beast. It has one free move and one free strike this turn. Both are lost when the turn ends.
@@ -176,7 +183,8 @@ Sections 2 to 4 are built. Growth on a fixed rule and its forecast were already 
 **Who counts as an ally:** you, your companions and your wildlife. Constructs, spirits and structures do not.
 
 **Cards**
-- Nettle Bed has its new text and effects and is still `wip` with no upgrades, because Magos ruled on 2026-12-27 that it stays unfinished.
+- Nettle Bed is finished and can be drafted (ruled 2026-12-28). Its upgrades are Claude's.
+- Hexweed and Spores now say what their poison does: "Poisoned N", N max HP each turn for the rest of the fight. Their effects are unchanged. A rework is proposed in `docs/druid_poison_rework_proposal_v1.md`.
 - Deadfall's bottom half was called Leaf Fall. It is now Leaf Litter, because the new card has that name.
 - The upgrade steps of the 13 new cards, Call the Boar, Pathmaker and Grasping Loam had no ruling and are Claude's.
 - The pool is 39: 15 C, 14 U, 7 R, 3 L. The starter deck is unchanged.

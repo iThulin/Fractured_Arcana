@@ -8,7 +8,7 @@
 		"name": "Spores",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Target and adjacent enemies are Poisoned for 2 turns.",
+		"rules_text": "The target and enemies adjacent to it are Poisoned 2: they lose 2 max HP each turn for the rest of the fight.",
 		"tags": [
 			"growth"
 		],
@@ -66,7 +66,7 @@
 		{
 			"tier": 1,
 			"half": "both",
-			"description": "Poison and weakness linger longer.",
+			"description": "The poison bites deeper; the weakness lasts longer.",
 			"changes": [
 				{
 					"half": "top",
@@ -81,7 +81,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target and adjacent enemies are Poisoned for 3 turns."
+					"value": "The target and enemies adjacent to it are Poisoned 3: they lose 3 max HP each turn for the rest of the fight."
 				},
 				{
 					"half": "bottom",
@@ -114,7 +114,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target and enemies within 2 are Poisoned for 3 turns."
+					"value": "The target and enemies within 2 of it are Poisoned 3: they lose 3 max HP each turn for the rest of the fight."
 				}
 			],
 			"top_name": "Sporecloud"
@@ -200,7 +200,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target and enemies within 2 are Poisoned for 3 turns. Seed growth. Gain 1 Wilding."
+					"value": "The target and enemies within 2 of it are Poisoned 3 (3 max HP each turn for the rest of the fight). Seed Saplings within 1 of it. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Rotbloom"
@@ -286,7 +286,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target and enemies within 3 are Poisoned for 4 turns. Seed Thicket. Gain 1 Wilding."
+					"value": "The target and enemies within 3 of it are Poisoned 4 (4 max HP each turn for the rest of the fight). Seed Thickets within 1 of it. Gain 1 Wilding."
 				}
 			],
 			"top_name": "Miasma"

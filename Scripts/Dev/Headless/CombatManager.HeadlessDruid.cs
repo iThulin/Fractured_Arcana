@@ -376,6 +376,49 @@ public partial class CombatManager
         await Cast("pathmaker", false, prey);
         DrillCheck("Underfoot", prey.CurrentTile.GrowthStage == 2 && prey.HasStatus("slowed"), $"stage {prey.CurrentTile.GrowthStage}");
 
+        await Reset();
+        prey = Dummy(At(3).First(t => grid.Distance(t.Axial, friendSpot.Axial) > 1));
+        Grow(prey.CurrentTile, 1);
+        await Cast("nettle_bed", true);
+        DrillCheck("Nettle Bed drags 2 and roots", grid.Distance(prey.CurrentTile.Axial, stage.Axial) == 1 && prey.HasStatus("rooted"), $"at {grid.Distance(prey.CurrentTile.Axial, stage.Axial)}");
+        prey.RemoveStatus("rooted");
+        health = prey.Stats.Health;
+        await Cast("nettle_bed", false, prey, null, 4);
+        DrillEqual("The Verge Closes hits", 8, health - prey.Stats.Health);
+        DrillCheck("The Verge Closes seeds and roots", prey.CurrentTile.GrowthStage == 2 && prey.HasStatus("rooted"), $"stage {prey.CurrentTile.GrowthStage}");
+        await Cast("hexweed", false, prey, null, 1);
+        DrillEqual("Wither+ poisons for 3 a turn", 3, prey.Stats.PoisonDrainPerTurn);
+
+        // ── Fire and growth ─────────────────────────────────────────────
+        await Reset();
+        ring = At(1);
+        foreach (TileData tile in ring.Take(4))
+            Grow(tile, 3);
+        growth.FallAsDeadwood(ring[3]);
+        await Cast("imbolc", true);
+        ElementReactions.Imbue(ring[0], TileElementType.Fire, 1f, hero);
+        DrillEqual("Fire destroys Old Growth at once, under Imbolc too", 0, ring[0].GrowthStage);
+        DrillCheck("Burned ground is open and leaves no carcass", !ring[0].BlocksLineOfSight && ring[0].CarcassTicks == 0, $"carcass {ring[0].CarcassTicks}");
+        Grow(ring[0], 1);
+        DrillEqual("Nothing takes root in Fire", 0, ring[0].GrowthStage);
+        ElementReactions.Imbue(ring[1], TileElementType.Frost, 1f, hero);
+        ElementReactions.Imbue(ring[1], TileElementType.Fire, 1f, hero);
+        DrillEqual("Steam destroys nothing", 3, ring[1].GrowthStage);
+        ElementReactions.Imbue(ring[3], TileElementType.Fire, 1f, hero);
+        DrillCheck("Deadwood does not burn", ring[3].IsDeadwood, $"deadwood {ring[3].IsDeadwood}");
+        TileData molten = Around(stage.Axial, 7).Last(Fertile);
+        Grow(molten, 2);
+        ElementReactions.Imbue(molten, TileElementType.Earth, 1f, hero);
+        ElementReactions.Imbue(molten, TileElementType.Fire, 1f, hero);
+        Grow(molten, 1);
+        DrillCheck("Magma burns it too", molten.Reaction == ElementReaction.Magma && molten.GrowthStage == 0, $"{molten.Reaction}, stage {molten.GrowthStage}");
+        CombatSim.Begin(State);
+        ElementReactions.Imbue(ring[2], TileElementType.Fire, 1f, hero);
+        CombatSim.End();
+        DrillEqual("A preview burns nothing", 3, ring[2].GrowthStage);
+        ElementReactions.WriteRaw(ring[0], TileElementType.None);
+        ElementReactions.WriteRaw(ring[3], TileElementType.None);
+
         // Every half of every card at every tier has to cast on a board that offers it all.
         foreach (CardBlueprint card in CardDatabase.Blueprints.Where(b => b.School == CardSchool.Druid).ToList())
             for (int half = 2; half <= 9; half++)

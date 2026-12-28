@@ -25,7 +25,6 @@ were looked at in still pictures. Nobody has played it with a mouse yet.
 
 ## Not done
 
-- Nettle Bed has its new effects but stays `wip`, as ruled, and has no upgrades.
 - No balance pass. The headless player fights with the starter deck after its
   staged case, so it says nothing about how strong the new cards are.
 - No new sounds or spell visuals.
@@ -47,9 +46,17 @@ were looked at in still pictures. Nobody has played it with a mouse yet.
 ## Rulings needed
 
 1. Do the upgrade steps suit you?
-2. Should Nettle Bed be finished now that it has its new text?
-3. Hexweed and Spores say "Poisoned for N turns", but poison lasts the whole fight and
-   N is the max HP lost each turn. Fix the text, or make poison run out?
-4. Should Ríastrad's armor leave when the fury ends?
-5. Does Fire destroy growth? (Section 5 of the spec left it for when both schools are
-   built.)
+2. Hexweed and Spores: is the corrected text enough, or should the effects change too?
+   See `docs/druid_poison_rework_proposal_v1.md`.
+
+## Later the same day: rulings by Magos
+
+- **Fire destroys living growth.** Built: at once, for any stage, from Fire and Magma.
+  It used to burn at the next growth tick only.
+- **Finish Nettle Bed.** Built, with upgrades. It can be drafted.
+- **Rework Hexweed and Spores.** The text is corrected. The proposal for new effects is
+  written and not built.
+- **Ríastrad keeps its armor.** No change.
+
+To verify in the game: light a Thicket with an Elementalist in the party and with an
+enemy that throws fire, and hover a Fire tile to read the new line.

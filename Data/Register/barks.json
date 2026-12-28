@@ -869,6 +869,16 @@
       "note": "A unit painted with Woad deals +2 damage while it stands on living ground of your side, or +3 on Old Growth. Off living ground the paint does nothing. It works on you, your allies and your wildlife."
     },
     {
+      "key": "druid.first_burn",
+      "category": "explain",
+      "once": true,
+      "title": "Fire on living ground",
+      "lines": [
+        "The grove was there this morning. The Register has struck the entry."
+      ],
+      "note": "Fire destroys living growth at once, whatever its stage and whoever lit it. Nothing grows on that tile while it burns. Fire that meets Frost turns to Steam and destroys nothing. Deadwood does not burn."
+    },
+    {
       "key": "druid.growth_preview",
       "category": "explain",
       "once": true,

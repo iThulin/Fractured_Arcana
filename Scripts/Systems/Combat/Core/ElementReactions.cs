@@ -103,6 +103,10 @@ public static class ElementReactions
     /// on combat start; null falls back to GD.Print.</summary>
     public static Action<string> Log;
 
+    /// <summary>Called for a tile that Fire or Magma has just taken, so growth on it burns
+    /// (CombatManager.Druid.cs sets it for the fight).</summary>
+    public static Action<TileData> OnFireTook;
+
     /// <summary>Reactions formed so far (preview predictions included). Effects read it
     /// before and after an imbue to learn whether that tile reacted (Thunderhead).</summary>
     public static int FormedCount;
@@ -242,7 +246,10 @@ public static class ElementReactions
         tile.ElementTeam = -1;
         tile.ElementStrength = element == TileElementType.None ? 0f : strength;
         if (element == TileElementType.Fire)
+        {
             tile.IsHazardous = true;
+            OnFireTook?.Invoke(tile);
+        }
         else if (tile.Reaction != ElementReaction.Magma)
             tile.IsHazardous = IsTerrainHazard(tile);
         tile.TileView?.SetElement(element);
@@ -303,6 +310,7 @@ public static class ElementReactions
                 WriteRaw(tile, TileElementType.None);
                 tile.IsHazardous = true;
                 tile.TileView?.SetElement(TileElementType.Fire);   // reads as molten
+                OnFireTook?.Invoke(tile);
                 rounds = MagmaRounds;
                 break;
 

@@ -163,7 +163,7 @@ public class GrowthManager
 
                 switch (p.Affinity)
                 {
-                    case "Hostile" when held:
+                    case "Hostile" when held && !p.DestroysOutright:
                     case "Cold" when held:
                         break;   // Imbolc: it does not recede
 
@@ -265,7 +265,7 @@ public class GrowthManager
 
             switch (p.Affinity)
             {
-                case "Hostile" when IsHeld(tile.GrowthOwner):
+                case "Hostile" when IsHeld(tile.GrowthOwner) && !p.DestroysOutright:
                 case "Cold" when IsHeld(tile.GrowthOwner):
                     break;
 
@@ -436,6 +436,25 @@ public class GrowthManager
         return stages;
     }
 
+    /// <summary>Fire reached this tile: living growth on it is destroyed at once, whoever lit the
+    /// fire and whatever Imbolc holds. It leaves no carcass ground. Deadwood stays.</summary>
+    public void Burn(TileData tile)
+    {
+        if (tile == null || tile.GrowthStage <= StageNone || CombatSim.Active)
+            return;
+
+        _state?.Log($"[Growth] Fire destroys the {StageName(tile.GrowthStage)} at {tile.Axial}.");
+        ClearGrowth(tile);
+        RegisterManager.Fire("druid.first_burn");
+    }
+
+    private static string StageName(int stage) => stage switch
+    {
+        StageSapling => "Sapling",
+        StageThicket => "Thicket",
+        _ => "Old Growth",
+    };
+
     /// <summary>A living tile falls as Deadwood. Its side keeps it, so it poisons that side's
     /// enemies and nobody else (see <see cref="RotUnder"/>).</summary>
     public void FallAsDeadwood(TileData tile)
@@ -536,9 +555,12 @@ public class GrowthManager
     /// <summary>Resolve the terrain/imbue profile for a tile. Imbue (Fire/Frost/Lightning) overrides terrain -- the free cross-school interaction.</summary>
     public GrowthProfile GetProfile(TileData tile)
     {
-        if (tile != null && tile.ElementType != TileElementType.None)
+        // Magma holds no element, but it is still fire.
+        TileElementType element = tile?.Reaction == ElementReaction.Magma ? TileElementType.Fire
+            : tile?.ElementType ?? TileElementType.None;
+        if (element != TileElementType.None)
         {
-            string ek = tile.ElementType.ToString();
+            string ek = element.ToString();
             if (_config.ImbueOverrides.TryGetValue(ek, out GrowthProfile op))
                 return op;
         }
