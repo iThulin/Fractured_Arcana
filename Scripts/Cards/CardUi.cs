@@ -490,6 +490,31 @@ public partial class CardUi : Control
         if (rules == null) return;
         rules.BbcodeEnabled = true;
         rules.Text = CardTextMarkup.Emphasize(half?.RulesText);
+
+        // Text too long for its box steps down in size, as FitName does for names.
+        for (int size = UITheme.CardRulesFontSize; size >= UITheme.CardRulesMinFontSize; size--)
+        {
+            foreach (string font in new[] { "normal_font_size", "bold_font_size" })
+                rules.AddThemeFontSizeOverride(font, size);
+            if (RulesHeight(rules) <= UITheme.CardRulesMaxHeight)
+                break;
+        }
+    }
+
+    /// <summary>Height the text needs. The containers have not sized a new card's box yet, so
+    /// the width is set here first.</summary>
+    private static float RulesHeight(RichTextLabel rules)
+    {
+        rules.Size = new Vector2(UITheme.CardRulesWidth, Mathf.Max(rules.Size.Y, UITheme.CardRulesMaxHeight));
+        return rules.GetContentHeight();
+    }
+
+    /// <summary>For the card fit check: sets a half's rules text on the card face, then returns
+    /// the height it needs and the font size it was given.</summary>
+    internal (float Needed, int FontSize) MeasureRules(CardHalf half)
+    {
+        ApplyRulesText(_topRulesLabel, half);
+        return (RulesHeight(_topRulesLabel), _topRulesLabel.GetThemeFontSize("normal_font_size"));
     }
 
     // ── Card face decor (card_face_typography, layer 1) ───────────────────

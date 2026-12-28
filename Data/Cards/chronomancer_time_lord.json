@@ -8,7 +8,7 @@
 		"name": "Time Lord",
 		"mana": 4,
 		"speed": "Reflex",
-		"rules_text": "For the rest of the fight, at the start of each of your turns your soonest scheduled spell resolves at once. If you have none, your last spell resolves again.",
+		"rules_text": "For the rest of the fight, at the start of your turn, your soonest scheduled spell resolves. If you have none, your last spell resolves again.",
 		"tags": [
 			"temporal"
 		],
@@ -56,7 +56,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, at the start of each of your turns your soonest scheduled spell resolves at once. If you have none, your last spell resolves again. Gain 1 Foresight each time."
+					"value": "For the rest of the fight, at the start of your turn, your soonest scheduled spell resolves. If you have none, your last spell resolves again. Gain 1 Foresight each time."
 				},
 				{
 					"half": "bottom",
@@ -88,7 +88,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, at the start of each of your turns your soonest scheduled spell resolves at once. If you have none, your last spell resolves again, on a new target if the first is gone. Gain 1 Foresight each time."
+					"value": "For the rest of the fight, at the start of your turn, your soonest scheduled spell resolves. If you have none, your last spell resolves again (on a new target if needed). Gain 1 Foresight each time."
 				}
 			]
 		},
@@ -134,7 +134,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, at the start of each of your turns and each enemy turn, your soonest scheduled spell resolves at once. If you have none, your last spell resolves again, on a new target if the first is gone. Gain 1 Foresight each time."
+					"value": "For the rest of the fight, at the start of each side's turn, your soonest scheduled spell resolves. If you have none, your last spell resolves again (on a new target if needed). Gain 1 Foresight each time."
 				}
 			]
 		},
@@ -182,7 +182,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, at the start of each of your turns and each enemy turn, your 3 soonest scheduled spells resolve at once. If you have none, your last spell resolves again, on a new target if the first is gone. Gain 1 Foresight for each spell."
+					"value": "For the rest of the fight, at the start of each side's turn, your 3 soonest scheduled spells resolve. If you have none, your last spell resolves again (on a new target if needed). Gain 1 Foresight for each spell."
 				}
 			]
 		},
@@ -207,7 +207,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight, at the start of each of your turns all enemies lose 6 HP through shield and armor, then the loss grows by 2 and your spells deal 4 more damage."
+					"value": "For the rest of the fight, each of your turns starts with all enemies losing 6 HP through shield and armor. Then the loss grows by 2 and your spells deal 4 more damage."
 				}
 			]
 		}

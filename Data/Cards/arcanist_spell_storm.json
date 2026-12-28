@@ -8,7 +8,7 @@
 		"name": "Spell Storm",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Cast the top half of the top 3 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. Then discard them.",
+		"rules_text": "Cast your deck's top 3 cards' top halves for free, in any order. Each aims at the nearest enemy, or the most wounded ally if it only helps. Then discard them.",
 		"tags": [
 			"arcane"
 		],
@@ -53,7 +53,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast the top half of the top 4 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. Then discard them."
+					"value": "Cast your deck's top 4 cards' top halves for free, in any order. Each aims at the nearest enemy, or the most wounded ally if it only helps. Then discard them."
 				},
 				{
 					"half": "bottom",
@@ -85,7 +85,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast the top half of the top 5 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. Then discard them."
+					"value": "Cast your deck's top 5 cards' top halves for free, in any order. Each aims at the nearest enemy, or the most wounded ally if it only helps. Then discard them."
 				}
 			]
 		},
@@ -125,7 +125,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast the top half of the top 5 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. They go to your hand."
+					"value": "Cast your deck's top 5 cards' top halves for free, in any order. Each aims at the nearest enemy, or the most wounded ally if it only helps. They go to your hand."
 				}
 			]
 		},
@@ -171,7 +171,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast both halves of the top 5 cards of your deck for free, in the order you choose. Each aims at the nearest enemy, or at the most wounded ally if it only helps. They go to your hand."
+					"value": "Cast both halves of your deck's top 5 cards for free, in any order. Each aims at the nearest enemy, or the most wounded ally if it only helps. They go to your hand."
 				}
 			]
 		},

@@ -24,7 +24,7 @@
 		"name": "Arcane Apotheosis",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "For the rest of the fight: gain 1 Charge per spell you cast. Copies made by Replicate also cast the other half. Your spells that cost 3 or more have Reflex speed.",
+		"rules_text": "For the rest of the fight: gain 1 Charge per spell you cast. Replicate copies also cast the other half. Your spells that cost 3 or more have Reflex speed.",
 		"tags": [
 			"arcane"
 		],
@@ -65,7 +65,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight: gain 1 Charge per spell you cast. Copies made by Replicate also cast the other half. Your spells that cost 2 or more have Reflex speed."
+					"value": "For the rest of the fight: gain 1 Charge per spell you cast. Replicate copies also cast the other half. Your spells that cost 2 or more have Reflex speed."
 				}
 			]
 		},
@@ -101,7 +101,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight: gain 2 Charge per spell you cast. Copies made by Replicate also cast the other half. Your spells that cost 2 or more have Reflex speed."
+					"value": "For the rest of the fight: gain 2 Charge per spell you cast. Replicate copies also cast the other half. Your spells that cost 2 or more have Reflex speed."
 				}
 			]
 		},
@@ -149,7 +149,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight: gain 2 Charge per spell you cast. Copies made by Replicate also cast the other half. All your spells have Reflex speed."
+					"value": "For the rest of the fight: gain 2 Charge per spell you cast. Replicate copies also cast the other half. All your spells have Reflex speed."
 				}
 			]
 		},
@@ -203,7 +203,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight: gain 2 Charge per spell you cast. Copies made by Replicate also cast the other half. All your spells have Reflex speed. Your first spell each turn is free."
+					"value": "For the rest of the fight: gain 2 Charge per spell you cast. Replicate copies also cast the other half. All your spells have Reflex speed. Your first each turn is free."
 				}
 			]
 		}

@@ -157,7 +157,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "+4 move range this turn. Tiles you leave, and the empty tiles beside them, become Ice. Gain 4 armor for each of the first 4 tiles moved. Enemies who step on that Ice are Slowed for 1 turn."
+					"value": "+4 move range this turn. Tiles you leave, and empty tiles beside them, become Ice that Slows enemies for 1 turn. Gain 4 armor for each of the first 4 tiles moved."
 				}
 			]
 		},
@@ -230,7 +230,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "+5 move range this turn. Tiles you leave, and the empty tiles beside them, become Ice. Gain 4 armor for each of the first 5 tiles moved. Enemies who step on that Ice are Slowed for 1 turn."
+					"value": "+5 move range this turn. Tiles you leave, and empty tiles beside them, become Ice that Slows enemies for 1 turn. Gain 4 armor for each of the first 5 tiles moved."
 				}
 			]
 		},

@@ -8,7 +8,7 @@
 		"name": "March and Remember",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Each of your spirits advances up to 2 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial.",
+		"rules_text": "Each of your spirits advances 2 tiles toward its nearest enemy and attacks if it can reach it. Each kill leaves a memorial.",
 		"tags": [
 			"spirit"
 		],
@@ -37,7 +37,7 @@
 		"name": "Memorial Ground",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Target tile within 4 becomes Memorial Ground, a memorial that lasts 3 turns. When you summon there, gain 2 mana.",
+		"rules_text": "Target tile becomes Memorial Ground, a memorial, for 3 turns. When you summon there, gain 2 mana.",
 		"tags": [
 			"necrotic"
 		],
@@ -80,7 +80,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Each of your spirits advances up to 3 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial."
+					"value": "Each of your spirits advances 3 tiles toward its nearest enemy and attacks if it can reach it. Each kill leaves a memorial."
 				},
 				{
 					"half": "bottom",
@@ -94,7 +94,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target tile within 4 becomes Memorial Ground, a memorial that lasts 5 turns. When you summon there, gain 2 mana."
+					"value": "Target tile becomes Memorial Ground, a memorial, for 5 turns. When you summon there, gain 2 mana."
 				}
 			]
 		},
@@ -131,7 +131,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your spirits gain +3 damage until your next turn. Each of your spirits advances up to 3 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial."
+					"value": "Your spirits gain +3 damage until your next turn. Each advances 3 tiles toward its nearest enemy and attacks if it can reach it. Each kill leaves a memorial."
 				}
 			]
 		},
@@ -154,7 +154,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target tile within 4 becomes Memorial Ground, a memorial that lasts 5 turns. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
+					"value": "Target tile becomes Memorial Ground, a memorial, for 5 turns. When you summon there, gain 2 mana. Spirits there heal 2 HP at the start of your turn."
 				}
 			]
 		},
@@ -197,7 +197,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your spirits gain +3 damage until your next turn. Each of your spirits advances up to 3 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial. Spirits not adjacent to an enemy then advance 2 more tiles."
+					"value": "Your spirits gain +3 damage until your next turn. Each advances 3 tiles toward its nearest enemy and attacks if it can, then moves 2 more if not next to one. Each kill leaves a memorial."
 				}
 			]
 		},
@@ -221,7 +221,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Target tile within 4 and the tiles adjacent to it become Memorial Ground for 5 turns. The area counts as one memorial. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
+					"value": "Target tile and the tiles adjacent to it become Memorial Ground, one memorial, for 5 turns. When you summon there, gain 2 mana. Spirits there heal 2 HP at the start of your turn."
 				}
 			]
 		},
@@ -272,7 +272,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your spirits gain +3 damage until your next turn. Each of your spirits advances up to 3 tiles toward its nearest enemy and attacks if it can reach it. Each enemy they kill leaves a memorial. Spirits not adjacent to an enemy then advance 2 more tiles. Summon a Spirit on each memorial made this turn (HP 8 / DMG 4 / SPD 1)."
+					"value": "Your spirits gain +3 damage until your next turn. Each advances 3 tiles toward its nearest enemy and attacks if it can, then moves 2 more if not next to one. Each kill leaves a memorial. Memorials made this turn raise a Spirit (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -303,7 +303,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every tile becomes Memorial Ground for the rest of the fight. The area counts as one memorial. When you summon there, gain 2 mana. Spirits standing there heal 2 HP at the start of your turn."
+					"value": "Every tile becomes Memorial Ground, one memorial, for the rest of the fight. When you summon there, gain 2 mana. Spirits there heal 2 HP at the start of your turn."
 				},
 				{
 					"half": "bottom",

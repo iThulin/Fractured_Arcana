@@ -8,7 +8,7 @@
 		"name": "Puppet's Errand",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Compel target enemy to walk up to 3 tiles to a tile you choose, by the shortest path. Your glyphs on its path trigger.",
+		"rules_text": "Compel target enemy to walk the shortest path to a tile you choose within 3. Your glyphs on its path trigger.",
 		"tags": [
 			"enchant"
 		],
@@ -79,7 +79,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Compel target enemy to walk up to 4 tiles to a tile you choose, by the shortest path. Your glyphs on its path trigger."
+					"value": "Compel target enemy to walk the shortest path to a tile you choose within 4. Your glyphs on its path trigger."
 				},
 				{
 					"half": "bottom",
@@ -142,7 +142,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Compel target enemy to walk up to 4 tiles to a tile you choose, by the shortest path. Your glyphs on its path trigger. Gain 1 Weave."
+					"value": "Compel target enemy to walk the shortest path to a tile you choose within 4. Your glyphs on its path trigger. Gain 1 Weave."
 				}
 			]
 		},
@@ -213,7 +213,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Compel target enemy to walk up to 5 tiles to a tile you choose, by the shortest path. Your glyphs on its path trigger. Gain 1 Weave."
+					"value": "Compel target enemy to walk the shortest path to a tile you choose within 5. Your glyphs on its path trigger. Gain 1 Weave."
 				}
 			]
 		},
@@ -290,7 +290,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Compel target enemy to walk up to 5 tiles to a tile you choose, by the shortest path. Your glyphs on its path trigger. Then Name it for 2 turns: if it moves, it takes 4. Gain 1 Weave."
+					"value": "Compel target enemy to walk the shortest path to a tile you choose within 5. Your glyphs on its path trigger. Then Name it for 2 turns: if it moves, it takes 4. Gain 1 Weave."
 				}
 			]
 		},

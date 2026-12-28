@@ -234,7 +234,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Advance living tiles within 4 of you by one stage. Gain 4 Wilding, forcing a Riot: all living tiles advance and Old Growth calls wildlife. Draw 2 cards. Thickets within 5 of you spread now."
+					"value": "Living tiles within 4 of you advance one stage. Gain 4 Wilding, forcing a Riot: all living tiles advance and Old Growth calls wildlife. Draw 2 cards. Thickets within 5 spread."
 				}
 			],
 			"top_name": "The Long Spring"

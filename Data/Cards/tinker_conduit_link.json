@@ -8,7 +8,7 @@
 		"name": "Conduit Link",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Forge a Conduit Link between you and a construct you control within 4. While both live, damage either one takes is split evenly between them.",
+		"rules_text": "Forge a Conduit Link between you and a construct you control within 4. While both live, damage to either is split evenly.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
@@ -69,7 +69,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage either one takes is split evenly between them."
+					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage to either is split evenly."
 				},
 				{
 					"half": "bottom",
@@ -122,7 +122,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage either one takes is split evenly between them. Gain 3 shield."
+					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage to either is split evenly. Gain 3 shield."
 				}
 			]
 		},
@@ -183,7 +183,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage either one takes is split evenly between them. Your constructs repair 4 HP."
+					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage to either is split evenly. Your constructs repair 4 HP."
 				}
 			]
 		},
@@ -248,7 +248,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage either one takes is split evenly between them. Gain 4 shield and draw 1 card."
+					"value": "Forge a Conduit Link between you and a construct you control within 5. While both live, damage to either is split evenly. Gain 4 shield and draw 1 card."
 				}
 			]
 		},

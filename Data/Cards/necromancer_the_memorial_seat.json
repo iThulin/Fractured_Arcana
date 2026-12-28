@@ -8,7 +8,7 @@
 		"name": "The Memorial Seat",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "Place the Memorial Seat on target tile within 4 (HP 30). It cannot move or attack. While it stands: Your spirits have +2 damage and gain 2 armor each turn. Your side's healing is doubled. If it is destroyed, you take 8 damage.",
+		"rules_text": "Place the Memorial Seat (HP 30). It cannot act. Your spirits have +2 damage and gain 2 armor each turn, and your side's healing is doubled. If destroyed, you take 8 damage.",
 		"tags": [
 			"spirit"
 		],
@@ -38,7 +38,7 @@
 		"name": "Hallowed Ground",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Hallow every tile within 2 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1).",
+		"rules_text": "For the rest of the fight, hallow all tiles within 2 of you as one memorial. Each enemy or ally that dies there raises 2 Spirits (HP 8 / DMG 4 / SPD 1).",
 		"tags": [
 			"spirit"
 		],
@@ -90,7 +90,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place the Memorial Seat on target tile within 4 (HP 40). It cannot move or attack. While it stands: Your spirits have +2 damage and gain 2 armor each turn. Your side's healing is doubled. If it is destroyed, you take 8 damage."
+					"value": "Place the Memorial Seat (HP 40). It cannot act. Your spirits have +2 damage and gain 2 armor each turn, and your side's healing is doubled. If destroyed, you take 8 damage."
 				},
 				{
 					"half": "bottom",
@@ -111,7 +111,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1)."
+					"value": "For the rest of the fight, hallow all tiles within 3 of you as one memorial. Each enemy or ally that dies there raises 2 Spirits (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -147,7 +147,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place the Memorial Seat on target tile within 4 (HP 40). It cannot move or attack. While it stands: Your spirits have +2 damage and gain 2 armor each turn. Your side's healing is doubled. At the start of your turn, spirits within 2 of it heal 2 HP. If it is destroyed, you take 8 damage."
+					"value": "Place the Memorial Seat (HP 40). It cannot act. Your spirits have +2 damage and your side's healing is doubled. Each turn, your spirits gain 2 armor and those within 2 heal 2 HP. If destroyed, you take 8 damage."
 				}
 			]
 		},
@@ -178,7 +178,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Haunted for 1 turn."
+					"value": "For the rest of the fight, hallow all tiles within 3 of you as one memorial. Each enemy or ally that dies there raises 2 Spirits (HP 8 / DMG 4 / SPD 1). Enemies entering are Haunted for 1 turn."
 				}
 			]
 		},
@@ -215,7 +215,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place the Memorial Seat on target tile within 4 (HP 40). It cannot move or attack. While it stands: Your spirits have +2 damage and gain 2 armor each turn. Your side's healing is doubled. At the start of your turn, spirits within 2 of it heal 2 HP and you draw 1 card. If it is destroyed, you take 8 damage."
+					"value": "Place the Memorial Seat (HP 40). It cannot act. Your spirits have +2 damage and your side's healing is doubled. Each turn, your spirits gain 2 armor, those within 2 heal 2 HP and you draw 1 card. If destroyed, you take 8 damage."
 				}
 			]
 		},
@@ -247,7 +247,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 3 of you for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies on hallowed ground raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Haunted for 1 turn. Each enemy that dies on it gives your spirits +1 damage for the rest of the fight."
+					"value": "For the rest of the fight, hallow all tiles within 3 of you as one memorial. Each enemy or ally that dies there raises 2 Spirits (HP 8 / DMG 4 / SPD 1). Enemies entering are Haunted for 1 turn. Enemies that die there give your spirits +1 damage."
 				}
 			]
 		},
@@ -284,7 +284,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place the Covenant Seat on target tile within 4. It cannot move, attack or be destroyed. Your spirits have +2 damage and gain 2 armor each turn. Your side's healing is doubled. At the start of your turn, spirits within 2 of it heal 2 HP and you draw 1 card."
+					"value": "Place the Covenant Seat. It cannot move, attack or be destroyed. Your spirits have +2 damage and gain 2 armor each turn, and your side's healing is doubled. At the start of your turn, spirits within 2 heal 2 HP and you draw 1 card."
 				}
 			]
 		},
@@ -323,7 +323,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile for the rest of the fight. The area counts as one memorial. Each enemy or ally that dies raises 2 Spirits (HP 8 / DMG 4 / SPD 1). An enemy that enters it is Haunted for 1 turn. Each enemy that dies gives your spirits +1 damage for the rest of the fight."
+					"value": "For the rest of the fight, hallow every tile as one memorial. Each enemy or ally that dies raises 2 Spirits (HP 8 / DMG 4 / SPD 1). Enemies entering are Haunted for 1 turn. Each enemy death gives your spirits +1 damage."
 				}
 			]
 		}

@@ -27,7 +27,7 @@
 		"name": "Revenant Champion",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Consume target memorial within 3 and 1 more within 3 of you. Summon a Revenant Champion there (HP 24 / DMG 8 / SPD 1).",
+		"rules_text": "Consume target memorial and 1 more within 3 of you. Summon a Revenant Champion there (HP 24 / DMG 8 / SPD 1).",
 		"tags": [
 			"spirit"
 		],
@@ -99,7 +99,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Consume target memorial within 3 and 1 more within 3 of you. Summon a Revenant Champion there (HP 28 / DMG 10 / SPD 1)."
+					"value": "Consume target memorial and 1 more within 3 of you. Summon a Revenant Champion there (HP 28 / DMG 10 / SPD 1)."
 				}
 			]
 		},
@@ -153,7 +153,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Consume target memorial within 3 and 1 more within 3 of you. Summon a Revenant Champion there (HP 28 / DMG 10 / SPD 1). It gains 4 HP and 2 damage per point of their strength (Faint 1, Solid 2, Strong 3)."
+					"value": "Consume target memorial and 1 more within 3 of you. Summon a Revenant Champion there (HP 28 / DMG 10 / SPD 1), with +4 HP and +2 damage per point of their strength (Faint 1, Solid 2, Strong 3)."
 				}
 			]
 		},
@@ -208,7 +208,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Consume target memorial within 3 and 1 more within 3 of you. Summon a Revenant Champion there (HP 28 / DMG 10 / SPD 1). It gains 4 HP and 2 damage per point of their strength (Faint 1, Solid 2, Strong 3). The first hit that would destroy it leaves it at 1 HP."
+					"value": "Consume target memorial and 1 more within 3 of you. Summon a Revenant Champion there (HP 28 / DMG 10 / SPD 1), with +4 HP and +2 damage per point of their strength (Faint 1, Solid 2, Strong 3). It survives the first deadly hit at 1 HP."
 				}
 			]
 		},

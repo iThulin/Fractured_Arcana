@@ -120,7 +120,7 @@ Unchanged halves are marked "keep". Costs and speeds are unchanged unless stated
 | Temporal Sovereign (L) | keep | keep |
 | Time Lord (L) | keep | keep |
 | Time Walk (U) | keep (Matured does not apply to repeating strikes) | **Enemies within 2 of you are Slowed for 1 turn, and their next spell resolves at the end of the round.** |
-| Undertow (U) | **When an enemy casts a spell: it resolves at the end of the round instead. Gain 1 Foresight.** | **Choose one: advance one of your scheduled spells, or Defer target enemy's attack.** |
+| Undertow (U) | **Defer target enemy's attack. Your scheduled spells mature by 1 turn (+2 damage).** (2026-12-28, not ruled: the text in the game repeated Sands of Time) | **Your soonest scheduled spell resolves 1 turn sooner. If you have one, Defer target enemy's attack.** (2026-12-28, not ruled: the choice repeated Sands of Time or Hasten) |
 
 **Starter deck:** swap one Stolen Moment for Slow Fuse.
 

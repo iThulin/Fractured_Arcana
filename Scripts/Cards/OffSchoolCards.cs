@@ -41,7 +41,7 @@ public static class OffSchoolCards
 
     /// <summary>Sentences that only add to a half that works without them.</summary>
     private static readonly Regex BonusSentence = new(
-        @"^If |, or \d+ if|, \+\d|^Your glyphs on its path|^When you summon there");
+        @"^If | mature by |, or \d+ if|, \+\d|^Your glyphs on its path|^When you summon there");
 
     private static readonly (string Name, Regex Words)[] Needs =
     {

@@ -178,7 +178,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue the target tile and the ring 2 tiles out with Storm. Enemies there take 3 damage now, and again each time they step on one of these tiles. Stepping on one also Slows them for 1 turn."
+					"value": "Imbue the target tile and the ring 2 tiles out with Storm. Enemies there take 3 damage. Stepping on one deals that again and Slows for 1 turn."
 				}
 			]
 		},
@@ -281,7 +281,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue the target tile and the rings 2 and 3 tiles out with Storm. Enemies there take 4 (3 on the outer ring) damage now, and again each time they step on one of these tiles. Stepping on one also Slows them for 1 turn."
+					"value": "Imbue the target tile and the rings 2 and 3 tiles out with Storm. Enemies there take 4 damage (outer ring 3). Stepping on one deals that again and Slows for 1 turn."
 				}
 			]
 		},
@@ -416,7 +416,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue the target tile and the rings 2 and 3 tiles out with Storm. Enemies there take 4 (3 on the outer ring) damage now, and again each time they step on one of these tiles. Stepping on one also Slows them for 1 turn. Enemies within 4 standing on Storm are Stunned for 1 turn."
+					"value": "Imbue the target tile and the rings 2 and 3 tiles out with Storm. Enemies there take 4 damage (outer ring 3). Stepping on one deals that again and Slows for 1 turn. Enemies within 4 on Storm are Stunned for 1 turn."
 				}
 			]
 		},

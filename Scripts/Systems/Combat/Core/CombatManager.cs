@@ -7618,6 +7618,7 @@ public partial class CombatManager : Node3D
             case DrawCardsEffect:
             case NegateActionEffect:
             case ShieldAllyByTargetEffect:
+            case PullToElementEffect:
                 return true;   // these deal nothing: the damage beside them still previews
             case SequenceEffect seq:
                 if (seq.Steps != null)

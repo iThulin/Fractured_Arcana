@@ -339,6 +339,33 @@ public sealed class GainChargePerBuffEffect : EffectBase
 }
 
 /// <summary>
+/// Gain 1 Charge for each enemy at a distance from the caster (Inward Pulse), up to a limit.
+/// JSON: { "type": "gain_charge_per_enemy", "radius": n, "within": bool, "max": n }
+/// </summary>
+public sealed class GainChargePerEnemyEffect : EffectBase
+{
+	public int Radius = 2, Max = 3;
+	/// <summary>Counts enemies closer in too, not only those exactly at the radius.</summary>
+	public bool Within;
+
+	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+	{
+		var unit = FindCasterUnit(s, caster);
+		if (unit?.CurrentTile == null || unit.Attunement is not ArcaneAttunement arc)
+			return;
+		int near = NecroEffectUtil.LivingEnemies(s, unit).Count(e =>
+		{
+			int distance = s.Grid.Distance(unit.CurrentTile.Axial, e.CurrentTile.Axial);
+			return Within ? distance <= Radius : distance == Radius;
+		});
+		int gain = Math.Min(near, Max);
+		if (gain > 0)
+			arc.Add(gain);
+		s.Log($"[GainChargePerEnemy] {near} enemies in reach: +{gain} Charge.");
+	}
+}
+
+/// <summary>
 /// Arcane Drift (audit #16, 2026-07-29, the movement finally exists): grants
 /// MOVEMENT, armor/shield, and optionally charge per spell cast this turn, capped
 /// at Max. Movement is granted as Stats.BonusMoveRange, the same this-turn

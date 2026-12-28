@@ -8,7 +8,7 @@
 		"name": "The Honored Dead",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Summon a Revenant Elder on target memorial within 4 (HP 20 / DMG 6 / SPD 2). Your other spirits within 3 of it gain +2 damage. When it falls, it leaves 2 memorials and you gain 2 Grief.",
+		"rules_text": "Summon a Revenant Elder on target memorial (HP 20 / DMG 6 / SPD 2). Your other spirits within 3 gain +2 damage. When it falls, it leaves 2 memorials and you gain 2 Grief.",
 		"tags": [
 			"spirit"
 		],
@@ -43,7 +43,7 @@
 		"name": "Memorial Wave",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 3 damage to every enemy per memorial on the board. Consume every memorial that is not Strong. Draw 1 card per memorial consumed.",
+		"rules_text": "Deal 3 damage to every enemy per memorial on the board. Consume all but Strong memorials. Draw 1 card for each consumed.",
 		"tags": [
 			"necrotic"
 		],
@@ -102,7 +102,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Revenant Elder on target memorial within 4 (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 of it gain +3 damage. When it falls, it leaves 2 memorials and you gain 2 Grief."
+					"value": "Summon a Revenant Elder on target memorial (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 gain +3 damage. When it falls, it leaves 2 memorials and you gain 2 Grief."
 				},
 				{
 					"half": "bottom",
@@ -125,7 +125,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage to every enemy per memorial on the board. Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
+					"value": "Deal 4 damage to every enemy per memorial. Consume all but Strong memorials. Draw 1 card for each consumed."
 				}
 			]
 		},
@@ -162,7 +162,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Revenant Elder on target memorial within 4 (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 of it gain +3 damage and +2 armor each turn. When it falls, it leaves 2 memorials and you gain 2 Grief."
+					"value": "Summon a Revenant Elder on target memorial (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 gain +3 damage and +2 armor each turn. When it falls, it leaves 2 memorials and you gain 2 Grief."
 				}
 			]
 		},
@@ -198,7 +198,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage to every enemy per memorial on the board. Pull each enemy 2 tiles toward its nearest memorial. Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
+					"value": "Deal 4 damage to every enemy per memorial. Pull each 2 tiles toward its nearest memorial. Consume all but Strong memorials. Draw 1 card for each consumed."
 				}
 			]
 		},
@@ -261,7 +261,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Revenant Elder on target memorial within 4 and another on the memorial nearest to you (HP 25 / DMG 8 / SPD 2 each). Your other spirits within 3 of an elder gain +3 damage and +2 armor each turn. When an elder falls, it leaves 2 memorials and you gain 2 Grief."
+					"value": "Summon a Revenant Elder on target memorial and on the one nearest you (each HP 25 / DMG 8 / SPD 2). Your other spirits within 3 gain +3 damage and +2 armor each turn. An elder that falls leaves 2 memorials and gives 2 Grief."
 				}
 			]
 		},
@@ -303,7 +303,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage to every enemy per memorial on the board. Pull each enemy 2 tiles toward its nearest memorial. Each memorial raises a Spirit (HP 6 / DMG 3 / SPD 1). Consume every memorial that is not Strong. Draw 1 card per memorial consumed."
+					"value": "Deal 4 damage to every enemy per memorial. Pull each 2 tiles toward its nearest memorial. Each memorial raises a Spirit (HP 6 / DMG 3 / SPD 1). Consume all but Strong memorials. Draw 1 card for each consumed."
 				}
 			]
 		},
@@ -342,7 +342,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon the Covenant Elder on target memorial within 4 (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 of it gain +3 damage and +2 armor each turn. When it falls, it leaves a Strong memorial, you gain 2 Grief, and it rises again from that memorial, or the nearest one, at the start of your next turn."
+					"value": "Summon the Covenant Elder on target memorial (HP 25 / DMG 8 / SPD 2). Your other spirits within 3 gain +3 damage and +2 armor each turn. When it falls, gain 2 Grief. It leaves a Strong memorial and rises next turn from it, or the nearest one."
 				}
 			]
 		},
@@ -380,7 +380,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Deal 4 damage to every enemy per memorial on the board. Pull each enemy 2 tiles toward its nearest memorial. Draw 1 card per memorial. Each memorial grows one step stronger."
+					"value": "Deal 4 damage to every enemy per memorial. Pull each 2 tiles toward its nearest memorial. Draw 1 card per memorial. Each memorial grows one step stronger."
 				}
 			]
 		}

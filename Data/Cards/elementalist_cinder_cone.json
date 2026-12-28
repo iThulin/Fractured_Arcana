@@ -1,6 +1,6 @@
 {
 	"id": "elementalist_cinder_cone",
-	"status": "wip",
+	"status": "ready",
 	"name": "Cinder Cone",
 	"school": "Elementalist",
 	"rarity": "Common",
@@ -8,7 +8,7 @@
 		"name": "Cinder Cone",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deal 3 damage to enemies in a cone 3. Imbue the cone's tiles with Fire.",
+		"rules_text": "Deal 3 damage to enemies in a cone of 3. Imbue the cone with Fire.",
 		"tags": [
 			"fire"
 		],
@@ -41,8 +41,7 @@
 					},
 					"do": {
 						"type": "imbue_tile",
-						"element": "fire",
-						"bonus_damage": 0
+						"element": "fire"
 					}
 				}
 			]
@@ -51,8 +50,8 @@
 	"bottom": {
 		"name": "Ash Step",
 		"mana": 1,
-		"speed": "Reflex",
-		"rules_text": "Gain 2 armor. Gain 2 movement this turn.",
+		"speed": "Studied",
+		"rules_text": "+2 move range this turn. Gain 2 armor. Tiles you leave become Fire.",
 		"tags": [
 			"fire"
 		],
@@ -67,12 +66,334 @@
 					"amount": 2
 				},
 				{
-					"type": "temp_buff",
-					"stat": "movement",
-					"amount": 2,
-					"turns": 1
+					"type": "imbue_path",
+					"element": "fire",
+					"move": 2
 				}
 			]
 		}
-	}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Cinder Cone+",
+			"bottom_name": "Ash Step+",
+			"description": "Hotter cinders. A longer walk.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 3,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "damage",
+									"amount": 4
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 3,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "fire"
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 4 damage to enemies in a cone of 3. Imbue the cone with Fire."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 3
+							},
+							{
+								"type": "imbue_path",
+								"element": "fire",
+								"move": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "+3 move range this turn. Gain 3 armor. Tiles you leave become Fire."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Ember Fan",
+			"description": "Ember Fan: more damage.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 3,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "damage",
+									"amount": 6
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 3,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "fire"
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 6 damage to enemies in a cone of 3. Imbue the cone with Fire."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Coal Walk",
+			"description": "Coal Walk: thicker ash.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 5
+							},
+							{
+								"type": "imbue_path",
+								"element": "fire",
+								"move": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "+3 move range this turn. Gain 5 armor. Tiles you leave become Fire."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Vent Line",
+			"description": "Vent Line: a longer cone.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 4,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "damage",
+									"amount": 6
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 4,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "fire"
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 6 damage to enemies in a cone of 4. Imbue the cone with Fire."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Burning Wake",
+			"description": "Burning Wake: the fire spreads beside your path.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 5
+							},
+							{
+								"type": "imbue_path",
+								"element": "fire",
+								"move": 4,
+								"adjacent": true
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "+4 move range this turn. Gain 5 armor. Tiles you leave, and empty tiles beside them, become Fire."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Mountain Exhales",
+			"description": "The Mountain Exhales: everything in the cone burns.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 4,
+									"enemies_only": true
+								},
+								"do": {
+									"type": "sequence",
+									"steps": [
+										{
+											"type": "damage",
+											"amount": 8
+										},
+										{
+											"type": "apply_status",
+											"status": "burn",
+											"duration": 2
+										}
+									]
+								}
+							},
+							{
+								"type": "retarget",
+								"targeting": {
+									"type": "cone",
+									"range": 4,
+									"enemies_only": false,
+									"include_tiles": true
+								},
+								"do": {
+									"type": "imbue_tile",
+									"element": "fire"
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 8 damage to enemies in a cone of 4. They are Burned for 2 turns. Imbue the cone with Fire."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Walk Through Ash",
+			"description": "Walk Through Ash: and a card.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 8
+							},
+							{
+								"type": "imbue_path",
+								"element": "fire",
+								"move": 4,
+								"adjacent": true
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "+4 move range this turn. Gain 8 armor. Tiles you leave, and empty tiles beside them, become Fire. Draw 1 card."
+				}
+			]
+		}
+	]
 }

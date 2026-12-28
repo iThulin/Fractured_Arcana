@@ -103,7 +103,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For 4 turns: gain 9 armor now, your spells deal 3 more damage, tiles you leave are imbued. Each cast imbues its target with the element you last cast and gives 1 attunement in it."
+					"value": "For 4 turns: gain 9 armor now and your spells deal 3 more damage. Tiles you leave and targets you cast on are imbued with your last element. Casts give 1 attunement in it."
 				}
 			]
 		},
@@ -151,7 +151,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For 4 turns: gain 9 armor now, your spells deal 5 more damage, tiles you leave are imbued. Each cast imbues its target with the element you last cast and gives 1 attunement in it."
+					"value": "For 4 turns: gain 9 armor now and your spells deal 5 more damage. Tiles you leave and targets you cast on are imbued with your last element. Casts give 1 attunement in it."
 				}
 			]
 		},
@@ -209,7 +209,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For 5 turns: gain 12 armor now, your spells deal 6 more damage, tiles you leave are imbued. Each cast imbues its target with the element you last cast and gives 1 attunement in it. You move 1 tile farther."
+					"value": "For 5 turns: gain 12 armor now, your spells deal 6 more damage and you move 1 tile farther. Tiles you leave and targets you cast on are imbued with your last element. Casts give 1 attunement in it."
 				}
 			]
 		},

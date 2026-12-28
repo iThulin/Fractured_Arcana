@@ -77,6 +77,13 @@ public partial class GameBootstrap : Node
                 return;
             }
 
+            // `godot --headless -- --verify-card-fit`: no rules text runs off the card, at any tier.
+            if (arg == "--verify-card-fit")
+            {
+                Callable.From(() => CardFitVerifier.Run(this)).CallDeferred();
+                return;
+            }
+
             if (arg == "--verify-cards")
             {
                 bool ok = CardVerifier.RunAndReport();

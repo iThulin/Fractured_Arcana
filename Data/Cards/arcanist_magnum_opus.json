@@ -133,7 +133,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose 2 cards in your hand. For the rest of the fight they are Perfected: both halves cost 0 and deal +5 damage, and they return to your hand when cast. Draw 1 card each time you cast one."
+					"value": "Choose 2 cards in your hand. For the rest of the fight they are Perfected: both halves cost 0 and deal +5 damage. Each time you cast one, return it to your hand and draw 1 card."
 				}
 			]
 		},
@@ -181,7 +181,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Choose 3 cards in your hand. For the rest of the fight they are Perfected: both halves cost 0 and deal +7 damage, and they return to your hand when cast. They have Reflex speed. Draw 1 card each time you cast one."
+					"value": "Choose 3 cards in your hand. For the rest of the fight they are Perfected: both halves cost 0, deal +7 damage and have Reflex speed. Each time you cast one, return it to your hand and draw 1 card."
 				}
 			]
 		},
@@ -206,7 +206,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Create a Singularity Crystal on a tile (HP 40). Each spell you or an ally casts within 5 of it gives you 2 Charge. At the start of your turn it deals 4 damage to every enemy within 5."
+					"value": "Create a Singularity Crystal on a tile (HP 40). Each spell your side casts within 5 of it gives you 2 Charge. At the start of your turn, it deals 4 damage to enemies within 5."
 				}
 			]
 		}

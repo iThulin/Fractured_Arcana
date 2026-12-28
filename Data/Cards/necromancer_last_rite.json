@@ -215,7 +215,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. If the target dies, leave a memorial and deal 5 damage to 1 enemy adjacent to it. That enemy cannot move away from the nearest memorial or spirit for 1 turn."
+					"value": "Deal 7 damage. If the target dies, leave a memorial and deal 5 damage to 1 adjacent enemy. It cannot move away from the nearest memorial or spirit for 1 turn."
 				}
 			]
 		},
@@ -331,7 +331,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage. If the target dies, a Spirit rises where it fell (HP 8 / DMG 4 / SPD 1) and 1 enemy adjacent to it takes 5 damage. That enemy cannot move away from the nearest memorial or spirit for 1 turn."
+					"value": "Deal 7 damage. If the target dies, it raises a Spirit (HP 8 / DMG 4 / SPD 1) and 1 adjacent enemy takes 5 damage. That enemy cannot move away from the nearest memorial or spirit for 1 turn."
 				}
 			]
 		},
@@ -417,7 +417,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 7 damage to every enemy. For each that dies, a Spirit rises where it fell (HP 8 / DMG 4 / SPD 1) and 1 enemy adjacent to it takes 5 damage. That enemy cannot move away from the nearest memorial or spirit for 1 turn."
+					"value": "Deal 7 damage to every enemy. Each that dies raises a Spirit (HP 8 / DMG 4 / SPD 1) and deals 5 damage to 1 adjacent enemy. That enemy cannot move away from the nearest memorial or spirit for 1 turn."
 				}
 			]
 		},

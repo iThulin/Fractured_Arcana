@@ -8,7 +8,7 @@
 		"name": "The Long Table",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "For the rest of the fight, the first enemy to die each round rises and fights for you at half its HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 1 HP.",
+		"rules_text": "For the rest of the fight, each round, the first enemy to die rises and fights for you at half HP. At the start of your turn, memorials heal allies on or next to them 1 HP.",
 		"tags": [
 			"spirit"
 		],
@@ -64,7 +64,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, the first enemy to die each round rises and fights for you at half its HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 2 HP."
+					"value": "For the rest of the fight, each round, the first enemy to die rises and fights for you at half HP. At the start of your turn, memorials heal allies on or next to them 2 HP."
 				},
 				{
 					"half": "bottom",
@@ -103,7 +103,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, the first 2 enemies to die each round rise and fight for you at half their HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 2 HP."
+					"value": "For the rest of the fight, each round, the first 2 enemies to die rise and fight for you at half HP. At the start of your turn, memorials heal allies on or next to them 2 HP."
 				}
 			]
 		},
@@ -150,7 +150,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, the first 2 enemies to die each round rise and fight for you at half their HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 3 HP."
+					"value": "For the rest of the fight, each round, the first 2 enemies to die rise and fight for you at half HP. At the start of your turn, memorials heal allies on or next to them 3 HP."
 				}
 			]
 		},
@@ -197,7 +197,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, the first 3 enemies to die each round rise and fight for you at half their HP. At the start of your turn, each memorial heals allies on or adjacent to its tile 4 HP."
+					"value": "For the rest of the fight, each round, the first 3 enemies to die rise and fight for you at half HP. At the start of your turn, memorials heal allies on or next to them 4 HP."
 				}
 			]
 		},

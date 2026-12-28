@@ -182,7 +182,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each memorial within 5 moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1). It gains 2 HP and 1 damage per point of their strength (Faint 1, Solid 2, Strong 3)."
+					"value": "Each memorial within 5 moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1), with +2 HP and +1 damage per point of their strength (Faint 1, Solid 2, Strong 3)."
 				}
 			]
 		},
@@ -254,7 +254,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each memorial within 5 moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1). It gains 2 HP and 1 damage per point of their strength (Faint 1, Solid 2, Strong 3). It advances 2 tiles toward its nearest enemy."
+					"value": "Each memorial within 5 moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1), with +2 HP and +1 damage per point of their strength (Faint 1, Solid 2, Strong 3). It advances 2 tiles toward its nearest enemy."
 				}
 			]
 		},
@@ -318,7 +318,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Every memorial moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1). It gains 2 HP and 1 damage per point of their strength (Faint 1, Solid 2, Strong 3). Each memorial left alone raises a Spirit (HP 8 / DMG 4 / SPD 1)."
+					"value": "Every memorial moves 1 tile toward you. Two that meet raise a Revenant (HP 12 / DMG 5 / SPD 1), with +2 HP and +1 damage per point of their strength (Faint 1, Solid 2, Strong 3). Memorials left alone raise a Spirit (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		}

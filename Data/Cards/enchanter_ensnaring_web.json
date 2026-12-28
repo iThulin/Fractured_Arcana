@@ -32,7 +32,7 @@
 		"name": "Rearm",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Put all of your spent glyphs back on their tiles. Gain 2 Weave.",
+		"rules_text": "Put all your spent glyphs back on their tiles. Gain 2 Weave.",
 		"tags": [
 			"enchant",
 			"glyph"
@@ -79,7 +79,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Put all of your spent glyphs back on their tiles. Gain 3 Weave."
+					"value": "Put all your spent glyphs back on their tiles. Gain 3 Weave."
 				},
 				{
 					"half": "top",
@@ -140,7 +140,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Put all of your spent glyphs back on their tiles. Draw 1 card. Gain 3 Weave."
+					"value": "Put all your spent glyphs back on their tiles. Draw 1 card. Gain 3 Weave."
 				}
 			]
 		},
@@ -197,7 +197,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Put all of your spent glyphs back on their tiles. Your glyphs deal +2 damage until your next turn. Draw 1 card. Gain 3 Weave."
+					"value": "Put all your spent glyphs back on their tiles. Your glyphs deal +2 damage until your next turn. Draw 1 card. Gain 3 Weave."
 				}
 			]
 		},
@@ -267,7 +267,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Put all of your spent glyphs back on their tiles. Your glyphs deal +3 damage until your next turn. Trigger them all once without consuming them. Draw 1 card. Gain 3 Weave."
+					"value": "Put all your spent glyphs back on their tiles. Your glyphs deal +3 damage until your next turn. Trigger them all once without spending them. Draw 1 card. Gain 3 Weave."
 				}
 			]
 		}

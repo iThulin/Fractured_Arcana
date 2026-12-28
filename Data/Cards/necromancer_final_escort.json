@@ -31,7 +31,7 @@
 		"name": "Spirit Wall",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Summon a Spirit Wall on target memorial within 4 (HP 8). It cannot move or attack.",
+		"rules_text": "Summon a Spirit Wall on target memorial (HP 8). It cannot move or attack.",
 		"tags": [
 			"spirit"
 		],
@@ -71,7 +71,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Spirit on target memorial within 4 (HP 13 / DMG 6 / SPD 1)."
+					"value": "Summon a Spirit on target memorial (HP 13 / DMG 6 / SPD 1)."
 				},
 				{
 					"half": "bottom",
@@ -81,7 +81,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 4 (HP 12). It cannot move or attack."
+					"value": "Summon a Spirit Wall on target memorial (HP 12). It cannot move or attack."
 				}
 			]
 		},
@@ -106,7 +106,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Spirit on target memorial within 4 (HP 13 / DMG 6 / SPD 1). When it falls, it leaves a memorial."
+					"value": "Summon a Spirit on target memorial (HP 13 / DMG 6 / SPD 1). When it falls, it leaves a memorial."
 				}
 			]
 		},
@@ -131,7 +131,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 4 (HP 12). It cannot move or attack. Enemies adjacent to it deal 2 less damage."
+					"value": "Summon a Spirit Wall on target memorial (HP 12). It cannot move or attack. Enemies adjacent to it deal 2 less damage."
 				}
 			]
 		},
@@ -174,7 +174,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Summon a Spirit on target memorial within 4 (HP 13 / DMG 6 / SPD 1). When it falls, it leaves a memorial. Summon a second Spirit on the memorial nearest to you (HP 10 / DMG 5 / SPD 1)."
+					"value": "Summon a Spirit on target memorial (HP 13 / DMG 6 / SPD 1). It leaves a memorial when it falls. Summon another on the memorial nearest to you (HP 10 / DMG 5 / SPD 1)."
 				}
 			]
 		},
@@ -200,7 +200,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 4 (HP 12). It cannot move or attack. Enemies adjacent to it deal 2 less damage. An enemy that attacks it takes 6 damage."
+					"value": "Summon a Spirit Wall on target memorial (HP 12). It cannot move or attack. Adjacent enemies deal 2 less damage. Enemies that attack it take 6 damage."
 				}
 			]
 		},
@@ -264,7 +264,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit Wall on target memorial within 4 (HP 20). It cannot move or attack. Enemies adjacent to it deal 2 less damage. An enemy that attacks it takes 6 damage. It regains 3 HP at the start of your turn. No single hit can take it from above 1 HP to 0."
+					"value": "Summon a Spirit Wall on target memorial (HP 20). It cannot move or attack. Adjacent enemies deal 2 less damage. Enemies that attack it take 6 damage. It regains 3 HP each turn. A hit that would destroy it from above 1 HP leaves it at 1."
 				}
 			]
 		}

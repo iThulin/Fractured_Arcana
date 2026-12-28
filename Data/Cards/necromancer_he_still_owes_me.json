@@ -8,7 +8,7 @@
 		"name": "He Still Owes Me",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "The target is Owed for 2 turns. If it dies while Owed, it rises and fights for you with 8 HP, its own attack and its own intents. It acts by itself after your turn.",
+		"rules_text": "The target is Owed for 2 turns. If it dies while Owed, it rises with 8 HP and fights for you. It acts by itself after your turn, with its own attack and intents.",
 		"tags": [
 			"necrotic"
 		],
@@ -67,7 +67,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Owed for 2 turns. If it dies while Owed, it rises and fights for you with 12 HP, its own attack and its own intents. It acts by itself after your turn."
+					"value": "The target is Owed for 2 turns. If it dies while Owed, it rises with 12 HP and fights for you. It acts by itself after your turn, with its own attack and intents."
 				},
 				{
 					"half": "bottom",
@@ -118,7 +118,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Owed for 3 turns. If it dies while Owed, it rises and fights for you with 12 HP, its own attack and its own intents. It acts by itself after your turn."
+					"value": "The target is Owed for 3 turns. If it dies while Owed, it rises with 12 HP and fights for you. It acts by itself after your turn, with its own attack and intents."
 				}
 			]
 		},
@@ -187,7 +187,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Owed for 3 turns. If it dies while Owed, it rises and fights for you with 12 HP, its own attack and its own intents. It acts by itself after your turn. The target is also Haunted for 3 turns."
+					"value": "The target is Owed and Haunted for 3 turns. If it dies while Owed, it rises with 12 HP and fights for you. It acts by itself after your turn, with its own attack and intents."
 				}
 			]
 		},
@@ -264,7 +264,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Owed for 3 turns. If it dies while Owed, it rises and fights for you with 20 HP, its own attack and its own intents. It acts by itself after your turn. The target is also Haunted for 3 turns. Deal 5 damage."
+					"value": "The target is Owed and Haunted for 3 turns. If it dies while Owed, it rises with 20 HP and fights for you. It acts by itself after your turn, with its own attack and intents. Deal 5 damage."
 				}
 			]
 		},

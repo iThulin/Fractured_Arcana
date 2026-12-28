@@ -539,7 +539,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Gain 16 shield. Pull enemies within 4 toward you by 3, then push enemies within 2 away by 5. Collisions deal 6 damage. They are Stunned for 1 turn. Imbue tiles within 3 with Storm."
+					"value": "Gain 16 shield. Pull enemies within 4 by 3, then push enemies within 2 by 5 (collisions deal 6) and Stun them for 1 turn. Imbue tiles within 3 with Storm."
 				}
 			]
 		}

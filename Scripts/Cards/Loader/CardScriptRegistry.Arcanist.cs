@@ -188,6 +188,12 @@ public static partial class CardScriptRegistry
             return new GainChargePerBuffEffect(min).WithTag("Charge");
         });
 
+        // { "type": "gain_charge_per_enemy", "radius": n, "within": bool, "max": n }
+        RegisterEffect("gain_charge_per_enemy", n => new GainChargePerEnemyEffect
+        {
+            Radius = Int(n, "radius", 2), Within = Flag(n, "within"), Max = Int(n, "max", 3),
+        }.WithTag("Charge"));
+
         // Movement + armor/shield/charge per spell cast this turn (Arcane Drift)
         // { "type": "move_per_spell_cast", "max": n, "armor_per": n, "shield_per": n, "charge_per": n }
         RegisterEffect("move_per_spell_cast", n =>

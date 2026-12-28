@@ -108,7 +108,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Prepare a glyph within 4 with seven layers. Each time an enemy enters it: 4 damage and its movement ends, and one layer peels away. It remains until all seven are gone."
+					"value": "Prepare a glyph within 4 with seven layers. Each time an enemy enters: 4 damage, its movement ends and one layer peels away. It lasts until all are gone."
 				},
 				{
 					"half": "top",
@@ -168,7 +168,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Prepare a glyph within 4 with seven layers. Each time an enemy enters it: 5 damage and its movement ends, and one layer peels away. It remains until all seven are gone."
+					"value": "Prepare a glyph within 4 with seven layers. Each time an enemy enters: 5 damage, its movement ends and one layer peels away. It lasts until all are gone."
 				},
 				{
 					"half": "top",
@@ -237,7 +237,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Prepare a glyph within 4 with seven layers. Each time an enemy enters it: 6 damage and its movement ends, and one layer peels away. It remains until all seven are gone. Gain 2 Weave."
+					"value": "Prepare a glyph within 4 with seven layers. Each time an enemy enters: 6 damage, its movement ends and one layer peels away. It lasts until all are gone. Gain 2 Weave."
 				},
 				{
 					"half": "top",

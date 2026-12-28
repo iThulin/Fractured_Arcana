@@ -188,7 +188,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight, enemies within 4 of where you stand are Named (half damage, cannot move), take 4 per tile they walk there, and cannot teleport in or out."
+					"value": "For the rest of the fight, enemies within 4 of this spot are Named (half damage, cannot move), take 4 per tile walked there, and cannot teleport in or out."
 				}
 			]
 		}

@@ -8,7 +8,7 @@
 		"name": "Borrowed Will",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Seize a non-elite enemy's next attack: choose any tile within 4 of it for it to strike. It moves to reach that tile on its turn.",
+		"rules_text": "Seize a non-elite enemy's next attack: choose a tile within 4 of it to strike. It moves to reach it on its turn.",
 		"tags": [
 			"enchant"
 		],
@@ -77,7 +77,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seize a non-elite enemy's next attack: choose any tile within 5 of it for it to strike. It moves to reach that tile on its turn."
+					"value": "Seize a non-elite enemy's next attack: choose a tile within 5 of it to strike. It moves to reach it on its turn."
 				},
 				{
 					"half": "bottom",
@@ -142,7 +142,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seize a non-elite enemy's next attack: choose any tile within 5 of it for it to strike. It moves to reach that tile on its turn. Gain 1 Weave."
+					"value": "Seize a non-elite enemy's next attack: choose a tile within 5 of it to strike. It moves to reach it on its turn. Gain 1 Weave."
 				}
 			]
 		},
@@ -221,7 +221,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seize a non-elite enemy's next attack: choose any tile within 5 of it for it to strike. It moves to reach that tile on its turn. Name it for 1 turn: if it attacks, it takes 4. Gain 2 Weave."
+					"value": "Seize a non-elite enemy's next attack: choose a tile within 5 of it to strike. It moves to reach it on its turn. Name it for 1 turn: if it attacks, it takes 4. Gain 2 Weave."
 				}
 			]
 		},
@@ -300,7 +300,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Seize a non-elite enemy's next attack: choose any tile within 6 of it for it to strike. It moves to reach that tile on its turn. Name it for 1 turn: if it attacks, it takes 6. Gain 2 Weave."
+					"value": "Seize a non-elite enemy's next attack: choose a tile within 6 of it to strike. It moves to reach it on its turn. Name it for 1 turn: if it attacks, it takes 6. Gain 2 Weave."
 				}
 			]
 		},

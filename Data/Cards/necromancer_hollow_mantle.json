@@ -33,7 +33,7 @@
 		"name": "Open the Gate",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "For 3 turns, each enemy that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1).",
+		"rules_text": "For 3 turns, each enemy that dies raises a Spirit (HP 8 / DMG 4 / SPD 1).",
 		"tags": [
 			"spirit"
 		],
@@ -86,7 +86,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For 5 turns, each enemy that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1)."
+					"value": "For 5 turns, each enemy that dies raises a Spirit (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -117,7 +117,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. When one of your spirits falls during those turns, gain 1 more Grief."
+					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. When your spirit falls in that time, gain 1 more Grief."
 				}
 			]
 		},
@@ -139,7 +139,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For 5 turns, each enemy that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies adjacent to a spirit take 2 damage."
+					"value": "For 5 turns, each enemy that dies raises a Spirit (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies adjacent to a spirit take 2 damage."
 				}
 			]
 		},
@@ -171,7 +171,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. When one of your spirits falls during those turns, gain 1 more Grief and draw 1 card."
+					"value": "Gain 14 armor. For 4 turns, your spells cost 1 less and damage cannot take you below 1 HP. When your spirit falls in that time, gain 1 more Grief and draw 1 card."
 				}
 			]
 		},
@@ -194,7 +194,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For 5 turns, each enemy that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies adjacent to a spirit take 2 damage. Spells that require a memorial cost 2 less."
+					"value": "For 5 turns, each enemy that dies raises a Spirit (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies next to a spirit take 2 damage. Spells needing a memorial cost 2 less."
 				}
 			]
 		},
@@ -254,7 +254,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For the rest of the fight, each enemy or ally that dies raises a Spirit where it fell (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies adjacent to a spirit take 2 damage. Spells that require a memorial cost 2 less."
+					"value": "For the rest of the fight, each enemy or ally that dies raises a Spirit (HP 8 / DMG 4 / SPD 1). At the start of your turn, enemies next to a spirit take 2 damage. Spells needing a memorial cost 2 less."
 				},
 				{
 					"half": "bottom",

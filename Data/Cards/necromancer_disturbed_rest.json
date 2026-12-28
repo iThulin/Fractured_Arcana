@@ -213,7 +213,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull the target 4 tiles. It takes 3 damage from each memorial it is dragged onto. Then deal 4 damage. The target cannot move away from the nearest memorial or spirit for 1 turn."
+					"value": "Pull the target 4 tiles. It takes 3 damage per memorial it is dragged onto, then 4 damage. It cannot move away from the nearest memorial or spirit for 1 turn."
 				}
 			],
 			"top_name": "Mass Grave"
