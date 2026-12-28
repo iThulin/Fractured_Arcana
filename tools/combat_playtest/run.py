@@ -93,7 +93,7 @@ def expand(blocks, repeat):
                     raise ValueError(f"Unknown {key} {item!r}")
                 if key == "roster" and (not isinstance(item, str) or not re.fullmatch("[a-z][a-z0-9_]*", item)):
                     raise ValueError("Invalid roster")
-                if key == "drill" and item not in ("", "necromancer", "elementalist", "druid", "tinker"):
+                if key == "drill" and item not in ("", "necromancer", "elementalist", "druid", "tinker", "adept"):
                     raise ValueError(f"Unknown drill {item!r}")
                 if key in ("seed", "shuffle", "roundLimit") and type(item) is not int:
                     raise ValueError(f"{key} must be an integer")

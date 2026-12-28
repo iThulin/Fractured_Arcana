@@ -249,7 +249,11 @@ public static partial class CardScriptRegistry
             int keep = n.TryGetProperty("keep", out var k) ? k.GetInt32() : 1;
             string tag = n.TryGetProperty("filter_tag", out var f) ? f.GetString() : null;
             int cpb = n.TryGetProperty("charge_per_bottomed", out var c) ? c.GetInt32() : 0;
-            return new SeekEffect(look, keep, tag, cpb).WithTag("CardDraw");
+            return new SeekEffect(look, keep, tag, cpb)
+            {
+                NewSchool = Flag(n, "new_school"),
+                KeptDiscount = Int(n, "kept_discount", 0),
+            }.WithTag("CardDraw");
         });
 
         // Foretell: delayed hand (2026-07-29). Set-aside cards arrive next turn
@@ -293,7 +297,7 @@ public static partial class CardScriptRegistry
         {
             var targeter = BuildTargeter(n.GetProperty("targeting"));
             var child = BuildEffect(n.GetProperty("do"));
-            return new RetargetEffect(targeter, child) { Chains = n.TryGetProperty("chains", out var ch) ? ch.GetInt32() : 1 };
+            return new RetargetEffect(targeter, child) { Chains = n.TryGetProperty("chains", out var ch) ? ch.GetInt32() : 1, PerBreadth = Flag(n, "per_breadth") };
         });
 
         // ═══════════════════════════════════════════════════════════
@@ -530,6 +534,7 @@ public static partial class CardScriptRegistry
         // ═══════════════════════════════════════════════════════════
 
         RegisterElementalistEffects();
+        RegisterAdeptEffects();
         RegisterNecromancerEffects();
         RegisterArcanistEffects();
         RegisterEnchanterEffects();
@@ -661,7 +666,7 @@ public static partial class CardScriptRegistry
                 delivery = Delivery.Bolt;
                 los = true;
             }
-            return new SelectUnitTarget(enemyOnly, range, los, Flag(n, "friendlies_only"), delivery) { constructsOnly = Flag(n, "constructs_only"), spiritsOnly = Flag(n, "spirits_only") };
+            return new SelectUnitTarget(enemyOnly, range, los, Flag(n, "friendlies_only"), delivery) { constructsOnly = Flag(n, "constructs_only"), spiritsOnly = Flag(n, "spirits_only"), othersOnly = Flag(n, "others_only") };
         });
 
         // Tile selector: { "type": "tile", "range": n }
@@ -949,6 +954,10 @@ public static class JsonCardLoader
         if (root.TryGetProperty("rarity", out var r)
             && Enum.TryParse<CardRarity>(r.GetString(), true, out var rarity))
             card.Rarity = rarity;
+
+        if (root.TryGetProperty("pool", out var pool)
+            && Enum.TryParse<CardPool>(pool.GetString(), true, out var parsedPool))
+            card.Pool = parsedPool;
 
         if (root.TryGetProperty("top", out var top))
             card.TopHalf = BuildHalf(top, card, root);

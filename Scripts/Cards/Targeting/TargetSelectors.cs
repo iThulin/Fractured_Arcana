@@ -175,6 +175,8 @@ public sealed class SelectUnitTarget : ITargetSelector
     public bool friendlyOnly;
     public bool constructsOnly;
     public bool spiritsOnly;
+    /// <summary>The caster cannot be the target.</summary>
+    public bool othersOnly;
 
     /// <summary>Arc by default: school magic goes over low walls. A card sets
     /// <c>"delivery": "bolt"</c> to fly straight and respect cover like an arrow.</summary>
@@ -210,6 +212,7 @@ public sealed class SelectUnitTarget : ITargetSelector
     /// <summary>Whether the card is meant for this unit at all: side, construct, spirit.</summary>
     public bool Wants(Unit unit, Unit caster)
         => TargetingHelpers.PassesTeamFilter(unit, caster, enemyOnly, friendlyOnly)
+            && (!othersOnly || unit != caster)
             && (!constructsOnly || unit.IsConstruct)
             && (!spiritsOnly || (unit.IsSpirit && unit.SummonerTeamId == caster.TeamId));
 

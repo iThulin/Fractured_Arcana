@@ -41,7 +41,7 @@ public sealed class ForetoldEntry
 /// (<see cref="ChargePerBottomed"/>, Grimoire Dive).
 ///
 /// JSON: { "type": "seek", "look": n, "keep": n, "filter_tag": "construct",
-///         "charge_per_bottomed": n }
+///         "charge_per_bottomed": n, "new_school": bool, "kept_discount": n }
 /// </summary>
 public sealed class SeekEffect : EffectBase
 {
@@ -49,6 +49,10 @@ public sealed class SeekEffect : EffectBase
 	public int Keep;
 	public string FilterTag;
 	public int ChargePerBottomed;
+	/// <summary>Only cards from a school the party has not played this turn match.</summary>
+	public bool NewSchool;
+	/// <summary>Mana off each kept card, this turn only.</summary>
+	public int KeptDiscount;
 
 	public SeekEffect(int look, int keep, string filterTag, int chargePerBottomed = 0)
 	{
@@ -58,8 +62,10 @@ public sealed class SeekEffect : EffectBase
 		ChargePerBottomed = chargePerBottomed;
 	}
 
-	private bool Matches(Card c)
+	private bool Matches(Card c, GameState s)
 	{
+		if (NewSchool && s.SchoolsPlayedThisTurn.Contains(Breadth.SchoolOf(c)))
+			return false;
 		if (string.IsNullOrEmpty(FilterTag))
 			return true;
 		bool HalfHas(CardHalf h) => h?.Tags != null
@@ -100,7 +106,8 @@ public sealed class SeekEffect : EffectBase
 			}
 		}
 
-		var matching = revealed.Where(c => c != null && Matches(c)).ToList();
+		var matching = revealed.Where(c => c != null && Matches(c, s)).ToList();
+		string wanted = NewSchool ? "new-school" : $"'{FilterTag}'";
 		if (matching.Count == 0)
 		{
 			// The whiff is public information the player paid for: say what was seen.
@@ -108,18 +115,18 @@ public sealed class SeekEffect : EffectBase
 			foreach (var c in revealed)
 				if (c != null) deck.DrawPile.Add(c);
 			BankBottomedCharge(revealed.Count);
-			s.Log($"[Seek] No '{FilterTag}' card in the top {look} ({seen}); all to the bottom.");
+			s.Log($"[Seek] No {wanted} card in the top {look} ({seen}); all to the bottom.");
 			s.OnDrawCards?.Invoke(casterUnit);
 			return;
 		}
 
 		int keep = Math.Clamp(Keep, 0, matching.Count);
-		string what = string.IsNullOrEmpty(FilterTag) ? "card(s)" : $"'{FilterTag}' card(s)";
+		string what = string.IsNullOrEmpty(FilterTag) && !NewSchool ? "card(s)" : $"{wanted} card(s)";
 
 		var req = new CardChoiceRequest
 		{
 			Title = "Seek",
-			Prompt = $"Keep {keep} of the {matching.Count} matching {what}. Everything else goes to the bottom.",
+			Prompt = (NewSchool ? $"Keep {keep} of these {matching.Count}: your party has not played from their schools this turn." : $"Keep {keep} of the {matching.Count} matching {what}.") + " Everything else goes to the bottom.",
 			Candidates = matching,
 			PickCount = keep,
 			Source = "Seek",
@@ -135,7 +142,11 @@ public sealed class SeekEffect : EffectBase
 
 				if (chosen != null)
 					foreach (var c in chosen)
-						if (c != null) deck.Hand.Add(c);
+						if (c != null)
+						{
+							deck.Hand.Add(c);
+							CardDiscountThisTurn.Give(s, caster, c, KeptDiscount);
+						}
 
 				BankBottomedCharge(bottomed);
 				s.OnDrawCards?.Invoke(casterUnit);

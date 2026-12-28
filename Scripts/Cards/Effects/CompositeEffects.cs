@@ -297,6 +297,8 @@ public sealed class RetargetEffect : EffectBase
     public IEffect Child;
     /// <summary>How many picks to make. Each nearest_to_target pick finds a new unit.</summary>
     public int Chains = 1;
+    /// <summary>One pick for each Breadth above 1, up to <see cref="Chains"/>.</summary>
+    public bool PerBreadth;
 
     public RetargetEffect(ITargetSelector targeter, IEffect child)
     {
@@ -336,7 +338,8 @@ public sealed class RetargetEffect : EffectBase
     internal void ForEachPick(PredicateContext ctx, Action<PredicateContext> run)
     {
         var originalTargets = ctx.Targets;
-        for (int i = 0; i < Math.Max(1, Chains); i++)
+        int picks = PerBreadth ? Math.Min(Chains, Breadth.Count(ctx.Game) - 1) : Math.Max(1, Chains);
+        for (int i = 0; i < picks; i++)
         {
             // Store previous targets so chain targeters can use them
             // as the origin point ("nearest to whoever was just hit")

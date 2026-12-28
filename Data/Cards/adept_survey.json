@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Survey",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Uncommon",
 	"top": {
 		"name": "Survey",

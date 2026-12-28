@@ -33,6 +33,9 @@ public sealed class CardBlueprint
     /// <summary>Rarity tier. Affects draft odds.</summary>
     public CardRarity Rarity;
 
+    /// <summary>Who may draft it (<see cref="CardDatabase.MayDraft"/>).</summary>
+    public CardPool Pool;
+
     /// <summary>Compiled card template. Cloned on every <see cref="CardDatabase.Instantiate"/> call.</summary>
     public Card Prebuilt;
 }
@@ -62,6 +65,7 @@ public static class CardDatabase
             Id = blueprintId,
             School = school,
             Rarity = card.Rarity,
+            Pool = card.Pool,
             Prebuilt = card
         });
 
@@ -91,6 +95,7 @@ public static class CardDatabase
             CardName = src.CardName,
             BlueprintId = src.BlueprintId,
             Rarity = src.Rarity,
+            Pool = src.Pool,
             TopHalf = src.TopHalf,
             BottomHalf = src.BottomHalf
         };
@@ -152,12 +157,12 @@ public static class CardDatabase
     // can still be built. When the pool grows past target deck size, switch
     // to unique-picking by removing the duplicate-allowing code path.
 
-    /// <summary>Builds a random deck of <paramref name="count"/> cards from the given school. Duplicates allowed. Excludes Legendaries, which are Regalia, granted at milestones, and must never appear in a randomly generated pile (this method backs companion AI decks and the missing-starter-file fallback, both of which used to hand out Legendaries for free). Returns an empty list if no cards in the database belong to the school.</summary>
+    /// <summary>Builds a random deck of <paramref name="count"/> cards from the given school. Duplicates allowed. Excludes Legendaries, which are Regalia, granted at milestones, and must never appear in a randomly generated pile, and the Adept-only cards, which are earned by drafting (this method backs companion AI decks and the missing-starter-file fallback, both of which used to hand out Legendaries for free). Returns an empty list if no cards in the database belong to the school.</summary>
     public static List<Card> BuildRandomDeck(CardSchool school, int count, int? seed = null)
     {
         var rng = seed.HasValue ? new Random(seed.Value) : new Random();
         var pool = Blueprints
-            .Where(b => b.School == school && b.Rarity != CardRarity.Legendary)
+            .Where(b => b.School == school && b.Rarity != CardRarity.Legendary && b.Pool != CardPool.Adept)
             .ToList();
 
         if (pool.Count == 0)
@@ -185,6 +190,12 @@ public static class CardDatabase
     // builder both drafting and any future acquisition surface must use.
     // See docs/progression_card_acquisition_v1.md §1d, §5, §6a.
 
+    /// <summary>False for an Adept-only card in a guild of another school. The fundamentals
+    /// are open to all (class_identity_adept_v1 §2).</summary>
+    public static bool MayDraft(CardBlueprint bp, GuildSaveData save)
+        => bp.Pool != CardPool.Adept
+           || string.Equals(save?.SelectedSchool, nameof(CardSchool.Adept), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// THE canonical draft pool for a school. Every card-offering surface must
     /// go through here. The two rules below are easy to forget and expensive
@@ -192,7 +203,8 @@ public static class CardDatabase
     /// already.
     ///
     /// Applies, in order:
-    ///  1. <b>School filter.</b>
+    ///  1. <b>School filter</b>, and <see cref="MayDraft"/>: another school's neutral slot
+    ///     reads the Adept fundamentals only.
     ///  2. <b>Legendary exclusion.</b> Legendaries are Regalia: milestone
     ///     grants, never draftable (design doc §6a). This is where "weight 0"
     ///     is enforced; do not re-add a Legendary weight anywhere.
@@ -208,7 +220,7 @@ public static class CardDatabase
     public static List<CardBlueprint> DraftablePool(CardSchool school, GuildSaveData save)
     {
         var schoolPool = Blueprints
-            .Where(b => b.School == school && b.Rarity != CardRarity.Legendary)
+            .Where(b => b.School == school && b.Rarity != CardRarity.Legendary && MayDraft(b, save))
             .ToList();
 
         if (schoolPool.Count == 0)

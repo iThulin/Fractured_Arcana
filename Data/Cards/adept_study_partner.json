@@ -1,0 +1,250 @@
+{
+  "id": "adept_study_partner",
+  "status": "ready",
+  "name": "Study Partner",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Common",
+  "top": {
+    "name": "Study Partner",
+    "mana": 1,
+    "speed": "Studied",
+    "rules_text": "Target ally's next card this turn costs 1 less, or 2 less if you hold or have played a card of the same school this turn. Requires an ally who plays cards.",
+    "tags": [],
+    "targeting": {
+      "type": "unit",
+      "range": 3,
+      "friendlies_only": true,
+      "others_only": true
+    },
+    "effect": {
+      "type": "study_partner",
+      "count": 1,
+      "discount": 1,
+      "match_discount": 2
+    },
+    "requires": [
+      "ally_with_deck"
+    ]
+  },
+  "bottom": {
+    "name": "Buddy System",
+    "mana": 1,
+    "speed": "Reflex",
+    "rules_text": "You and target ally each gain 3 shield.",
+    "tags": [],
+    "targeting": {
+      "type": "unit",
+      "range": 3,
+      "friendlies_only": true,
+      "others_only": true
+    },
+    "effect": {
+      "type": "sequence",
+      "steps": [
+        {
+          "type": "shield",
+          "amount": 3
+        },
+        {
+          "type": "shield",
+          "amount": 3,
+          "to_target": true
+        }
+      ]
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Study Partner+",
+      "bottom_name": "Buddy System+",
+      "description": "Shared notes, shared cover.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "study_partner",
+                "count": 1,
+                "discount": 1,
+                "match_discount": 2
+              },
+              {
+                "type": "shield",
+                "amount": 2,
+                "to_target": true
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Target ally's next card this turn costs 1 less, or 2 less if you hold or have played a card of the same school this turn. It gains 2 shield. Requires an ally who plays cards."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "shield",
+                "amount": 4
+              },
+              {
+                "type": "shield",
+                "amount": 4,
+                "to_target": true
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "You and target ally each gain 4 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Lab Partners",
+      "description": "One experiment, two sets of hands.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "study_partner",
+                "count": 2,
+                "discount": 1,
+                "match_discount": 2
+              },
+              {
+                "type": "shield",
+                "amount": 2,
+                "to_target": true
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Target ally's next 2 cards this turn cost 1 less each, or 2 less if you hold or have played a card of the same school this turn. It gains 2 shield. Requires an ally who plays cards."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Back to Back",
+      "description": "Nobody comes up behind either of you.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "shield",
+                "amount": 5
+              },
+              {
+                "type": "shield",
+                "amount": 5,
+                "to_target": true
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "You and target ally each gain 5 shield."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Joint Degree",
+      "description": "Two subjects, one thesis.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "study_partner",
+                "count": 2,
+                "discount": 1,
+                "match_discount": 2,
+                "draw_on_match": 1
+              },
+              {
+                "type": "shield",
+                "amount": 2,
+                "to_target": true
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Target ally's next 2 cards this turn cost 1 less each, or 2 less if you hold or have played a card of the same school this turn. The first time the schools match, draw 1 card. It gains 2 shield. Requires an ally who plays cards."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "Double Major",
+      "description": "Both halves of the work, done together.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "study_partner",
+                "count": 2,
+                "discount": 2
+              },
+              {
+                "type": "shield",
+                "amount": 2,
+                "to_target": true
+              },
+              {
+                "type": "draw",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Target ally's next 2 cards this turn cost 2 less each. It gains 2 shield. Draw 1 card. Requires an ally who plays cards."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "id": "adept_undeclared",
+  "status": "ready",
+  "name": "Undeclared",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Rare",
+  "top": {
+    "name": "Undeclared",
+    "mana": 3,
+    "speed": "Studied",
+    "rules_text": "For the rest of the fight, the first time each turn your party has played from 3 schools, draw 2 cards and gain 3 shield.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "breadth_rewards",
+      "rewards": [
+        {
+          "at": 3,
+          "draw": 2,
+          "shield": 3
+        }
+      ]
+    },
+    "once_per_fight": true
+  },
+  "bottom": {
+    "name": "Change of Major",
+    "mana": 2,
+    "speed": "Reflex",
+    "rules_text": "Shuffle your hand into your deck. Draw that many cards plus 1.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "redraw_hand",
+      "extra": 1
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Undeclared+",
+      "bottom_name": "Change of Major+",
+      "description": "There is still time to decide.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "breadth_rewards",
+            "rewards": [
+              {
+                "at": 3,
+                "draw": 2,
+                "shield": 4
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "For the rest of the fight, the first time each turn your party has played from 3 schools, draw 2 cards and gain 4 shield."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "redraw_hand",
+            "extra": 2
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Shuffle your hand into your deck. Draw that many cards plus 2."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Free Elective",
+      "description": "Something light, to fill the week.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "breadth_rewards",
+            "rewards": [
+              {
+                "at": 2,
+                "shield": 2
+              },
+              {
+                "at": 3,
+                "draw": 2,
+                "shield": 4
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "For the rest of the fight, the first time each turn your party has played from 3 schools, draw 2 cards and gain 4 shield. At 2 schools, gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Late Transfer",
+      "description": "The paperwork goes through this time.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "mana",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Open Enrollment",
+      "description": "No prerequisites.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "breadth_rewards",
+            "rewards": [
+              {
+                "at": 2,
+                "shield": 2
+              },
+              {
+                "at": 3,
+                "draw": 2,
+                "shield": 4,
+                "mana": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "For the rest of the fight, the first time each turn your party has played from 3 schools, draw 2 cards, gain 4 shield and gain 1 mana. At 2 schools, gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "Every Door Open",
+      "description": "You never did choose. It worked.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "breadth_rewards",
+            "rewards": [
+              {
+                "at": 2,
+                "shield": 2
+              },
+              {
+                "at": 3,
+                "draw": 2,
+                "shield": 4,
+                "mana": 1
+              },
+              {
+                "at": 4,
+                "draw": 1,
+                "mana": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "For the rest of the fight, the first time each turn your party has played from 3 schools, draw 2 cards, gain 4 shield and gain 1 mana. At 2 schools, gain 2 shield. At 4 schools, gain 1 mana and draw 1 card."
+        }
+      ]
+    }
+  ]
+}

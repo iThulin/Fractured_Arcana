@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Rote Bolt",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Uncommon",
 	"top": {
 		"name": "Rote Bolt",

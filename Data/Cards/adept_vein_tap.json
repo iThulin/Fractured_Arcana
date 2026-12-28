@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Vein Tap",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Uncommon",
 	"top": {
 		"name": "Vein Tap",

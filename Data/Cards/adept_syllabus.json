@@ -1,0 +1,198 @@
+{
+  "id": "adept_syllabus",
+  "status": "ready",
+  "name": "Syllabus",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Uncommon",
+  "top": {
+    "name": "Syllabus",
+    "mana": 2,
+    "speed": "Studied",
+    "rules_text": "Look at the top 5 cards of your deck. Keep 1 of each school. The rest go to the bottom.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "keep_one_per_school",
+      "look": 5
+    }
+  },
+  "bottom": {
+    "name": "Course Credits",
+    "mana": 1,
+    "speed": "Reflex",
+    "rules_text": "Gain 1 mana for each different school in your hand (max 3).",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "mana_per_hand_school",
+      "max": 3
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Syllabus+",
+      "bottom_name": "Course Credits+",
+      "description": "A longer list, and a safer seat.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "keep_one_per_school",
+            "look": 6
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Look at the top 6 cards of your deck. Keep 1 of each school. The rest go to the bottom."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "mana_per_hand_school",
+                "max": 3
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Gain 1 mana for each different school in your hand (max 3). Gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Required Reading",
+      "description": "The footnotes count too.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "keep_one_per_school",
+            "look": 7
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Look at the top 7 cards of your deck. Keep 1 of each school. The rest go to the bottom."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Extra Credit",
+      "description": "One more page, for those who ask.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "mana_per_hand_school",
+                "max": 3
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              },
+              {
+                "type": "draw",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Gain 1 mana for each different school in your hand (max 3). Gain 2 shield. Draw 1 card."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Deep Shelves",
+      "description": "The useful books are never at eye level.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "gain_mana",
+                "amount": 1
+              },
+              {
+                "type": "keep_one_per_school",
+                "look": 7
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Gain 1 mana. Look at the top 7 cards of your deck. Keep 1 of each school. The rest go to the bottom."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "The Complete Syllabus",
+      "description": "Everything worth knowing, in order.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "gain_mana",
+                "amount": 1
+              },
+              {
+                "type": "keep_one_per_school",
+                "look": 8,
+                "kept_discount": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Gain 1 mana. Look at the top 8 cards of your deck. Keep 1 of each school. The rest go to the bottom. The kept cards cost 1 less this turn."
+        }
+      ]
+    }
+  ]
+}

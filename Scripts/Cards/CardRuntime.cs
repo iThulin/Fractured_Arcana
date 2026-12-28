@@ -19,6 +19,10 @@ using System;
 /// <summary>Wizard school. Must match the `school` field in card JSON exactly (case-insensitive on load). Adding a school requires updating JSON cards, the card schema enum, and any UI that lists schools. Schools: Druid, Tinker, Chronomancer, Necromancer, Enchanter, Elementalist, Arcanist.</summary>
 public enum CardSchool { Adept, Elementalist, Druid, Necromancer, Tinker, Enchanter, Arcanist, Chronomancer }
 
+/// <summary>Which Adept cards a card is: a school's own card, one of the fundamentals every
+/// school may draft, or a card only an Adept guild is offered (class_identity_adept_v1 §2).</summary>
+public enum CardPool { School, Fundamentals, Adept }
+
 /// <summary>Card rarity tier. Drives loot tables, draft rates, and UI border colour.</summary>
 public enum CardRarity { Common, Uncommon, Rare, Legendary }
 
@@ -61,6 +65,9 @@ public sealed class Card
 
     /// <summary>Rarity tier. Drives draft odds and UI border color.</summary>
     public CardRarity Rarity;
+
+    /// <summary>Who may draft it. JSON: "pool", on Adept cards only.</summary>
+    public CardPool Pool;
 
     /// <summary>The upgrades each half was built with (CardUpgradeApplier). With the card's id they name a
     /// half, which is how a saved fight finds it again (SaveNames).</summary>

@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Invigilation",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Common",
 	"top": {
 		"name": "Invigilation",
@@ -99,6 +100,134 @@
 			],
 			"top_name": "Invigilation+",
 			"bottom_name": "Office Hours+"
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Stern Look",
+			"description": "They feel it from across the hall.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 5
+							},
+							{
+								"type": "apply_status",
+								"status": "weakened",
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 5 damage. The target is Weakened for 1 turn."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Extended Hours",
+			"description": "The door stays open a little longer.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "draw",
+								"count": 2
+							},
+							{
+								"type": "gain_mana",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Draw 2 cards. Gain 1 mana."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Under Scrutiny",
+			"description": "No notes. No whispering.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 5
+							},
+							{
+								"type": "apply_status",
+								"status": "weakened",
+								"duration": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 5 damage. The target is Weakened for 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Proctor's Eye",
+			"description": "It misses nothing.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "damage",
+								"amount": 8
+							},
+							{
+								"type": "apply_status",
+								"status": "weakened",
+								"duration": 2
+							},
+							{
+								"type": "apply_status",
+								"status": "slowed",
+								"duration": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 8 damage. The target is Weakened for 2 turns and Slowed for 1 turn."
+				}
+			]
 		}
 	]
 }
