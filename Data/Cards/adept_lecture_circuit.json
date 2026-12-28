@@ -9,7 +9,7 @@
     "name": "Lecture Circuit",
     "mana": 2,
     "speed": "Studied",
-    "rules_text": "Deal 5 damage. For each other school your party has played from this turn, deal 4 damage to another enemy within 3 of the target (max 3 enemies).",
+    "rules_text": "Deal 5 damage. For each other school your party played from this turn, deal 4 damage to another enemy within 3 of the target (max 3).",
     "tags": [],
     "targeting": {
       "type": "unit",
@@ -91,7 +91,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Deal 6 damage. For each other school your party has played from this turn, deal 5 damage to another enemy within 3 of the target (max 3 enemies)."
+          "value": "Deal 6 damage. For each other school your party played from this turn, deal 5 damage to another enemy within 3 of the target (max 3)."
         },
         {
           "half": "bottom",
@@ -131,7 +131,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Deal 6 damage. For each other school your party has played from this turn, deal 5 damage to another enemy within 3 of the target (max 3 enemies). Reaches 2 tiles farther."
+          "value": "Deal 6 damage. For each other school your party played from this turn, deal 5 damage to another enemy within 3 of the target (max 3). Reaches 2 tiles farther."
         }
       ]
     },
@@ -215,7 +215,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Deal 6 damage. For each other school your party has played from this turn, deal 5 damage to another enemy within 3 of the target (max 3 enemies). Every enemy hit is Slowed for 1 turn."
+          "value": "Deal 6 damage. For each other school your party played from this turn, deal 5 damage to another enemy within 3 of the target (max 3). All hit are Slowed for 1 turn."
         }
       ]
     },
@@ -269,7 +269,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Deal 8 damage. For each other school your party has played from this turn, deal 6 damage to another enemy within 3 of the target (max 3 enemies). Every enemy hit is Slowed for 1 turn."
+          "value": "Deal 8 damage. For each other school your party played from this turn, deal 6 damage to another enemy within 3 of the target (max 3). All hit are Slowed for 1 turn."
         }
       ]
     }

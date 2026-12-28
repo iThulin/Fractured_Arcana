@@ -8,7 +8,7 @@
 		"name": "Purloin",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Steal target enemy caster's telegraphed spell. It never lands. Instead you cast it now, centred on a tile within 4 of you that you choose.",
+		"rules_text": "Steal target enemy caster's telegraphed spell. It never lands: you cast it now, centred on a tile you choose within 4 of you.",
 		"tags": [
 			"arcane"
 		],
@@ -65,7 +65,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Steal target enemy caster's telegraphed spell. It never lands. Instead you cast it now, centred on a tile within 4 of you that you choose, and it deals 2 more damage."
+					"value": "Steal target enemy caster's telegraphed spell. It never lands: you cast it now, centred on a tile you choose within 4 of you, for 2 more damage."
 				},
 				{
 					"half": "bottom",
@@ -112,7 +112,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Steal target enemy caster's telegraphed spell. It never lands. Instead you cast it now, centred on a tile within 5 of you that you choose, and it deals 2 more damage. Gain 1 Charge."
+					"value": "Steal target enemy caster's telegraphed spell. It never lands: you cast it now, centred on a tile you choose within 5 of you, for 2 more damage. Gain 1 Charge."
 				}
 			]
 		},
@@ -176,7 +176,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Steal target enemy caster's telegraphed spell. It never lands. Instead you cast it now, centred on a tile within 5 of you that you choose, and it deals 4 more damage. Gain 1 Charge."
+					"value": "Steal target enemy caster's telegraphed spell. It never lands: you cast it now, centred on a tile you choose within 5 of you, for 4 more damage. Gain 1 Charge."
 				}
 			]
 		},
@@ -240,7 +240,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Steal target enemy caster's telegraphed spell. It never lands. Instead you cast it now, centred on a tile within 6 of you that you choose, and it deals 6 more damage. Gain 2 Charge."
+					"value": "Steal target enemy caster's telegraphed spell. It never lands: you cast it now, centred on a tile you choose within 6 of you, for 6 more damage. Gain 2 Charge."
 				}
 			]
 		},

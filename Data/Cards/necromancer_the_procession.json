@@ -74,7 +74,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Each of your spirits advances up to 2 tiles toward its nearest enemy. One already adjacent to an enemy attacks it instead."
+					"value": "Each of your spirits attacks an adjacent enemy, or advances up to 2 tiles toward its nearest enemy."
 				},
 				{
 					"half": "bottom",
@@ -131,7 +131,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your spirits gain +2 damage until your next turn. Each of your spirits advances up to 2 tiles toward its nearest enemy. One already adjacent to an enemy attacks it instead."
+					"value": "Your spirits gain +2 damage until your next turn. Each attacks an adjacent enemy, or advances up to 2 tiles toward its nearest enemy."
 				}
 			]
 		},
@@ -196,7 +196,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your spirits gain +2 damage until your next turn. Each of your spirits advances up to 2 tiles toward its nearest enemy, then attacks if it can reach it. One already adjacent to an enemy attacks it instead."
+					"value": "Your spirits gain +2 damage until your next turn. Each attacks an adjacent enemy, or advances up to 2 tiles toward its nearest enemy and attacks if it can."
 				}
 			]
 		},
@@ -293,7 +293,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Your spirits gain +2 damage until your next turn. Each of your spirits advances up to 2 tiles toward its nearest enemy, then attacks if it can reach it. One already adjacent to an enemy attacks it instead. A spirit that kills an enemy advances 2 more tiles."
+					"value": "Your spirits gain +2 damage until your next turn. Each attacks an adjacent enemy, or advances up to 2 tiles toward its nearest enemy and attacks if it can. One that kills an enemy advances 2 more."
 				}
 			]
 		},

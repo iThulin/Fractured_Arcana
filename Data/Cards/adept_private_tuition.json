@@ -9,7 +9,7 @@
     "name": "Private Tuition",
     "mana": 1,
     "speed": "Studied",
-    "rules_text": "Target ally gains 1 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead.",
+    "rules_text": "Target ally gains 1 of its school's resource, or 4 shield if it has none or is a Necromancer.",
     "tags": [],
     "targeting": {
       "type": "unit",
@@ -77,7 +77,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Target ally gains 1 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. The target also gains 2 shield."
+          "value": "Target ally gains 1 of its school's resource, or 4 shield if it has none or is a Necromancer. It also gains 2 shield."
         },
         {
           "half": "bottom",
@@ -132,7 +132,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Target ally gains 2 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. The target also gains 2 shield."
+          "value": "Target ally gains 2 of its school's resource, or 4 shield if it has none or is a Necromancer. It also gains 2 shield."
         }
       ]
     },
@@ -196,7 +196,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Target ally gains 2 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. The target also gains 2 shield and draws 1 card."
+          "value": "Target ally gains 2 of its school's resource, or 4 shield if it has none or is a Necromancer. It also gains 2 shield and draws 1 card."
         }
       ]
     },
@@ -234,7 +234,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Target ally gains 3 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. The target also gains 2 shield, draws 1 card, and its next card this turn costs 1 less."
+          "value": "Target ally gains 3 of its school's resource, or 4 shield if it has none or is a Necromancer. It also gains 2 shield, draws 1 card, and its next card this turn costs 1 less."
         }
       ]
     }

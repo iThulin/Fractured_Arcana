@@ -8,7 +8,7 @@
 		"name": "The Departure",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Consume target memorial or dismiss one of your spirits within 5. Enemies adjacent to it take 5 damage. Leave a Strong memorial there.",
+		"rules_text": "Consume target memorial or dismiss target spirit of yours. Enemies adjacent to it take 5 damage. Leave a Strong memorial there.",
 		"tags": [
 			"spirit"
 		],
@@ -76,7 +76,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies adjacent to it take 7 damage. Leave a Strong memorial there."
+					"value": "Consume target memorial or dismiss target spirit of yours. Enemies adjacent to it take 7 damage. Leave a Strong memorial there."
 				},
 				{
 					"half": "bottom",
@@ -137,7 +137,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies adjacent to it take 7 damage and are Haunted for 1 turn. Leave a Strong memorial there."
+					"value": "Consume target memorial or dismiss target spirit of yours. Enemies adjacent to it take 7 damage and are Haunted for 1 turn. Leave a Strong memorial."
 				}
 			]
 		},
@@ -214,7 +214,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Consume target memorial or dismiss one of your spirits within 5. Enemies within 2 of it take 7 damage and are Haunted for 1 turn. Leave a Strong memorial there. It raises a Spirit at the start of your next turn (HP 8 / DMG 4 / SPD 1)."
+					"value": "Consume target memorial or dismiss target spirit of yours. Enemies within 2 of it take 7 damage and are Haunted for 1 turn. Leave a Strong memorial. At the start of your next turn it raises a Spirit (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},

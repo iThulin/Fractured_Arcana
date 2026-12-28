@@ -8,7 +8,7 @@
 		"name": "Sovereign Pillars",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "Raise 3 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +2 armor and +2 damage, and gains 2 shield once per round. Adjacent enemies deal 2 less damage and end their turn Weakened.",
+		"rules_text": "Raise 3 indestructible Pillars on and near the target for the fight. Allies on one have +2 armor and damage and gain 2 shield each round. Adjacent enemies deal 2 less damage and end their turn Weakened.",
 		"glyph_text": "While it stands here it has +{armor} armor and +{ally_damage} spell damage, and it gains {shield} shield once per round. Adjacent enemies deal 2 less and end their turn Weakened.",
 		"tags": [
 			"enchant"
@@ -58,7 +58,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Raise 3 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +3 armor and +3 damage, and gains 3 shield once per round. Adjacent enemies deal 2 less damage and end their turn Weakened."
+					"value": "Raise 3 indestructible Pillars on and near the target for the fight. Allies on one have +3 armor and damage and gain 3 shield each round. Adjacent enemies deal 2 less damage and end their turn Weakened."
 				},
 				{
 					"half": "bottom",
@@ -86,7 +86,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Raise 4 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +3 armor and +3 damage, and gains 3 shield once per round. Adjacent enemies deal 2 less damage and end their turn Weakened."
+					"value": "Raise 4 indestructible Pillars on and near the target for the fight. Allies on one have +3 armor and damage and gain 3 shield each round. Adjacent enemies deal 2 less damage and end their turn Weakened."
 				}
 			]
 		},
@@ -122,7 +122,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Raise 4 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +3 armor and +3 damage, and gains 3 shield once per round. Adjacent enemies deal 2 less damage and end their turn Weakened. Gain 1 Weave each turn."
+					"value": "Raise 4 indestructible Pillars on and near the target for the fight. Allies on one have +3 armor and damage and gain 3 shield each round. Adjacent enemies deal 2 less damage and end their turn Weakened. Gain 1 Weave each turn."
 				},
 				{
 					"half": "top",
@@ -145,7 +145,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For 3 turns, at the start of each round, every enemy walks up to 3 tiles toward your nearest glyph and is Named (half damage, cannot move) until the next. Glyphs it walks onto trigger."
+					"value": "For 3 turns, at the start of each round, enemies walk up to 3 tiles toward your nearest glyph, triggering any they enter. They are Named (half damage, cannot move) all round."
 				}
 			]
 		},
@@ -171,7 +171,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Raise 5 indestructible Sovereign Pillars for the rest of the fight: one on the target tile, the others on the closest open tiles to it. An ally on a pillar has +4 armor and +4 damage, and gains 4 shield once per round. Adjacent enemies deal 3 less damage, take 3 damage each turn, and are Named (half damage, cannot move). Gain 1 Weave each turn."
+					"value": "Raise 5 indestructible Pillars on and near the target for the fight. Allies on one have +4 armor and damage and gain 4 shield each round. Adjacent enemies deal 3 less damage, take 3 each turn and are Named. Gain 1 Weave each turn."
 				},
 				{
 					"half": "top",
@@ -199,7 +199,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "For 4 turns, at the start of each round, every enemy walks up to 3 tiles toward your nearest glyph and is Named (half damage, cannot move) until the next. Glyphs it walks onto trigger."
+					"value": "For 4 turns, at the start of each round, enemies walk up to 3 tiles toward your nearest glyph, triggering any they enter. They are Named (half damage, cannot move) all round."
 				}
 			]
 		}

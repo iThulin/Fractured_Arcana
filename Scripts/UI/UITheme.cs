@@ -174,6 +174,12 @@ public static class UITheme
     // Name bar content width minus the gem and its separation, less a little for
     // the rough frame edge: 190 - 24 - 3, rounded down.
     public const float CardNameMaxWidth = 160f;
+    /// <summary>Rules text on a card half. Text that does not fit steps down to the minimum.
+    /// The width and height are those of the split halves' text box in CardUI.tscn.</summary>
+    public const int CardRulesFontSize = 13;
+    public const int CardRulesMinFontSize = 11;
+    public const float CardRulesWidth = 190f;
+    public const float CardRulesMaxHeight = 94f;
     public const int CardSpeedFontSize = 10;
     public const int CardChipFontSize = 11;
 

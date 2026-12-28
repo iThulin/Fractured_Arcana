@@ -8,7 +8,7 @@
 		"name": "The Ossuary",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Place an Ossuary on target tile within 4 (HP 15). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 2 HP.",
+		"rules_text": "Place an Ossuary (HP 15). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 2 HP.",
 		"tags": [
 			"spirit"
 		],
@@ -101,7 +101,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place an Ossuary on target tile within 4 (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 3 HP."
+					"value": "Place an Ossuary (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 3 HP."
 				},
 				{
 					"half": "bottom",
@@ -162,7 +162,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place an Ossuary Shrine on target tile within 4 (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 3 HP. A spirit that falls within 2 of it leaves a memorial."
+					"value": "Place an Ossuary Shrine (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 3 HP. Spirits that fall within 2 leave a memorial."
 				}
 			]
 		},
@@ -236,7 +236,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place a Memorial Garden on target tile within 4 (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 of it heal 3 HP, and each memorial adjacent to it raises a Spirit (HP 8 / DMG 4 / SPD 1). A spirit that falls within 2 of it leaves a memorial."
+					"value": "Place a Memorial Garden (HP 20). It cannot move or attack. At the start of your turn, spirits within 2 heal 3 HP and adjacent memorials raise a Spirit (HP 8 / DMG 4 / SPD 1). Spirits that fall within 2 leave a memorial."
 				}
 			]
 		},
@@ -303,7 +303,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Place the Soul Well on target tile within 4. It cannot move, attack or be destroyed. At the start of your turn, spirits within 4 of it heal 3 HP and each memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1). A spirit that falls within 4 of it leaves a memorial and gives you 1 more Grief."
+					"value": "Place the Soul Well. It cannot move, attack or be destroyed. At the start of your turn, spirits within 4 heal 3 HP and memorials within 2 raise a Spirit (HP 8 / DMG 4 / SPD 1). Spirits that fall within 4 leave a memorial and give 1 more Grief."
 				}
 			]
 		},

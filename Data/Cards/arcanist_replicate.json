@@ -8,7 +8,7 @@
 		"name": "Replicate",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Cast a free copy of the last spell you cast this turn. A copy aims at the nearest enemy, or at the most wounded ally if it only helps.",
+		"rules_text": "Cast a free copy of the last spell you cast this turn. Copies aim at the nearest enemy, or the most wounded ally if they only help.",
 		"tags": [
 			"arcane"
 		],
@@ -58,7 +58,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast a free copy of the last spell you cast this turn. It keeps the bonus damage that spell had. A copy aims at the nearest enemy, or at the most wounded ally if it only helps."
+					"value": "Cast a free copy of the last spell you cast this turn. It keeps that spell's bonus damage. Copies aim at the nearest enemy, or the most wounded ally if they only help."
 				},
 				{
 					"half": "bottom",
@@ -102,7 +102,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast a free copy of the last spell you cast this turn. It keeps the bonus damage that spell had. Gain 1 Charge. A copy aims at the nearest enemy, or at the most wounded ally if it only helps."
+					"value": "Cast a free copy of the last spell you cast this turn. It keeps that spell's bonus damage. Gain 1 Charge. Copies aim at the nearest enemy, or the most wounded ally if they only help."
 				}
 			]
 		},
@@ -172,7 +172,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast free copies of the last 2 spells you cast this turn. They keep the bonus damage those spells had. Gain 1 Charge. A copy aims at the nearest enemy, or at the most wounded ally if it only helps."
+					"value": "Cast free copies of the last 2 spells you cast this turn. They keep those spells' bonus damage. Gain 1 Charge. Copies aim at the nearest enemy, or the most wounded ally if they only help."
 				}
 			]
 		},
@@ -243,7 +243,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Cast free copies of both halves of the last 2 cards you cast this turn. They keep the bonus damage those spells had. Gain 1 Charge. A copy aims at the nearest enemy, or at the most wounded ally if it only helps."
+					"value": "Cast free copies of both halves of the last 2 cards you cast this turn. They keep those spells' bonus damage. Gain 1 Charge. Copies aim at the nearest enemy, or the most wounded ally if they only help."
 				}
 			]
 		},

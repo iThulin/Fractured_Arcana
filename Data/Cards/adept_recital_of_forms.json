@@ -198,7 +198,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Gain 3 shield. For the rest of the fight, your first card from each school each turn costs 1 less and gives you 2 shield. The first time each turn your party has played from 3 schools, gain 1 mana."
+          "value": "Gain 3 shield. For the rest of the fight, your first card from each school each turn costs 1 less and gives 2 shield. Once per turn, when your party has played from 3 schools, gain 1 mana."
         }
       ]
     }

@@ -9,7 +9,7 @@
     "name": "Study Partner",
     "mana": 1,
     "speed": "Studied",
-    "rules_text": "Target ally's next card this turn costs 1 less, or 2 less if you hold or have played a card of the same school this turn. Requires an ally who plays cards.",
+    "rules_text": "Target ally's next card this turn costs 1 less, or 2 less if you hold or played one of the same school this turn. Requires an ally who plays cards.",
     "tags": [],
     "targeting": {
       "type": "unit",
@@ -85,7 +85,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Target ally's next card this turn costs 1 less, or 2 less if you hold or have played a card of the same school this turn. It gains 2 shield. Requires an ally who plays cards."
+          "value": "Target ally's next card this turn costs 1 less, or 2 less if you hold or played one of the same school this turn. It gains 2 shield. Requires an ally who plays cards."
         },
         {
           "half": "bottom",
@@ -141,7 +141,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Target ally's next 2 cards this turn cost 1 less each, or 2 less if you hold or have played a card of the same school this turn. It gains 2 shield. Requires an ally who plays cards."
+          "value": "Target ally's next 2 cards this turn cost 1 less each, or 2 less if you hold or played one of the same school this turn. It gains 2 shield. Requires an ally who plays cards."
         }
       ]
     },
@@ -206,7 +206,7 @@
         {
           "half": "top",
           "field": "rules_text",
-          "value": "Target ally's next 2 cards this turn cost 1 less each, or 2 less if you hold or have played a card of the same school this turn. The first time the schools match, draw 1 card. It gains 2 shield. Requires an ally who plays cards."
+          "value": "Target ally's next 2 cards this turn cost 1 less each, or 2 less if you hold or played one of the same school this turn. On the first match, draw 1 card. It gains 2 shield. Requires an ally who plays cards."
         }
       ]
     },

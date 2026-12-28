@@ -8,7 +8,7 @@
 		"name": "Primordial Surge",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "Imbue all tiles within 4 in element rings, starting from your highest element. Deal 4 damage to every enemy for each different element on or next to its tile.",
+		"rules_text": "Imbue all tiles within 4 in element rings, starting from your highest element. Enemies take 4 damage per different element on or next to their tile.",
 		"tags": [
 			"fire",
 			"ice",
@@ -61,7 +61,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 4 in element rings, starting from your highest element. Deal 5 damage to every enemy for each different element on or next to its tile."
+					"value": "Imbue all tiles within 4 in element rings, starting from your highest element. Enemies take 5 damage per different element on or next to their tile."
 				},
 				{
 					"half": "bottom",
@@ -89,7 +89,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 5 in element rings, starting from your highest element. Deal 5 damage to every enemy for each different element on or next to its tile."
+					"value": "Imbue all tiles within 5 in element rings, starting from your highest element. Enemies take 5 damage per different element on or next to their tile."
 				}
 			]
 		},
@@ -107,7 +107,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Clear the element from every tile within 4. Each enemy takes 3 damage for each cleared tile it stands on or next to. Draw 1 card for every 2 tiles cleared."
+					"value": "Clear the element from every tile within 4. Enemies take 3 damage per cleared tile on or next to theirs. Draw 1 card per 2 tiles cleared."
 				}
 			]
 		},
@@ -130,7 +130,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 5 in element rings, starting from your highest element. Deal 5 damage to every enemy for each different element on or next to its tile. Enemies with 3 or more are Stunned for 1 turn."
+					"value": "Imbue all tiles within 5 in element rings, starting from your highest element. Enemies take 5 damage per different element on or next to their tile. With 3 or more, they are Stunned for 1 turn."
 				}
 			]
 		},
@@ -163,7 +163,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Clear the element from every tile within 5. Each enemy takes 3 damage for each cleared tile it stands on or next to. Draw 1 card for every 2 tiles cleared. Then imbue all tiles within 5 with Fire."
+					"value": "Clear the element from every tile within 5. Enemies take 3 damage per cleared tile on or next to theirs. Draw 1 card per 2 tiles cleared. Then imbue that whole area with Fire."
 				}
 			]
 		},
@@ -191,7 +191,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 6 in element rings, starting from your highest element. Deal 7 damage to every enemy for each different element on or next to its tile. Enemies with 2 or more are Stunned for 1 turn."
+					"value": "Imbue all tiles within 6 in element rings, starting from your highest element. Enemies take 7 damage per different element on or next to their tile. With 2 or more, they are Stunned for 1 turn."
 				}
 			]
 		},
@@ -224,7 +224,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Clear the element from every tile within 6. Each enemy takes 4 damage for each cleared tile it stands on or next to. Draw 1 card for every 2 tiles cleared. Then imbue all tiles within 6 in element rings and deal 3 damage to every enemy for each different element on or next to its tile."
+					"value": "Clear the element from every tile within 6. Enemies take 4 damage per cleared tile on or next to theirs. Draw 1 card per 2 tiles cleared. Then imbue that area in element rings: enemies take 3 damage per different element on or next to theirs."
 				}
 			]
 		}

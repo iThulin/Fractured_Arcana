@@ -8,7 +8,7 @@
 		"name": "Borrow the Body",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "The largest enemy that died this turn rises and fights for you for 2 turns, at half its HP, with its own attack and its own intents. It acts by itself after your turn.",
+		"rules_text": "The largest enemy that died this turn rises and fights for you for 2 turns at half its HP. It acts by itself after your turn, with its own attack and intents.",
 		"tags": [
 			"spirit"
 		],
@@ -70,7 +70,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The largest enemy that died this turn rises and fights for you for 3 turns, at half its HP, with its own attack and its own intents. It acts by itself after your turn."
+					"value": "The largest enemy that died this turn rises and fights for you for 3 turns at half its HP. It acts by itself after your turn, with its own attack and intents."
 				},
 				{
 					"half": "bottom",
@@ -122,7 +122,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The largest enemy that died this turn rises and fights for you for 3 turns, at half its HP, with its own attack and its own intents. It acts by itself after your turn. Your risen enemies gain 3 armor."
+					"value": "The largest enemy that died this turn rises and fights for you for 3 turns at half its HP. It acts by itself after your turn, with its own attack and intents. Your risen enemies gain 3 armor."
 				}
 			]
 		},
@@ -186,7 +186,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The largest enemy that died this turn rises and fights for you for the rest of the fight, at half its HP, with its own attack and its own intents. It acts by itself after your turn. Your risen enemies gain 3 armor."
+					"value": "The largest enemy that died this turn rises and fights for you for the rest of the fight at half its HP. It acts by itself after your turn, with its own attack and intents. Your risen enemies gain 3 armor."
 				}
 			]
 		},
@@ -258,7 +258,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The 2 largest enemies that died this turn rise and fight for you for the rest of the fight, at half their HP, with their own attacks and their own intents. They act by themselves after your turn. Your risen enemies gain 3 armor."
+					"value": "The 2 largest enemies that died this turn rise and fight for you for the rest of the fight at half their HP. They act by themselves after your turn, with their own attacks and intents. Your risen enemies gain 3 armor."
 				}
 			]
 		},

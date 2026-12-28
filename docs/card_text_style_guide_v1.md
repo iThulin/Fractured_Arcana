@@ -43,6 +43,18 @@ No ALL-CAPS emphasis — keywords and numbers carry the weight.
   turn". Permanence: "for the rest of the fight" (never "rest of combat",
   "Permanent:", or bare "permanently").
 
+## Length (added 2026-12-28)
+
+- A card half holds five lines of rules text at the normal size, about 160
+  characters. Aim for that.
+- Longer text is drawn smaller, down to size 11, where six lines or about 230
+  characters fit. Keep this for legendaries and the last upgrade tiers.
+- To save room: drop the cast range (the aim pip shows it), use "per" for "for
+  each", and let "for the fight" stand for "for the rest of the fight". Never drop
+  a number, a duration or a condition.
+- `godot --headless -- --verify-card-fit` lays out every half at every tier on the
+  real card and fails if any text is cut off.
+
 ## Templates by effect family
 
 - **Damage:** "Deal N damage." Scope only when wider than the target: "Deal N

@@ -8,7 +8,7 @@
 		"name": "Written in the Stars",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "In 2 turns, deal 14 damage to all enemies. You may spend 1 Foresight on the action bar to resolve it sooner.",
+		"rules_text": "In 2 turns, deal 14 damage to all enemies. You may spend 1 Foresight (action bar) to resolve it sooner.",
 		"tags": [
 			"temporal"
 		],
@@ -83,7 +83,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "In 2 turns, deal 18 damage to all enemies. You may spend 1 Foresight on the action bar to resolve it sooner."
+					"value": "In 2 turns, deal 18 damage to all enemies. You may spend 1 Foresight (action bar) to resolve it sooner."
 				},
 				{
 					"half": "bottom",
@@ -127,7 +127,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "At the start of your next turn, deal 18 damage to all enemies. You may spend 1 Foresight on the action bar to resolve it sooner."
+					"value": "At the start of your next turn, deal 18 damage to all enemies. You may spend 1 Foresight (action bar) to resolve it sooner."
 				}
 			]
 		},
@@ -197,7 +197,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All enemies Burn for 2 turns. At the start of your next turn, deal 18 damage to all enemies. You may spend 1 Foresight on the action bar to resolve it sooner."
+					"value": "All enemies Burn for 2 turns. At the start of your next turn, deal 18 damage to all enemies. You may spend 1 Foresight (action bar) to resolve it sooner."
 				}
 			]
 		},
@@ -268,7 +268,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All enemies Burn for 2 turns. At the start of your next turn, deal 22 damage to all enemies, plus 3 for each Foresight you hold then. You may spend 1 Foresight on the action bar to resolve it sooner."
+					"value": "All enemies Burn for 2 turns. At the start of your next turn, deal 22 damage to all enemies, plus 3 per Foresight you hold then. You may spend 1 Foresight (action bar) to resolve it sooner."
 				}
 			]
 		},

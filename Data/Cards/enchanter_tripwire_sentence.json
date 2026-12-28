@@ -8,7 +8,7 @@
 		"name": "Tripwire Sentence",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Prepare a pair of glyphs on 2 adjacent tiles within 3. When an enemy enters either: 3 damage and its movement ends. Then the other glyph is spent too.",
+		"rules_text": "Prepare a pair of glyphs on 2 adjacent tiles within 3. When an enemy enters either: 3 damage and its movement ends, and the other is spent.",
 		"glyph_text": "It takes {damage} damage and stops moving. The other end of the wire is spent.",
 		"tags": [
 			"enchant",
@@ -71,7 +71,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Prepare a pair of glyphs on 2 adjacent tiles within 3. When an enemy enters either: 4 damage and its movement ends. Then the other glyph is spent too."
+					"value": "Prepare a pair of glyphs on 2 adjacent tiles within 3. When an enemy enters either: 4 damage and its movement ends, and the other is spent."
 				},
 				{
 					"half": "bottom",
@@ -118,7 +118,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Prepare a pair of glyphs on 2 adjacent tiles within 3. When an enemy enters either: 5 damage and its movement ends. Then the other glyph is spent too. Gain 1 Weave."
+					"value": "Prepare a pair of glyphs on 2 adjacent tiles within 3. When an enemy enters either: 5 damage and its movement ends, and the other is spent. Gain 1 Weave."
 				}
 			]
 		},
@@ -192,7 +192,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Prepare a pair of glyphs on 2 adjacent tiles within 4. When an enemy enters either: 6 damage and its movement ends. Then the other glyph is spent too. Gain 1 Weave."
+					"value": "Prepare a pair of glyphs on 2 adjacent tiles within 4. When an enemy enters either: 6 damage and its movement ends, and the other is spent. Gain 1 Weave."
 				}
 			]
 		},
@@ -266,7 +266,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Prepare a pair of glyphs on 2 adjacent tiles within 5. When an enemy enters either: 8 damage and its movement ends. Then the other glyph is spent too. Gain 2 Weave."
+					"value": "Prepare a pair of glyphs on 2 adjacent tiles within 5. When an enemy enters either: 8 damage and its movement ends, and the other is spent. Gain 2 Weave."
 				}
 			]
 		},

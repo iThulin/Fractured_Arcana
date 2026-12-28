@@ -125,7 +125,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit on every memorial (DMG 6 / SPD 1). Each has 4 HP, plus 1 per other spirit you control. Each advances 1 tile toward its nearest enemy."
+					"value": "Summon a Spirit on every memorial (DMG 6 / SPD 1). Each has 4 HP, plus 1 per other spirit you control. Each moves 1 tile toward its nearest enemy."
 				}
 			]
 		},
@@ -184,7 +184,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit on every memorial (DMG 6 / SPD 1). Each has 4 HP, plus 1 per other spirit you control, and +2 damage per point of its memorial's strength (Faint 1, Solid 2, Strong 3). Each advances 1 tile toward its nearest enemy."
+					"value": "Summon a Spirit on every memorial (DMG 6 / SPD 1). Each has 4 HP, +1 per other spirit of yours, and +2 damage per memorial strength (Faint 1, Solid 2, Strong 3). Each moves 1 tile toward its nearest enemy."
 				}
 			]
 		},
@@ -234,7 +234,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon a Spirit on every memorial and every tile where one of your spirits fell this fight (DMG 6 / SPD 1). Each has 4 HP, plus 1 per other spirit you control, and +2 damage per point of its memorial's strength (Faint 1, Solid 2, Strong 3). Each advances 1 tile toward its nearest enemy."
+					"value": "Summon a Spirit on every memorial and tile where your spirits fell (DMG 6 / SPD 1). Each has 4 HP, +1 per other spirit of yours, and +2 damage per memorial strength (Faint 1, Solid 2, Strong 3). Each moves 1 tile toward its nearest enemy."
 				}
 			]
 		}

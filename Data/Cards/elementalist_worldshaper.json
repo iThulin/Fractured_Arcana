@@ -163,7 +163,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 4 with your 2 highest elements. Each enemy takes 4 damage for each imbued tile it stands on or next to. Enemies on imbued tiles are Slowed for 1 turn."
+					"value": "Imbue all tiles within 4 with your 2 highest elements. Enemies take 4 damage per imbued tile on or next to theirs. Enemies on imbued tiles are Slowed for 1 turn."
 				}
 			]
 		},
@@ -225,7 +225,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Imbue all tiles within 5 with all 4 elements. Each enemy takes 5 damage for each imbued tile it stands on or next to. Enemies on imbued tiles are Slowed for 1 turn."
+					"value": "Imbue all tiles within 5 with all 4 elements. Enemies take 5 damage per imbued tile on or next to theirs. Enemies on imbued tiles are Slowed for 1 turn."
 				}
 			]
 		},

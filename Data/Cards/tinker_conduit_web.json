@@ -184,7 +184,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Weave Mirror links chaining the enemies within 2 of you: when one is struck, its partners suffer half as backlash. Enemies crossing a strand take 6 damage. Then each of those enemies takes damage equal to twice the number of constructs you control (max 10)."
+					"value": "Weave Mirror links chaining the enemies within 2 of you: when one is struck, its partners take half. Enemies crossing a strand take 6 damage. Then each linked enemy takes 2 damage per construct you control (max 10)."
 				}
 			]
 		},

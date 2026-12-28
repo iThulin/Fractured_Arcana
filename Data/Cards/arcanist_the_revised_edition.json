@@ -8,7 +8,7 @@
 		"name": "The Revised Edition",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "For the rest of the fight: when an ally's spell resolves within 3 of you, pay 1 Charge (if you have it) to cast a copy of it at the same targets. When an enemy blast lands within 3 of you, pay 1 Charge to send a copy back at the enemy nearest you.",
+		"rules_text": "For the rest of the fight: spend 1 Charge, if you have it, to copy each ally spell or enemy blast that resolves within 3 of you. Copied spells hit the same targets. Copied blasts hit the enemy nearest you.",
 		"tags": [
 			"arcane"
 		],
@@ -59,7 +59,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight: when an ally's spell resolves within 3 of you, pay 1 Charge (if you have it) to cast a copy of it at the same targets, with +1 damage. When an enemy blast lands within 3 of you, pay 1 Charge to send a copy back at the enemy nearest you, with +1 damage."
+					"value": "For the rest of the fight: spend 1 Charge, if you have it, to copy each ally spell or enemy blast that resolves within 3 of you, with +1 damage. Copied spells hit the same targets. Copied blasts hit the enemy nearest you."
 				},
 				{
 					"half": "bottom",
@@ -105,7 +105,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight: when an ally's spell resolves within 4 of you, pay 1 Charge (if you have it) to cast a copy of it at the same targets, with +1 damage. When an enemy blast lands within 4 of you, pay 1 Charge to send a copy back at the enemy nearest you, with +1 damage."
+					"value": "For the rest of the fight: spend 1 Charge, if you have it, to copy each ally spell or enemy blast that resolves within 4 of you, with +1 damage. Copied spells hit the same targets. Copied blasts hit the enemy nearest you."
 				}
 			]
 		},
@@ -169,7 +169,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight: when an ally's spell resolves within 4 of you, pay 1 Charge (if you have it) to cast a copy of it at the same targets, with +2 damage. When an enemy blast lands within 4 of you, pay 1 Charge to send a copy back at the enemy nearest you, with +2 damage."
+					"value": "For the rest of the fight: spend 1 Charge, if you have it, to copy each ally spell or enemy blast that resolves within 4 of you, with +2 damage. Copied spells hit the same targets. Copied blasts hit the enemy nearest you."
 				}
 			]
 		},
@@ -237,7 +237,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight: when an ally's spell resolves within 5 of you, pay 1 Charge (if you have it) to cast a copy of it at the same targets, with +3 damage. When an enemy blast lands within 5 of you, pay 1 Charge to send a copy back at the enemy nearest you, with +3 damage."
+					"value": "For the rest of the fight: spend 1 Charge, if you have it, to copy each ally spell or enemy blast that resolves within 5 of you, with +3 damage. Copied spells hit the same targets. Copied blasts hit the enemy nearest you."
 				}
 			]
 		},

@@ -28,7 +28,7 @@
 		"name": "Memorial Garden",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Hallow target tile within 4 for 3 turns. At the start of your turn, each other memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1).",
+		"rules_text": "Hallow target tile within 4 for 3 turns. At the start of your turn, other memorials within 2 raise a Spirit (HP 8 / DMG 4 / SPD 1).",
 		"tags": [
 			"spirit"
 		],
@@ -76,7 +76,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow target tile within 4 for 5 turns. At the start of your turn, each other memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1)."
+					"value": "Hallow target tile for 5 turns. At the start of your turn, other memorials within 2 raise a Spirit (HP 8 / DMG 4 / SPD 1)."
 				}
 			]
 		},
@@ -121,7 +121,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow target tile within 4 for 5 turns. At the start of your turn, each other memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1). Enemies standing on it deal 2 less damage."
+					"value": "Hallow target tile for 5 turns. At the start of your turn, other memorials within 2 raise a Spirit (HP 8 / DMG 4 / SPD 1). Enemies on it deal 2 less damage."
 				}
 			]
 		},
@@ -177,7 +177,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow target tile within 4 for the rest of the fight. At the start of your turn, each other memorial within 2 of it raises a Spirit (HP 8 / DMG 4 / SPD 1). Enemies standing on it deal 2 less damage. When it is consumed, enemies on or adjacent to it take 8 damage."
+					"value": "Hallow target tile for the rest of the fight. At the start of your turn, other memorials within 2 raise a Spirit (HP 8 / DMG 4 / SPD 1). Enemies on it deal 2 less damage. When consumed, it deals 8 damage to enemies on or adjacent to it."
 				}
 			]
 		},
@@ -225,7 +225,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Hallow every tile within 2 of target tile within 4 for the rest of the fight. The area counts as one memorial. At the start of your turn, each unhallowed memorial within 2 of them raises a Spirit (HP 8 / DMG 4 / SPD 1). Enemies standing on them deal 2 less damage."
+					"value": "Hallow all tiles within 2 of the target for the rest of the fight, as one memorial. At the start of your turn, other memorials within 2 of them raise a Spirit (HP 8 / DMG 4 / SPD 1). Enemies on them deal 2 less damage."
 				}
 			]
 		}

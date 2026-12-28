@@ -8,7 +8,7 @@
 		"name": "Name of Warding",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Name an ally for 3 turns: whenever it's attacked, the attacker is Weakened for 1 turn and you gain 1 Weave.",
+		"rules_text": "Name an ally for 3 turns: when attacked, the attacker is Weakened for 1 turn and you gain 1 Weave.",
 		"tags": [
 			"enchant"
 		],
@@ -68,7 +68,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Name an ally for 4 turns: whenever it's attacked, the attacker is Weakened for 1 turn and you gain 1 Weave."
+					"value": "Name an ally for 4 turns: when attacked, the attacker is Weakened for 1 turn and you gain 1 Weave."
 				},
 				{
 					"half": "bottom",
@@ -115,7 +115,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Name an ally for 4 turns: whenever it's attacked, the attacker is Weakened for 1 turn and you gain 1 Weave. It can't be Weakened."
+					"value": "Name an ally for 4 turns: when attacked, the attacker is Weakened for 1 turn and you gain 1 Weave. It can't be Weakened."
 				}
 			]
 		},
@@ -175,7 +175,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Name an ally for 4 turns: whenever it's attacked, the attacker is Weakened for 1 turn and you gain 1 Weave. It can't be Weakened and deals 2 more damage."
+					"value": "Name an ally for 4 turns: when attacked, the attacker is Weakened for 1 turn and you gain 1 Weave. It can't be Weakened and deals 2 more damage."
 				}
 			]
 		},
@@ -244,7 +244,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Name an ally for 5 turns: whenever it's attacked, the attacker is Weakened for 1 turn and you gain 1 Weave. It can't be Weakened and deals 2 more damage. Gain 1 Weave."
+					"value": "Name an ally for 5 turns: when attacked, the attacker is Weakened for 1 turn and you gain 1 Weave. It can't be Weakened and deals 2 more damage. Gain 1 Weave."
 				}
 			]
 		},
