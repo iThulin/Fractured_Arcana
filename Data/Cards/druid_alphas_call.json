@@ -8,7 +8,7 @@
 		"name": "Alpha's Call",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Target one of your wildlife. It is the Alpha for the rest of the fight: your other wildlife within 2 of it has its trait (Wolf Pack, Boar Charge, Bear Bulwark). You have one Alpha at a time.",
+		"rules_text": "For the rest of the fight target beast is your only Alpha: your other wildlife within 2 of it has its Pack, Charge or Bulwark.",
 		"tags": [
 			"growth"
 		],
@@ -29,7 +29,7 @@
 		"name": "What the Wood Sends",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Summon the beast your nearest Old Growth calls for (its ground decides: Wolf, Bear or Crows).",
+		"rules_text": "Summon a beast beside your nearest Old Growth. Its ground decides: Wolf, Bear or Crows.",
 		"tags": [
 			"growth"
 		],
@@ -65,7 +65,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target one of your wildlife. It is the Alpha for the rest of the fight: your other wildlife within 3 of it has its trait (Wolf Pack, Boar Charge, Bear Bulwark). You have one Alpha at a time."
+					"value": "For the rest of the fight target beast is your only Alpha: your other wildlife within 3 of it has its Pack, Charge or Bulwark."
 				},
 				{
 					"half": "bottom",
@@ -92,7 +92,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target one of your wildlife. It is the Alpha for the rest of the fight: your other wildlife within 3 of it has its trait (Wolf Pack, Boar Charge, Bear Bulwark). You have one Alpha at a time. The Alpha gains 5 armor."
+					"value": "For the rest of the fight target beast is your only Alpha: your other wildlife within 3 of it has its Pack, Charge or Bulwark. It gains 5 armor."
 				}
 			]
 		},
@@ -116,7 +116,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon the beast your nearest Old Growth calls for (its ground decides: Wolf, Bear or Crows). It arrives with 3 armor."
+					"value": "Summon a beast beside your nearest Old Growth. Its ground decides: Wolf, Bear or Crows. It arrives with 3 armor."
 				}
 			]
 		},
@@ -162,7 +162,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon the beast your nearest Old Growth calls for (its ground decides: Wolf, Bear or Crows). It arrives with 3 armor. Gain 1 Wilding."
+					"value": "Summon a beast beside your nearest Old Growth. Its ground decides: Wolf, Bear or Crows. It arrives with 3 armor. Gain 1 Wilding."
 				}
 			]
 		},
@@ -184,7 +184,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Target one of your wildlife. It is the Alpha for the rest of the fight: all your other wildlife has its trait (Wolf Pack, Boar Charge, Bear Bulwark). You have one Alpha at a time. The Alpha gains 8 armor."
+					"value": "For the rest of the fight target beast is your only Alpha: all your other wildlife has its Pack, Charge or Bulwark. It gains 8 armor."
 				}
 			]
 		},
@@ -218,7 +218,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Summon 2 of the beast your nearest Old Growth calls for (its ground decides: Wolf, Bear or Crows). They arrive with 3 armor. Gain 1 Wilding."
+					"value": "Summon 2 beasts beside your nearest Old Growth. Its ground decides: Wolf, Bear or Crows. They arrive with 3 armor. Gain 1 Wilding."
 				}
 			]
 		}

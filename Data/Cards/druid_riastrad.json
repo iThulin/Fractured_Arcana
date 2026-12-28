@@ -8,7 +8,7 @@
 		"name": "Ríastrad",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "Gain 6 armor. For 2 turns you can strike an adjacent enemy for 7 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 1 turn.",
+		"rules_text": "Gain 6 armor. For 2 turns you can strike adjacent enemies for 7 damage, 1 AP each. Enemies struck on living ground are Rooted for 1 turn.",
 		"tags": [
 			"growth"
 		],
@@ -35,7 +35,7 @@
 		"name": "Paint and Breath",
 		"mana": 2,
 		"speed": "Reflex",
-		"rules_text": "Paint yourself with Woad for 3 turns: you deal +2 damage while on living ground of your side, or +3 on Old Growth. Gain 2 Wilding.",
+		"rules_text": "Paint yourself with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Gain 2 Wilding.",
 		"tags": [
 			"growth"
 		],
@@ -87,7 +87,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 6 armor. For 2 turns you can strike an adjacent enemy for 9 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 1 turn."
+					"value": "Gain 6 armor. For 2 turns you can strike adjacent enemies for 9 damage, 1 AP each. Enemies struck on living ground are Rooted for 1 turn."
 				},
 				{
 					"half": "bottom",
@@ -124,7 +124,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 6 armor. For 3 turns you can strike an adjacent enemy for 9 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 1 turn."
+					"value": "Gain 6 armor. For 3 turns you can strike adjacent enemies for 9 damage, 1 AP each. Enemies struck on living ground are Rooted for 1 turn."
 				}
 			]
 		},
@@ -159,7 +159,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Paint yourself with Woad for 3 turns: you deal +2 damage while on living ground of your side, or +3 on Old Growth. Gain 2 Wilding. Gain 3 armor."
+					"value": "Paint yourself with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Gain 2 Wilding. Gain 3 armor."
 				}
 			]
 		},
@@ -191,7 +191,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 10 armor. For 3 turns you can strike an adjacent enemy for 9 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 1 turn."
+					"value": "Gain 10 armor. For 3 turns you can strike adjacent enemies for 9 damage, 1 AP each. Enemies struck on living ground are Rooted for 1 turn."
 				}
 			]
 		},
@@ -226,7 +226,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Paint yourself with Woad for 4 turns: you deal +2 damage while on living ground of your side, or +3 on Old Growth. Gain 2 Wilding. Gain 5 armor."
+					"value": "Paint yourself with Woad for 4 turns: +2 damage on your living ground, +3 on Old Growth. Gain 2 Wilding. Gain 5 armor."
 				}
 			]
 		},
@@ -258,7 +258,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Gain 10 armor. For 3 turns you can strike an adjacent enemy for 12 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 2 turns."
+					"value": "Gain 10 armor. For 3 turns you can strike adjacent enemies for 12 damage, 1 AP each. Enemies struck on living ground are Rooted for 2 turns."
 				}
 			]
 		},
@@ -297,7 +297,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Paint yourself with Woad for 4 turns: you deal +2 damage while on living ground of your side, or +3 on Old Growth. Gain 2 Wilding. Gain 5 armor. Draw 1 card."
+					"value": "Paint yourself with Woad for 4 turns: +2 damage on your living ground, +3 on Old Growth. Gain 2 Wilding. Gain 5 armor. Draw 1 card."
 				}
 			]
 		}

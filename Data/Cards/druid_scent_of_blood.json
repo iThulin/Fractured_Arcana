@@ -214,7 +214,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Mark an enemy and every enemy adjacent to it as Hunted for 3 turns: wildlife deals +5 damage to them, and a beast that kills one heals 8 HP."
+					"value": "Mark an enemy and those adjacent to it as Hunted for 3 turns: wildlife deals +5 damage to them, and a beast that kills one heals 8 HP."
 				}
 			]
 		},

@@ -8,7 +8,7 @@
 		"name": "The River Goes Where It Wants",
 		"mana": 4,
 		"speed": "Studied",
-		"rules_text": "For the rest of the fight all your growth spreads every tick, Saplings too, and each tick you choose where 1 of the spreads goes (Steer Growth, on your action bar).",
+		"rules_text": "For the rest of the fight all your growth spreads each tick and you steer 1 of the spreads (Steer Growth button).",
 		"tags": [
 			"growth"
 		],
@@ -109,7 +109,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight all your growth spreads every tick, Saplings too, and each tick you choose where 2 of the spreads go (Steer Growth, on your action bar)."
+					"value": "For the rest of the fight all your growth spreads each tick and you steer 2 of the spreads (Steer Growth button)."
 				}
 			]
 		},
@@ -175,7 +175,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight all your growth spreads every tick, Saplings too, and each tick you choose where 2 of the spreads go (Steer Growth, on your action bar). Gain 2 Wilding."
+					"value": "For the rest of the fight all your growth spreads each tick and you steer 2 of the spreads (Steer Growth button). Gain 2 Wilding."
 				}
 			]
 		},
@@ -222,7 +222,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight all your growth spreads every tick, Saplings too, and each tick you choose where 3 of the spreads go (Steer Growth, on your action bar). Gain 2 Wilding. Your next growth tick also happens now."
+					"value": "For the rest of the fight all your growth spreads each tick and you steer 3 of the spreads (Steer Growth button). Gain 2 Wilding. A tick happens now."
 				}
 			]
 		},
