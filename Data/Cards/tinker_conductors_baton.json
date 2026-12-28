@@ -1,6 +1,6 @@
 {
 	"id": "tinker_conductors_baton",
-	"status": "wip",
+	"status": "ready",
 	"name": "Conductor's Baton",
 	"school": "Tinker",
 	"rarity": "Common",
@@ -39,5 +39,197 @@
 			"type": "repair_construct",
 			"amount": 3
 		}
-	}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Conductor's Baton+",
+			"bottom_name": "Shock Coupling+",
+			"description": "A harder tap. A tighter fit.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "arc_damage",
+						"amount": 5,
+						"arc": 4,
+						"enemies_only": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 5 damage. If the target is Linked, deal 4 to each enemy Linked to it."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 5
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair a construct you control within 5 for 5 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Live Baton",
+			"description": "The current runs further.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "arc_damage",
+						"amount": 5,
+						"arc": 5,
+						"enemies_only": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 5 damage. If the target is Linked, deal 5 to each enemy Linked to it."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Braced Coupling",
+			"description": "A bracket goes on with the patch.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 5,
+						"armor": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair a construct you control within 5 for 5 HP. It gains 2 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Lead Conductor",
+			"description": "The whole circuit answers.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "arc_damage",
+						"amount": 6,
+						"arc": 6,
+						"enemies_only": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 6 damage. If the target is Linked, deal 6 to each enemy Linked to it."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Shop Refit",
+			"description": "A proper repair this time.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 7,
+						"armor": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair a construct you control within 5 for 7 HP. It gains 2 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Full Orchestra",
+			"description": "Every wire comes in on the beat.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "arc_damage",
+								"amount": 7,
+								"arc": 6,
+								"enemies_only": true
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deal 7 damage. If the target is Linked, deal 6 to each enemy Linked to it. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Works Better Now",
+			"description": "He is not sure why.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "repair_construct",
+								"amount": 8,
+								"armor": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair a construct you control within 5 for 8 HP. It gains 3 armor. Draw 1 card."
+				}
+			]
+		}
+	]
 }
