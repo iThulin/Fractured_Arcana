@@ -1,0 +1,305 @@
+{
+	"id": "druid_riastrad",
+	"status": "ready",
+	"name": "Ríastrad",
+	"school": "Druid",
+	"rarity": "Rare",
+	"top": {
+		"name": "Ríastrad",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "Gain 6 armor. For 2 turns you can strike an adjacent enemy for 7 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 1 turn.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "armor",
+					"amount": 6
+				},
+				{
+					"type": "battle_fury",
+					"turns": 2,
+					"damage": 7,
+					"root": 1
+				}
+			]
+		}
+	},
+	"bottom": {
+		"name": "Paint and Breath",
+		"mana": 2,
+		"speed": "Reflex",
+		"rules_text": "Paint yourself with Woad for 3 turns: you deal +2 damage while on living ground of your side, or +3 on Old Growth. Gain 2 Wilding.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "paint_woad",
+					"duration": 3,
+					"self": true
+				},
+				{
+					"type": "gain_wilding",
+					"amount": 2
+				}
+			]
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Ríastrad+",
+			"bottom_name": "Paint and Breath+",
+			"description": "The fury hits harder; the paint costs less.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 6
+							},
+							{
+								"type": "battle_fury",
+								"turns": 2,
+								"damage": 9,
+								"root": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 6 armor. For 2 turns you can strike an adjacent enemy for 9 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 1 turn."
+				},
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 1
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "The Long Fury",
+			"description": "The Long Fury: it lasts a turn longer.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 6
+							},
+							{
+								"type": "battle_fury",
+								"turns": 3,
+								"damage": 9,
+								"root": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 6 armor. For 3 turns you can strike an adjacent enemy for 9 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 1 turn."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Hair Like Thorns",
+			"description": "Hair Like Thorns: the hair stands up in spikes.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "paint_woad",
+								"duration": 3,
+								"self": true
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "armor",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Paint yourself with Woad for 3 turns: you deal +2 damage while on living ground of your side, or +3 on Old Growth. Gain 2 Wilding. Gain 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "One Eye Shut",
+			"description": "One Eye Shut: much more armor.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 10
+							},
+							{
+								"type": "battle_fury",
+								"turns": 3,
+								"damage": 9,
+								"root": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 10 armor. For 3 turns you can strike an adjacent enemy for 9 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 1 turn."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "The Heat Coming On",
+			"description": "The Heat Coming On: the paint and the armor hold longer.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "paint_woad",
+								"duration": 4,
+								"self": true
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "armor",
+								"amount": 5
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Paint yourself with Woad for 4 turns: you deal +2 damage while on living ground of your side, or +3 on Old Growth. Gain 2 Wilding. Gain 5 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Warp-Spasm",
+			"description": "The Warp-Spasm: nothing it strikes walks away.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 10
+							},
+							{
+								"type": "battle_fury",
+								"turns": 3,
+								"damage": 12,
+								"root": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 10 armor. For 3 turns you can strike an adjacent enemy for 12 damage, for 1 AP each. An enemy you strike on living ground is Rooted for 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Three Vats of Water",
+			"description": "Three Vats of Water: draw as the heat comes on.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "paint_woad",
+								"duration": 4,
+								"self": true
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "armor",
+								"amount": 5
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Paint yourself with Woad for 4 turns: you deal +2 damage while on living ground of your side, or +3 on Old Growth. Gain 2 Wilding. Gain 5 armor. Draw 1 card."
+				}
+			]
+		}
+	]
+}

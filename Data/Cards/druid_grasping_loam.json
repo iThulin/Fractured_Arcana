@@ -8,7 +8,7 @@
 		"name": "Grasping Loam",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Pull enemies within 3 toward you by 1. Enemies on living ground within 3 of you are Rooted for 1 turn.",
+		"rules_text": "Enemies standing on your growth within 3 are dragged 1 tile toward you, then Rooted for 1 turn.",
 		"tags": [
 			"growth"
 		],
@@ -16,26 +16,10 @@
 			"type": "self"
 		},
 		"effect": {
-			"type": "sequence",
-			"steps": [
-				{
-					"type": "retarget",
-					"targeting": {
-						"type": "aoe",
-						"radius": 3,
-						"enemies_only": true
-					},
-					"do": {
-						"type": "pull",
-						"tiles": 1
-					}
-				},
-				{
-					"type": "entangle",
-					"radius": 3,
-					"duration": 1
-				}
-			]
+			"type": "root_drag",
+			"radius": 3,
+			"tiles": 1,
+			"duration": 1
 		}
 	},
 	"bottom": {
@@ -64,37 +48,6 @@
 			"description": "A stronger drag and a faster thicket.",
 			"changes": [
 				{
-					"half": "top",
-					"field": "effect",
-					"value": {
-						"type": "sequence",
-						"steps": [
-							{
-								"type": "retarget",
-								"targeting": {
-									"type": "aoe",
-									"radius": 3,
-									"enemies_only": true
-								},
-								"do": {
-									"type": "pull",
-									"tiles": 2
-								}
-							},
-							{
-								"type": "entangle",
-								"radius": 3,
-								"duration": 1
-							}
-						]
-					}
-				},
-				{
-					"half": "top",
-					"field": "rules_text",
-					"value": "Pull enemies within 3 toward you by 2. Enemies on living ground within 3 of you are Rooted for 1 turn."
-				},
-				{
 					"half": "bottom",
 					"field": "effect.stage",
 					"value": 2
@@ -103,6 +56,21 @@
 					"half": "bottom",
 					"field": "rules_text",
 					"value": "Seed Thicket on the target tile. Gain 1 Wilding."
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "root_drag",
+						"radius": 3,
+						"tiles": 2,
+						"duration": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Enemies standing on your growth within 3 are dragged 2 tiles toward you, then Rooted for 1 turn."
 				}
 			],
 			"top_name": "Grasping Loam+",
@@ -117,32 +85,16 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "sequence",
-						"steps": [
-							{
-								"type": "retarget",
-								"targeting": {
-									"type": "aoe",
-									"radius": 3,
-									"enemies_only": true
-								},
-								"do": {
-									"type": "pull",
-									"tiles": 2
-								}
-							},
-							{
-								"type": "entangle",
-								"radius": 3,
-								"duration": 2
-							}
-						]
+						"type": "root_drag",
+						"radius": 3,
+						"tiles": 2,
+						"duration": 2
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull enemies within 3 toward you by 2. Enemies on living ground within 3 of you are Rooted for 2 turns."
+					"value": "Enemies standing on your growth within 3 are dragged 2 tiles toward you, then Rooted for 2 turns."
 				}
 			],
 			"top_name": "Snaring Loam"
@@ -174,32 +126,16 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "sequence",
-						"steps": [
-							{
-								"type": "retarget",
-								"targeting": {
-									"type": "aoe",
-									"radius": 4,
-									"enemies_only": true
-								},
-								"do": {
-									"type": "pull",
-									"tiles": 3
-								}
-							},
-							{
-								"type": "entangle",
-								"radius": 4,
-								"duration": 2
-							}
-						]
+						"type": "root_drag",
+						"radius": 4,
+						"tiles": 3,
+						"duration": 2
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull enemies within 4 toward you by 3. Enemies on living ground within 4 of you are Rooted for 2 turns."
+					"value": "Enemies standing on your growth within 4 are dragged 3 tiles toward you, then Rooted for 2 turns."
 				}
 			],
 			"top_name": "Bramble Maw"
@@ -244,20 +180,9 @@
 						"type": "sequence",
 						"steps": [
 							{
-								"type": "retarget",
-								"targeting": {
-									"type": "aoe",
-									"radius": 4,
-									"enemies_only": true
-								},
-								"do": {
-									"type": "pull",
-									"tiles": 3
-								}
-							},
-							{
-								"type": "entangle",
+								"type": "root_drag",
 								"radius": 4,
+								"tiles": 3,
 								"duration": 2
 							},
 							{
@@ -278,7 +203,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Pull enemies within 4 toward you by 3. Enemies on living ground within 4 of you are Rooted for 2 turns. Enemies within 4 take 3 damage."
+					"value": "Enemies standing on your growth within 4 are dragged 3 tiles toward you, then Rooted for 2 turns. Enemies within 4 take 3 damage."
 				}
 			],
 			"top_name": "Strangleroot"

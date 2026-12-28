@@ -1,6 +1,6 @@
 # Class identity: Druid v1
 
-**Status:** Ruled 2026-10-02 (Magos):
+**Status:** Built 2026-12-28 (see section 7). Ruled 2026-10-02 (Magos):
 - Growth is deterministic.
 - Wildlife stays under direct control.
 - The rewording is accepted.
@@ -143,3 +143,44 @@ Does Fire destroy growth? It would give Elementalist enemies a natural counter t
 4. Deadwood state; Samhain, Leaf-Fall, Imbolc.
 5. New cards: Woad Warband, then Pack, Grove-Tender, Turning Year.
 6. Register triggers: first growth tick preview, first Riot, first Deadwood, first woad.
+
+## 7. As built (2026-12-28)
+
+Sections 2 to 4 are built. Growth on a fixed rule and its forecast were already in. Where the text above left a gap, this is what the code does. These are working choices, not rulings.
+
+**Deadwood** (`TileData.IsDeadwood`, not a fourth stage)
+- Costs 1 more movement for everyone. It does not block sight and is not living ground, so Woad, healing and roots ignore it.
+- It belongs to the side whose tree fell. Enemies of that side are Poisoned 1 when their turn starts on it.
+- Every card that harvests takes it as a tile of 1 stage, and those cards say so. It leaves carcass ground.
+- Poison lasts for the rest of the fight in this game and the strongest dose counts. "Poisoned for 2 turns" in section 3 is therefore built as Poisoned 2, which is 2 max HP a turn, and the new cards say that.
+
+**Growth**
+- Witness the Land ticks your side's growth only. Carcass ground does not age on it.
+- Imbolc: growth neither spreads nor recedes, but it still matures.
+- The River: Saplings spread too. "You choose the direction" is a Steer Growth button on the action bar: click an open tile next to your growth, and the next tick spreads there. It is free, and it is chosen again for each tick. Unsteered spreads follow the usual rule.
+- Samhain resets Wilding to 0, as any Riot does. Only ground that was Old Growth before the Riot falls.
+
+**Woad**
+- +2 on living ground of your side, +3 on Old Growth. It counts for strikes, techniques, reactions and damage spells, and for wildlife. The body is tinted blue.
+
+**Strikes**
+- Golden Sickle strikes through the martial attack path, so Woad and equipment count. The card pays for it, not AP.
+- While Ríastrad runs, the Druid has the Strike button: melee, 1 AP. Its armor is ordinary armor and does not leave when the fury ends.
+
+**The Pack**
+- Pack Tactics: you still direct each beast. It has one free move and one free strike this turn. Both are lost when the turn ends.
+- Alpha: one per side. It shares Pack, Charge and Bulwark with your other wildlife. Crows have no trait to share and cannot be chosen.
+- Call the Boar: the Boar needs an open straight line no longer than one move. The card pays, so it keeps its AP, and the run does not feed its own Charge bonus.
+- Hunted adds 3 damage from wildlife. The beast that makes the kill heals 4.
+
+**Who counts as an ally:** you, your companions and your wildlife. Constructs, spirits and structures do not.
+
+**Cards**
+- Nettle Bed has its new text and effects and is still `wip` with no upgrades, because Magos ruled on 2026-12-27 that it stays unfinished.
+- Deadfall's bottom half was called Leaf Fall. It is now Leaf Litter, because the new card has that name.
+- The upgrade steps of the 13 new cards, Call the Boar, Pathmaker and Grasping Loam had no ruling and are Claude's.
+- The pool is 39: 15 C, 14 U, 7 R, 3 L. The starter deck is unchanged.
+
+**The gap in section 2f** was already closed: wildlife that dies leaves carcass ground.
+
+**Checking it:** `python3 tools/combat_playtest/run.py druid --godot <path>`. Its first case casts the new and reworded halves on a staged board and checks the results, casts every half of every Druid card at tiers 1 to 4, then plays the fight out with the River, an Alpha and Woad in it.

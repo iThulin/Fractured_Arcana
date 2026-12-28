@@ -296,7 +296,7 @@ public partial class CombatManager
         reactor.ArmedReactionEdge = 0;
 
         var rider = reactor.ActiveStance?.ManeuverRider ?? StanceManeuverRider.None;
-        int damage = reactor.AttackDamage + (m.Effect("damage")?.Value ?? 0);
+        int damage = reactor.AttackDamage + reactor.WoadBonus + (m.Effect("damage")?.Value ?? 0);
         var mult = m.Effect("damage_multiplier");
         if (mult != null && mult.Value >= 2)
             damage *= mult.Value;

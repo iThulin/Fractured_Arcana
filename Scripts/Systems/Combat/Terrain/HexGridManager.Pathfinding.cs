@@ -30,13 +30,16 @@ public partial class HexGridManager
     /// <paramref name="tile"/> because it is an open hazard, scaled by the unit's
     /// avoidance. Returns 0 for players, reckless enemies, and non-hazard tiles, so
     /// every cost loop below is a no-op for anyone who does not avoid hazards. Player
-    /// movement range and highlights are byte-for-byte unchanged.</summary>
+    /// movement range and highlights are byte-for-byte unchanged. Deadwood is not a hazard
+    /// but difficult ground: it costs everyone 1 more.</summary>
     private int HazardPenalty(Unit unit, TileData tile)
     {
         // Edge M4 (spec §7b): armed reaction zones read as a routing cost for the
         // units that avoid them. The hook returns 0 for everyone else, so this is
         // a no-op unless a reaction is armed and the mover is one that routes.
         int extra = ExtraStepCost?.Invoke(unit, tile) ?? 0;
+        if (tile != null && tile.IsDeadwood)
+            extra += 1;
         if (unit == null || !IsPathHazard(tile))
             return extra;
         float caution = unit.HazardCaution;

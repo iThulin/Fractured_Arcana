@@ -242,6 +242,11 @@ public class TileData
     /// <summary>Whose side this growth favours (spread bonus, heal, root). May be null.</summary>
     public Unit GrowthOwner = null;
 
+    /// <summary>A fallen Old Growth lies here (GrowthStage is 0). Difficult terrain that poisons
+    /// the enemies of <see cref="GrowthOwner"/> who start their turn on it. It neither spreads nor
+    /// advances, nothing takes root on it, and harvesting it leaves carcass ground.</summary>
+    public bool IsDeadwood = false;
+
     /// <summary>Remaining ticks this tile counts as fertile carcass ground (spread bonus + crow draw). 0 = none.</summary>
     public int CarcassTicks = 0;
 

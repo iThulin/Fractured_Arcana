@@ -141,10 +141,14 @@ public static class StatusCatalog
         { "arcane_mark",   new("Arcane Mark",  "ARC",  StatusTone.Mark,   "The next damage spell to hit it deals +3 damage and spends the mark.") },
         { "haunted",       new("Haunted",      "HNT",  StatusTone.Mark,   "If it dies, it leaves a Strong memorial.") },
         { "owed",          new("Owed",         "OWED", StatusTone.Mark,   "If it dies, it rises and fights for the Necromancer who marked it.") },
+        { "hunted",        new("Hunted",       "HUNT", StatusTone.Mark,   "Wildlife deals more damage to it, and the beast that kills it heals.") },
         { "wizard_charging", new("Channeling", "CHAN", StatusTone.Mark,   "Channeling. Its intent shows what the release will hit.") },
         // ── Buffs ──────────────────────────────────────────────────────
         { "hasted",        new("Hasted",       "HST",  StatusTone.Buff,   "Gained an extra action.") },
         { "empowered",     new("Empowered",    "EMP",  StatusTone.Buff,   "Its damage spells deal +3 damage.") },
+        { "woad",          new("Woad",         "WOAD", StatusTone.Buff,   "Deals +2 damage while it stands on living ground of its side, or +3 on Old Growth.") },
+        { "riastrad",      new("Ríastrad",     "FURY", StatusTone.Buff,   "Can strike an adjacent enemy for 1 AP. An enemy it strikes on living ground is Rooted.") },
+        { "poison_ward",   new("Poison Ward",  "PWRD", StatusTone.Buff,   "Poison takes no hold on it, and the Poison it already has does nothing.") },
         { "red_ink",       new("Red Ink",      "INK",  StatusTone.Buff,   "The next enemy spell landing within 3 deals less damage, and the cut becomes Charge.") },
         { "chaining",      new("Chaining",     "CHN",  StatusTone.Buff,   "Its damage spells chain to extra targets.") },
         { "shrouded",      new("Shrouded",     "SHRD", StatusTone.Buff,   "Each hit against it deals at most 5 damage.") },
@@ -159,6 +163,7 @@ public static class StatusCatalog
         { "undying_full_restore", new("Undying", "UND", StatusTone.Buff,  "The next time it would fall, it returns at full HP instead.") },
         // ── Traits ─────────────────────────────────────────────────────
         { "wildlife",      new("Wildlife",     "WILD", StatusTone.Trait,  "A creature of the land. Its death enriches the ground.") },
+        { "alpha",         new("Alpha",        "ALPH", StatusTone.Trait,  "Your other wildlife near it has its trait: Pack, Charge or Bulwark.") },
         { "illusion",      new("Illusion",     "ILL",  StatusTone.Trait,  "Not real. It fades when its time runs out.") },
         { "decoy",         new("Decoy",        "DCY",  StatusTone.Trait,  "A decoy.") },
         { "colossus_absorb", new("Absorbing",  "ABS",  StatusTone.Trait,  "Draws power from elemental tiles it stands on.") },

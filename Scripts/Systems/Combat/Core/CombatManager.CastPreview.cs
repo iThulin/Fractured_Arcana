@@ -214,6 +214,8 @@ public partial class CombatManager
     /// and +1 for a ranged shot from above the target.</summary>
     private int MartialReach(Unit attacker, Unit target)
     {
+        if (FightsBareHanded(attacker))
+            return 1;
         int reach = attacker.AttackRange + attacker.StationRangeBonus + (attacker.ActiveStance?.AttackRangeBonus ?? 0);
         reach += HonedRangeBonus(attacker, reach);   // Edge M2: preview agrees with TryMartialAttack
         if (IsRangedWeapon(attacker) && target?.CurrentTile != null && attacker.CurrentTile != null
@@ -319,7 +321,7 @@ public partial class CombatManager
         // station shows the station (a caster has nothing else) unless the keeper
         // is a martial, who sees the strike by default.
         bool showStation = attacker.StationWeapon != null
-            && (_armedAction == UnitAction.Station || (!attacker.IsMartial && _armedAction == UnitAction.None));
+            && (_armedAction == UnitAction.Station || (!CanStrike(attacker) && _armedAction == UnitAction.None));
         if (showStation)
         {
             ShowStationPreview(attacker, hovered, attacker.StationWeapon);
@@ -373,9 +375,10 @@ public partial class CombatManager
             string into = land.Count > 0 ? (next != null && next.IsHazardous ? "into the fire" : "back one tile")
                         : next?.Occupant != null ? $"into {next.Occupant.DisplayName}"
                         : "into the wall";
-            combatUI?.SetHintText($"Click: strike ({attacker.AttackDamage})  ·  {UIContent.CtrlKey}+click: shove {into}");
+            combatUI?.SetHintText($"Click: strike ({StrikeShown(attacker, hovered)})"
+                + (attacker.IsMartial ? $"  ·  {UIContent.CtrlKey}+click: shove {into}" : ""));
             _martialHintSet = true;
-            if (land.Count > 0)
+            if (land.Count > 0 && attacker.IsMartial)
                 _aimZone.ShowOutline(new HashSet<Vector2I>(land), grid, AimBurstColor, 0.16f);
         }
         else if (grid.Distance(center, aim) > 1)

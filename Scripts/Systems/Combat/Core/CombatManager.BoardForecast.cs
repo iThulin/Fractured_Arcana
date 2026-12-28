@@ -106,6 +106,8 @@ public partial class CombatManager
             _growthPreviewTiles.Add(t);
         }
 
+        ShowSteering();   // CombatManager.Druid.cs
+
         if (_forecastSprouts.Count > 0 || _forecastAdvances.Count > 0)
             RegisterManager.Fire("druid.growth_preview");
     }

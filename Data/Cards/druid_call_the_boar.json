@@ -28,21 +28,22 @@
 		"name": "Gore",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Push the target 2 tiles in a direction you choose. It takes 4 damage per tile moved.",
+		"rules_text": "Your nearest Boar with a clear line charges the target in a straight line and deals its damage +4.",
 		"tags": [
 			"growth"
 		],
 		"targeting": {
-			"type": "unit_then_direction",
-			"range": 4,
+			"type": "unit",
+			"range": 6,
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "push_damage",
-			"tiles": 2,
-			"damage_per_tile": 4,
-			"aimed": true
-		}
+			"type": "boar_charge",
+			"bonus": 4
+		},
+		"requires": [
+			"boar_can_charge"
+		]
 	},
 	"upgrades": [
 		{
@@ -62,13 +63,16 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.damage_per_tile",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "boar_charge",
+						"bonus": 5
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 2 tiles in a direction you choose. It takes 5 damage per tile moved."
+					"value": "Your nearest Boar with a clear line charges the target in a straight line and deals its damage +5."
 				}
 			],
 			"top_name": "Call the Boar+",
@@ -107,17 +111,21 @@
 		{
 			"tier": 2,
 			"half": "bottom",
-			"description": "Trample: shove them farther.",
+			"description": "Trample: it leaves them limping.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.tiles",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "boar_charge",
+						"bonus": 5,
+						"slow": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 3 tiles in a direction you choose. It takes 5 damage per tile moved."
+					"value": "Your nearest Boar with a clear line charges the target in a straight line and deals its damage +5. The target is Slowed for 1 turn."
 				}
 			],
 			"bottom_name": "Trample"
@@ -164,13 +172,17 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.damage_per_tile",
-					"value": 7
+					"field": "effect",
+					"value": {
+						"type": "boar_charge",
+						"bonus": 8,
+						"slow": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 3 tiles in a direction you choose. It takes 7 damage per tile moved."
+					"value": "Your nearest Boar with a clear line charges the target in a straight line and deals its damage +8. The target is Slowed for 1 turn."
 				}
 			],
 			"bottom_name": "Ram"
@@ -221,22 +233,22 @@
 		{
 			"tier": 4,
 			"half": "bottom",
-			"description": "Devastate: hurled across the field.",
+			"description": "Devastate: every tusk you have.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.tiles",
-					"value": 4
-				},
-				{
-					"half": "bottom",
-					"field": "effect.damage_per_tile",
-					"value": 7
+					"field": "effect",
+					"value": {
+						"type": "boar_charge",
+						"bonus": 8,
+						"slow": 1,
+						"all": true
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 4 tiles in a direction you choose. It takes 7 damage per tile moved."
+					"value": "Each of your Boars with a clear line charges the target in a straight line and deals its damage +8. The target is Slowed for 1 turn."
 				}
 			],
 			"bottom_name": "Devastate"
