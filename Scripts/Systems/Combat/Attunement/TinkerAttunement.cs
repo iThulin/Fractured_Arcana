@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // TinkerAttunement.cs
@@ -54,13 +56,39 @@ public class TinkerAttunement : ISchoolAttunement
     /// <summary>Fires when the tier changes so the attunement UI can refresh. Argument is the new tier.</summary>
     [field: NotSaved] public event Action<int> OnTierChanged;
 
-    /// <summary>The Tinker notes a failure down. The next construct is stronger.</summary>
-    public void RegisterConstructDestroyed()
+    // ── Rules a card turns on for the rest of the fight ─────────────
+    /// <summary>Write It Down: every gain counts twice.</summary>
+    public bool DoublesGains;
+    /// <summary>Write It Down: a destroyed construct's parts wait here for the next deploy.</summary>
+    public bool KeepsParts;
+    public List<ConstructPart> WaitingParts = new();
+    /// <summary>Controlled Demolition: Burnout spares the caster's side.</summary>
+    public bool SafeBurnout;
+    /// <summary>Schematics for a construct lost to its own Burnout. Any other loss gives 1.</summary>
+    public int BurnoutGain = 1;
+
+    /// <summary>Adds Schematics, up to the highest tier. Returns how many were added.</summary>
+    public int Gain(int amount)
     {
-        if (Tier >= MaxTier)
-            return;
-        Tier++;
-        OnTierChanged?.Invoke(Tier);
+        if (DoublesGains)
+            amount *= 2;
+        int before = Tier;
+        Tier = Math.Clamp(Tier + amount, before, MaxTier);
+        if (Tier > before)
+        {
+            OnTierChanged?.Invoke(Tier);
+            if (before == 0 && !CombatSim.Active)
+                RegisterManager.Fire("tinker.first_schematics");
+        }
+        return Tier - before;
+    }
+
+    /// <summary>Attaches as many waiting parts as the construct can hold. The rest keep waiting.</summary>
+    public void GiveWaitingParts(Unit construct)
+    {
+        foreach (var part in WaitingParts.ToList())
+            if (ConstructParts.Attach(construct, part))
+                WaitingParts.Remove(part);
     }
 
     /// <summary>Queues a temporary deploy bonus for the next <paramref name="charges"/> constructs (Master Schematic).</summary>
@@ -93,6 +121,9 @@ public class TinkerAttunement : ISchoolAttunement
         ConstructCap = BaseConstructCap;
         _pendingCharges = 0;
         _pendingAmount = 0;
+        DoublesGains = KeepsParts = SafeBurnout = false;
+        BurnoutGain = 1;
+        WaitingParts.Clear();
         OnTierChanged?.Invoke(Tier);
     }
 }

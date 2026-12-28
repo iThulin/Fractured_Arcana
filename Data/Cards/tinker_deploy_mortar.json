@@ -1,0 +1,229 @@
+{
+	"id": "tinker_deploy_mortar",
+	"status": "ready",
+	"name": "Deploy Mortar",
+	"school": "Tinker",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Deploy Mortar",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Deploy a Mortar on an empty tile within 2 (HP 8 / DMG 6 / RNG 4 to 6). It needs no line of sight. 1 turn of setup.",
+		"tags": [
+			"construct"
+		],
+		"targeting": {
+			"type": "empty_tile",
+			"range": 2
+		},
+		"effect": {
+			"type": "summon",
+			"unit": "mortar",
+			"count": 1,
+			"hp_bonus": 0,
+			"damage_bonus": 0
+		}
+	},
+	"bottom": {
+		"name": "Sandbags",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Your constructs that cannot move gain 3 armor.",
+		"tags": [],
+		"requires": [
+			"any_construct"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "repair_constructs",
+			"amount": 0,
+			"armor": 3,
+			"immobile_only": true
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Deploy Mortar+",
+			"bottom_name": "Sandbags+",
+			"description": "A heavier baseplate. More sand.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "mortar",
+						"count": 1,
+						"hp_bonus": 3,
+						"damage_bonus": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Mortar on an empty tile within 2 (HP 11 / DMG 7 / RNG 4 to 6). It needs no line of sight. 1 turn of setup."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_constructs",
+						"amount": 0,
+						"armor": 4,
+						"immobile_only": true
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your constructs that cannot move gain 4 armor."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Heavy Shell",
+			"description": "The shells are bigger.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "mortar",
+						"count": 1,
+						"hp_bonus": 3,
+						"damage_bonus": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Mortar on an empty tile within 2 (HP 11 / DMG 9 / RNG 4 to 6). It needs no line of sight. 1 turn of setup."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Firing Pit",
+			"description": "Cover, and time to mend.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_constructs",
+						"amount": 3,
+						"armor": 4,
+						"immobile_only": true
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your constructs that cannot move gain 4 armor and repair 3 HP."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Armored Pit",
+			"description": "The crew digs in.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "mortar",
+						"count": 1,
+						"hp_bonus": 8,
+						"damage_bonus": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Mortar on an empty tile within 2 (HP 16 / DMG 9 / RNG 4 to 6). It needs no line of sight. 1 turn of setup."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Revetment",
+			"description": "Proper earthworks.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_constructs",
+						"amount": 3,
+						"armor": 6,
+						"immobile_only": true
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your constructs that cannot move gain 6 armor and repair 3 HP."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Siege Mortar",
+			"description": "It ends arguments two streets away.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "mortar",
+						"count": 1,
+						"hp_bonus": 8,
+						"damage_bonus": 6
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Deploy a Mortar on an empty tile within 2 (HP 16 / DMG 12 / RNG 4 to 6). It needs no line of sight. 1 turn of setup."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Hard Point",
+			"description": "Nothing shifts it.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_constructs",
+						"amount": 4,
+						"armor": 8,
+						"immobile_only": true
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your constructs that cannot move gain 8 armor and repair 4 HP."
+				}
+			]
+		}
+	]
+}

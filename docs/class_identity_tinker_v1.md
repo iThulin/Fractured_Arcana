@@ -124,3 +124,42 @@ The 2026-09-29 action audit found weapon oil and smoke **missing from the code**
 3. Redline and Modular cards; then Emplacement; then Conduit Network.
 4. Items (§5), after Steam's line-of-sight hook exists.
 5. Register triggers: first part attached, first Burnout, first Schematics tier.
+
+## 7. As built (2026-12-28)
+
+Sections 2 to 4 are built, and so are the Register lines of section 6. Section 5 (items) is not. Where the text above left a gap, this is what the code does. These are working choices, not rulings.
+
+**Burnout**
+- Burnout hurts everyone next to the construct, your side included (RULED by Magos, 2026-12-28). Before this it hurt only enemies. Controlled Demolition's ruled text ("Burnout does not damage your units") means nothing otherwise.
+- Blow the Valve and Emergency Scuttle hurt only enemies, as their texts say.
+- Redline makes each construct act at once and then checks its Heat. The construct still takes its normal action at the end of your turn.
+
+**Constructs**
+- They pick the nearest enemy they can hit, so range, line of sight and a Mortar's minimum all count. One that is frozen, stunned or bound does not act.
+- A turret is a construct that cannot move and shoots at range 2 or more.
+- A side with no Tinker holds at most 2 constructs. The Tinker's own cap and its growth are unchanged.
+- New numbers: a Mortar reaches 4 to 6 tiles. A Prototype has Speed 1, range 3 and Burnout 6. A Capacitor gains at most 1 Volt per hit on a Linked unit, and Discharge uses your fullest one.
+
+**Parts** (`ConstructParts.cs`)
+- 2 slots, or 3 on a Prototype. A part with no use on a construct is refused (Grapple and Furnace need one that attacks).
+- Moving a part takes its HP along but never destroys a construct. If the construct holds several, you choose.
+- Plating's pull on enemies reaches 2 tiles, or 4 on a Prototype.
+
+**Links**
+- Daisy Chain may link you. The construct fires once per attack, at the first enemy struck, and its shot never sets off another Daisy Chain.
+- Trip the Breaker breaks your side's newest Link.
+- Magnetic Clamp with no construct on the board pulls nothing and still deals its damage.
+
+**Learning from losses**
+- Write It Down: parts it keeps are not lost, so they give no Schematics. They wait until a construct has room.
+- The copy gets the lost construct's own parts first, then any that wait.
+- Controlled Demolition gives 2 Schematics for a Burnout instead of 1.
+- Clear the Site deploys a construct card from your hand onto the freed tile. It costs no more mana and discards the card. A half that works once per fight cannot be used this way.
+
+**Upgrades:** all four tiers of the 13 new cards, and the changed tiers of the reworded ones, had no ruling and are Claude's.
+
+**Conductor's Baton** has its new text but keeps its unfinished status, so it does not appear in the game.
+
+**Removed:** the code for runes on tiles and for disruption zones. No card uses it now.
+
+**Checking it:** `python3 tools/combat_playtest/run.py tinker --godot <path>`.

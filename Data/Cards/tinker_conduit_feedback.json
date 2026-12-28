@@ -26,15 +26,23 @@
 		"name": "Workshop",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Etch a workshop rune on a tile within 4. The next construct deployed there enters with +4 HP and +4 damage.",
+		"rules_text": "Attach a Spare Part to a construct you control within 4: +2 damage and +2 HP.",
 		"tags": [],
+		"requires": [
+			"part_room"
+		],
 		"targeting": {
-			"type": "tile",
-			"range": 4
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
 		},
 		"effect": {
-			"type": "etch_ward",
-			"amount": 4
+			"type": "attach_part",
+			"part": "Spare Part",
+			"abbrev": "PART",
+			"damage": 2,
+			"hp": 2
 		}
 	},
 	"upgrades": [
@@ -43,17 +51,12 @@
 			"half": "both",
 			"top_name": "Conduit Feedback+",
 			"bottom_name": "Workshop+",
-			"description": "Feedback caps higher. The workshop etches deeper.",
+			"description": "Feedback caps higher. The part is better made.",
 			"changes": [
 				{
 					"half": "top",
 					"field": "effect.max",
 					"value": 15
-				},
-				{
-					"half": "bottom",
-					"field": "effect.amount",
-					"value": 6
 				},
 				{
 					"half": "top",
@@ -62,8 +65,19 @@
 				},
 				{
 					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Spare Part",
+						"abbrev": "PART",
+						"damage": 3,
+						"hp": 3
+					}
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch a workshop rune on a tile within 4. The next construct deployed there enters with +6 HP and +6 damage."
+					"value": "Attach a Spare Part to a construct you control within 4: +3 damage and +3 HP."
 				}
 			]
 		},
@@ -89,17 +103,23 @@
 			"tier": 2,
 			"half": "bottom",
 			"bottom_name": "Greater Workshop",
-			"description": "Deeper etching.",
+			"description": "A finer lathe.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 8
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Spare Part",
+						"abbrev": "PART",
+						"damage": 4,
+						"hp": 4
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch a workshop rune on a tile within 4. The next construct deployed there enters with +8 HP and +8 damage."
+					"value": "Attach a Spare Part to a construct you control within 4: +4 damage and +4 HP."
 				}
 			]
 		},
@@ -137,31 +157,25 @@
 		{
 			"tier": 3,
 			"half": "bottom",
-			"bottom_name": "Twin Workshops",
-			"description": "Two runes, two forges.",
+			"bottom_name": "Tool Steel",
+			"description": "The part comes with its own housing.",
 			"changes": [
 				{
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "etch_ward",
-						"amount": 6
-					}
-				},
-				{
-					"half": "bottom",
-					"field": "targeting",
-					"value": {
-						"type": "tile_then_tile",
-						"range": 4,
-						"dest_range": 4,
-						"friendly_glyphs": false
+						"type": "attach_part",
+						"part": "Spare Part",
+						"abbrev": "PART",
+						"damage": 4,
+						"hp": 4,
+						"armor": 3
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch 2 workshop runes: one within 4, and one within 4 of the first. The next construct deployed on each enters with +6 HP and +6 damage."
+					"value": "Attach a Spare Part to a construct you control within 4: +4 damage and +4 HP, and +3 armor."
 				}
 			]
 		},
@@ -192,20 +206,24 @@
 			"tier": 4,
 			"half": "bottom",
 			"bottom_name": "Grand Workshop",
-			"description": "The definitive forge.",
+			"description": "The best part on the shelf.",
 			"changes": [
 				{
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "etch_ward",
-						"amount": 10
+						"type": "attach_part",
+						"part": "Spare Part",
+						"abbrev": "PART",
+						"damage": 6,
+						"hp": 6,
+						"armor": 3
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch 2 workshop runes: one within 4, and one within 4 of the first. The next construct deployed on each enters with +10 HP and +10 damage."
+					"value": "Attach a Spare Part to a construct you control within 4: +6 damage and +6 HP, and +3 armor."
 				}
 			]
 		}

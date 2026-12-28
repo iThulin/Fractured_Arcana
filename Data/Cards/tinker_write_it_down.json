@@ -1,0 +1,225 @@
+{
+	"id": "tinker_write_it_down",
+	"status": "ready",
+	"name": "Write It Down",
+	"school": "Tinker",
+	"rarity": "Legendary",
+	"top": {
+		"name": "Write It Down",
+		"mana": 4,
+		"speed": "Studied",
+		"rules_text": "This fight, you gain twice as many Schematics, and a lost construct's parts move to the next one you deploy.",
+		"tags": [],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "write_it_down"
+		}
+	},
+	"bottom": {
+		"name": "That Was Not Supposed to Happen",
+		"mana": 3,
+		"speed": "Reflex",
+		"rules_text": "Deploy a copy of the last construct you lost this fight on an empty tile within 2, with its parts.",
+		"tags": [],
+		"requires": [
+			"lost_construct"
+		],
+		"targeting": {
+			"type": "empty_tile",
+			"range": 2
+		},
+		"effect": {
+			"type": "deploy_copy"
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Write It Down+",
+			"bottom_name": "That Was Not Supposed to Happen+",
+			"description": "The first note is already made. This time it holds.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_schematics",
+								"amount": 1
+							},
+							{
+								"type": "write_it_down"
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 1 Schematics. This fight, you gain twice as many Schematics, and a lost construct's parts move to the next one you deploy."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "deploy_copy",
+						"hp_bonus": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy a copy of the last construct you lost this fight on an empty tile within 2, with its parts. It has +4 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Carbon Copy",
+			"description": "Two pages for the price of one.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 3
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Second Attempt",
+			"description": "You know where the bolts go.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 2
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Bound Volume",
+			"description": "There is an index now.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_schematics",
+								"amount": 1
+							},
+							{
+								"type": "write_it_down"
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 1 Schematics. This fight, you gain twice as many Schematics, and a lost construct's parts move to the next one you deploy. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Improved Version",
+			"description": "The weak point is gone.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "deploy_copy",
+						"hp_bonus": 9
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy a copy of the last construct you lost this fight on an empty tile within 2, with its parts. It has +9 HP."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Korro Method",
+			"description": "If it is not working, it is not finished yet.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_schematics",
+								"amount": 2
+							},
+							{
+								"type": "write_it_down"
+							},
+							{
+								"type": "draw",
+								"count": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 2 Schematics. This fight, you gain twice as many Schematics, and a lost construct's parts move to the next one you deploy. Draw 2 cards."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Reproducible Result",
+			"description": "It works every time.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "deploy_copy",
+								"hp_bonus": 9
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deploy a copy of the last construct you lost this fight on an empty tile within 2, with its parts. It has +9 HP. Draw 1 card."
+				}
+			]
+		}
+	]
+}

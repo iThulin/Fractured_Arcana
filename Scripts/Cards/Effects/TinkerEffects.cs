@@ -13,7 +13,7 @@ using System.Linq;
 // Collaborators:  Effect.cs (EffectBase), ScriptingInterfaces.cs
 //                 (IEffect / IPredicate / PredicateContext),
 //                 ConstructRegistry.cs, TinkerAttunement.cs,
-//                 Unit.Construct.cs, GameState.cs
+//                 Unit.cs, GameState.cs
 // Notes:          The casting Unit is read from GameState
 //                 .ActiveCasterUnit (set by CombatManager before
 //                 resolution). Effects ignore EffectSnapshot.
@@ -34,6 +34,29 @@ internal static class TinkerFx
 
     public static TinkerAttunement Schematics(GameState s) =>
         s?.ActiveCasterUnit?.Attunement as TinkerAttunement;
+
+    /// <summary>The first living unit in the set.</summary>
+    public static Unit FirstTarget(GameState s, TargetSet targets) =>
+        targets?.Items.Select(o => ResolveUnit(s, o)).FirstOrDefault(u => u != null && u.Stats.IsAlive);
+
+    /// <summary>This side's construct standing nearest a unit, or null when it has none.</summary>
+    public static Unit NearestConstruct(GameState s, int team, Unit unit) =>
+        s?.Grid == null || unit?.CurrentTile == null ? null
+            : ConstructRegistry.All(s, team).Where(c => c != unit && c.CurrentTile != null)
+                .MinBy(c => s.Grid.Distance(c.CurrentTile.Axial, unit.CurrentTile.Axial));
+
+    /// <summary>A construct that cannot move, shoots at range and is ready to: the Turret, the
+    /// Grand Turret, the Cannon, the Siege Engine and the Mortar.</summary>
+    public static bool IsReadyTurret(Unit c) =>
+        c != null && c.IsImmobileConstruct && !c.PulseAttack && c.AttackRange >= 2 && c.AttackDamage > 0
+        && c.SetupTurnsRemaining <= 0 && !c.SitsOut && c.CanAct();
+
+    /// <summary>Gives a construct HP back, up to its maximum.</summary>
+    public static void Repair(Unit c, int amount)
+    {
+        c.Stats.Health = Math.Min(c.Stats.MaxHealth, c.Stats.Health + Math.Max(0, amount));
+        c.RefreshHealthBar();
+    }
 
     /// <summary>First target in the set that is a living friendly construct of the caster.</summary>
     public static Unit FirstFriendlyConstruct(GameState s, TargetSet targets)
@@ -141,6 +164,8 @@ public sealed class ScuttleConstructsEffect : EffectBase
 public sealed class RepairConstructsEffect : EffectBase
 {
     private readonly int _amount, _armor;
+    /// <summary>Only constructs that cannot move, or only Linked ones.</summary>
+    public bool ImmobileOnly, LinkedOnly;
     public RepairConstructsEffect(int amount, int armor = 0) { _amount = amount; _armor = armor; }
 
     public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
@@ -149,9 +174,10 @@ public sealed class RepairConstructsEffect : EffectBase
         int healed = 0;
         foreach (var c in ConstructRegistry.All(s, team).ToList())
         {
-            c.Stats.Health = Math.Min(c.Stats.MaxHealth, c.Stats.Health + _amount);
+            if ((ImmobileOnly && !c.IsImmobileConstruct) || (LinkedOnly && !ConduitLinkSystem.IsLinked(c)))
+                continue;
             c.Stats.Armor += _armor;
-            c.RefreshHealthBar();
+            TinkerFx.Repair(c, _amount);
             healed++;
         }
         s?.Log($"[Repair] Mended {healed} construct(s) for {_amount}.");
@@ -201,47 +227,21 @@ public sealed class MasterSchematicEffect : EffectBase
 // ── Full Salvo ──────────────────────────────────────────────────────
 /// <summary>
 /// Every ready construct the caster controls immediately fires at the nearest
-/// living enemy within its attack range (Heat bonus included). Constructs still
-/// in setup, or with no enemy in range, hold fire. Does not consume the normal
+/// enemy it can reach (GameState.ConstructFire, Heat and parts included). Constructs
+/// still in setup, or with no enemy in reach, hold fire. Does not consume the normal
 /// construct-phase activation.
 /// </summary>
 public sealed class ConstructVolleyEffect : EffectBase
 {
     public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
     {
-        if (s?.Grid == null)
+        if (s?.ConstructFire == null)
             return;
 
-        int team = TinkerFx.CasterTeam(s);
         int shots = 0;
-
-        foreach (var c in ConstructRegistry.All(s, team).ToList())
-        {
-            if (c.SetupTurnsRemaining > 0 || c.AttackDamage <= 0 || c.CurrentTile == null)
-                continue;
-
-            Unit target = null;
-            int bestDist = int.MaxValue;
-            foreach (var u in s.UnitsInPlay)
-            {
-                if (u == null || !u.Stats.IsAlive || u.TeamId == team || u.CurrentTile == null)
-                    continue;
-                int d = s.Grid.Distance(c.CurrentTile.Axial, u.CurrentTile.Axial);
-                if (d <= c.AttackRange && d < bestDist)
-                {
-                    bestDist = d;
-                    target = u;
-                }
-            }
-
-            if (target == null)
-                continue;
-
-            int dmg = c.AttackDamage + c.Heat;
-            target.ApplyDamage(dmg);
-            shots++;
-            s.Log($"[Salvo] {c.Name} fires at {target.Name} for {dmg}.");
-        }
+        foreach (var c in ConstructRegistry.All(s, TinkerFx.CasterTeam(s)).ToList())
+            if (s.ConstructTarget(c) is { } target && s.ConstructFire(c, target, 0))
+                shots++;
 
         s?.Log($"[Salvo] {shots} construct(s) opened fire.");
     }

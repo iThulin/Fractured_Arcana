@@ -8,17 +8,21 @@
 		"name": "Impact Calculus",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Push target 4 (collision 4). Collisions with a unit damage both.",
+		"rules_text": "Your construct nearest the target rams it: deal 8 damage to the target and 4 to the construct.",
 		"tags": [],
+		"requires": [
+			"any_construct"
+		],
 		"targeting": {
-			"type": "unit_then_direction",
+			"type": "unit",
 			"range": 3,
+			"los": true,
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "push_aimed",
-			"tiles": 4,
-			"collision_damage": 4
+			"type": "ram",
+			"damage": 8,
+			"recoil": 4
 		}
 	},
 	"bottom": {
@@ -61,16 +65,6 @@
 			"description": "More force, more plating.",
 			"changes": [
 				{
-					"half": "top",
-					"field": "effect.tiles",
-					"value": 5
-				},
-				{
-					"half": "top",
-					"field": "rules_text",
-					"value": "Push target 5 (collision 4). Collisions with a unit damage both."
-				},
-				{
 					"half": "bottom",
 					"field": "effect",
 					"value": {
@@ -101,6 +95,20 @@
 					"half": "bottom",
 					"field": "rules_text",
 					"value": "Gain 5 armor. Your constructs repair 4 HP."
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "ram",
+						"damage": 10,
+						"recoil": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your construct nearest the target rams it: deal 10 damage to the target and 4 to the construct."
 				}
 			],
 			"top_name": "Impact Calculus+",
@@ -109,17 +117,21 @@
 		{
 			"tier": 2,
 			"half": "top",
-			"description": "Impacts hit harder for everyone involved.",
+			"description": "The ram hits harder.",
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.collision_damage",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "ram",
+						"damage": 13,
+						"recoil": 4
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Push target 5 (collision 6). Collisions with a unit damage both."
+					"value": "Your construct nearest the target rams it: deal 13 damage to the target and 4 to the construct."
 				}
 			],
 			"top_name": "Momentum Transfer"
@@ -167,27 +179,21 @@
 		{
 			"tier": 3,
 			"half": "top",
-			"description": "A shove that ends where it hits.",
+			"description": "A braced frame takes less of the blow.",
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.tiles",
-					"value": 6
-				},
-				{
-					"half": "top",
-					"field": "effect.collision_damage",
-					"value": 6
-				},
-				{
-					"half": "top",
-					"field": "effect.damage",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "ram",
+						"damage": 13,
+						"recoil": 2
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Push target 6 (collision 6) and deal 3. Collisions with a unit damage both."
+					"value": "Your construct nearest the target rams it: deal 13 damage to the target and 2 to the construct."
 				}
 			],
 			"top_name": "Terminal Velocity"
@@ -242,16 +248,15 @@
 					"half": "top",
 					"field": "effect",
 					"value": {
-						"type": "push_aimed",
-						"tiles": 6,
-						"collision_damage": 8,
-						"damage": 4
+						"type": "ram",
+						"damage": 18,
+						"recoil": 2
 					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Push target 6 (collision 8) and deal 4. Collisions with a unit damage both."
+					"value": "Your construct nearest the target rams it: deal 18 damage to the target and 2 to the construct."
 				}
 			],
 			"top_name": "Kinetic Overload"

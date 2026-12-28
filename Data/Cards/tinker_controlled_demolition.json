@@ -1,0 +1,240 @@
+{
+	"id": "tinker_controlled_demolition",
+	"status": "ready",
+	"name": "Controlled Demolition",
+	"school": "Tinker",
+	"rarity": "Rare",
+	"top": {
+		"name": "Controlled Demolition",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "For the rest of the fight, your constructs that burn out do not hurt your side and give 2 Schematics, not 1.",
+		"tags": [],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "controlled_demolition",
+			"amount": 2
+		}
+	},
+	"bottom": {
+		"name": "Clear the Site",
+		"mana": 2,
+		"speed": "Reflex",
+		"rules_text": "Destroy a construct you control within 4. Deploy a construct card from your hand onto its tile for free.",
+		"tags": [],
+		"requires": [
+			"construct_in_hand"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "rebuild_from_hand"
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Controlled Demolition+",
+			"bottom_name": "Clear the Site+",
+			"description": "The first lesson is free. It reaches further.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "controlled_demolition",
+								"amount": 2
+							},
+							{
+								"type": "gain_schematics",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, your constructs that burn out do not hurt your side and give 2 Schematics, not 1. Gain 1 Schematics."
+				},
+				{
+					"half": "bottom",
+					"field": "targeting",
+					"value": {
+						"type": "unit",
+						"range": 6,
+						"friendlies_only": true,
+						"constructs_only": true
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Destroy a construct you control within 6. Deploy a construct card from your hand onto its tile for free."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Shaped Charge",
+			"description": "Cheaper to arrange.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 2
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Fast Rebuild",
+			"description": "Less time wasted.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 1
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Test to Failure",
+			"description": "Each failure teaches more.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "controlled_demolition",
+								"amount": 3
+							},
+							{
+								"type": "gain_schematics",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, your constructs that burn out do not hurt your side and give 3 Schematics, not 1. Gain 1 Schematics."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Behind the Rubble",
+			"description": "The old frame covers you.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 4
+							},
+							{
+								"type": "rebuild_from_hand"
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Destroy a construct you control within 6. Deploy a construct card from your hand onto its tile for free. Gain 4 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Planned Collapse",
+			"description": "Exactly as drawn.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "controlled_demolition",
+								"amount": 3
+							},
+							{
+								"type": "gain_schematics",
+								"amount": 1
+							},
+							{
+								"type": "draw",
+								"count": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight, your constructs that burn out do not hurt your side and give 3 Schematics, not 1. Gain 1 Schematics. Draw 2 cards."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Better Than Before",
+			"description": "There is always a next version.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "armor",
+								"amount": 4
+							},
+							{
+								"type": "rebuild_from_hand"
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Destroy a construct you control within 6. Deploy a construct card from your hand onto its tile for free. Gain 4 armor. Draw 1 card."
+				}
+			]
+		}
+	]
+}

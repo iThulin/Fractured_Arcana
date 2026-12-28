@@ -77,6 +77,9 @@ public static class TargetingSummary
                 return new Entry($"Nearest {n.Range}", $"The nearest enemy within {n.Range} of the previous target.", Delivery.Arc);
 
             case SelectUnitThenUnitTarget uu:
+                if (uu.constructsOnly)
+                    return new Entry($"Construct {uu.range}, {(uu.partTo ? "construct" : "ally")} {uu.destRange}",
+                        $"A construct of yours within {uu.range}, then {(uu.partTo ? "another construct" : "an ally")} within {uu.destRange}{(uu.fromFirst ? " of it" : "")}.", Delivery.Arc);
                 return new Entry($"Unit {uu.range}, unit {uu.destRange}", $"A unit within {uu.range}, then a second unit within {uu.destRange}.", Delivery.Arc);
 
             case SelectTileThenTileTarget tt2:

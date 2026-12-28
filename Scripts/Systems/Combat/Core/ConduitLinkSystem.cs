@@ -46,6 +46,8 @@ public sealed class ConduitLink
     public LinkMode Mode;
     public int OwnerTeam;
     public int LineDamage;
+    /// <summary>Daisy Chain: the construct that fires at whatever the other end attacks, else null.</summary>
+    public Unit Relay;
 
     public bool IsAlive =>
         A != null && B != null &&
@@ -73,7 +75,7 @@ public static class ConduitLinkSystem
     }
 
     /// <summary>Creates (or refreshes) a link between two distinct units.</summary>
-    public static void CreatePair(Unit a, Unit b, LinkMode mode, int ownerTeam, int lineDamage)
+    public static void CreatePair(Unit a, Unit b, LinkMode mode, int ownerTeam, int lineDamage, Unit relay = null)
     {
         if (a == null || b == null || a == b) return;
 
@@ -84,13 +86,14 @@ public static class ConduitLinkSystem
                 l.Mode = mode;
                 l.OwnerTeam = ownerTeam;
                 l.LineDamage = Math.Max(l.LineDamage, lineDamage);
+                l.Relay = relay ?? l.Relay;
                 return;
             }
         }
 
         ActiveLinks.Add(new ConduitLink
         {
-            A = a, B = b, Mode = mode, OwnerTeam = ownerTeam, LineDamage = lineDamage
+            A = a, B = b, Mode = mode, OwnerTeam = ownerTeam, LineDamage = lineDamage, Relay = relay
         });
         if (ownerTeam == 0 && !CombatSim.Active)
             RegisterManager.Fire("tinker.first_link");   // C4
@@ -106,6 +109,23 @@ public static class ConduitLinkSystem
 
     public static int CountLinksForTeam(int team) =>
         ActiveLinks.Count(l => l.OwnerTeam == team && l.IsAlive);
+
+    public static bool IsLinked(Unit u) => ActiveLinks.Any(l => l.Contains(u) && l.IsAlive);
+
+    /// <summary>Constructs that fire at whatever this unit attacks.</summary>
+    public static List<Unit> RelaysOf(Unit u) =>
+        ActiveLinks.Where(l => l.Relay != null && l.Relay != u && l.Contains(u) && l.IsAlive)
+                   .Select(l => l.Relay)
+                   .ToList();
+
+    /// <summary>Removes this unit's newest link and returns it, or null when it has none.</summary>
+    public static ConduitLink BreakNewest(Unit u)
+    {
+        var link = ActiveLinks.LastOrDefault(l => l.Contains(u) && l.IsAlive);
+        if (link != null)
+            ActiveLinks.Remove(link);
+        return link;
+    }
 
     public static void ClearTeam(int team) =>
         ActiveLinks.RemoveAll(l => l.OwnerTeam == team);

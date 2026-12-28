@@ -1,0 +1,223 @@
+{
+	"id": "tinker_vent",
+	"status": "ready",
+	"name": "Vent",
+	"school": "Tinker",
+	"rarity": "Common",
+	"top": {
+		"name": "Vent",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Remove all Heat from a construct you control within 4. Deal that much damage to each enemy adjacent to it.",
+		"tags": [],
+		"requires": [
+			"heated_target"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "vent_heat",
+			"bonus": 0
+		}
+	},
+	"bottom": {
+		"name": "Stoke",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "A construct you control within 4 gains 1 Heat and repairs 3 HP.",
+		"tags": [],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "repair_construct",
+			"amount": 3,
+			"heat": 1
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Vent+",
+			"bottom_name": "Stoke+",
+			"description": "A wider nozzle. Mends more.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "vent_heat",
+						"bonus": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Remove all Heat from a construct you control within 4. Deal that much damage, plus 2, to each enemy adjacent to it."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 5,
+						"heat": 1
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "A construct you control within 4 gains 1 Heat and repairs 5 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Pressure Release",
+			"description": "More steam behind it.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "vent_heat",
+						"bonus": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Remove all Heat from a construct you control within 4. Deal that much damage, plus 4, to each enemy adjacent to it."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Banked Fire",
+			"description": "It keeps itself going.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Clean Exhaust",
+			"description": "The machine is better for it.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "vent_heat",
+								"bonus": 4
+							},
+							{
+								"type": "repair_construct",
+								"amount": 4
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Remove all Heat from a construct you control within 4. Deal that much damage, plus 4, to each enemy adjacent to it. The construct repairs 4 HP."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Heat Treatment",
+			"description": "Hardened by the fire.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 5,
+						"heat": 1,
+						"armor": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "A construct you control within 4 gains 1 Heat and repairs 5 HP. It gains 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Blowdown",
+			"description": "Everything goes at once.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "vent_heat",
+								"bonus": 7
+							},
+							{
+								"type": "repair_construct",
+								"amount": 4
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Remove all Heat from a construct you control within 4. Deal that much damage, plus 7, to each enemy adjacent to it. The construct repairs 4 HP."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Tempered Core",
+			"description": "Stronger than it was built.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 8,
+						"heat": 1,
+						"armor": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "A construct you control within 4 gains 1 Heat and repairs 8 HP. It gains 4 armor."
+				}
+			]
+		}
+	]
+}

@@ -35,7 +35,8 @@ public partial class CombatManager
 
     // Route every cast through the same hand handler as a player drop.
     // The temporary control is never attached to the scene.
-    private bool PlayHalf(Unit actor, Card card, bool top, Unit target, Vector2I tile, string action)
+    private bool PlayHalf(Unit actor, Card card, bool top, Unit target, Vector2I tile, string action,
+        TileData second = null)
     {
         int health = PlayHealth(target);
         int casts = State.SpellsCastThisTurn;
@@ -47,6 +48,13 @@ public partial class CombatManager
         {
             ui.SetCard(card);
             OnCardDroppedOnTile(ui, top, grid.GetTileView(tile));
+            if (TwoStepPending && second != null && _twoStepLegalTiles.Contains(second.Axial))
+            {
+                _twoStepChoice = second;   // as TryHandleTwoStepClick does with the second click
+                ClearTwoStepHighlight();
+                OnCardDroppedOnTile(ui, top, grid.GetTileView(tile));
+            }
+            ClearTwoStep();
             played = !actor.DeckData.Hand.Contains(card) || (action != "reflex" && State.SpellsCastThisTurn > casts);
         }
         finally
@@ -94,6 +102,7 @@ public partial class CombatManager
                         {
                             "Cascade Bolt" => 7,
                             "Spell Weave" or "Disrupt" or "Lash Out" or "Arc Bolt" => 5,
+                            "Impact Calculus" => 8,
                             "Surge Bolt" => 3 * (1 + State.SpellsCastThisTurn),
                             "Creeping Thorn" or "Stolen Moment" or "Arcane Missile" => 3,
                             "Sink" => 2,
@@ -140,12 +149,17 @@ public partial class CombatManager
                     if (contact || u.CurrentActionPoints == 0)
                         Add(name == "Patience" ? 8 : 6, u, "support");
                 }
-                else if (name is "Deploy Turret" or "Deploy Cannon" or "Deploy Sentinel")
+                else if (name is "Vent" or "Bolt-On Furnace" or "Bolt-On Grapple" or "Plating Kit" or "Workshop")
+                {
+                    foreach (var c in ConstructRegistry.All(State, 0).Where(c => PlayDistance(u, c) <= 4))
+                        Add(name == "Vent" ? 6 * c.Heat : 15, c, "support");
+                }
+                else if (name is "Deploy Turret" or "Deploy Cannon" or "Deploy Sentinel" or "Deploy Mortar" or "Prototype")
                 {
                     if (h.Targeting is not SelectEmptyTileTarget deploy)
                         continue;
                     bool guard = name == "Deploy Sentinel";
-                    int reach = name == "Deploy Cannon" ? 5 : 3;
+                    int reach = name switch { "Deploy Cannon" => 5, "Deploy Mortar" => 6, _ => 3 };
                     List<Unit> near = targets.Where(e => !e.IsMapObject && PlayDistance(u, e) <= reach + deploy.Range + 1).ToList();
                     if (!near.Any() && !(PlayDefending && _objectiveZone.Contains(PlayPosition(u))))
                         continue;

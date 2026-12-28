@@ -25,7 +25,7 @@
 		"name": "Magnetic Clamp",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Pull target enemy 2 tiles toward you, then deal 4 damage.",
+		"rules_text": "If you control a construct, pull target enemy 2 tiles toward the nearest one. Then deal 4 damage.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
@@ -38,7 +38,8 @@
 			"steps": [
 				{
 					"type": "pull",
-					"tiles": 2
+					"tiles": 2,
+					"to_construct": true
 				},
 				{
 					"type": "damage",
@@ -56,11 +57,6 @@
 			"description": "The clamp strikes harder on arrival.",
 			"changes": [
 				{
-					"half": "bottom",
-					"field": "effect.steps[1].amount",
-					"value": 6
-				},
-				{
 					"half": "top",
 					"field": "targeting",
 					"value": {
@@ -77,8 +73,26 @@
 				},
 				{
 					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "pull",
+								"tiles": 2,
+								"to_construct": true
+							},
+							{
+								"type": "damage",
+								"amount": 6
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull target enemy 2 tiles toward you, then deal 6 damage."
+					"value": "If you control a construct, pull target enemy 2 tiles toward the nearest one. Then deal 6 damage."
 				}
 			]
 		},
@@ -120,13 +134,26 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[0].tiles",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "pull",
+								"tiles": 3,
+								"to_construct": true
+							},
+							{
+								"type": "damage",
+								"amount": 6
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull target enemy 3 tiles toward you, then deal 6 damage."
+					"value": "If you control a construct, pull target enemy 3 tiles toward the nearest one. Then deal 6 damage."
 				}
 			]
 		},
@@ -168,13 +195,26 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.steps[1].amount",
-					"value": 8
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "pull",
+								"tiles": 3,
+								"to_construct": true
+							},
+							{
+								"type": "damage",
+								"amount": 8
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull target enemy 3 tiles toward you, then deal 8 damage."
+					"value": "If you control a construct, pull target enemy 3 tiles toward the nearest one. Then deal 8 damage."
 				}
 			]
 		},
@@ -216,7 +256,7 @@
 			"tier": 4,
 			"half": "bottom",
 			"bottom_name": "Tractor Clamp",
-			"description": "Dragged in, pinned, punished.",
+			"description": "Dragged in, slowed, punished.",
 			"changes": [
 				{
 					"half": "bottom",
@@ -226,7 +266,8 @@
 						"steps": [
 							{
 								"type": "pull",
-								"tiles": 3
+								"tiles": 3,
+								"to_construct": true
 							},
 							{
 								"type": "damage",
@@ -234,7 +275,7 @@
 							},
 							{
 								"type": "apply_status",
-								"status": "rooted",
+								"status": "slowed",
 								"duration": 1
 							}
 						]
@@ -243,7 +284,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Pull target enemy 3 tiles toward you, then deal 8 damage. The target is Rooted for 1 turn."
+					"value": "If you control a construct, pull target enemy 3 tiles toward the nearest one. Then deal 8 damage. The target is Slowed for 1 turn."
 				}
 			]
 		}

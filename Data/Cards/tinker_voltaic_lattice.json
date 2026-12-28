@@ -25,21 +25,23 @@
 		}
 	},
 	"bottom": {
-		"name": "Disruption Field",
+		"name": "Deploy Disruptor",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Project a disruption zone (radius 2) on target tile within 4 for 3 turns: enemies inside take 3 damage and are Slowed each round.",
-		"tags": [],
+		"rules_text": "Deploy a Disruptor on an empty tile within 4 (HP 6). At the end of your turn, each enemy within 2 of it takes 3 damage and is Slowed for 1 turn.",
+		"tags": [
+			"construct"
+		],
 		"targeting": {
-			"type": "tile",
+			"type": "empty_tile",
 			"range": 4
 		},
 		"effect": {
-			"type": "disruption_field",
-			"radius": 2,
-			"damage": 3,
-			"slows": true,
-			"turns": 3
+			"type": "summon",
+			"unit": "disruptor",
+			"count": 1,
+			"hp_bonus": 0,
+			"damage_bonus": 0
 		}
 	},
 	"upgrades": [
@@ -47,18 +49,13 @@
 			"tier": 1,
 			"half": "both",
 			"top_name": "Voltaic Lattice+",
-			"bottom_name": "Disruption Field+",
-			"description": "The node endures. The field bites harder.",
+			"bottom_name": "Deploy Disruptor+",
+			"description": "The node endures. The Disruptor bites harder.",
 			"changes": [
 				{
 					"half": "top",
 					"field": "effect.hp_bonus",
 					"value": 3
-				},
-				{
-					"half": "bottom",
-					"field": "effect.damage",
-					"value": 4
 				},
 				{
 					"half": "top",
@@ -67,8 +64,19 @@
 				},
 				{
 					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "disruptor",
+						"count": 1,
+						"hp_bonus": 0,
+						"damage_bonus": 1
+					}
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Project a disruption zone (radius 2) on target tile within 4 for 3 turns: enemies inside take 4 damage and are Slowed each round."
+					"value": "Deploy a Disruptor on an empty tile within 4 (HP 6). At the end of your turn, each enemy within 2 of it takes 4 damage and is Slowed for 1 turn."
 				}
 			]
 		},
@@ -93,18 +101,24 @@
 		{
 			"tier": 2,
 			"half": "bottom",
-			"bottom_name": "Wider Field",
-			"description": "The static reaches further.",
+			"bottom_name": "Plated Disruptor",
+			"description": "A shell around the coil.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.radius",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "disruptor",
+						"count": 1,
+						"hp_bonus": 5,
+						"damage_bonus": 1
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Project a disruption zone (radius 3) on target tile within 4 for 3 turns: enemies inside take 4 damage and are Slowed each round."
+					"value": "Deploy a Disruptor on an empty tile within 4 (HP 11). At the end of your turn, each enemy within 2 of it takes 4 damage and is Slowed for 1 turn."
 				}
 			]
 		},
@@ -129,18 +143,24 @@
 		{
 			"tier": 3,
 			"half": "bottom",
-			"bottom_name": "Storm Field",
-			"description": "The field bites harder.",
+			"bottom_name": "Storm Disruptor",
+			"description": "The static bites harder.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.damage",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "disruptor",
+						"count": 1,
+						"hp_bonus": 5,
+						"damage_bonus": 2
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Project a disruption zone (radius 3) on target tile within 4 for 3 turns: enemies inside take 5 damage and are Slowed each round."
+					"value": "Deploy a Disruptor on an empty tile within 4 (HP 11). At the end of your turn, each enemy within 2 of it takes 5 damage and is Slowed for 1 turn."
 				}
 			]
 		},
@@ -170,18 +190,19 @@
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.turns",
-					"value": 6
-				},
-				{
-					"half": "bottom",
-					"field": "effect.damage",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "summon",
+						"unit": "disruptor",
+						"count": 1,
+						"hp_bonus": 9,
+						"damage_bonus": 4
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Project a disruption zone (radius 3) on target tile within 4 for 6 turns: enemies inside take 5 damage and are Slowed each round."
+					"value": "Deploy a Disruptor on an empty tile within 4 (HP 15). At the end of your turn, each enemy within 2 of it takes 7 damage and is Slowed for 1 turn."
 				}
 			]
 		}

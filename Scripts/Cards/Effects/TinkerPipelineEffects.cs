@@ -6,84 +6,19 @@ using System.Linq;
 // ============================================================
 // TinkerPipelineEffects.cs
 //
-// Purpose:        The three Tinker cards that touch the cast /
-//                 deploy / damage pipeline rather than the
-//                 construct phase:
-//                   • Etching Ward: inscribe a tile rune; the
-//                     next construct deployed there enters with a
-//                     bonus (a tile-scoped Master Schematic).
+// Purpose:        The Tinker cards that touch the cast / damage
+//                 pipeline rather than the construct phase:
 //                   • Redirector Field: reroute the owner's next
 //                     incoming damage to a construct.
 //                   • Familiar: an echo aura (created on deploy)
 //                     that replays the owner's spells while alive.
 // Layer:          Effects
-// Collaborators:  CombatManager.Constructs.cs (summon handler reads
-//                 EtchingSystem.ConsumeWard; ConfigureTinkerConstruct
+// Collaborators:  CombatManager.Constructs.cs (ConfigureTinkerConstruct
 //                 creates FamiliarEchoAura), Unit.ConduitLink.cs
 //                 (RedirectCharges), PersistentEffect.cs,
 //                 GameState.cs (LastResolvedItem), TinkerEffects.cs
 //                 (TinkerFx)
-//
-// WIRING REQUIRED:
-//   • CombatManager._Ready          → `EtchingSystem.Clear();`
-//   • RegisterSummonHandler (4a)    → fold ConsumeWard into the bonus
 // ============================================================
-
-/// <summary>Static registry of tile wards (Etching). A ward grants a one-time deploy bonus to the next construct placed on that tile. Reset per combat.</summary>
-public static class EtchingSystem
-{
-    private static readonly Dictionary<Vector2I, int> Wards = new();
-
-    public static void Clear() => Wards.Clear();
-
-    public static void Inscribe(Vector2I axial, int amount)
-    {
-        if (amount <= 0) return;
-        int existing = Wards.TryGetValue(axial, out var v) ? v : 0;
-        Wards[axial] = Math.Max(existing, amount);
-    }
-
-    /// <summary>Returns the ward bonus on a tile and removes it (single use). 0 if none.</summary>
-    public static int ConsumeWard(Vector2I axial)
-    {
-        if (Wards.TryGetValue(axial, out var v))
-        {
-            Wards.Remove(axial);
-            return v;
-        }
-        return 0;
-    }
-}
-
-// ── Etching Ward ───────────────────────────────────────────────────
-/// <summary>Inscribes a ward on every targeted tile. The next construct deployed there enters with +amount HP and primary stat.</summary>
-public sealed class EtchWardEffect : EffectBase
-{
-    private readonly int _amount;
-    public EtchWardEffect(int amount) { _amount = amount; }
-
-    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
-    {
-        var tiles = new HashSet<Vector2I>();
-        if (targets != null)
-        {
-            foreach (var o in targets.Items)
-            {
-                var tile = InterfaceHelpers.ResolveTile(s, o);
-                if (tile != null)
-                    tiles.Add(tile.Axial);
-            }
-        }
-        if (tiles.Count == 0 && s?.ActiveCasterUnit?.CurrentTile != null)
-            tiles.Add(s.ActiveCasterUnit.CurrentTile.Axial);
-
-        foreach (var axial in tiles)
-        {
-            EtchingSystem.Inscribe(axial, _amount);
-            s?.Log($"[Etching] Ward inscribed at {axial} (+{_amount} to next construct).");
-        }
-    }
-}
 
 // ── Redirector Field ────────────────────────────────────────────────
 /// <summary>Arms the caster so the next instance of damage they would take is rerouted in full to their sturdiest construct. Each cast adds one more.</summary>

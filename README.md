@@ -395,7 +395,7 @@ Both `top` and `bottom` use the same structure. The optional `channel` field ins
 | `tags` | string[] | ✓ | Element/school tags. Open-ended string array. Use `[]` for halves with no tag identity. Common values: `"fire"`, `"ice"`, `"storm"`, `"stone"`. New tags can be added freely for new schools. |
 | `targeting` | Targeting | ✓ | See Section 5.3 |
 | `effect` | Effect | ✓ | See Section 5.4. Must have a non-empty `type`. |
-| `requires` | string[] | - | Pre-cast validation. Card is unplayable unless all checks pass. Valid values: `"fire_tile"`, `"ice_tile"`, `"storm_tile"`, `"stone_tile"`, `"empty_tile"`, `"ally_adjacent"`, `"enemy_adjacent"` |
+| `requires` | string[] | - | Pre-cast validation. Card is unplayable unless all checks pass. Valid values: `"fire_tile"`, `"ice_tile"`, `"storm_tile"`, `"stone_tile"`, `"empty_tile"`, `"ally_adjacent"`, `"enemy_adjacent"`. The class cards add more: `Schemas/card.schema.json` holds the full list. |
 | `channel` | CardHalf | - | Optional. The channeled variant of this half. Same structure. Convention: `"speed": "Reaction"` on channel variants. |
 
 ---
@@ -406,6 +406,7 @@ Both `top` and `bottom` use the same structure. The optional `channel` field ins
 |------|-----------|-------------|
 | `self` | - | Caster only |
 | `unit` | `range`, `enemies_only`, `los`, `delivery` | Single unit within range. `los: true` requires line of sight. `delivery` is `arc` (default: magic goes over low cover) or `bolt` (flies straight: cannot target a unit behind full cover, and low cover soaks it; implies `los`). See `docs/cover_and_zoc_v1.md`. |
+| `unit_then_unit` | `range`, `dest_range`, `enemies_only`, `friendlies_only`, `constructs_only`, `from_first`, `part_to` | Two clicks: a unit, then a second unit. `from_first` measures the second pick from the first unit. `part_to` asks for a construct with room for a part of the first. |
 | `tile` | `range` | Any tile within range, regardless of occupant |
 | `aoe` | `radius`, `enemies_only`, `include_tiles` | All valid targets within `radius` spread steps of the aim point. Burst fill: stops at walls, wraps around pillars, spends +1 step to cross low cover. |
 | `line` | `length`, `enemies_only`, `include_tiles` | All tiles/units in a line from caster |

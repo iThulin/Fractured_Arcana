@@ -199,7 +199,7 @@ public sealed class RootDragEffect : EffectBase
 			.OrderBy(u => s.Grid.Distance(u.CurrentTile.Axial, casterUnit.CurrentTile.Axial)).ToList();
 		foreach (Unit unit in caught)
 		{
-			PullEffect.PullToward(s, unit, casterUnit, Tiles);
+			PullEffect.Toward(s.Grid, unit, casterUnit.CurrentTile.Axial, Tiles);
 			if (unit.Stats.IsAlive && !unit.IsDeathQueued)
 				s.Growth.RootUnit(unit, Duration);
 		}

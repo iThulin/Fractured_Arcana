@@ -178,7 +178,6 @@ public partial class CombatManager : Node3D
         CombatPresenter.Ensure(this);   // spell_vfx_pipeline_v1: presentation seam
         ConduitLinkSystem.Clear();
         ImbuementField.Clear();   // the last fight's ground marks never show on this one (S4a); the map's own stamp after this
-        EtchingSystem.Clear();
         ElementReactions.Reset();
         ElementReactions.Log = line => State?.Log(line);
         Me = State.PlayerA;
@@ -198,6 +197,7 @@ public partial class CombatManager : Node3D
         InstallIntentTime();  // Chronomancer Defer / Advance hooks
         InstallAnchorHooks(); // Temporal Anchor lethal save
         InstallSpiritHooks();
+        InstallConstructHooks();
         InstallEnchanterHooks(); // Names break on walk; breaks feed the Weave
         InstallLeafHooks();      // Arcanist leaf: on-demand recital
         InstallAnnotatorHooks(); // Arcanist: Purloin's seam
@@ -383,6 +383,7 @@ public partial class CombatManager : Node3D
         UninstallAnchorHooks();
         UninstallEnchanterHooks();
         UninstallSpiritHooks();
+        UninstallConstructHooks();
         UninstallAnnotatorHooks();
         ElementReactions.Log = null;
         StopTutorialMoments();   // a checklist stops listening with its fight
@@ -1762,6 +1763,7 @@ public partial class CombatManager : Node3D
         int range = 0;
         if (unit.AuraArmor > 0)  range = Math.Max(range, unit.AuraArmorRange);
         if (unit.AuraDamage > 0) range = Math.Max(range, unit.AuraDamageRange);
+        if (unit.PulseAttack)    range = Math.Max(range, unit.AttackRange);
         if (range <= 0)
             return;
 
@@ -3048,7 +3050,8 @@ public partial class CombatManager : Node3D
 
         if (ts is SelectUnitThenUnitTarget uu)
         {
-            var from = selectedUnit?.CurrentTile?.Axial ?? victim.CurrentTile.Axial;
+            var from = uu.fromFirst ? victim.CurrentTile.Axial
+                : selectedUnit?.CurrentTile?.Axial ?? victim.CurrentTile.Axial;
             foreach (var u in State.UnitsInPlay)
             {
                 if (u == null || !IsInstanceValid(u) || u == victim || !u.Stats.IsAlive || u.CurrentTile == null)
@@ -3056,6 +3059,8 @@ public partial class CombatManager : Node3D
                 if (uu.enemyOnly && u.TeamId == selectedUnit?.TeamId)
                     continue;
                 if (uu.friendlyOnly && u.TeamId != selectedUnit?.TeamId)
+                    continue;
+                if (uu.partTo && !victim.Parts.Any(p => ConstructParts.Fits(u, p)))
                     continue;
                 if (grid.Distance(from, u.CurrentTile.Axial) > uu.destRange)
                     continue;
@@ -3568,8 +3573,14 @@ public partial class CombatManager : Node3D
     /// Move one step toward target (existing behaviour, extracted).
     private async System.Threading.Tasks.Task MoveToward(Unit enemy, Unit target)
     {
+        if (StepToward(enemy, target))
+            await ToSignal(GetTree().CreateTimer(0.35f), "timeout");
+    }
+
+    private bool StepToward(Unit enemy, Unit target)
+    {
         if (!IsValidActor(enemy) || !IsValidActor(target))
-            return;
+            return false;
 
         // Find the actual next step along a navigable path, not just the
         // closest reachable tile. This avoids getting stuck on obstacle walls
@@ -3594,13 +3605,13 @@ public partial class CombatManager : Node3D
             }
 
             if (bestMove == enemy.CurrentTile.Axial)
-                return; // truly stuck
+                return false; // truly stuck
 
             nextStep = grid.GetTile(bestMove);
         }
 
         if (nextStep == null)
-            return;
+            return false;
 
         // Only move there if it's within this turn's movement range
         int pathCost = grid.GetMoveCostTo(enemy, nextStep);
@@ -3608,16 +3619,15 @@ public partial class CombatManager : Node3D
         {
             // First step is too far for one AP spend. This shouldn't happen
             // since BFS neighbors are always adjacent, but guard anyway
-            return;
+            return false;
         }
 
-        if (enemy.TryMoveTo(grid, nextStep))
-        {
-            string msg = $"{enemy.Name} moves toward {target.Name}.";
-            GD.Print(msg);
-            combatUI?.AppendActionLog(msg);
-            await ToSignal(GetTree().CreateTimer(0.35f), "timeout");
-        }
+        if (!enemy.TryMoveTo(grid, nextStep))
+            return false;
+        string msg = $"{enemy.Name} moves toward {target.Name}.";
+        GD.Print(msg);
+        combatUI?.AppendActionLog(msg);
+        return true;
     }
 
     /// Move to a specific distance from target (Ranger/Wizard kiting). Tier-2 economy:
@@ -3713,8 +3723,8 @@ public partial class CombatManager : Node3D
     // every enemy attack now routes ExecuteIntent -> StrikeTile -> ResolveStrike, and
     // this method had zero callers. It also carried one of the two stale
     // ResolveRetaliation call sites (Riposte now hangs off Unit.OnStruck instead).
-    // PerformRangedAttack is KEPT, because Tinker constructs still call it.
-
+    // PerformRangedAttack followed it on 2026-12-28: constructs attack through ConstructFire
+    // (CombatManager.Constructs.cs).
 
     /// <summary>Riposte: a defender with RetaliateDamage strikes back at whoever just hit it.
     /// Called from HandleUnitAttacked (2026-10-27), so it answers every enemy hit, including
@@ -3732,51 +3742,6 @@ public partial class CombatManager : Node3D
                                   $"for {defender.RetaliateDamage}!");
         attacker.ApplyDamage(defender.RetaliateDamage);
         NoteTutorialRiposte(defender, attacker);   // the practical's riposte step
-    }
-
-    private async System.Threading.Tasks.Task PerformRangedAttack(Unit enemy, Unit target, int bonusDamage = 0)
-    {
-        if (!IsValidActor(enemy) || !IsValidActor(target))
-            return;
-
-        int dist = grid.Distance(enemy.CurrentTile, target.CurrentTile);
-        if (dist > enemy.AttackRange)
-        {
-            GD.Print($"{enemy.Name}: target out of range for ranged attack.");
-            return;
-        }
-
-        // ── Line of sight check ───────────────────────────────────────────
-        if (!grid.HasLineOfSight(enemy.CurrentTile.Axial, target.CurrentTile.Axial))
-        {
-            GD.Print($"{enemy.Name} has no line of sight to {target.Name}.");
-            combatUI?.AppendActionLog($"{enemy.Name} has no line of sight!");
-            return;
-        }
-
-        int dmg = enemy.ModifyOutgoingAttackDamage(
-            (enemy.AttackDamage > 0 ? enemy.AttackDamage : 4) + bonusDamage);
-        if (dmg <= 0)
-        {
-            combatUI?.AppendActionLog($"{enemy.Name}'s shot misses {target.Name}.");
-            return;
-        }
-
-        string msg = $"{enemy.Name} shoots {target.Name} for {dmg} damage.";
-        GD.Print(msg);
-        combatUI?.AppendActionLog(msg);
-
-        CombatPresenter.EmitStrike(enemy, target, Delivery.Bolt);   // spell_vfx_pipeline_v1 §5 phase 2
-        target.ApplyDamage(dmg, enemy, Delivery.Bolt);
-        // Riposte moved to the single OnStruck hook (HandleUnitStruck) 2026-07-28.
-        // Calling it here too would fire it twice for the one live caller of this
-        // method (Tinker constructs, CombatManager.Constructs.cs).
-
-        RefreshSelectedUnitUI();
-        RefreshEnemyRoster();
-        RefreshPlayerUnitBar();
-        RefreshDeckCounts();
-        await ToSignal(GetTree().CreateTimer(0.35f), "timeout");
     }
 
     private bool IsValidActor(Unit u) =>
@@ -5730,6 +5695,8 @@ public partial class CombatManager : Node3D
         int bestDist = int.MaxValue;
         Unit bestTaunter = null;
         int bestTauntDist = int.MaxValue;
+        Unit drawer = null;   // Plating Kit: the nearest one that this enemy stands close enough to
+        int drawerDist = int.MaxValue;
         foreach (var player in FoesOf(enemy))
         {
             if (player == null || !IsInstanceValid(player))
@@ -5744,10 +5711,14 @@ public partial class CombatManager : Node3D
             { bestDist = dist; best = player; }
             if (player.IsTaunting && dist < bestTauntDist)
             { bestTauntDist = dist; bestTaunter = player; }
+            if (dist <= player.DrawsWithin && dist < drawerDist)
+            { drawerDist = dist; drawer = player; }
         }
 
         if (enemy.IsRisen)
             return best;
+        if (drawer != null)
+            return MirrorPick(drawer);
         if (bestTaunter != null && bestTauntDist <= bestDist + 1)
             return MirrorPick(bestTaunter);
         // A gate door is a target only while it bars the way (CombatManager.SiegeDoors.cs).
@@ -5799,7 +5770,7 @@ public partial class CombatManager : Node3D
                     GD.Print($"[Summon] Construct cap reached for team {teamId}, so {unitKind} was not deployed.");
                     return null;
                 }
-                schematicBonus = ConsumeDeployBonus(teamId) + EtchingSystem.ConsumeWard(tile.Axial);
+                schematicBonus = ConsumeDeployBonus(teamId);
             }
 
             if (!isWildlife)
@@ -5907,6 +5878,10 @@ public partial class CombatManager : Node3D
                     case "tinker_barrier":
                     case "tinker_colossus":
                     case "foundry":
+                    case "mortar":
+                    case "prototype":
+                    case "capacitor":
+                    case "disruptor":
                         {
                             var st = TinkerConstructStats(unitKind);
                             scene = DummyUnitScene;
@@ -6591,6 +6566,25 @@ public partial class CombatManager : Node3D
                     }
                     break;
 
+                case "part_room":
+                case "attacker_part_room":
+                case "part_on_target":
+                case "setup_target":
+                case "overheated_target":
+                case "heated_target":
+                case "linked_target":
+                case "any_construct":
+                case "any_turret":
+                case "any_linked_enemy":
+                case "any_linked_construct":
+                case "charged_capacitor":
+                case "construct_in_hand":
+                case "lost_construct":
+                    failReason = ConstructGate(req.ToLowerInvariant(), FirstTargetTile(targets)?.Occupant);
+                    if (failReason != null)
+                        return false;
+                    break;
+
                 case "any_harvest":
                 case "adjacent_growth":
                 case "growth_within_3":
@@ -6946,6 +6940,11 @@ public partial class CombatManager : Node3D
 
                 if (_twoStepChoice == null)
                 {
+                    // What the card needs of the first unit is known now, before a second click.
+                    if (!CheckCastRequirements(resolvedHalf, new TargetSet { Items = { victim } }, out var early))
+                    { CastFail($"{resolvedHalf.Name}: {early}"); return; }
+                    if (ts is SelectUnitThenUnitTarget { constructsOnly: true } && !TwoStepLegalTiles(victim, ts).Any())
+                    { CastFail($"{resolvedHalf.Name}: no unit can be the second pick for {victim.Name}."); return; }
                     _pausedChannel = isChanneling;
                     BeginTwoStep(cardUi, isTop, tile, victim, ts, resolvedHalf);
                     return;                      // not a failure; the cast is PAUSED
