@@ -1751,6 +1751,24 @@ public partial class Unit : Node3D
         SetProcessUnhandledInput(false);
     }
 
+    /// <summary>A fallen unit stands up again on this tile, with nothing left on it from before
+    /// (a set piece's gate, docs/archmage_set_pieces_v1.md). It acts from its side's next turn.</summary>
+    public void StandUp(TileData tile, int health)
+    {
+        CombatPresenter.ForgetDeath(this);
+        IsDeathQueued = false;
+        FellOn = null;
+        Stats.StatusEffects?.Clear();
+        _gainedThisTurn.Clear();
+        Stats.Health = Math.Clamp(health, 1, Stats.MaxHealth);
+        CurrentActionPoints = 0;
+        SetProcessInput(true);
+        SetProcessUnhandledInput(true);
+        Visible = true;
+        PlaceOnTile(tile);
+        Redraw();
+    }
+
     /// <summary>Takes HP away without a hit: shield, armor and on-hit rules do not apply.</summary>
     public void LoseHealth(int amount)
     {

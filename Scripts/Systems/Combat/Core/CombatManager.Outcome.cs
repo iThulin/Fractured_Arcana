@@ -306,6 +306,8 @@ public partial class CombatManager
     {
         get
         {
+            if (SetPieceFight)
+                return false;   // the pause menu leaves it, at no cost
             // C5: the debug launcher's "Allow Withdraw" box offers it off the field.
             if (PlayerSession.DebugCombat && PlayerSession.DebugAllowWithdraw && !ScriptedFight)
                 return true;
@@ -548,7 +550,7 @@ public partial class CombatManager
     {
         if (_playtestView != Key.None)
             RefreshPlaytestView();
-        if (SlayActive || ReachActive || CaptureActive || _objective?.Kind == CombatObjectiveDef.KindHoldZone
+        if (_setPiece != null || SlayActive || ReachActive || CaptureActive || _objective?.Kind == CombatObjectiveDef.KindHoldZone
             || grid?.PlaceWardSite != null
             || EncounterDirector.Active?.Objective.Kind == CombatObjectiveDef.KindAnnihilate)
             RefreshObjectiveBanner();   // no-ops unless the line changed (leader health, who is on the marked ground)

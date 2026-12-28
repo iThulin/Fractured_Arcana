@@ -1,0 +1,56 @@
+{
+  "id": "conductor",
+  "displayName": "The Long Table",
+  "recipe": "abbey_long_table",
+  "terrain": "Ruins",
+  "archmageUnit": "conductor_ondria",
+  "archmageName": "Ondria Vell",
+  "guestUnit": "conductor_honored_dead",
+  "names": [
+    "Old Tam",
+    "Marrow Kate",
+    "Quiet Ferris",
+    "Dunstan the Cooper",
+    "Widow Hale",
+    "Little Orrin",
+    "Pell Ashby",
+    "Sister Vane"
+  ],
+  "stages": [
+    {
+      "title": "The porch",
+      "line": "My regulars have the door, love. Learn their names on your way through them.",
+      "rule": "Get through the door. Work the Gate Winch, break the gate, or defeat everyone here.",
+      "goal": "Open the gate: work its winch, break it, or defeat everyone here",
+      "units": [
+        "conductor_honored_dead",
+        "conductor_honored_dead",
+        "conductor_honored_dead",
+        "conductor_wake_keeper"
+      ]
+    },
+    {
+      "title": "The long table",
+      "line": "The table's laid. They'll keep getting up until somebody sits with them.",
+      "rule": "Three guests rise again each time they fall. End a round with one of your units on a marked grave and that guest is settled for good. The gate opens when all 3 are settled, or after 5 rounds. Every guest you leave can be raised against you in the last stage.",
+      "goal": "End a round with a unit on each marked grave",
+      "rounds": 5,
+      "units": [
+        "conductor_wake_keeper"
+      ]
+    },
+    {
+      "title": "The choir",
+      "line": "Last orders. You left some of mine standing, so they'll stand with me.",
+      "lineDone": "Last orders, love. You sat with every one of them. I'll remember that.",
+      "rule": "Defeat Ondria Vell to win. Every second round she raises a guest you did not settle, at half health, on the marked tile. If anyone stands on that tile when the round ends, nobody rises.",
+      "ruleDone": "Defeat Ondria Vell to win. You settled all 3 guests, so she has nobody left to raise.",
+      "goal": "Defeat Ondria Vell",
+      "units": [
+        "conductor_ondria",
+        "conductor_honored_dead",
+        "conductor_wake_keeper"
+      ]
+    }
+  ]
+}

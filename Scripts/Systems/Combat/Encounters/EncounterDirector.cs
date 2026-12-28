@@ -84,6 +84,9 @@ public static class EncounterDirector
         if (debug && string.IsNullOrEmpty(forcedId))
             return;   // a debug fight uses a template only when the launcher names one
 
+        if (!string.IsNullOrEmpty(EncounterContextCarrier.Current.SetPieceId))
+            return;   // a set piece is complete as it stands
+
         EnsureLoaded();
         if (_templates.Count == 0)
             return;
@@ -131,7 +134,12 @@ public static class EncounterDirector
         var chosenRecipes = eligibleRecipes[pick];
         string recipe = chosenRecipes[(int)(GD.Randi() % (uint)chosenRecipes.Count)];
 
-        if (cur.Objective == null)
+        if (chosen.SetPiece.Length > 0)
+        {
+            SetPieceRegistry.Apply(cur, SetPieceRegistry.Get(chosen.SetPiece), cur.DifficultyMult);
+            EncounterContextCarrier.SetContext(cur.TerrainType, EncounterTier.Boss, EncounterContextCarrier.NeighborTerrains);
+        }
+        else if (cur.Objective == null)
         {
             var def = EncounterPoolLoader.BuildObjective(chosen.Objective, $"template:{chosen.Id}");
             if (def == null && !IsAnnihilate(chosen.Objective.Kind))
@@ -241,6 +249,11 @@ public static class EncounterDirector
 
         if (strict)
         {
+            if (t.SetPiece.Length > 0)
+            {
+                why = "only an archmage's own fight uses it.";
+                return null;
+            }
             if (t.Tiers.Count > 0 && !t.Tiers.Contains(tierKey))
             {
                 why = $"tier '{tierKey}' is not one of its tiers.";
@@ -414,6 +427,13 @@ public static class EncounterDirector
         if (string.IsNullOrEmpty(t.Id))
         {
             GD.PushWarning("[Director] a template has no id; skipped.");
+            return null;
+        }
+
+        t.SetPiece = ReadString(item, "set_piece", "").Trim();
+        if (t.SetPiece.Length > 0 && SetPieceRegistry.Get(t.SetPiece) == null)
+        {
+            GD.PushWarning($"[Director] template '{t.Id}': no set piece '{t.SetPiece}'; skipped.");
             return null;
         }
 

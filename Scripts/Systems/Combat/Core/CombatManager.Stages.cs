@@ -92,6 +92,16 @@ public partial class CombatManager
             }
             _placeGatePieces.Add(pieces);
 
+            // Only the fight's own rule opens this gate: no winch, and it cannot be broken.
+            if (!grid.PlaceStageHasWinch(stage))
+            {
+                foreach (Unit piece in pieces)
+                    piece.IsInvulnerable = true;
+                _placeGateWinches.Add(null);
+                GD.Print($"[Stages] stage {stage + 1}: {pieces.Count} gate piece(s), held shut.");
+                continue;
+            }
+
             // The winch may have been stood on a neighbouring tile: the nearest one within two.
             Vector2I winchAt = grid.PlaceStageWinch(stage);
             Unit winch = null;
@@ -127,7 +137,8 @@ public partial class CombatManager
         if (!_placeStageExplained && combatUI != null)
         {
             _placeStageExplained = true;
-            combatUI.AppendActionLog(_placeStageCount == 1
+            if (_setPiece == null)   // a set piece explains each stage as it opens
+                combatUI.AppendActionLog(_placeStageCount == 1
                 ? "The way ahead is gated. Work its Gate Winch (Interact, beside it), break the gate, or defeat every enemy on this ground, and the gate opens."
                 : $"The way ahead is gated {_placeStageCount} times. Work a gate's Gate Winch (Interact, beside it), break the gate, or defeat every enemy on open ground, and that gate opens.");
         }
@@ -150,13 +161,16 @@ public partial class CombatManager
                 breached = true;
         // A gate none of whose pieces could be stood is no gate: it opens with the ground cleared.
         bool cleared = _placeStageSawEnemy && alive == 0;
-        if (!breached && !cleared)
+        bool held = GateIsHeld(stage);
+        if (held ? !HeldGateIsDue() : !breached && !cleared)
             return;
+        if (_setPiece != null && !playerUnits.Exists(IsPartyUnit))
+            return;   // nobody is left to go through it
 
         _placeStageBusy = true;
         try
         {
-            OpenNextPlaceStage(stage, breached);
+            OpenNextPlaceStage(stage, breached, held);
         }
         finally
         {
@@ -164,7 +178,7 @@ public partial class CombatManager
         }
     }
 
-    private void OpenNextPlaceStage(int stage, bool breached)
+    private void OpenNextPlaceStage(int stage, bool breached, bool held)
     {
         _placeStageNext = stage + 1;
 
@@ -181,9 +195,17 @@ public partial class CombatManager
         int opened = grid.OpenPlaceStage(stage);
         _zoneRenderer?.DrawPlaceEdges(grid);
         bool last = stage == _placeStageCount;
-        combatUI?.AppendActionLog(breached
+        combatUI?.AppendActionLog(held
+            ? "The gate ahead opens, and the ground behind it is part of the fight now."
+            : breached
             ? "The gate is down. The ground behind it is part of the fight now."
             : "No enemy is left on this ground. The gate ahead opens and the ground behind it is part of the fight now.");
+
+        if (_setPiece != null)
+        {
+            OpenSetPieceStage(stage);
+            return;
+        }
 
         // The stage's defenders, from the fight's own roster, at its post. A middle
         // stage is held by a little over half the roster's number, the last by half.
@@ -219,22 +241,7 @@ public partial class CombatManager
             if (placed > 0)
             {
                 PostPlaceGuard(arrived, stage);
-                RefreshEnemyRoster();
-                // A plan for each newcomer, as PlanAllEnemyIntents makes one. The
-                // plans the player has already read are left as they are.
-                foreach (Unit enemy in arrived)
-                {
-                    if (!IsValidActor(enemy))
-                        continue;
-                    enemy.AttackTiming = IntentTiming.Normal;
-                    enemy.CurrentIntent = PlanIntent(enemy);
-                    if (enemy.CurrentIntent != null)
-                        enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed
-                            || AlwaysShowPlan(enemy);
-                    ForecastNextBeat(enemy);
-                    UpdateIntentDisplay(enemy);
-                }
-                RefreshThreatTiles();
+                PlanArrivals(arrived);
                 _placeStageSawEnemy = true;
             }
         }
@@ -248,6 +255,26 @@ public partial class CombatManager
 
         GD.Print($"[Stages] stage {stage + 1} opened ({(breached ? "gate down" : "ground cleared")}): " +
                  $"{opened} tile(s) unsealed, {placed} defender(s) placed.");
+    }
+
+    /// <summary>A plan for each newcomer, as PlanAllEnemyIntents makes one. The plans the
+    /// player has already read are left as they are.</summary>
+    private void PlanArrivals(List<Unit> arrived)
+    {
+        RefreshEnemyRoster();
+        foreach (Unit enemy in arrived)
+        {
+            if (!IsValidActor(enemy))
+                continue;
+            enemy.AttackTiming = IntentTiming.Normal;
+            enemy.CurrentIntent = PlanIntent(enemy);
+            if (enemy.CurrentIntent != null)
+                enemy.CurrentIntent.Revealed = enemy.IntentPermanentlyRevealed
+                    || AlwaysShowPlan(enemy);
+            ForecastNextBeat(enemy);
+            UpdateIntentDisplay(enemy);
+        }
+        RefreshThreatTiles();
     }
 
     // ── Measuring (place_first_maps_v1 section 7, advancing_fights_v1 AF0) ───

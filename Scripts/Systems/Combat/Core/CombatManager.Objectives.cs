@@ -90,7 +90,9 @@ public partial class CombatManager
             return false;
 
         var points = new List<Vector2I>();
-        if (ReachActive && _placeStageNext <= _placeStageCount)
+        if (_setPiece != null && SetPieceStage == 2)
+            points.AddRange(GuestMarks().Select(m => m.At));
+        else if ((ReachActive || _setPiece != null) && _placeStageNext <= _placeStageCount)
             points.Add(grid.PlaceStageWinch(_placeStageNext));
         else if (IsValidActor(_wardUnit))
             points.Add(_wardUnit.CurrentTile.Axial);
@@ -151,6 +153,8 @@ public partial class CombatManager
         ArmTutorialSteps();          // C4: the trial's checklist (CombatManager.Tutorial.cs)
         ArmSundering();              // S1: the Sundering's sentence and volleys (CombatManager.Sundering.cs)
         _zoneRenderer?.ClearObjectiveZone();
+
+        InitSetPiece(def);
 
         if (def == null)
             return;
@@ -758,6 +762,8 @@ public partial class CombatManager
             return TutorialBannerText();   // C4: the checklist replaces the line
         if (SunderingArmed)
             return SunderingBannerText();  // S1: the sentence so far replaces the line
+        if (_setPiece != null)
+            return SetPieceBanner();       // the stage, its task and what is left of it
         if (_objective == null && !ObjectiveWavesPending)
             return EncounterDirector.Active?.Objective.Kind == CombatObjectiveDef.KindAnnihilate
                 ? $"Clear the position · Enemies left {CountEnemiesLeft()}" : "";

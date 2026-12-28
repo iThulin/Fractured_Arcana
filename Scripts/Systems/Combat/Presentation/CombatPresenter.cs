@@ -159,6 +159,16 @@ public partial class CombatPresenter : Node
         return true;
     }
 
+    /// <summary>Unit.StandUp: the body stays. A death still waiting its turn on screen no longer hides it.</summary>
+    public static void ForgetDeath(Unit u)
+    {
+        if (Current != null && GodotObject.IsInstanceValid(Current))
+        {
+            Current._pendingDeath.Remove(u);
+            Current._freeAfterDeath.Remove(u);
+        }
+    }
+
     /// <summary>Unit.PlaceOnTile: the rules position changed. Returns true when the
     /// presenter will move the body itself (tween, in queue order); false when the
     /// caller must snap now (no presenter, sim, or a fresh spawn with no prior tile).</summary>
@@ -453,9 +463,8 @@ public partial class CombatPresenter : Node
     {
         var u = ev.Victim;
         await Wait(DeathHold / speed);
-        if (u != null && GodotObject.IsInstanceValid(u))
-            u.Visible = false;
-        _pendingDeath.Remove(u);
+        if (_pendingDeath.Remove(u) && u != null && GodotObject.IsInstanceValid(u))
+            u.Visible = false;   // unless it has stood up since (ForgetDeath)
         if (_freeAfterDeath.Remove(u) && u != null && GodotObject.IsInstanceValid(u))
             u.QueueFree();
     }

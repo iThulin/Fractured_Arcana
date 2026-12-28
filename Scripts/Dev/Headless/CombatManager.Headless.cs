@@ -81,7 +81,15 @@ public partial class CombatManager
     /// new scene's player goes on from this point, and this one stops.</summary>
     private async Task PlayMoment()
     {
-        if (HeadlessCombat.Moments.Length == 0 || PlayFinished)
+        if (PlayFinished)
+            return;
+        if (_setPiece?.CheckpointDue == true)
+        {
+            for (int i = 0; i < 30 && !FightIsQuiet; i++)
+                await PlayFrame();
+            KeepSetPieceGate();   // a set piece is kept at each gate in every run
+        }
+        if (HeadlessCombat.Moments.Length == 0)
             return;
         for (int i = 0; i < 30 && !FightIsQuiet; i++)
             await PlayFrame();
@@ -213,6 +221,16 @@ public partial class CombatManager
                 await WaitForPlayStack();
                 await RunElementalistDrill();
             }
+            if (test.Drill == "set_piece")
+            {
+                await WaitForPlayStack();
+                if (_playReopened)
+                    await CheckSetPieceRestart();
+                else
+                    await RunSetPieceDrill();
+                if (_playLeft)
+                    return;
+            }
 
             while (!PlayFinished && roundNumber <= test.RoundLimit)
             {
@@ -247,18 +265,7 @@ public partial class CombatManager
                 if (PlayFinished)
                     break;
                 _playOpen.Clear();
-                OnEndTurnPressed();
-                if (_endTurnConfirmPending)
-                    OnEndTurnPressed();
-                int frames = 0;
-                while (!PlayFinished && (roundNumber == _playedRound || currentPhase != CombatPhase.PlayerTurn ||
-                    enemyPhaseRunning || _triggerDrainRunning || PriorityWindowOpen))
-                {
-                    if (++frames > 1200)
-                        throw new TimeoutException($"Turn {_playedRound} stalled in {currentPhase}.");
-                    await PlayFrame();
-                }
-                await PlayFrame();
+                await PlayEndTurn();
             }
             await PlayFrame();
             PlayLedgerRound();

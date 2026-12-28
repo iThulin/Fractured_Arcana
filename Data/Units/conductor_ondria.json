@@ -1,0 +1,18 @@
+{
+  "id": "conductor_ondria",
+  "threatLabel": "Ondria Vell",
+  "role": "boss",
+  "factionId": "conductor",
+  "intelDescription": "Shoots from up to 4 tiles away and backs off when you come close. Every second round she raises a guest you did not settle, at half health, on the marked tile. Put a unit on that tile and nobody rises.",
+  "maxHealth": 50,
+  "baseSpeed": 2,
+  "readiness": 5,
+  "armor": 0,
+  "attackRange": 4,
+  "attackDamage": 4,
+  "preferredDistance": 3,
+  "behaviorKey": "ranged_kite",
+  "colorR": 0.36,
+  "colorG": 0.23,
+  "colorB": 0.48
+}

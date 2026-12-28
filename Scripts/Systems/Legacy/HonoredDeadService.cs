@@ -70,6 +70,20 @@ public static class HonoredDeadService
         GD.Print($"[HonoredDead] Recorded: {unit.Name} ({save.HonoredDead.Count} total).");
     }
 
+    /// <summary>The unit stood up again (a set piece's gate), so its newest record goes.</summary>
+    public static void Forget(Unit unit)
+    {
+        List<HonoredDeadRecord> all = SaveManager.ActiveSave?.HonoredDead;
+        int at = all?.FindLastIndex(r => r.WasAlly && r.CompanionId.Length > 0 && r.CompanionId == unit.CompanionId) ?? -1;
+        if (at < 0) return;
+        all.RemoveAt(at);
+        // Claims are kept by index: the ones after it move down with their records.
+        List<int> claims = _claimedThisCombat.Where(i => i != at).Select(i => i > at ? i - 1 : i).ToList();
+        _claimedThisCombat.Clear();
+        _claimedThisCombat.UnionWith(claims);
+        SaveManager.MarkDirty();
+    }
+
     // ── Claiming records for spirit summons ──────────────────────────
 
     // Priority:

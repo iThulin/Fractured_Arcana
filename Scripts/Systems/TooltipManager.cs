@@ -163,6 +163,10 @@ public partial class TooltipManager : Control
         else if (!tile.IsWalkable)
             AddColoredRow("Impassable", "", UITheme.Warning);
 
+        // A set piece's marked tile: a grave, a seat (CombatManager.SetPieces.cs).
+        if (HexGridManager.PlaceMarkNotes.TryGetValue(tile, out string markNote))
+            AddRow(markNote, "");
+
         // Hazard
         if (tile.IsHazardous)
             AddColoredRow("Hazardous:", "damages units", UITheme.Warning);

@@ -168,6 +168,10 @@ public sealed class PlaceStage
     public readonly List<Vector2> Gate = new();
     /// <summary>Where the gate's winch stands: on the side the party comes from.</summary>
     public Vector2 Winch;
+    /// <summary>The gate has no winch: only the fight's own rule opens it (docs/archmage_set_pieces_v1.md).</summary>
+    public bool Held;
+    /// <summary>Tiles this stage's own rule uses: graves, seats. In the order the rule takes them.</summary>
+    public readonly List<Vector2> Sites = new();
     /// <summary>Where this stage's defenders are placed when it opens.</summary>
     public Vector2 Post;
 }
@@ -464,7 +468,8 @@ public static class PlaceRegistry
                             stage.Areas.Add((a.GetString() ?? "").Trim());
                 ReadPoints(stageItem, "gate", stage.Gate);
                 ReadPoints(stageItem, "defence", stage.Defence);
-                TryReadPoint(stageItem, "winch", out stage.Winch);
+                ReadPoints(stageItem, "sites", stage.Sites);
+                stage.Held = !TryReadPoint(stageItem, "winch", out stage.Winch);
                 TryReadPoint(stageItem, "post", out stage.Post);
                 foreach (string areaId in stage.Areas)
                     if (place.FindArea(areaId) == null)

@@ -36,6 +36,10 @@ public sealed class EncounterTemplate
     /// the fight has none of its own.</summary>
     public ObjectiveData Objective = new();
 
+    /// <summary>The set piece this template opens (Data/SetPieces), or empty. Only the debug
+    /// launcher and the headless player use such a template: a real pick never chooses it.</summary>
+    public string SetPiece = "";
+
     /// <summary>Recipe ids this template may be fought on.</summary>
     public List<string> Recipes = new();
 

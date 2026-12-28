@@ -119,6 +119,13 @@ internal static class CombatMapVerifier
                 foreach (int seed in seeds)
                     tested.Add(Check(host, scene, seed, recipe, kind == CombatObjectiveDef.KindReach, template));
             }
+            if (recipe == "ruined_abbey")
+            {
+                EncounterTemplate table = EncounterDirector.DebugTemplate("ondria_table");
+                Require(table != null, "Missing Ondria's fight");
+                foreach (int seed in new[] { 1, 2 })
+                    tested.Add(Check(host, scene, seed, "abbey_long_table", false, table));
+            }
             Require(tested.SetEquals(place.Fights.Select(f => f.Id)), $"Untested fight in {recipe}");
         }
     }
@@ -161,6 +168,11 @@ internal static class CombatMapVerifier
                 Require((grid.OpeningObjective?.Kind ?? CombatObjectiveDef.KindAnnihilate) == grid.PlaceObjectiveKind,
                     "Invalid objective");
             }
+            if (template?.SetPiece.Length > 0)
+            {
+                grid.AllowOpeningCover = false;
+                grid.EnemySpawnOverride = "midpoint";
+            }
             if (reach)
             {
                 grid.BoardGrow = 3;
@@ -173,7 +185,7 @@ internal static class CombatMapVerifier
             inspect?.Invoke(grid);
 
             bool village = recipe.StartsWith("village", StringComparison.Ordinal);
-            bool push = recipe == "village_push" || template?.Id is "abbey_procession" or "observatory_crossing";
+            bool push = recipe == "village_push" || template?.Id is "abbey_procession" or "observatory_crossing" or "ondria_table";
             Require(grid.PlaceGatedStages == (push ? 2 : 0), "Wrong number of gates");
             Require(grid.SpawnSlots.Count == grid.PlayerSpawnCount + grid.EnemySpawnCount, "Missing spawn");
             Require(grid.SpawnSlots.Select(s => s.Coord).Distinct().Count() == grid.SpawnSlots.Count, "Duplicate spawn");
@@ -210,10 +222,17 @@ internal static class CombatMapVerifier
             {
                 Require(grid.PlaceStageGate(i).Count > 0, "Empty gate");
                 Require(!open.Contains(grid.EnemyLayoutAnchor), "Exit open too soon");
-                Vector2I winch = grid.PlaceStageWinch(i);
-                Require(grid.GetTile(winch).IsWalkable && grid.GetNeighbors(winch).Any(open.Contains), "Winch inaccessible");
+                Require(template?.SetPiece.Length > 0 || grid.PlaceStageHasWinch(i), "Gate without a winch");
+                if (grid.PlaceStageHasWinch(i))
+                {
+                    Vector2I winch = grid.PlaceStageWinch(i);
+                    Require(grid.GetTile(winch).IsWalkable && grid.GetNeighbors(winch).Any(open.Contains), "Winch inaccessible");
+                }
                 Require(grid.OpenPlaceStage(i) > 0, "Stage had no ground");
                 open = Walk(grid, i);
+                Require(grid.PlaceStageSites(i).Count == (template?.SetPiece.Length > 0 ? 3 : 0)
+                    && grid.PlaceStageSites(i).Distinct().Count() == grid.PlaceStageSites(i).Count
+                    && grid.PlaceStageSites(i).All(s => open.Contains(s) && grid.InPlaceStage(s, i)), "Marked site cut off");
                 Require(open.Contains(grid.PlaceStagePost(i)), "New defenders cut off");
                 if (defence)
                     CheckDefence(grid, open, i);
@@ -222,7 +241,7 @@ internal static class CombatMapVerifier
                 Require(open.Contains(grid.EnemyLayoutAnchor), "Far end cut off");
             if (template != null && !village)
             {
-                Require(grid.ActivePlaceId == recipe, "Unexpected fallback");
+                Require(grid.ActivePlaceId == (template.SetPiece.Length > 0 ? "ruined_abbey" : recipe), "Unexpected fallback");
                 CheckFieldGround(grid, open);
                 return grid.ActiveFightId;
             }
@@ -381,7 +400,8 @@ internal static class CombatMapVerifier
         if (grid.BarrierBreach.HasValue)
             objects.UnionWith(grid.PendingMapObjects.Select(o => o.coord));
         for (int i = stage + 1; i <= grid.PlaceGatedStages; i++)
-            objects.Add(grid.PlaceStageWinch(i));
+            if (grid.PlaceStageHasWinch(i))
+                objects.Add(grid.PlaceStageWinch(i));
         Vector2I start = from ?? grid.SpawnZones.Find(z => z.Side == HexGridManager.SpawnSide.Player).Anchor;
         Require(grid.GetTile(start).IsWalkable && !objects.Contains(start), "Start blocked");
         var seen = new HashSet<Vector2I> { start };

@@ -3517,6 +3517,7 @@ public partial class CombatManager : Node3D
         if (ResolveDeadline())
             return;
 
+        EndSetPieceRound();         // archmage set pieces: who stands on which grave
         roundNumber++;
 
         // O-track: THE round boundary. Every objective state change (rounds
@@ -3543,6 +3544,7 @@ public partial class CombatManager : Node3D
         EvaluateObjectiveRoundBoundary();
         if (currentPhase == CombatPhase.Victory || currentPhase == CombatPhase.Defeat)
             return;
+        TurnSetPieceRound();        // a held gate opens, or the archmage's rule takes its step
 
         // U3c: regrowth asks "did it take THRESHOLD damage this round?", so the tally
         // resets as the round turns over, after the enemy phase has read it and before
@@ -3949,7 +3951,7 @@ public partial class CombatManager : Node3D
             _marginaliaFightTally[unit.FactionId] = famKills + 1;
         }
 
-        if (!ScriptedFight)   // C4 (P-1): the prologue keeps no honored dead
+        if (!ScriptedFight && _setPiece?.Named.Contains(unit) != true)   // C4 (P-1): the prologue keeps no honored dead; an archmage's named dead are not yours
             HonoredDeadService.RecordDeath(unit);
         if (unit.IsConstruct)          // ← feed Schematics on any construct loss
             RegisterConstructLoss(unit);
@@ -4023,6 +4025,8 @@ public partial class CombatManager : Node3D
             if (!u.Stats.IsAlive)
             {
                 list.RemoveAt(i);
+                if (KeepFallen(u))
+                    continue;   // a set piece's gate stands them up again
                 // Now safe to actually free the node, since nothing references it.
                 // Presentation seam (spell_vfx_pipeline_v1): unless its death visual
                 // is still queued, in which case the presenter frees it afterwards.
@@ -4131,7 +4135,8 @@ public partial class CombatManager : Node3D
         bool incomingDefenders = allEnemiesDead && _objective?.Rounds > 0
             && _objective.Kind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindProtect
             && !string.IsNullOrEmpty(EncounterDirector.ActiveId) && NextArrival() != null;
-        if (allEnemiesDead && !incomingDefenders && !ObjectiveWavesPending && !SunderingEndsOnSentence && !CaptureActive && !RitualActive)
+        if (allEnemiesDead && !incomingDefenders && !ObjectiveWavesPending && !SunderingEndsOnSentence && !CaptureActive && !RitualActive
+            && _setPiece == null)   // a set piece is won by its archmage's fall
             return DeclareVictory();
 
         if (allPlayersDead)
@@ -4191,6 +4196,13 @@ public partial class CombatManager : Node3D
     {
         currentPhase = CombatPhase.Defeat;
         RefreshPhaseUI();
+        if (OfferGateRestart())
+            return true;   // the player answers first (CombatManager.SetPieces.cs)
+        return SettleDefeat();
+    }
+
+    private bool SettleDefeat()
+    {
         GD.Print("=== DEFEAT ===");
         combatUI?.AppendActionLog("Defeat.");
         CombatTelemetry.EndFight(false, roundNumber);
@@ -5041,6 +5053,7 @@ public partial class CombatManager : Node3D
         // objective: the launcher's own dropdown is the source of truth there.
         if (EncounterContextCarrier.HasEncounter &&
             EncounterContextCarrier.Current.Objective == null &&
+            !SetPieceFight &&
             EncounterDirector.Active == null &&   // an explicit annihilation also has a null objective
             !PlayerSession.DebugCombat &&
             !ScriptedFight)   // C4: a scripted fight keeps its authored objective, or none
@@ -5125,7 +5138,7 @@ public partial class CombatManager : Node3D
                 (obj.ZoneAnchor == "midpoint" || obj.ZoneAnchor == "center");
             ConfigureGridForReach(obj);   // C2: a larger board, the enemy in the middle, a way through (CombatManager.Reach.cs)
             grid.OpeningObjective = obj;
-            grid.AllowOpeningCover = !ScriptedFight && EncounterRouter.Instance?.ExamFitting == null
+            grid.AllowOpeningCover = !ScriptedFight && !SetPieceFight && EncounterRouter.Instance?.ExamFitting == null
                 && (string.IsNullOrEmpty(forcedRecipe) || PlayerSession.DebugCombat
                     || grid.MapRecipeId is "village_place" or "village_push");
             grid.PlaceObjectiveKind = obj?.Kind ?? EncounterDirector.Active?.Objective.Kind ?? "";   // a place picks the fight that suits the objective (HexGridManager.Places.cs)
@@ -5182,7 +5195,7 @@ public partial class CombatManager : Node3D
         grid.InjectedMapEvents.Clear();
         // C4: a scripted fight (the prologue) is exactly as authored; no straggler joins it.
         // PC1: a debug fight still gets none, unless the launcher named a template.
-        if (EncounterContextCarrier.HasEncounter && !ScriptedFight &&
+        if (EncounterContextCarrier.HasEncounter && !ScriptedFight && !SetPieceFight &&
             (!PlayerSession.DebugCombat || EncounterDirector.Active != null))
         {
             var cur = EncounterContextCarrier.Current;
@@ -5585,6 +5598,7 @@ public partial class CombatManager : Node3D
         if (PlayerSession.DebugCombat)
             InspectOpening();
         ScaleExamToWizard();   // E4: a declaration exam fits its apparatus to the wizard (CombatManager.Exam.cs)
+        BeginSetPiece();       // archmage set pieces: the first stage's names and rule
         RefreshEnemyRoster();
     }
 

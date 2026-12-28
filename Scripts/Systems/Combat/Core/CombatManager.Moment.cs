@@ -157,7 +157,7 @@ public partial class CombatManager
     /// <summary>Every frame: record once the fight has stood still after an input.</summary>
     private void KeepMoment()
     {
-        if (!_momentDue || !SceneMoments.Keeping)
+        if (!_momentDue && _setPiece?.CheckpointDue != true || !SceneMoments.Keeps)
         {
             return;
         }
@@ -174,17 +174,22 @@ public partial class CombatManager
         }
         if (++_momentStill >= StillFrames)
         {
-            RecordMoment();
+            if (SceneMoments.Keeping)
+            {
+                RecordMoment();
+            }
+            KeepSetPieceGate();   // a debug fight keeps only this one, in memory
         }
     }
 
     /// <summary>Record now if the fight is quiet (End Turn, and closing the game). Otherwise the last record
-    /// stands, which is the fight before the action that is still resolving.</summary>
-    internal void RecordMoment()
+    /// stands, which is the fight before the action that is still resolving. False when the fight as it stands
+    /// is not the last record.</summary>
+    internal bool RecordMoment()
     {
         if (_momentFailed || !FightIsQuiet || combatUI?.IsBuilt != true || deckManager == null)
         {
-            return;
+            return false;
         }
         _momentDue = false;
         _momentStill = 0;
@@ -205,12 +210,14 @@ public partial class CombatManager
                         moment.UnitsHidden.Add(!unit.Visible);
                     }
                 });
+            return true;
         }
         catch (StateGraphException e)
         {
             // The record before this one stands. Trying again after every click would fail the same way.
             _momentFailed = true;
             GD.PushError($"CombatManager: This fight cannot be saved where it stands: {e.Message}.");
+            return false;
         }
     }
 
@@ -337,7 +344,7 @@ public partial class CombatManager
             if (!unit.Stats.IsAlive)
             {
                 unit.Visible = false;   // its fall may have been still on screen
-                if (!playerUnits.Contains(unit) && !enemyUnits.Contains(unit))
+                if (!playerUnits.Contains(unit) && !enemyUnits.Contains(unit) && _setPiece?.Fallen.Contains(unit) != true)
                 {
                     GetTree().CreateTimer(FallenBodySeconds).Timeout += () =>
                     {
@@ -401,6 +408,11 @@ public partial class CombatManager
         RefreshAllReactionZones();
         QueueGrowthPreview();
         _zoneRenderer?.DrawPlaceEdges(grid);
+        DrawSetPieceMarks();
+        if (_setPiece != null && _slayTarget != null)
+        {
+            MarkMissionTarget(_slayTarget);
+        }
 
         Unit was = selectedUnit;
         selectedUnit = null;

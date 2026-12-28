@@ -21,7 +21,8 @@ using Godot;
 //
 //                 Never costs an Anchor: a fight the wizard is not in,
 //                 a scripted fight (EncounterRouter.SuppressRewards), an
-//                 exam, the Convergence, a debug fight.
+//                 exam, the Convergence, a debug fight, an archmage's
+//                 set piece (docs/archmage_set_pieces_v1.md, AF-3).
 // Layer:          Data / rules
 // Collaborators:  CycleState (AnchorsSpent, TimelineLost), EncounterRouter
 //                 (the lost fight), CombatManager.SpawnTestUnits (who was

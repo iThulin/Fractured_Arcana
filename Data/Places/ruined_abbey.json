@@ -109,6 +109,16 @@
       "stages": [{"areas": ["narthex"]}, {"areas": ["western_door", "cloister"], "gate": [[-12.12, 0], [-11.26, -1.5], [-11.26, 1.5]], "winch": [-13.86, 1.5], "post": [5.2, 0], "defence": [[-2, -6], [-2, 6], [5, 3]]}, {"areas": ["eastern_door", "choir"], "gate": [[8.66, 0], [9.53, -1.5], [9.53, 1.5]], "winch": [6.06, -1.5], "post": [17.3, 0], "defence": [[16, -4], [16, 4], [21, 0]]}]
     },
     {
+      "id": "long_table",
+      "defence": [[-16, -3], [-16, 4], [-14, -1]],
+      "areas": ["narthex", "western_door", "cloister", "eastern_door", "choir"],
+      "suits": ["archmage"],
+      "party": [-28, 0],
+      "middle": [-16, 0],
+      "enemy": [19, 0],
+      "stages": [{"areas": ["narthex"]}, {"areas": ["western_door", "cloister"], "gate": [[-12.12, 0], [-11.26, -1.5], [-11.26, 1.5]], "winch": [-13.86, 1.5], "post": [5.2, 0], "defence": [[-2, -6], [-2, 6], [5, 3]], "sites": [[-3.46, -6], [4.33, -4.5], [0, 6]]}, {"areas": ["eastern_door", "choir"], "gate": [[8.66, 0], [9.53, -1.5], [9.53, 1.5]], "post": [20.78, 0], "defence": [[16, -4], [16, 4], [21, 0]], "sites": [[16.45, -4.5], [16.45, 4.5], [21.65, -4.5]]}]
+    },
+    {
       "id": "abbey_relic",
       "defence": [[3, 11], [4, 20], [9, 13]],
       "areas": ["infirmary", "graves", "east_yard", "covered_way", "grave_path"],

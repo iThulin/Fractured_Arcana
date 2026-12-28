@@ -409,6 +409,28 @@
       ]
     },
     {
+      "id": "ondria_table",
+      "display_name": "Ondria: The Long Table",
+      "set_piece": "conductor",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "abbey_long_table"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "Ruins"
+      ]
+    },
+    {
       "id": "abbey_relic",
       "display_name": "Defend the Abbey Relic",
       "tiers": [
