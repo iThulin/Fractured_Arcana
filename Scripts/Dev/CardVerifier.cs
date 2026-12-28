@@ -242,6 +242,11 @@ public static partial class CardVerifier
         if (rarity != null && !Enum.TryParse<CardRarity>(rarity, true, out _))
             run.Warnings.Add($"{file}: unknown rarity '{rarity}'");
 
+        // The pool decides who is offered the card, so every Adept card names one.
+        string pool = GetString(root, "pool");
+        if (school == "adept" ? pool is not ("fundamentals" or "adept") : pool != null)
+            run.Errors.Add($"{file}: 'pool' must be fundamentals or adept on an Adept card, and absent on any other ('{pool}')");
+
         // ── Halves ──────────────────────────────────────────────────
         bool hasTop = root.TryGetProperty("top", out _);
         bool hasBottom = root.TryGetProperty("bottom", out _);

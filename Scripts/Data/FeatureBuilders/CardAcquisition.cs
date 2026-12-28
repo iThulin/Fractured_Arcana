@@ -97,6 +97,7 @@ public static class CardAcquisition
         var pool = CardDatabase.Blueprints
             .Where(b => b.School == school
                      && b.Rarity == CardRarity.Rare
+                     && CardDatabase.MayDraft(b, save)
                      && !known.Contains(b.Id)
                      && !MarginaliaService.IsMarginaliaCard(b.Id))
             .ToList();

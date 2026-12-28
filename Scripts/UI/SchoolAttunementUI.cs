@@ -45,6 +45,11 @@ public partial class SchoolAttunementUI : PanelContainer
 	private ProgressBar _weaveBar;
 	private Label _weaveTierLabel;
 
+	// ── Adept UI: one symbol per school, lit once the party has played it this turn
+	private GameState _breadthState;
+	private Label _breadthCount;
+	private readonly Dictionary<CardSchool, PanelContainer> _breadthChips = new();
+
 	// ── UI refs ─────────────────────────────────────────────────────
 	private VBoxContainer _container;
 	private Label _titleLabel;
@@ -134,6 +139,17 @@ public partial class SchoolAttunementUI : PanelContainer
 
 		_currentUnit = unit;
 
+		// An Adept has no resource of its own. Its panel shows what the whole party has played.
+		if (unit?.School == CardSchool.Adept && unit.DeckData != null && _breadthState != null && _container != null)
+		{
+			if (_breadthChips.Count == 0)
+				RebuildForSchool(CardSchool.Adept);
+			_currentSchool = CardSchool.Adept;
+			RefreshBreadth();
+			_container.Visible = true;
+			return;
+		}
+
 		if (unit == null || unit.Attunement == null)
 		{
 			if (_container != null)
@@ -197,7 +213,12 @@ public partial class SchoolAttunementUI : PanelContainer
 			RefreshWilding();
 		if (_boundTinker != null)
 			RefreshTinker();
+		if (_breadthChips.Count > 0)
+			RefreshBreadth();
 	}
+
+	/// <summary>The fight whose played schools the Adept's row shows.</summary>
+	public void BindBreadth(GameState state) => _breadthState = state;
 
 	public void UseExternalContainer(VBoxContainer externalContainer)
 	{
@@ -208,6 +229,7 @@ public partial class SchoolAttunementUI : PanelContainer
         UnbindAttunement();
 		_container = externalContainer;
 		_currentSchool = CardSchool.Adept; // force full rebuild on next ShowForUnit
+		_breadthChips.Clear();
 
 		// If ShowForUnit already ran before wiring, redo it now into the correct container
 		if (_currentUnit != null)
@@ -225,6 +247,8 @@ public partial class SchoolAttunementUI : PanelContainer
 		foreach (Node child in _container.GetChildren())
 			child.QueueFree();
 		_elementBars.Clear();
+		_breadthChips.Clear();
+		_breadthCount = null;
 		_wildingBar = null;
 		_wildingTierLabel = null;
 		_wildingEffectLabel = null;
@@ -268,6 +292,10 @@ public partial class SchoolAttunementUI : PanelContainer
 			case CardSchool.Druid:
 				_titleLabel.Text = "The Wilding";
 				BuildWildingUI();
+				break;
+			case CardSchool.Adept:
+				_titleLabel.Text = "Breadth";
+				BuildBreadthUI();
 				break;
 			default:
 				if (_container != null)
@@ -948,6 +976,61 @@ public partial class SchoolAttunementUI : PanelContainer
 	// ════════════════════════════════════════════════════════════════
 	// DRUID: single Wilding gauge (reusable single-counter pattern)
 	// ════════════════════════════════════════════════════════════════
+
+	private void BuildBreadthUI()
+	{
+		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		row.AddThemeConstantOverride("separation", 3);
+		_container.AddChild(row);
+
+		foreach (CardSchool school in Enum.GetValues<CardSchool>())
+		{
+			var chip = new PanelContainer
+			{
+				CustomMinimumSize = new Vector2(UITheme.BreadthChipSize, UITheme.BreadthChipSize),
+				MouseFilter = MouseFilterEnum.Stop,
+			};
+			row.AddChild(chip);
+			_breadthChips[school] = chip;
+
+			var sample = CardDatabase.Blueprints.Find(bp => bp.School == school);
+			var sigil = new SchoolSigilView
+			{
+				InkAlpha = UITheme.BreadthSigilAlpha,
+				MouseFilter = MouseFilterEnum.Ignore,
+			};
+			sigil.SetHalf(sample?.Prebuilt?.TopHalf, sample?.Id, "top");
+			chip.AddChild(sigil);
+		}
+
+		_breadthCount = new Label
+		{
+			HorizontalAlignment = HorizontalAlignment.Center,
+			AutowrapMode = TextServer.AutowrapMode.WordSmart,
+		};
+		_breadthCount.AddThemeFontSizeOverride("font_size", UITheme.FontSizeSmall);
+		_container.AddChild(_breadthCount);
+	}
+
+	private void RefreshBreadth()
+	{
+		var played = _breadthState.SchoolsPlayedThisTurn;
+		foreach (var (school, chip) in _breadthChips)
+		{
+			bool lit = played.Contains(school);
+			var style = new StyleBoxFlat
+			{
+				BgColor = UITheme.SurfaceLight,
+				BorderColor = SchoolColors.GetBorderColor(school),
+			};
+			style.SetBorderWidthAll(2);
+			style.SetCornerRadiusAll(4);
+			chip.AddThemeStyleboxOverride("panel", style);
+			chip.Modulate = lit ? Colors.White : UITheme.BreadthUnlit;
+			chip.TooltipText = lit ? $"{school}: played this turn." : $"{school}: not played this turn.";
+		}
+		_breadthCount.Text = $"Your party has played cards from {played.Count} {(played.Count == 1 ? "school" : "schools")} this turn.";
+	}
 
 	private void BuildWildingUI()
 	{

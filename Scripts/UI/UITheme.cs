@@ -705,6 +705,14 @@ public static class UITheme
     public const int OverworldUIFontSize = 18;
 
     public const int AttunementPanelWidth = 252;
+
+    // Two lines of small text under a drafted card ("Top half needs memorials").
+    public const int DraftNeedsHeight = 40;
+
+    // The Adept's row of school symbols: eight fit the panel's width.
+    public const int BreadthChipSize = 32;
+    public const float BreadthSigilAlpha = 0.75f;
+    public static readonly Color BreadthUnlit = new Color(1f, 1f, 1f, 0.28f);
     public const int AttunementBarHeight = 12;
     public const int AttunementBarMax = 4;
 

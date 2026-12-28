@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Minor Restoration",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Common",
 	"top": {
 		"name": "Minor Restoration",

@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Field Step",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Common",
 	"top": {
 		"name": "Field Step",

@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Appraise",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Common",
 	"top": {
 		"name": "Appraise",
@@ -50,6 +51,111 @@
 					"half": "top",
 					"field": "rules_text",
 					"value": "Look at the top 4 cards of your deck. Keep 1. The rest go to the bottom."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Careful Reading",
+			"description": "Slower, and worth the time.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "scry",
+						"look": 5,
+						"keep": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Look at the top 5 cards of your deck. Keep 1. The rest go to the bottom."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Third Look",
+			"description": "It pays to check again.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_mana",
+								"amount": 1
+							},
+							{
+								"type": "shield",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 1 mana. Gain 2 shield."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Between the Lines",
+			"description": "What the margins were saying.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "scry",
+						"look": 5,
+						"keep": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Look at the top 5 cards of your deck. Keep 2. The rest go to the bottom."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Perfect Appraisal",
+			"description": "Its worth, to the last penny.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_mana",
+								"amount": 1
+							},
+							{
+								"type": "scry",
+								"look": 6,
+								"keep": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Gain 1 mana. Look at the top 6 cards of your deck. Keep 2. The rest go to the bottom."
 				}
 			]
 		}

@@ -39,6 +39,14 @@ public sealed class GameState
     /// <summary>Spells cast from cards this turn, oldest first. Cleared as the player's turn starts.</summary>
     public readonly List<CastRecord> CastsThisTurn = new();
 
+    /// <summary>Schools the party has played a card from this turn, the card being cast included:
+    /// Breadth (AdeptEffects.cs). Cleared as the player's turn starts.</summary>
+    public readonly HashSet<CardSchool> SchoolsPlayedThisTurn = new();
+
+    /// <summary>The card resolving now. It is still in the hand, so an effect that reads or
+    /// moves the hand leaves it out. Null between resolutions.</summary>
+    public Card ResolvingCard;
+
     /// <summary>Cards that return to the hand after their next cast instead of being discarded.
     /// Consumed by CombatManager's discard step.</summary>
     public readonly HashSet<Guid> ReturnAfterCast = new();

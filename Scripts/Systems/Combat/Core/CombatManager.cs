@@ -334,6 +334,7 @@ public partial class CombatManager : Node3D
 
         // Create the attunement UI as a child of CombatUI
         schoolAttunementUI = new SchoolAttunementUI();
+        schoolAttunementUI.BindBreadth(State);
         schoolAttunementUI.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         schoolAttunementUI.Position = new Vector2(0, 162);
         if (combatUI != null)
@@ -2484,6 +2485,7 @@ public partial class CombatManager : Node3D
         // What the party has done "this turn" is counted once for all of them.
         State.SpellsCastThisTurn = 0;
         State.CastsThisTurn.Clear();
+        State.SchoolsPlayedThisTurn.Clear();
         State.EnemiesKilledThisTurn = 0;
         State.ActionsNegatedThisTurn = 0;
 
@@ -6269,6 +6271,14 @@ public partial class CombatManager : Node3D
             failReason = $"needs {reserve.CostOf(charge)} Charge. You have {reserve.Charge}.";
             return false;
         }
+        int team = selectedUnit?.TeamId ?? 0;
+        if (half.Effects?.Length > 0
+            && half.Effects.All(e => e is SummonEffect deploy && IsTinkerConstructKind(deploy.UnitKind ?? ""))
+            && ConstructRegistry.Count(State, team) >= GetConstructCap(team))
+        {
+            failReason = $"You control {GetConstructCap(team)} constructs, the most you can have.";
+            return false;
+        }
         if (half.Requirements == null || half.Requirements.Length == 0)
             return true;
 
@@ -6481,6 +6491,14 @@ public partial class CombatManager : Node3D
                     if (RaiseFallenEffect.Body(State, selectedUnit?.TeamId ?? 0) == null)
                     {
                         failReason = "No enemy that can rise has died this turn!";
+                        return false;
+                    }
+                    break;
+
+                case "ally_with_deck":
+                    if (FirstTargetTile(targets)?.Occupant?.DeckData == null)
+                    {
+                        failReason = "Requires an ally who plays cards!";
                         return false;
                     }
                     break;
@@ -6957,6 +6975,11 @@ public partial class CombatManager : Node3D
                     CastFail($"{resolvedHalf.Name}: must target one of your spirits.");
                     return;
                 }
+                if (ut.othersOnly && unit == selectedUnit)
+                {
+                    CastFail($"{resolvedHalf.Name}: must target an ally, not yourself.");
+                    return;
+                }
                 if (ut.constructsOnly && !unit.IsConstruct)
                 {
                     CastFail($"{resolvedHalf.Name}: {unit.Name} is not a construct.");
@@ -7139,6 +7162,8 @@ public partial class CombatManager : Node3D
             }
 
             State.SpellsCastThisTurn++;
+            State.SchoolsPlayedThisTurn.Add(resolvedHalf.School);
+            schoolAttunementUI?.Refresh();
 
             if (State.ActiveEffects != null && selectedUnit != null)
                 foreach (var effect in State.ActiveEffects.ToList())
@@ -7533,10 +7558,14 @@ public partial class CombatManager : Node3D
             case ImbueAreaEffect:   // writes go through ElementReactions, which is sim-safe
             case ApplyStatusEffect:
             case MemorialsStirEffect:
+            case DamagePerBreadthEffect:
                 effect.Resolve(ctx.Game, ctx.Caster, ctx.Targets, ctx.Snapshot);
                 return true;
             case MarkOnDeathMemorialEffect:
             case SpendMemorialToHealEffect:
+            case DrawCardsEffect:
+            case NegateActionEffect:
+            case ShieldAllyByTargetEffect:
                 return true;   // these deal nothing: the damage beside them still previews
             case SequenceEffect seq:
                 if (seq.Steps != null)

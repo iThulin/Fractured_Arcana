@@ -138,12 +138,15 @@ public partial class CombatManager
         return 0;
     }
 
-    /// <summary>Live construct cap for the given team (TinkerAttunement.ConstructCap, else default).</summary>
+    /// <summary>Live construct cap for the given team: a Tinker's own, 2 for an Adept without one, else the default.</summary>
     private int GetConstructCap(int teamId)
     {
         foreach (var u in playerUnits)
             if (u?.Attunement is TinkerAttunement t && u.TeamId == teamId)
                 return t.ConstructCap;
+        foreach (var u in playerUnits)
+            if (u != null && u.TeamId == teamId && u.DeckData != null && u.School == CardSchool.Adept)
+                return ConstructRegistry.AdeptCap;
         return ConstructRegistry.DefaultCap;
     }
 

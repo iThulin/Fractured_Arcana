@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Arcane Sight",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Uncommon",
 	"top": {
 		"name": "Arcane Sight",

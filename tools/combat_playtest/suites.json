@@ -214,6 +214,19 @@
       "school": "Necromancer"
     }
   ],
+  "adept": [
+    {
+      "school": "Adept",
+      "companion": ["elara_stormcaller", "kael_ashblade"],
+      "drill": "adept"
+    },
+    {
+      "map": ["quarry_clear", "village_square"],
+      "seed": 2,
+      "school": "Adept",
+      "companion": "elara_stormcaller"
+    }
+  ],
   "moments": [
     { "map": "village_square", "seed": 9, "school": "Elementalist", "companion": "kael_ashblade", "roster": "wenna" },
     { "map": "oldgrowth_capture", "seed": 2, "school": "Necromancer", "companion": "maren_gravesong" },

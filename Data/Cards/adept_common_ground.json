@@ -1,0 +1,228 @@
+{
+  "id": "adept_common_ground",
+  "status": "ready",
+  "name": "Common Ground",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Common",
+  "top": {
+    "name": "Common Ground",
+    "mana": 1,
+    "speed": "Studied",
+    "rules_text": "Deal 4 damage, or 7 if an ally is adjacent to the target.",
+    "tags": [],
+    "targeting": {
+      "type": "unit",
+      "range": 5,
+      "los": true,
+      "enemies_only": true
+    },
+    "effect": {
+      "type": "conditional",
+      "if": {
+        "type": "ally_by_target"
+      },
+      "then": {
+        "type": "damage",
+        "amount": 7
+      },
+      "else": {
+        "type": "damage",
+        "amount": 4
+      }
+    }
+  },
+  "bottom": {
+    "name": "Quorum",
+    "mana": 1,
+    "speed": "Reflex",
+    "rules_text": "Gain 3 shield, plus 2 for each ally within 2 (max 7).",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "shield_per_ally",
+      "base": 3,
+      "per": 2,
+      "max": 7,
+      "range": 2
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Common Ground+",
+      "bottom_name": "Quorum+",
+      "description": "Agreement comes easier with practice.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "conditional",
+            "if": {
+              "type": "ally_by_target"
+            },
+            "then": {
+              "type": "damage",
+              "amount": 8
+            },
+            "else": {
+              "type": "damage",
+              "amount": 5
+            }
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 5 damage, or 8 if an ally is adjacent to the target."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "shield_per_ally",
+            "base": 4,
+            "per": 2,
+            "max": 8,
+            "range": 2
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Gain 4 shield, plus 2 for each ally within 2 (max 8)."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Common Cause",
+      "description": "Two views of the same target.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "conditional",
+            "if": {
+              "type": "ally_by_target"
+            },
+            "then": {
+              "type": "damage",
+              "amount": 9
+            },
+            "else": {
+              "type": "damage",
+              "amount": 5
+            }
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 5 damage, or 9 if an ally is adjacent to the target."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Full Quorum",
+      "description": "Nobody has to stand close to be counted.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "shield_per_ally",
+            "base": 4,
+            "per": 2,
+            "max": 8,
+            "range": 3
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Gain 4 shield, plus 2 for each ally within 3 (max 8)."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Under Pressure",
+      "description": "Neither side gives way.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "conditional",
+            "if": {
+              "type": "ally_by_target"
+            },
+            "then": {
+              "type": "damage",
+              "amount": 10
+            },
+            "else": {
+              "type": "damage",
+              "amount": 6
+            }
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 6 damage, or 10 if an ally is adjacent to the target."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "One Front",
+      "description": "One line, held by everyone in it.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "conditional",
+            "if": {
+              "type": "ally_by_target"
+            },
+            "then": {
+              "type": "sequence",
+              "steps": [
+                {
+                  "type": "shield_ally_by_target",
+                  "amount": 4
+                },
+                {
+                  "type": "damage",
+                  "amount": 11
+                }
+              ]
+            },
+            "else": {
+              "type": "damage",
+              "amount": 6
+            }
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 6 damage, or 11 if an ally is adjacent to the target. That ally gains 4 shield (the one with the least HP, if there are several)."
+        }
+      ]
+    }
+  ]
+}

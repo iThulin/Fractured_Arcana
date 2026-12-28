@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Archmage's Gambit",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Rare",
 	"top": {
 		"name": "Archmage's Gambit",

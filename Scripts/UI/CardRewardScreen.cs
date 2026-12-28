@@ -10,8 +10,9 @@ using System.Linq;
 //                 combat win before returning to the overworld.
 //                 Presents 3 draft choices (weighted by rarity;
 //                 the last slot is always Adept for non-Adept
-//                 schools; Legendaries are never offered, since
-//                 they are Regalia). Player picks 1 or
+//                 schools, and a card from a school the party
+//                 knows for an Adept; Legendaries are never
+//                 offered, since they are Regalia). Player picks 1 or
 //                 skips. Chosen card is added to PlayerDeckSave
 //                 collection (stash) via PlayerDeckService.
 //                 On skip or pick, routes back to overworld via
@@ -31,7 +32,8 @@ public partial class CardRewardScreen : Control
 
     // How many cards the draft offers. The LAST slot is always the Adept
     // (neutral) slot for non-Adept schools, the 2026-07-10 ruling, finally
-    // enacted in the live path. See GenerateOffers.
+    // enacted in the live path. For an Adept it is the off-school slot
+    // (OffSchoolCards). See GenerateOffers.
     private const int SlotCount = 3;
 
     public const string ScenePath = "res://Scenes/UI/CardRewardScreen.tscn";
@@ -43,6 +45,7 @@ public partial class CardRewardScreen : Control
 
     // The three blueprints shown this draft
     private List<CardBlueprint> _offered = new();
+    private CardSchool _school;   // the wizard's
     private bool _chosen = false;
 
     public override void _Ready()
@@ -161,6 +164,7 @@ public partial class CardRewardScreen : Control
         var save = SaveManager.ActiveSave;
         var school = Enum.TryParse<CardSchool>(save?.SelectedSchool, ignoreCase: true, out var s)
                      ? s : CardSchool.Elementalist;
+        _school = school;
 
         // From the fight's own numbers, so a game closed on this screen offers the same cards again.
         var router = EncounterRouter.Instance;
@@ -173,12 +177,18 @@ public partial class CardRewardScreen : Control
 
         var schoolPool = CardDatabase.WeightedDraftPool(school, save);
 
-        // An Adept already drafts from the Adept pool, so the neutral slot only applies to
-        // the other schools. The Adept's off-school slot (class_identity_adept_v1 §3a slot 3)
-        // needs the board-state defaults of §3c first, so slot 3 offers an Adept card.
-        var neutralPool = school != CardSchool.Adept
-            ? CardDatabase.WeightedDraftPool(CardSchool.Adept, save)
-            : new List<CardBlueprint>();
+        // The last slot. Other schools get the Adept fundamentals. An Adept gets a card from
+        // a school the party knows, each equally likely, or an Adept card while it knows none.
+        List<CardBlueprint> neutralPool;
+        if (school != CardSchool.Adept)
+        {
+            neutralPool = CardDatabase.WeightedDraftPool(CardSchool.Adept, save);
+        }
+        else
+        {
+            var openPools = OffSchoolCards.OpenPools(save);
+            neutralPool = openPools.Count > 0 ? openPools[rng.Next(openPools.Count)] : new List<CardBlueprint>();
+        }
 
         var usedIds = new HashSet<string>();
 
@@ -278,6 +288,21 @@ public partial class CardRewardScreen : Control
         rarityLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
         rarityLbl.AddThemeColorOverride("font_color", UITheme.GetRarityColor(bp.Rarity));
         col.AddChild(rarityLbl);
+
+        // What an off-school card needs from the board before it works. Every slot of an
+        // Adept's draft keeps the room for it, so the buttons stay level.
+        if (_school == CardSchool.Adept)
+        {
+            var needsLbl = new Label
+            {
+                Text = bp.School != CardSchool.Adept ? OffSchoolCards.NeedsLine(bp.Id) : "",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                CustomMinimumSize = new Vector2(cardW, UITheme.DraftNeedsHeight),
+            };
+            needsLbl.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);
+            needsLbl.AddThemeColorOverride("font_color", UITheme.TextSecondary);
+            col.AddChild(needsLbl);
+        }
 
         // Pick button
         var pickBtn = new Button

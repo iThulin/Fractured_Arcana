@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Blink",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Common",
 	"top": {
 		"name": "Blink",

@@ -47,7 +47,7 @@ public static class TargetingSummary
                 string kind = u.friendlyOnly ? "" : bolt ? "Bolt" : "Arc";
                 string label = Join(who, kind, u.range.ToString());
                 string tip = u.spiritsOnly ? "One of your spirits, anywhere." : u.friendlyOnly
-                    ? (u.constructsOnly ? $"A construct of yours within {u.range}." : $"You or an ally within {u.range}.")
+                    ? (u.constructsOnly ? $"A construct of yours within {u.range}." : u.othersOnly ? $"Another ally within {u.range}." : $"You or an ally within {u.range}.")
                     : (bolt ? BoltTip : ArcTip) + $" Range {u.range}." + (u.los || bolt ? "" : " Does not need sight.");
                 return new Entry(label, tip, bolt ? Delivery.Bolt : Delivery.Arc);
             }
