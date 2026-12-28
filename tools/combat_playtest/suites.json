@@ -225,6 +225,17 @@
       "school": "Elementalist"
     }
   ],
+  "druid": [
+    {
+      "school": "Druid",
+      "drill": "druid"
+    },
+    {
+      "map": ["quarry_clear", "village_square", "oldgrowth_capture"],
+      "seed": [2, 5],
+      "school": "Druid"
+    }
+  ],
   "moments": [
     { "map": "village_square", "seed": 9, "school": "Elementalist", "companion": "kael_ashblade", "roster": "wenna" },
     { "map": "oldgrowth_capture", "seed": 2, "school": "Necromancer", "companion": "maren_gravesong" },

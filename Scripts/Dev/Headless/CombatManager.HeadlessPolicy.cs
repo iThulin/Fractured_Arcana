@@ -150,7 +150,7 @@ public partial class CombatManager
 
     private bool PlayMove(Unit u, HashSet<Vector2I> used)
     {
-        if (!u.CanMove() || u.CurrentActionPoints == 0)
+        if (!u.CanMove() || (u.CurrentActionPoints == 0 && u.FreeMoveTiles == 0))
             return false;
         Vector2I at = PlayPosition(u);
         Dictionary<Vector2I, int> field = PlayDistanceField(u, PlayGoals(u));
@@ -246,15 +246,17 @@ public partial class CombatManager
     }
     private bool PlayStrike(Unit u)
     {
-        if (u.CurrentActionPoints < 1)
+        // A free strike (Pack Tactics) spends itself instead of AP.
+        int Left() => u.CurrentActionPoints + u.FreeStrikes;
+        if (Left() < 1)
             return false;
         foreach (Unit v in PlayTargets(u).Where(v => PlayCanHit(u, PlayPosition(u), v)).OrderByDescending(v => PlayRate(u, v)))
         {
-            int hp = PlayHealth(v), ap = u.CurrentActionPoints;
+            int hp = PlayHealth(v), ap = Left();
             string previous = OpenPlay(u, "strike");
             TryMartialAttack(u, v);
-            ClosePlay(u, "strike", previous, u.CurrentActionPoints < ap);
-            if (u.CurrentActionPoints < ap)
+            ClosePlay(u, "strike", previous, Left() < ap);
+            if (Left() < ap)
             {
                 PlayEvent("strike", u, v, hp - PlayHealth(v));
                 return true;

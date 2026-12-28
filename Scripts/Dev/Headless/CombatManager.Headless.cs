@@ -193,6 +193,11 @@ public partial class CombatManager
                 await WaitForPlayStack();
                 await RunNecromancerDrill();
             }
+            if (test.Drill == "druid" && !_playReopened)
+            {
+                await WaitForPlayStack();
+                await RunDruidDrill();
+            }
             if (test.Drill == "elementalist" && !_playReopened)
             {
                 await WaitForPlayStack();

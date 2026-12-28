@@ -26,7 +26,7 @@ public static class StatusTiming
         "blinded", "weakened", "named", "suppressed", "taunted", "mana_taxed",
         "silenced", "cursed", "hexed", "geas", "vulnerable",
         "burn", "bleed", "ball_lightning",
-        "marked", "arcane_mark", "haunted", "owed", "tethered",
+        "marked", "arcane_mark", "haunted", "owed", "tethered", "hunted",
     };
 
     public static bool IsHarmful(string status) => status != null && Harmful.Contains(status);

@@ -28,6 +28,10 @@ using System.Text.Json;
 //       live on Unit. Effects resolve their Unit via FindCasterUnit
 //       and pass it straight in.
 //
+// Deadwood (class_identity_druid_v1 s2b) is not a stage: it is a fallen Old
+// Growth, TileData.IsDeadwood with GrowthStage 0, so nothing that asks for
+// living ground finds it.
+//
 // Integration seams (injected so we don't hardcode your APIs):
 //   _wildlifeSpawner(tile, unitKey) -> your summon path
 //   _rootHandler(unit, duration)    -> your apply-status("rooted")
@@ -94,7 +98,8 @@ public class GrowthManager
     public event Action<TileData> OnCarcassLeft;
     public event Action<TileData> OnCarcassExpired;
     public event Action<TileData, string> OnWildlifeSpawned;
-    public event Action<TileData> OnGrowthChanged;   // fired on every stage change (seed/advance/regress/clear) -> drives tile visuals
+    public event Action OnRulesChanged;
+    public event Action<TileData> OnGrowthChanged;   // fired on every stage change (seed/advance/regress/clear/fall) -> drives tile visuals
 
     public GrowthManager(
         HexGridManager grid,
@@ -125,10 +130,17 @@ public class GrowthManager
 
     // -- The tick: called once at END OF ENEMY TURN -------------------
 
-    public void TickEndOfEnemyTurn()
+    public void TickEndOfEnemyTurn() => RunTick(null);
+
+    /// <summary>One growth tick for this unit's side right now (Witness the Land): its growth
+    /// ages, advances and spreads. Nobody else's does, and carcass ground does not age.</summary>
+    public void TickNow(Unit owner) => RunTick(owner);
+
+    private void RunTick(Unit onlyOwner)
     {
         if (_grid == null || _ticking)
             return;
+        bool wholeBoard = onlyOwner == null;
 
         var toSeed = new List<(TileData tile, Unit owner)>();
         var grewOwners = new HashSet<Unit>();
@@ -138,6 +150,8 @@ public class GrowthManager
         {
             foreach (TileData tile in _grid.Tiles.Values)
             {
+                if (!wholeBoard && (tile.GrowthStage <= StageNone || !SameSide(tile.GrowthOwner, onlyOwner)))
+                    continue;
                 if (tile.GrowthStage <= StageNone)
                 {
                     DecayCarcass(tile);
@@ -145,9 +159,14 @@ public class GrowthManager
                 }
 
                 GrowthProfile p = GetProfile(tile);
+                bool held = IsHeld(tile.GrowthOwner);
 
                 switch (p.Affinity)
                 {
+                    case "Hostile" when held:
+                    case "Cold" when held:
+                        break;   // Imbolc: it does not recede
+
                     case "Hostile":
                         if (p.DestroysOutright)
                             KillGrowth(tile);   // fire burns it to nothing
@@ -185,13 +204,11 @@ public class GrowthManager
 
                 ApplyTickPassives(tile);
 
-                // Thickets and Old Growth spread every tick; Saplings join in once
-                // the owner reaches Stirring (Wilding tier 1).
-                if (tile.GrowthStage >= StageThicket ||
-                    (tile.GrowthStage == StageSapling && SaplingsSpread(tile.GrowthOwner)))
+                if (Spreads(tile, tile.GrowthStage))
                     CollectSpread(tile, toSeed);
 
-                DecayCarcass(tile);
+                if (wholeBoard)
+                    DecayCarcass(tile);
             }
 
             // buffered spread -- seed only after the whole board has been resolved
@@ -208,6 +225,10 @@ public class GrowthManager
             _ticking = false;
         }
 
+        foreach (RiverEffect river in Rivers())
+            if (wholeBoard || SameSide(river.Caster, onlyOwner))
+                river.Steered.Clear();   // the choice was for this tick only
+
         // ONE bounded Wilding gain per owner, AFTER all grid mutation is done.
         // This is the only place the passive tick feeds Wilding, so a wide tick
         // can no longer multi-trigger Riot mid-loop. If this tips an owner to 4,
@@ -221,7 +242,8 @@ public class GrowthManager
     /// §2a, "Preview"): fills <paramref name="sprouts"/> with the tiles that will seed a
     /// Sapling and <paramref name="advances"/> with the living tiles that will grow a
     /// stage. Mirrors the tick's own rules (age threshold, Cold regression, Hostile
-    /// recession, Saplings spreading at Stirring, deterministic CollectSpread) and
+    /// recession, Saplings spreading at Stirring, deterministic CollectSpread, Imbolc's hold
+    /// and a steered spread) and
     /// mutates nothing, so the preview is exactly what the tick will do if the board
     /// does not change first.
     /// </summary>
@@ -243,6 +265,10 @@ public class GrowthManager
 
             switch (p.Affinity)
             {
+                case "Hostile" when IsHeld(tile.GrowthOwner):
+                case "Cold" when IsHeld(tile.GrowthOwner):
+                    break;
+
                 case "Hostile":
                     continue;   // it burns or recedes; it never spreads
 
@@ -264,7 +290,7 @@ public class GrowthManager
 
             if (stage <= StageNone)
                 continue;
-            if (stage >= StageThicket || (stage == StageSapling && SaplingsSpread(tile.GrowthOwner)))
+            if (Spreads(tile, stage))
                 CollectSpread(tile, claimed);
         }
 
@@ -274,7 +300,9 @@ public class GrowthManager
 
     // -- Riot burst (subscribe per Druid unit's OnRiotTriggered) ------
 
-    public void ApplyRiot(Unit owner)
+    /// <param name="oldGrowthFalls">Samhain: a tile that is already Old Growth falls as Deadwood
+    /// instead of standing.</param>
+    public void ApplyRiot(Unit owner, bool oldGrowthFalls = false)
     {
         if (_grid == null || _applyingRiot)
             return;
@@ -284,6 +312,7 @@ public class GrowthManager
         {
             var advanced = new List<TileData>();
             var oldGrowth = new List<TileData>();
+            var falling = new List<TileData>();
 
             foreach (TileData tile in _grid.Tiles.Values)
             {
@@ -295,6 +324,12 @@ public class GrowthManager
                 GrowthProfile p = GetProfile(tile);
                 if (p.Affinity == "Hostile")
                     continue;
+
+                if (oldGrowthFalls && tile.GrowthStage >= StageOldGrowth)
+                {
+                    falling.Add(tile);
+                    continue;
+                }
 
                 if (tile.GrowthStage < p.MaxStage)
                 {
@@ -310,6 +345,8 @@ public class GrowthManager
 
             foreach (TileData t in advanced)
                 OnGrowthAdvanced?.Invoke(t);
+            foreach (TileData t in falling)
+                FallAsDeadwood(t);
 
             // Spawn at most RiotWildlifeCap wildlife (NOT one per tile, which
             // flooded the board), on the Old Growth nearest the owner's enemies.
@@ -330,7 +367,9 @@ public class GrowthManager
             for (int i = 0; i < cap; i++)
                 RequestWildlife(oldGrowth[i], "auto");
 
-            _state?.Log($"[Wilding] Riot -- {advanced.Count} tiles surged, {cap} wildlife answered.");
+            _state?.Log($"[Wilding] Riot: {advanced.Count} tiles surged, {falling.Count} fell, {cap} wildlife answered.");
+            if (!CombatSim.Active)
+                RegisterManager.Fire("druid.first_riot");
         }
         finally
         {
@@ -353,7 +392,7 @@ public class GrowthManager
         int capped = Mathf.Min(stage, p.MaxStage);
         if (capped <= StageNone)
             return;
-        if (tile.GrowthStage >= capped)
+        if (tile.GrowthStage >= capped || tile.IsDeadwood)
             return;
 
         tile.GrowthStage = capped;
@@ -380,18 +419,101 @@ public class GrowthManager
             Seed(t, StageSapling, o, raiseWilding: false);
     }
 
-    /// <summary>Harvest a living tile: clear it and leave fertile carcass ground. Returns stages consumed so the effect can scale heal/draw.</summary>
+    /// <summary>Living ground, or Deadwood: what a harvest can take.</summary>
+    public static bool CanHarvest(TileData tile) => tile != null && (tile.GrowthStage > StageNone || tile.IsDeadwood);
+
+    /// <summary>Harvest a living tile or Deadwood: clear it and leave fertile carcass ground. Returns stages consumed (1 for Deadwood) so the effect can scale heal/draw.</summary>
     public int Harvest(TileData tile)
     {
-        if (tile == null || tile.GrowthStage <= StageNone)
+        if (!CanHarvest(tile))
             return 0;
 
-        int stages = tile.GrowthStage;
+        int stages = tile.IsDeadwood ? 1 : tile.GrowthStage;
         Unit owner = tile.GrowthOwner;
 
         ClearGrowth(tile);
         LeaveCarcass(tile, owner);   // spent ground stays rich -- circle of life
         return stages;
+    }
+
+    /// <summary>A living tile falls as Deadwood. Its side keeps it, so it poisons that side's
+    /// enemies and nobody else (see <see cref="RotUnder"/>).</summary>
+    public void FallAsDeadwood(TileData tile)
+    {
+        if (tile == null || tile.GrowthStage <= StageNone)
+            return;
+
+        Unit owner = tile.GrowthOwner;
+        ClearGrowth(tile);
+        tile.IsDeadwood = true;
+        tile.GrowthOwner = owner;
+        OnGrowthChanged?.Invoke(tile);
+        if (!CombatSim.Active)
+            RegisterManager.Fire("druid.first_deadwood");
+    }
+
+    /// <summary>These units start their turn: any that stands on an enemy's Deadwood is Poisoned 1.</summary>
+    public void RotUnder(IEnumerable<Unit> starting)
+    {
+        foreach (Unit unit in new List<Unit>(starting))
+            if (unit != null && GodotObject.IsInstanceValid(unit) && unit.Stats.IsAlive
+                && unit.CurrentTile is { IsDeadwood: true } tile && IsHostile(unit, tile.GrowthOwner))
+                unit.ApplyStatus("poisoned", 1);
+    }
+
+    /// <summary>Living ground of this unit's own side.</summary>
+    public static bool IsOwnLiving(TileData tile, Unit unit)
+        => tile != null && unit != null && tile.GrowthStage > StageNone && SameSide(tile.GrowthOwner, unit);
+
+    /// <summary>Imbolc holds this unit's side: its growth neither spreads nor recedes, and its
+    /// Wilding does not fall.</summary>
+    public bool IsHeld(Unit owner)
+    {
+        if (owner == null || _state?.ActiveEffects == null)
+            return false;
+        foreach (PersistentEffect effect in _state.ActiveEffects)
+            if (effect is ImbolcEffect hold && !hold.IsExpired && SameSide(hold.Caster, owner))
+                return true;
+        return false;
+    }
+
+    /// <summary>The River Goes Where It Wants, running for this unit's side, or null.</summary>
+    public RiverEffect RiverOf(Unit owner)
+    {
+        foreach (RiverEffect river in Rivers())
+            if (owner != null && SameSide(river.Caster, owner))
+                return river;
+        return null;
+    }
+
+    private IEnumerable<RiverEffect> Rivers()
+    {
+        if (_state?.ActiveEffects == null)
+            yield break;
+        foreach (PersistentEffect effect in _state.ActiveEffects.ToArray())
+            if (effect is RiverEffect river)
+                yield return river;
+    }
+
+    /// <summary>The rules of growth changed (Imbolc, The River): the forecast has to be drawn again.</summary>
+    public void Refresh() => OnRulesChanged?.Invoke();
+
+    /// <summary>The open tiles this side's growth could be steered onto next tick.</summary>
+    public List<TileData> SteerTargets(Unit owner)
+    {
+        var open = new List<TileData>();
+        foreach (TileData tile in _grid.Tiles.Values)
+        {
+            if (!CanSprout(tile))
+                continue;
+            foreach (Vector2I dir in AxialNeighbors)
+                if (IsOwnLiving(_grid.GetTile(tile.Axial + dir), owner))
+                {
+                    open.Add(tile);
+                    break;
+                }
+        }
+        return open;
     }
 
     /// <summary>Spawn wildlife at/near a tile. unitKey "auto" picks from the host terrain's pool.</summary>
@@ -481,6 +603,7 @@ public class GrowthManager
     private void ClearGrowth(TileData tile)
     {
         tile.GrowthStage = StageNone;
+        tile.IsDeadwood = false;
         tile.GrowthAge = 0;
         tile.GrowthOwner = null;
         // NOTE: growth assumes terrain does not independently own these. If your terrain
@@ -504,6 +627,24 @@ public class GrowthManager
         OnGrowthChanged?.Invoke(tile);
     }
 
+    /// <summary>Whether living ground at this stage spreads on the tick. Thickets and Old Growth
+    /// always do. Saplings join in at Stirring (Wilding tier 1), or while The River runs. Nothing
+    /// does while Imbolc holds.</summary>
+    private bool Spreads(TileData tile, int stage)
+        => !IsHeld(tile.GrowthOwner)
+            && (stage >= StageThicket
+                || (stage == StageSapling && (SaplingsSpread(tile.GrowthOwner) || RiverOf(tile.GrowthOwner) != null)));
+
+    /// <summary>Whether a spread could seed this tile: nothing grows, lies or stands on it, and
+    /// its ground takes roots.</summary>
+    private bool CanSprout(TileData tile)
+    {
+        if (tile == null || tile.GrowthStage > StageNone || tile.IsDeadwood || tile.Occupant != null)
+            return false;
+        GrowthProfile p = GetProfile(tile);
+        return p.Affinity != "Hostile" && p.MaxStage > StageNone;
+    }
+
     /// <summary>
     /// Deterministic spread (class_identity_druid_v1 §2a): a source seeds ONE
     /// adjacent eligible tile per tick, chosen by, in order:
@@ -511,6 +652,7 @@ public class GrowthManager
     ///   2. carcass ground before plain ground (carrion enriches the soil),
     ///   3. nearest to the owner's enemies,
     ///   4. fixed neighbour order (AxialNeighbors).
+    /// A tile its owner steered to (The River) comes before all of these.
     /// A tile another source already claimed this tick is skipped, so two
     /// sources never waste their spread on the same tile.
     /// </summary>
@@ -520,22 +662,22 @@ public class GrowthManager
         float bestAffinity = 0f;
         bool bestCarcass = false;
         int bestDistance = int.MaxValue;
+        List<Vector2I> steered = RiverOf(source.GrowthOwner)?.Steered;
 
         foreach (Vector2I dir in AxialNeighbors)
         {
             TileData n = _grid.GetTile(source.Axial + dir);
-            if (n == null)
-                continue;
-            if (n.GrowthStage > StageNone)
-                continue;   // already growing
-            if (n.Occupant != null)
-                continue;          // don't sprout under a standing unit
-
-            GrowthProfile np = GetProfile(n);
-            if (np.Affinity == "Hostile" || np.MaxStage <= StageNone)
+            if (!CanSprout(n))
                 continue;
             if (buffer.Exists(entry => entry.Item1 == n))
                 continue;   // already claimed by another source this tick
+            if (steered != null && steered.Contains(n.Axial))
+            {
+                best = n;
+                break;
+            }
+
+            GrowthProfile np = GetProfile(n);
 
             bool carcass = n.CarcassTicks > 0;
             int distance = NearestHostileDistance(n, source.GrowthOwner);

@@ -8,7 +8,7 @@
 		"name": "Deadfall",
 		"mana": 1,
 		"speed": "Sorcery",
-		"rules_text": "Harvest living tiles within 1: gain 1 mana per tile consumed (max 3).",
+		"rules_text": "Harvest living tiles and Deadwood within 1: gain 1 mana per tile consumed (max 3).",
 		"tags": [],
 		"targeting": {
 			"type": "self"
@@ -22,11 +22,11 @@
 			"mana_cap": 3
 		},
 		"requires": [
-			"any_growth"
+			"any_harvest"
 		]
 	},
 	"bottom": {
-		"name": "Leaf Fall",
+		"name": "Leaf Litter",
 		"mana": 1,
 		"speed": "Reflex",
 		"rules_text": "Draw 1 card. Gain 1 Wilding.",
@@ -53,7 +53,7 @@
 			"tier": 1,
 			"half": "both",
 			"top_name": "Deadfall+",
-			"bottom_name": "Leaf Fall+",
+			"bottom_name": "Leaf Litter+",
 			"description": "The deadfall yields more; the fall reaches further.",
 			"changes": [
 				{
@@ -91,7 +91,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Harvest living tiles within 2: gain 1 mana per tile consumed (max 4)."
+					"value": "Harvest living tiles and Deadwood within 2: gain 1 mana per tile consumed (max 4)."
 				}
 			]
 		}

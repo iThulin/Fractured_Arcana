@@ -1,0 +1,226 @@
+{
+	"id": "druid_alphas_call",
+	"status": "ready",
+	"name": "Alpha's Call",
+	"school": "Druid",
+	"rarity": "Rare",
+	"top": {
+		"name": "Alpha's Call",
+		"mana": 3,
+		"speed": "Studied",
+		"rules_text": "Target one of your wildlife. It is the Alpha for the rest of the fight: your other wildlife within 2 of it has its trait (Wolf Pack, Boar Charge, Bear Bulwark). You have one Alpha at a time.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 6,
+			"friendlies_only": true
+		},
+		"effect": {
+			"type": "make_alpha",
+			"radius": 2
+		},
+		"requires": [
+			"alpha_target"
+		]
+	},
+	"bottom": {
+		"name": "What the Wood Sends",
+		"mana": 2,
+		"speed": "Reflex",
+		"rules_text": "Summon the beast your nearest Old Growth calls for (its ground decides: Wolf, Bear or Crows).",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "summon_from_growth",
+			"unit": "auto",
+			"radius": 99,
+			"min_stage": 3
+		},
+		"requires": [
+			"any_old_growth"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Alpha's Call+",
+			"bottom_name": "What the Wood Sends+",
+			"description": "The Alpha is heard further off; the wood sends for less.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "make_alpha",
+						"radius": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Target one of your wildlife. It is the Alpha for the rest of the fight: your other wildlife within 3 of it has its trait (Wolf Pack, Boar Charge, Bear Bulwark). You have one Alpha at a time."
+				},
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 1
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "The Scarred One",
+			"description": "The Scarred One: the Alpha is hard to bring down.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "make_alpha",
+						"radius": 3,
+						"armor": 5
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Target one of your wildlife. It is the Alpha for the rest of the fight: your other wildlife within 3 of it has its trait (Wolf Pack, Boar Charge, Bear Bulwark). You have one Alpha at a time. The Alpha gains 5 armor."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Bark and Hide",
+			"description": "Bark and Hide: the beast comes armored.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "summon_from_growth",
+						"unit": "auto",
+						"radius": 99,
+						"min_stage": 3,
+						"armor": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon the beast your nearest Old Growth calls for (its ground decides: Wolf, Bear or Crows). It arrives with 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "First Among Them",
+			"description": "First Among Them: it costs you less.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 2
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "The Wood Answers",
+			"description": "The Wood Answers: the call stirs the ground.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon_from_growth",
+								"unit": "auto",
+								"radius": 99,
+								"min_stage": 3,
+								"armor": 3
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon the beast your nearest Old Growth calls for (its ground decides: Wolf, Bear or Crows). It arrives with 3 armor. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Whole Wood Follows",
+			"description": "The Whole Wood Follows: distance no longer matters.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "make_alpha",
+						"radius": 99,
+						"armor": 8
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Target one of your wildlife. It is the Alpha for the rest of the fight: all your other wildlife has its trait (Wolf Pack, Boar Charge, Bear Bulwark). You have one Alpha at a time. The Alpha gains 8 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Wood Empties",
+			"description": "The Wood Empties: two answer.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon_from_growth",
+								"unit": "auto",
+								"radius": 99,
+								"min_stage": 3,
+								"armor": 3,
+								"count": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon 2 of the beast your nearest Old Growth calls for (its ground decides: Wolf, Bear or Crows). They arrive with 3 armor. Gain 1 Wilding."
+				}
+			]
+		}
+	]
+}

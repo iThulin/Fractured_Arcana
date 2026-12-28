@@ -1,0 +1,273 @@
+{
+	"id": "druid_golden_sickle",
+	"status": "ready",
+	"name": "Golden Sickle",
+	"school": "Druid",
+	"rarity": "Common",
+	"top": {
+		"name": "Golden Sickle",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Strike an adjacent enemy for 6 damage. Harvest the living tile or Deadwood under it: heal 2 HP per stage harvested.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 1,
+			"enemies_only": true
+		},
+		"effect": {
+			"type": "druid_strike",
+			"damage": 6,
+			"heal_per_stage": 2
+		}
+	},
+	"bottom": {
+		"name": "Stubble and Seed",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Seed a Sapling on your tile. Gain 3 armor.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "seed_growth",
+					"stage": 1,
+					"radius": 0,
+					"wilding": 0
+				},
+				{
+					"type": "armor",
+					"amount": 3
+				}
+			]
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Golden Sickle+",
+			"bottom_name": "Stubble and Seed+",
+			"description": "A keener edge; more armor from the stubble.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "druid_strike",
+						"damage": 8,
+						"heal_per_stage": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Strike an adjacent enemy for 8 damage. Harvest the living tile or Deadwood under it: heal 2 HP per stage harvested."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 1,
+								"radius": 0,
+								"wilding": 0
+							},
+							{
+								"type": "armor",
+								"amount": 4
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed a Sapling on your tile. Gain 4 armor."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Reaper's Due",
+			"description": "Reaper's Due: the harvest feeds you better.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "druid_strike",
+						"damage": 8,
+						"heal_per_stage": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Strike an adjacent enemy for 8 damage. Harvest the living tile or Deadwood under it: heal 3 HP per stage harvested."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Second Sowing",
+			"description": "Second Sowing: what you sow comes up thick.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 2,
+								"radius": 0,
+								"wilding": 0
+							},
+							{
+								"type": "armor",
+								"amount": 4
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed a Thicket on your tile. Gain 4 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Midsummer Edge",
+			"description": "Midsummer Edge: it cuts deeper.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "druid_strike",
+						"damage": 11,
+						"heal_per_stage": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Strike an adjacent enemy for 11 damage. Harvest the living tile or Deadwood under it: heal 3 HP per stage harvested."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Behind the Hedge",
+			"description": "Behind the Hedge: the hedge holds.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 2,
+								"radius": 0,
+								"wilding": 0
+							},
+							{
+								"type": "armor",
+								"amount": 7
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed a Thicket on your tile. Gain 7 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Cut on the Sixth Night",
+			"description": "Cut on the Sixth Night: the old rite, done properly.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "druid_strike",
+								"damage": 14,
+								"heal_per_stage": 4
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Strike an adjacent enemy for 14 damage. Harvest the living tile or Deadwood under it: heal 4 HP per stage harvested. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Field Stands Up",
+			"description": "The Field Stands Up: the whole field rises around you.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 2,
+								"radius": 1,
+								"wilding": 0
+							},
+							{
+								"type": "armor",
+								"amount": 7
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Seed Thickets on your tile and every tile adjacent to it. Gain 7 armor."
+				}
+			]
+		}
+	]
+}

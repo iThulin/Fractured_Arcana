@@ -889,6 +889,7 @@ public partial class HexTile : Node3D
             {
                 1 => UITheme.GrowthSapling,
                 2 => UITheme.GrowthThicket,
+                4 => UITheme.GrowthDeadwood,
                 _ => UITheme.GrowthOldGrowth
             };
             tint = tint.Lerp(growthColor, growthColor.A);
@@ -913,11 +914,11 @@ public partial class HexTile : Node3D
     /// pip that grows brighter and larger by stage. Pass 0 to clear. The pip is a
     /// separate node, so it stays visible even while the tile is highlighted (when
     /// the ground tint is suppressed by RefreshVisualState).
-    /// 1 = sapling, 2 = thicket, 3 = old growth.
+    /// 1 = sapling, 2 = thicket, 3 = old growth, 4 = Deadwood (brown).
     /// </summary>
     public void SetGrowth(int stage)
     {
-        _growthStage = Mathf.Clamp(stage, 0, 3);
+        _growthStage = Mathf.Clamp(stage, 0, 4);
         RefreshVisualState();
 
         if (_growthStage <= 0)
@@ -933,8 +934,10 @@ public partial class HexTile : Node3D
     /// <summary>
     /// Next-tick growth forecast (class_identity_druid_v1 §2a): 1 = a faint hollow
     /// sprout where a Sapling will seed, 2 = a faint "+" above the pip where living
-    /// ground will grow a stage, 0 = clear. Same green as the growth pip, at low alpha,
-    /// so it reads as "about to be" rather than "is".
+    /// ground will grow a stage, 3 = the sprout you steered here, 4 = a tile you could
+    /// steer to, 0 = clear. Same green as the growth pip. The forecast is faint, so it
+    /// reads as "about to be" rather than "is"; the steering marks have to be clicked,
+    /// so they are larger and brighter.
     /// </summary>
     public void SetGrowthPreview(int mode)
     {
@@ -957,10 +960,10 @@ public partial class HexTile : Node3D
         }
 
         Color tint = UITheme.GrowthPip;
-        tint.A = 0.45f;
-        _growthPreviewLabel.Text = mode == 1 ? "○" : "+";
-        _growthPreviewLabel.FontSize = mode == 1 ? 30 : 28;
-        _growthPreviewLabel.Position = new Vector3(0f, mode == 1 ? 0.7f : 1.0f, 0f);
+        tint.A = mode switch { 3 => 1f, 4 => 0.8f, _ => 0.45f };
+        _growthPreviewLabel.Text = mode == 2 ? "+" : "○";
+        _growthPreviewLabel.FontSize = mode switch { 2 => 28, 3 => 80, 4 => 48, _ => 30 };
+        _growthPreviewLabel.Position = new Vector3(0f, mode == 2 ? 1.0f : 0.7f, 0f);
         _growthPreviewLabel.Modulate = tint;
         _growthPreviewLabel.Visible = true;
     }
@@ -1007,7 +1010,7 @@ public partial class HexTile : Node3D
         float alpha = stage switch { 1 => 0.55f, 2 => 0.80f, _ => 1.0f };
         string symbol = stage == 1 ? "•" : "●";
 
-        Color tint = UITheme.GrowthPip;
+        Color tint = stage == 4 ? UITheme.DeadwoodPip : UITheme.GrowthPip;
         tint.A = alpha;
 
         if (_growthLabel == null)

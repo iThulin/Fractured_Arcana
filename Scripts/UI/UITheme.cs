@@ -557,6 +557,11 @@ public static class UITheme
     public static readonly Color GrowthThicket = new Color(0.30f, 0.60f, 0.20f, 0.45f);
     public static readonly Color GrowthOldGrowth = new Color(0.18f, 0.45f, 0.14f, 0.60f);
     public static readonly Color GrowthPip = new Color(0.55f, 0.90f, 0.35f, 1.0f); // floating marker
+    public static readonly Color GrowthDeadwood = new Color(0.36f, 0.26f, 0.16f, 0.60f);
+    public static readonly Color DeadwoodPip = new Color(0.68f, 0.48f, 0.28f, 1.0f);
+
+    /// <summary>The blue laid over a unit painted with Woad.</summary>
+    public static readonly Color WoadPaint = new Color(0.16f, 0.32f, 0.85f, 0.42f);
 
     // ════════════════════════════════════════════════════════════
     // UNIT VISUALS

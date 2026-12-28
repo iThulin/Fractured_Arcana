@@ -640,7 +640,7 @@ public partial class CombatManager
         int damage = 0;
         if (dealsDamage)
         {
-            damage = u.AttackDamage + (m.Effect("damage")?.Value ?? 0);
+            damage = u.AttackDamage + u.WoadBonus + (m.Effect("damage")?.Value ?? 0);
             var scale = m.Effect("finisher_scale");
             if (scale != null)
                 damage += scale.Value * edgeCost;

@@ -60,6 +60,35 @@ internal static class GrowthEffectUtil
 				yield return kvp.Value;
 		}
 	}
+
+	/// <summary>Heals and armors each of these units on the caster's behalf.</summary>
+	public static void Tend(GameState s, Entity caster, IEnumerable<Unit> units, int heal, int armor)
+	{
+		var each = new TargetSet();
+		each.Items.AddRange(units);
+		if (heal > 0)
+			new HealEffect(heal) { ToTarget = true }.Resolve(s, caster, each, null);
+		if (armor > 0)
+			new GiveArmorEffect(armor) { ToTarget = true }.Resolve(s, caster, each, null);
+	}
+
+	/// <summary>Trees came down here: the caster's enemies on these tiles, or within
+	/// <paramref name="reach"/> of one, are Poisoned and Slowed.</summary>
+	public static void Crush(GameState s, Unit casterUnit, IEnumerable<TileData> fallen, int poison, int reach, int slow)
+	{
+		var tiles = fallen.ToList();
+		if (casterUnit == null || tiles.Count == 0 || (poison <= 0 && slow <= 0))
+			return;
+		foreach (Unit enemy in NecroEffectUtil.LivingEnemies(s, casterUnit))
+		{
+			if (!tiles.Any(t => s.Grid.Distance(t.Axial, enemy.CurrentTile.Axial) <= reach))
+				continue;
+			if (poison > 0)
+				enemy.ApplyStatus("poisoned", poison);
+			if (slow > 0)
+				enemy.ApplyStatus("slowed", slow);
+		}
+	}
 }
 
 /// <summary>
@@ -179,17 +208,19 @@ public sealed class SpreadGrowthEffect : EffectBase
 /// Root every enemy standing on living ground within radius. Rooting funnels through
 /// GrowthManager.RootUnit -> the injected status handler, so there is exactly one place
 /// the "rooted" status API is wired.
-/// JSON: { "type": "entangle", "radius": 2, "duration": 1 }
+/// JSON: { "type": "entangle", "radius": 2, "duration": 1, "min_stage": 1 }
 /// </summary>
 public sealed class EntangleEffect : EffectBase
 {
 	public int Radius;
 	public int Duration;
+	public int MinStage;
 
-	public EntangleEffect(int radius, int duration)
+	public EntangleEffect(int radius, int duration, int minStage = 1)
 	{
 		Radius = radius;
 		Duration = duration;
+		MinStage = Math.Max(1, minStage);
 	}
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
@@ -208,8 +239,8 @@ public sealed class EntangleEffect : EffectBase
 				continue;
 			if (casterUnit != null && unit.TeamId == casterUnit.TeamId)
 				continue;   // enemies only
-			if (unit.CurrentTile.GrowthStage <= 0)
-				continue;                         // must be on living ground
+			if (unit.CurrentTile.GrowthStage < MinStage)
+				continue;                         // must be on living ground, grown enough
 			if (s.Grid.Distance(center, unit.CurrentTile.Axial) > Radius)
 				continue;
 
@@ -222,7 +253,7 @@ public sealed class EntangleEffect : EffectBase
 }
 
 /// <summary>
-/// The panic button: clear living tiles in radius for heal/draw scaled by how many were
+/// The panic button: clear living tiles and Deadwood in radius for heal/draw scaled by how many were
 /// consumed, leaving fertile carcass ground behind (the spent grove enriches the soil).
 /// Deliberately worse value than letting growth mature. Composes the already-registered
 /// HealEffect / DrawCardsEffect rather than reimplementing those APIs.
@@ -258,18 +289,15 @@ public sealed class HarvestGrowthEffect : EffectBase
 		if (!GrowthEffectUtil.TryGetCenter(casterUnit, targets, out Vector2I center))
 			return;
 
-		var living = new List<TileData>();
-		foreach (TileData tile in GrowthEffectUtil.TilesInRadius(s, center, Radius))
-			if (tile.GrowthStage > 0)
-				living.Add(tile);
+		var ripe = GrowthEffectUtil.TilesInRadius(s, center, Radius).Where(GrowthManager.CanHarvest).ToList();
 
 		int harvested = 0;
-		foreach (TileData tile in living)
+		foreach (TileData tile in ripe)
 			if (s.Growth.Harvest(tile) > 0)
 				harvested++;
 
 		if (harvested == 0)
-		{ s.Log("[HarvestGrowth] No living tiles to harvest."); return; }
+		{ s.Log("[HarvestGrowth] Nothing to harvest."); return; }
 
 		// Compose confirmed leaf effects so we don't reimplement heal/draw internals.
 		// NOTE: HealEffect is assumed to heal the caster (matches the self-targeted "heal" usage).

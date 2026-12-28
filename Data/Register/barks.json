@@ -809,6 +809,36 @@
       "note": "Charging an element to its limit sets off a burst: a powerful free effect of that element. The element's charges then reset to zero. Fire and Frost cancel each other's charges, as do Storm and Earth."
     },
     {
+      "key": "druid.first_riot",
+      "category": "explain",
+      "once": true,
+      "title": "Riot",
+      "lines": [
+        "The grove has stopped asking. The Register recommends standing somewhere else."
+      ],
+      "note": "A Riot starts when your Wilding reaches 4, or when a card calls one. Every living tile of yours advances a stage, up to 2 wildlife come out of the Old Growth nearest your enemies, and your Wilding returns to 0."
+    },
+    {
+      "key": "druid.first_deadwood",
+      "category": "explain",
+      "once": true,
+      "title": "Deadwood",
+      "lines": [
+        "A tree has come down. It is dead. It is not finished."
+      ],
+      "note": "Deadwood is Old Growth that fell. It costs 1 more movement to enter, and an enemy that starts its turn on it is Poisoned 1. It does not spread or advance. Harvest it like living ground: it counts as one tile and leaves carcass ground, where growth spreads first."
+    },
+    {
+      "key": "druid.first_woad",
+      "category": "explain",
+      "once": true,
+      "title": "Woad",
+      "lines": [
+        "They have painted themselves blue. The Register has a page for this. It is an old page..."
+      ],
+      "note": "A unit painted with Woad deals +2 damage while it stands on living ground of your side, or +3 on Old Growth. Off living ground the paint does nothing. It works on you, your allies and your wildlife."
+    },
+    {
       "key": "druid.growth_preview",
       "category": "explain",
       "once": true,

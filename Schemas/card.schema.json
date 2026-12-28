@@ -175,7 +175,20 @@
 							"spirit_by_ally",
 							"discard_pile",
 							"enemy_died_this_turn",
-							"any_risen"
+							"any_risen",
+							"any_harvest",
+							"adjacent_growth",
+							"growth_within_3",
+							"any_old_growth",
+							"old_growth_near_target",
+							"ally_on_young_growth",
+							"any_deadwood",
+							"any_carcass",
+							"any_wildlife",
+							"wildlife_nearby",
+							"alpha_target",
+							"boar_can_charge",
+							"painted_ally_on_growth"
 						]
 					}
 				},
@@ -623,7 +636,28 @@
 						"mark_owed",
 						"settle_accounts",
 						"buff_risen",
-						"raise_fallen"
+						"raise_fallen",
+						"growth_tick",
+						"heal_per_growth",
+						"heal_per_stage",
+						"advance_under_allies",
+						"fell_growth",
+						"riot",
+						"harvest_deadwood",
+						"seed_carcasses",
+						"root_drag",
+						"imbolc",
+						"river",
+						"hunt",
+						"summon_from_growth",
+						"pack_tactics",
+						"tend_wildlife",
+						"make_alpha",
+						"boar_charge",
+						"paint_woad",
+						"tend_painted",
+						"druid_strike",
+						"battle_fury"
 					]
 				},
 				"amount": {
@@ -784,13 +818,54 @@
 						"hasted",
 						"mana_taxed",
 						"delayed",
-						"anchored"
+						"anchored",
+						"poison_ward"
 					]
 				},
 				"duration": {
 					"type": "integer",
 					"description": "Duration in turns for a status effect. Used by: apply_status, apply_status_to_all_spirits.",
 					"minimum": 1
+				},
+				"min_stage": {
+					"type": "integer",
+					"description": "Growth stage the ground needs (1 Sapling, 2 Thicket, 3 Old Growth). Used by: entangle, summon_from_growth."
+				},
+				"heal_per_stage": {
+					"type": "integer",
+					"description": "HP healed per growth stage harvested. Used by: druid_strike."
+				},
+				"draw_cap": {
+					"type": "integer",
+					"description": "The most cards drawn. Used by: harvest_deadwood."
+				},
+				"poison": {
+					"type": "integer",
+					"description": "Poison put on enemies under falling Old Growth: max HP lost per turn. Used by: fell_growth, riot."
+				},
+				"slow": {
+					"type": "integer",
+					"description": "Turns the enemy is Slowed. Used by: fell_growth, boar_charge."
+				},
+				"old_growth_falls": {
+					"type": "boolean",
+					"description": "Ground that is already Old Growth falls as Deadwood. Used by: riot."
+				},
+				"steers": {
+					"type": "integer",
+					"description": "Spreads per growth tick the caster may direct. Used by: river."
+				},
+				"edge": {
+					"type": "integer",
+					"description": "Edge each painted martial gains. Used by: paint_woad."
+				},
+				"self": {
+					"type": "boolean",
+					"description": "Paint the caster, whatever the half targets. Used by: paint_woad."
+				},
+				"root": {
+					"type": "integer",
+					"description": "Turns an enemy struck on living ground is Rooted. Used by: battle_fury."
 				},
 				"steps": {
 					"type": "array",
