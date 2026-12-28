@@ -8,11 +8,11 @@ using System.Collections.Generic;
 // ============================================================
 // CombatManager.HeadlessElementalist.cs
 //
-// Purpose:        Cast the Oathbound and Stormcaller cards on a
-//                 staged board in a real fight, check what each one
-//                 did, then let the fight run on with an Oath sworn
-//                 and weather called. A case asks for it with
-//                 "drill": "elementalist".
+// Purpose:        Cast the Oathbound and Stormcaller cards, Backdraft
+//                 and Cinder Cone on a staged board in a real fight,
+//                 check what each one did, then let the fight run on
+//                 with an Oath sworn and weather called. A case asks
+//                 for it with "drill": "elementalist".
 // Layer:          Debug tools
 // Collaborators:  CombatManager.Headless.cs, ElementalOaths.cs,
 //                 CombatManager.HeadlessNecromancer.cs (DrillCheck),
@@ -257,8 +257,60 @@ public partial class CombatManager
         await Cast("raise_the_glacier", false, next);
         DrillCheck("Glissade slides one tile", hero.CurrentTile == next, $"{hero.CurrentTile.Axial}");
 
+        // ── Backdraft ───────────────────────────────────────────────────
+        // Damage is 1 over the printed number: the cast's own Fire attunement adds it.
+        await Reset();
+        foe = await Dummy(beside);
+        await Cast("backdraft", true, beside);
+        DrillEqual("Backdraft off Fire", 4, 90 - foe.Stats.Health);
+        DrillEqual("Backdraft off Fire pushes nobody", 1, grid.Distance(home.Axial, foe.CurrentTile.Axial));
+        await Reset();
+        foe = await Dummy(beside);
+        ElementReactions.WriteRaw(beside, TileElementType.Fire);
+        await Cast("backdraft", true, beside);
+        DrillEqual("Backdraft on Fire", 7, 90 - foe.Stats.Health);
+        DrillEqual("Backdraft on Fire pushes", 3, grid.Distance(home.Axial, foe.CurrentTile.Axial));
+
+        await Reset();
+        foe = await Dummy(beside);
+        await Cast("backdraft", false, beside);
+        DrillCheck("Indraft without Fire only hurts", foe.CurrentTile == beside && foe.Stats.Health == 87, $"{foe.CurrentTile.Axial} {foe.Stats.Health}");
+        await Reset();
+        foe = await Dummy(beside);
+        TileData blaze = grid.GetTile(beside.Axial + 2 * away);
+        ElementReactions.WriteRaw(blaze, TileElementType.Fire);
+        await Cast("backdraft", false, beside);
+        DrillCheck("Indraft drags onto the Fire", foe.CurrentTile == blaze, $"{foe.CurrentTile.Axial}");
+        DrillCheck("Indraft's Fire sears", foe.Stats.Health < 87, $"{foe.Stats.Health}");
+        await Reset();
+        foe = await Dummy(beside);
+        second = await Dummy(grid.GetNeighbors(beside.Axial).Select(grid.GetTile)
+            .First(t => t != null && t.CanEnter(hero) && t != home && t != blaze && grid.Distance(t.Axial, blaze.Axial) == 2));
+        ElementReactions.WriteRaw(blaze, TileElementType.Fire);
+        await Cast("backdraft", false, beside, 2);
+        DrillEqual("Hungry Air drags the first onto the Fire", 1, new[] { foe, second }.Count(u => u.CurrentTile == blaze));
+        DrillEqual("Hungry Air hurts only its target", 90, Math.Max(foe.Stats.Health, second.Stats.Health));
+
+        // ── Cinder Cone ─────────────────────────────────────────────────
+        await Reset();
+        foe = await Dummy(At(2));
+        await Cast("cinder_cone", true, foe.CurrentTile);
+        DrillEqual("Cinder Cone damage", 4, 90 - foe.Stats.Health);
+        DrillCheck("Cinder Cone lights the cone", foe.CurrentTile.ElementType == TileElementType.Fire && Owned(TileElementType.Fire) >= 3, $"{Owned(TileElementType.Fire)} tiles");
+        foreach (var (tier, plates, wide) in new[] { (0, 2, false), (3, 5, true) })
+        {
+            await Reset();
+            int reach = hero.Stats.BonusMoveRange;
+            await Cast("cinder_cone", false, null, tier);
+            DrillEqual($"Ash Step tier {tier} armor", plates, hero.Stats.Armor);
+            DrillEqual($"Ash Step tier {tier} movement", tier == 0 ? 2 : 4, hero.Stats.BonusMoveRange - reach);
+            hero.PlaceOnTile(grid.GetTile(home.Axial + away), MovementKind.Walked, new MoveContext(grid));
+            DrillCheck($"Ash Step tier {tier} burns the tile you left", home.ElementType == TileElementType.Fire, $"{home.ElementType}");
+            DrillCheck($"Ash Step tier {tier} trail width", Owned(TileElementType.Fire) > 1 == wide, $"{Owned(TileElementType.Fire)} tiles");
+        }
+
         // ── Every half at every tier ────────────────────────────────────
-        foreach (string id in new[] { "oath_of_the_pyre", "oath_of_the_rime", "oath_of_the_gale", "oath_of_the_mountain", "call_the_front", "raise_the_glacier" })
+        foreach (string id in new[] { "oath_of_the_pyre", "oath_of_the_rime", "oath_of_the_gale", "oath_of_the_mountain", "call_the_front", "raise_the_glacier", "backdraft", "cinder_cone" })
             for (int step = 2; step <= 9; step++)
             {
                 await Reset();
@@ -266,7 +318,7 @@ public partial class CombatManager
                 foe = await Dummy(At(1));
                 ElementReactions.WriteRaw(foe.CurrentTile, TileElementType.Fire);
                 Hold(ElementTag.Storm, 1);
-                TileData at = id == "raise_the_glacier" ? At(top ? 2 : 1) : id == "oath_of_the_gale" && !top ? foe.CurrentTile : null;
+                TileData at = id == "raise_the_glacier" ? At(top ? 2 : 1) : id == "backdraft" || id == "cinder_cone" && top || id == "oath_of_the_gale" && !top ? foe.CurrentTile : null;
                 bool cast = await Cast(id, top, at, step / 2, step % 3, report: false);
                 DrillCheck($"{id} {(top ? "top" : "bottom")} tier {step / 2} casts", cast, cast ? "cast" : "refused");
                 if (top && step >= 4 && id.StartsWith("oath") && id != "oath_of_the_gale")

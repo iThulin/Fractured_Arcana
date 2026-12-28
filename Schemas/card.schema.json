@@ -520,6 +520,7 @@
 						"gain_foresight_per_deferred",
 						"cancel_deferred",
 						"delay_scheduled",
+						"mature_scheduled",
 						"move_scheduled",
 						"ephemeris",
 						"damage_per_overdraft",
@@ -579,6 +580,7 @@
 						"call_weather",
 						"end_weather",
 						"slide_to_tile",
+						"pull_to_element",
 						"gain_charge",
 						"spend_charge_damage",
 						"damage_per_spell_cast",
@@ -586,6 +588,7 @@
 						"scry",
 						"return_from_discard",
 						"gain_charge_per_buff",
+						"gain_charge_per_enemy",
 						"move_per_spell_cast",
 						"disintegrate",
 						"queue_next_spell_modifier",
@@ -2598,7 +2601,7 @@
 			"properties": {
 				"type": {
 					"type": "string",
-					"description": "Predicate kind. Registered values include: always_true, was_lethal, target_on_tile, target_adjacent_to_tile, target_adjacent_to_caster, caster_on_terrain, has_elements_near_caster, has_construct, construct_count, target_adjacent_to_construct, has_part, count_of_tile_at_least, is_channeled, unit_died_this_turn, ally_hurt_this_round, target_below_half_hp, breadth_at_least, ally_by_target, and, or, not.",
+					"description": "Predicate kind. Registered values include: always_true, was_lethal, target_on_tile, target_adjacent_to_tile, target_adjacent_to_caster, caster_on_terrain, has_elements_near_caster, has_construct, construct_count, target_adjacent_to_construct, has_part, count_of_tile_at_least, is_channeled, unit_died_this_turn, ally_hurt_this_round, target_below_half_hp, breadth_at_least, ally_by_target, has_scheduled, and, or, not.",
 					"minLength": 1
 				},
 				"or_target": {

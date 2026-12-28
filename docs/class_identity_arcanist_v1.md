@@ -111,7 +111,7 @@ Unchanged halves are marked "keep".
 | Omniscience (L) | **Draw your entire deck. This turn, all spells cost 0. At end of turn, discard your hand and exile the first 3 cards you cast this turn.** | keep |
 | Overcharge (U) | **Spend all Charge (min 2). Deal 5 damage per Charge spent to target. Your Charge can't increase until the end of your next turn.** (replaces the HP cost) | **Pen a card from your hand. Its top half costs no Charge to cast from your leaf.** |
 | Replicate (U) | keep | keep |
-| Repulsor Ring (C) | **Deal 4 damage to each enemy exactly 2 tiles from the aim point.** | **Gain 3 shield. Gain 1 Charge.** |
+| Repulsor Ring (C) | **Deal 4 damage to each enemy exactly 2 tiles from the aim point.** | **Gain 3 shield. Gain 1 Charge for each enemy exactly 2 tiles from you (max 3).** (2026-12-28, not ruled: the old text repeated Counterweave and Extend) |
 | Second Verse (R) | keep | **Pen a card from your hand. Draw 1 card.** |
 | Spell Fracture (U) | keep | **Raise a Focus Stone within 2 (HP 6). Spells you cast while adjacent to it gain +1 range and +1 damage.** |
 | Spell Prism (R) | keep | **"Imbue a tile" becomes "Draw a casting circle on a tile"; otherwise unchanged.** |

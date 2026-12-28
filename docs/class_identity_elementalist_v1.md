@@ -122,7 +122,7 @@ Ties in highest attunement go Fire > Ice > Storm > Earth, a fixed order shown in
 
 ## 7. As built: the Oaths, Call the Front and Raise the Glacier (2026-12-28)
 
-All 14 cards of section 3 are now in the game. These six were the last, and they were built together with the rules they needed: lasting Oaths, weather called during a fight, and slides that go where they are sent. Backdraft and Cinder Cone are separate unfinished cards and stay in debug builds (ruled 2026-12-27).
+All 14 cards of section 3 are now in the game. These six were the last, and they were built together with the rules they needed: lasting Oaths, weather called during a fight, and slides that go where they are sent. Backdraft and Cinder Cone were finished later the same day (section 8).
 
 Where section 3 left a question open, the choices below were made while building. None of them is ruled. Every number is a starting value for the balance pass.
 
@@ -152,3 +152,12 @@ Where section 3 left a question open, the choices below were made while building
 **Known differences left alone:** Ashfall met on the world map still brings lightning to a fight, while the card's Ashfall brings fire.
 
 **Check:** `tools/combat_playtest/run.py elementalist`. Its first case plays every half at every tier on a staged board.
+
+## 8. As built: Backdraft and Cinder Cone (2026-12-28)
+
+Both cards are in the draft pool, with upgrades to tier 4. This replaces the 2026-12-27 hold. The choices below are not ruled, and every number is a starting value.
+
+- **Backdraft, top:** unchanged. **Bottom, Indraft** (1 mana, Reflex): "Deal 2 damage to target enemy. Pull it 2 tiles toward the nearest empty Fire tile." The old bottom was the same as Flashover's. An enemy dragged onto the Fire is seared by it, and Backdraft's top then hits it for the higher damage. With no empty Fire tile on the board it only deals the damage.
+- **Cinder Cone, top:** unchanged. **Bottom, Ash Step** (1 mana): now "+2 move range this turn. Gain 2 armor. Tiles you leave become Fire." It is Studied, because card halves that move you are never Reflex (ruled 2026-07-10).
+
+**Check:** the same staged case as section 7.

@@ -10,6 +10,7 @@ using System.Linq;
 //                 • black_ice: the next enemy slide ends beside the caster
 //                 • call_weather / end_weather: Call the Front
 //                 • slide_to_tile: Raise the Glacier's bottom
+//                 • pull_to_element: Backdraft's bottom
 // Layer:          Effects
 // Collaborators:  ElementalOaths.cs (the rules they set in motion)
 // See:            docs/class_identity_elementalist_v1.md §3B, §3D, §7
@@ -139,4 +140,40 @@ public sealed class SlideToTileEffect : EffectBase
         u.PlaceOnTile(to, MovementKind.Forced, new MoveContext(s.Grid) { NoSlide = true });
         s.Log($"[Slide] {u.Name} slides to {to.Axial}.");
     }
+}
+
+/// <summary>Drags each target toward the empty tile of an element nearest to it, and onto it if it
+/// gets there. <see cref="Radius"/> above 0 also takes the enemies within that many tiles of the
+/// target. Nothing moves when no such tile is on the board.
+/// JSON: { "type": "pull_to_element", "element": "fire", "tiles": 2, "radius": 0 }</summary>
+public sealed class PullToElementEffect : EffectBase
+{
+    public string Element = "fire";
+    public int Tiles = 2, Radius;
+
+    public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
+    {
+        var u = FindCasterUnit(s, caster) ?? s?.ActiveCasterUnit;
+        var element = ElementReactions.ParseElement(Element);
+        if (u == null || s?.Grid == null || targets == null || CombatSim.Active || element == TileElementType.None)
+            return;
+
+        var aimed = targets.Items.Select(o => ResolveTargetUnit(s, o)).Where(v => v?.CurrentTile != null).ToList();
+        var centers = aimed.Select(v => v.CurrentTile.Axial).ToList();
+        var dragged = aimed.Union(NecroEffectUtil.LivingEnemies(s, u)
+            .Where(e => Radius > 0 && centers.Any(c => s.Grid.Distance(c, e.CurrentTile.Axial) <= Radius))).ToList();
+
+        // Whoever stands nearest to the element goes first, so it does not block the others.
+        foreach (var victim in dragged.OrderBy(v => Nearest(s, v, element) is { } t ? s.Grid.Distance(v.CurrentTile.Axial, t.Axial) : 0))
+        {
+            var to = victim.Stats.IsAlive && victim.CurrentTile?.ElementType != element ? Nearest(s, victim, element) : null;
+            int moved = to == null ? 0 : NecroEffectUtil.StepToward(s, victim, to.Axial, Tiles, dragged: true);
+            s.Log($"[PullToElement] {victim.Name} is dragged {moved} tile(s) toward {Element}.");
+        }
+    }
+
+    private static TileData Nearest(GameState s, Unit victim, TileElementType element) => victim.CurrentTile == null ? null
+        : s.Grid.Tiles.Values.Where(t => t.ElementType == element && t.CanEnter(victim))
+            .OrderBy(t => s.Grid.Distance(victim.CurrentTile.Axial, t.Axial)).ThenBy(t => t.Axial.X).ThenBy(t => t.Axial.Y)
+            .FirstOrDefault();
 }
