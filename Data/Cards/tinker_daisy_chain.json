@@ -8,7 +8,7 @@
 		"name": "Daisy Chain",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Forge a Conduit Link between a construct you control within 4 and you or an ally within 3 of it. They split damage. While they are Linked, whenever that ally attacks, the construct fires at the same target if it can reach it.",
+		"rules_text": "Link a construct within 4 to you or an ally within 3 of it. They split damage, and it fires at any target that ally attacks.",
 		"tags": [],
 		"targeting": {
 			"type": "unit_then_unit",
@@ -65,7 +65,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between a construct you control within 4 and you or an ally within 5 of it. They split damage. While they are Linked, whenever that ally attacks, the construct fires at the same target if it can reach it."
+					"value": "Link a construct within 4 to you or an ally within 5 of it. They split damage, and it fires at any target that ally attacks."
 				},
 				{
 					"half": "bottom",
@@ -110,7 +110,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between a construct you control within 4 and you or an ally within 5 of it. They split damage. While they are Linked, whenever that ally attacks, the construct fires at the same target if it can reach it. The construct repairs 4 HP."
+					"value": "Link a construct within 4 to you or an ally within 5 of it. They split damage, and it fires at any target that ally attacks. Repair it 4."
 				}
 			]
 		},
@@ -165,7 +165,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Forge a Conduit Link between a construct you control within 4 and you or an ally within 5 of it. They split damage. While they are Linked, whenever that ally attacks, the construct fires at the same target if it can reach it. The construct repairs 4 HP and gains 3 armor."
+					"value": "Link a construct within 4 to you or an ally within 5 of it. They split damage, and it fires at any target that ally attacks. Repair it 4 and add 3 armor."
 				}
 			]
 		},

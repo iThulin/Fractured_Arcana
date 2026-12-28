@@ -8,7 +8,7 @@
 		"name": "Redline",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "All your constructs gain 2 Heat and act now. Any at its Burnout threshold after acting detonates: it is destroyed and deals 4 damage to everyone adjacent.",
+		"rules_text": "Your constructs gain 2 Heat and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent.",
 		"tags": [],
 		"requires": [
 			"any_construct"
@@ -25,7 +25,7 @@
 		"name": "Blow the Valve",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Detonate a construct you control within 5 that is at its Burnout threshold. It is destroyed and deals twice its Heat to each enemy adjacent to it.",
+		"rules_text": "Destroy a construct you control within 5 that is at its Burnout threshold. It deals twice its Heat to each adjacent enemy.",
 		"tags": [],
 		"requires": [
 			"overheated_target"
@@ -61,7 +61,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All your constructs gain 2 Heat, repair 2 HP and act now. Any at its Burnout threshold after acting detonates: it is destroyed and deals 4 damage to everyone adjacent."
+					"value": "Your constructs gain 2 Heat, repair 2 HP and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent."
 				},
 				{
 					"half": "bottom",
@@ -74,7 +74,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Detonate a construct you control within 5 that is at its Burnout threshold. It is destroyed and deals 3 times its Heat to each enemy adjacent to it."
+					"value": "Destroy a construct you control within 5 that is at its Burnout threshold. It deals 3 times its Heat to each adjacent enemy."
 				}
 			]
 		},
@@ -96,7 +96,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All your constructs gain 2 Heat, repair 4 HP and act now. Any at its Burnout threshold after acting detonates: it is destroyed and deals 4 damage to everyone adjacent."
+					"value": "Your constructs gain 2 Heat, repair 4 HP and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent."
 				}
 			]
 		},
@@ -131,7 +131,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All your constructs gain 1 Heat, repair 4 HP and act now. Any at its Burnout threshold after acting detonates: it is destroyed and deals 4 damage to everyone adjacent."
+					"value": "Your constructs gain 1 Heat, repair 4 HP and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent."
 				}
 			]
 		},
@@ -152,7 +152,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Detonate a construct you control within 5 that is at its Burnout threshold. It is destroyed and deals 4 times its Heat to each enemy adjacent to it."
+					"value": "Destroy a construct you control within 5 that is at its Burnout threshold. It deals 4 times its Heat to each adjacent enemy."
 				}
 			]
 		},
@@ -183,7 +183,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "All your constructs gain 1 Heat, repair 4 HP and act now. Any at its Burnout threshold after acting detonates: it is destroyed and deals 4 damage to everyone adjacent. Draw 1 card."
+					"value": "Your constructs gain 1 Heat, repair 4 HP and act now. Any then at its Burnout threshold is destroyed, dealing 4 damage to everyone adjacent. Draw 1 card."
 				}
 			]
 		},
@@ -213,7 +213,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Detonate a construct you control within 5 that is at its Burnout threshold. It is destroyed and deals 4 times its Heat to each enemy adjacent to it. Draw 1 card."
+					"value": "Destroy a construct you control within 5 that is at its Burnout threshold. It deals 4 times its Heat to each adjacent enemy. Draw 1 card."
 				}
 			]
 		}

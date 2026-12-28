@@ -8,7 +8,7 @@
 		"name": "Deploy Mortar",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Deploy a Mortar on an empty tile within 2 (HP 8 / DMG 6 / RNG 4 to 6). It fires over walls and needs no line of sight. 1 turn of setup before it can fire.",
+		"rules_text": "Deploy a Mortar on an empty tile within 2 (HP 8 / DMG 6 / RNG 4 to 6). It needs no line of sight. 1 turn of setup.",
 		"tags": [
 			"construct"
 		],
@@ -65,7 +65,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deploy a Mortar on an empty tile within 2 (HP 11 / DMG 7 / RNG 4 to 6). It fires over walls and needs no line of sight. 1 turn of setup before it can fire."
+					"value": "Deploy a Mortar on an empty tile within 2 (HP 11 / DMG 7 / RNG 4 to 6). It needs no line of sight. 1 turn of setup."
 				},
 				{
 					"half": "bottom",
@@ -104,7 +104,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deploy a Mortar on an empty tile within 2 (HP 11 / DMG 9 / RNG 4 to 6). It fires over walls and needs no line of sight. 1 turn of setup before it can fire."
+					"value": "Deploy a Mortar on an empty tile within 2 (HP 11 / DMG 9 / RNG 4 to 6). It needs no line of sight. 1 turn of setup."
 				}
 			]
 		},
@@ -151,7 +151,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deploy a Mortar on an empty tile within 2 (HP 16 / DMG 9 / RNG 4 to 6). It fires over walls and needs no line of sight. 1 turn of setup before it can fire."
+					"value": "Deploy a Mortar on an empty tile within 2 (HP 16 / DMG 9 / RNG 4 to 6). It needs no line of sight. 1 turn of setup."
 				}
 			]
 		},
@@ -198,7 +198,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deploy a Mortar on an empty tile within 2 (HP 16 / DMG 12 / RNG 4 to 6). It fires over walls and needs no line of sight. 1 turn of setup before it can fire."
+					"value": "Deploy a Mortar on an empty tile within 2 (HP 16 / DMG 12 / RNG 4 to 6). It needs no line of sight. 1 turn of setup."
 				}
 			]
 		},

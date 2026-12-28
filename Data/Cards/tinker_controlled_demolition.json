@@ -8,7 +8,7 @@
 		"name": "Controlled Demolition",
 		"mana": 3,
 		"speed": "Studied",
-		"rules_text": "For the rest of the fight, a construct of yours that burns out does not hurt your side, and gives you 2 Schematics instead of 1.",
+		"rules_text": "For the rest of the fight, your constructs that burn out do not hurt your side and give 2 Schematics, not 1.",
 		"tags": [],
 		"targeting": {
 			"type": "self"
@@ -65,7 +65,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, a construct of yours that burns out does not hurt your side, and gives you 2 Schematics instead of 1. Gain 1 Schematics."
+					"value": "For the rest of the fight, your constructs that burn out do not hurt your side and give 2 Schematics, not 1. Gain 1 Schematics."
 				},
 				{
 					"half": "bottom",
@@ -136,7 +136,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, a construct of yours that burns out does not hurt your side, and gives you 3 Schematics instead of 1. Gain 1 Schematics."
+					"value": "For the rest of the fight, your constructs that burn out do not hurt your side and give 3 Schematics, not 1. Gain 1 Schematics."
 				}
 			]
 		},
@@ -199,7 +199,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "For the rest of the fight, a construct of yours that burns out does not hurt your side, and gives you 3 Schematics instead of 1. Gain 1 Schematics. Draw 2 cards."
+					"value": "For the rest of the fight, your constructs that burn out do not hurt your side and give 3 Schematics, not 1. Gain 1 Schematics. Draw 2 cards."
 				}
 			]
 		},
