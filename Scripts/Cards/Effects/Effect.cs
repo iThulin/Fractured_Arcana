@@ -784,6 +784,7 @@ public sealed class MoveToTileEffect : EffectBase
 		{
 			victim.CurrentActionPoints = 0;
 			victim.Stats.HasActed = true;
+			victim.SitsOut = victim.IsConstruct;   // the construct phase does not read action points
 		}
 	}
 }
@@ -868,9 +869,13 @@ public sealed class PullEffect : EffectBase
 {
 	public int Tiles;
 
-	public PullEffect(int tiles)
+	/// <summary>Pulls toward the caster's construct nearest the target. With no construct, nothing moves.</summary>
+	public bool ToConstruct;
+
+	public PullEffect(int tiles, bool toConstruct = false)
 	{
 		Tiles = tiles;
+		ToConstruct = toConstruct;
 	}
 
 	public override void Resolve(GameState s, Entity caster, TargetSet targets, EffectSnapshot snap)
@@ -879,71 +884,43 @@ public sealed class PullEffect : EffectBase
 		if (casterUnit?.CurrentTile == null || s?.Grid == null || targets == null)
 			return;
 
-		var casterPos = casterUnit.CurrentTile.Axial;
-
 		foreach (var obj in targets.Items)
 		{
 			var victim = ResolveTargetUnit(s, obj);
-			if (victim == null || victim.CurrentTile == null)
+			if (victim?.CurrentTile == null || victim == casterUnit)
+				continue;   // the caster is never pulled toward itself
+			var anchor = ToConstruct ? TinkerFx.NearestConstruct(s, casterUnit.TeamId, victim) : casterUnit;
+			if (anchor?.CurrentTile == null)
 				continue;
-
-			// Don't pull the caster toward themselves
-			if (victim == casterUnit)
-				continue;
-			if (ForcedMove.IsAnchored(victim))
-				continue;
-
-			// Pull is positioning, not a hazard: suppress falling and keep the
-			// no-collision asymmetry (spec §4). Verbs (Fire Sears, Frost Slides,
-			// Stone Anchors) still apply on the forced entry.
-			var ctx = new MoveContext(s.Grid) { SuppressFalling = true };
-			int pulled = 0;
-
-			for (int i = 0; i < Tiles; i++)
-			{
-				if (ctx.HaltForced || ctx.ForcedTilesRemaining <= 0)
-					break;
-
-				var current = victim.CurrentTile.Axial;
-
-				// Already adjacent to caster, so nowhere closer to go
-				if (s.Grid.Distance(casterPos, current) <= 1)
-					break;
-
-				TileData bestTile = null;
-				int bestDist = int.MaxValue;
-
-				foreach (var neighbor in s.Grid.GetNeighbors(current))
-				{
-					var td = s.Grid.GetTile(neighbor);
-					if (td == null || !td.CanEnter(victim))
-						continue;
-
-					int distFromCaster = s.Grid.Distance(casterPos, neighbor);
-					if (distFromCaster < bestDist)
-					{
-						bestDist = distFromCaster;
-						bestTile = td;
-					}
-				}
-
-				if (bestTile != null)
-				{
-					ctx.ForcedTilesRemaining--;
-					victim.PlaceOnTile(bestTile, MovementKind.Forced, ctx);
-					pulled++;
-					if (ctx.HaltForced) // Stone Anchors caught it, or the cap hit
-						break;
-				}
-				else
-				{
-					// Blocked, so stop here, no collision
-					break;
-				}
-			}
-
-			s.Log($"[Pull] {victim.Name} pulled {pulled} tile(s) toward {casterUnit.Name}.");
+			int pulled = Toward(s.Grid, victim, anchor.CurrentTile.Axial, Tiles);
+			s.Log($"[Pull] {victim.Name} pulled {pulled} tile(s) toward {anchor.Name}.");
 		}
+	}
+
+	/// <summary>Pulls one unit toward a tile, step by step, until it stands next to it or nothing
+	/// is open closer in. Returns the tiles moved.</summary>
+	public static int Toward(HexGridManager grid, Unit victim, Vector2I anchor, int tiles)
+	{
+		if (grid == null || victim?.CurrentTile == null || ForcedMove.IsAnchored(victim))
+			return 0;
+
+		// Pull is positioning, not a hazard: suppress falling and keep the
+		// no-collision asymmetry (spec §4). Verbs (Fire Sears, Frost Slides,
+		// Stone Anchors) still apply on the forced entry.
+		var ctx = new MoveContext(grid) { SuppressFalling = true };
+		int pulled = 0;
+		while (pulled < tiles && !ctx.HaltForced && ctx.ForcedTilesRemaining > 0
+			&& victim.CurrentTile != null && grid.Distance(anchor, victim.CurrentTile.Axial) > 1)
+		{
+			var next = grid.GetNeighbors(victim.CurrentTile.Axial).Select(n => grid.GetTile(n))
+				.Where(t => t != null && t.CanEnter(victim)).MinBy(t => grid.Distance(anchor, t.Axial));
+			if (next == null)
+				break;   // blocked, so stop here, no collision
+			ctx.ForcedTilesRemaining--;
+			victim.PlaceOnTile(next, MovementKind.Forced, ctx);
+			pulled++;
+		}
+		return pulled;
 	}
 }
 
@@ -1788,8 +1765,8 @@ public sealed class NegateActionEffect : EffectBase
 
 /// <summary>
 /// Arms the caster with retaliation: until the start of their next turn, any
-/// attacker that hits them takes the given damage back. Consumed per hit in
-/// PerformAttack / PerformRangedAttack.
+/// attacker that hits them takes the given damage back. Read by
+/// CombatManager.ResolveRetaliation.
 /// JSON: { "type": "retaliate", "damage": 4 }
 /// </summary>
 public sealed class RetaliateEffect : EffectBase

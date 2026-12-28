@@ -113,6 +113,10 @@ public sealed class SelectUnitThenTileTarget : SelectTwoStepTarget
 public sealed class SelectUnitThenUnitTarget : SelectTwoStepTarget
 {
     public int destRange;
+    /// <summary>The second pick is measured from the first unit, not from the caster (Daisy Chain).</summary>
+    public bool fromFirst;
+    /// <summary>The second pick is a construct that can take a part from the first (Plating Kit).</summary>
+    public bool partTo;
 
     public SelectUnitThenUnitTarget(bool enemyOnly = false, int range = 4, int destRange = 4)
         : base(enemyOnly, range)
@@ -120,7 +124,8 @@ public sealed class SelectUnitThenUnitTarget : SelectTwoStepTarget
         this.destRange = destRange;
     }
 
-    public override string StepTwoPrompt => enemyOnly ? "Click a second enemy." : "Click a second unit.";
+    public override string StepTwoPrompt => partTo ? "Click the construct that gets the part."
+        : enemyOnly ? "Click a second enemy." : "Click a second unit.";
 }
 
 /// <summary>Pick a tile, then a SECOND tile. With <see cref="friendlyGlyphs"/>, both must

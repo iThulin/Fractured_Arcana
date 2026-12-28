@@ -1,0 +1,281 @@
+{
+	"id": "tinker_bolt_on_furnace",
+	"status": "ready",
+	"name": "Bolt-On Furnace",
+	"school": "Tinker",
+	"rarity": "Common",
+	"top": {
+		"name": "Bolt-On Furnace",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Attach a Furnace to a construct you control within 4. It gets +3 damage, and gains 1 Heat each time it attacks.",
+		"tags": [],
+		"requires": [
+			"attacker_part_room"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "attach_part",
+			"part": "Furnace",
+			"abbrev": "FURN",
+			"damage": 3,
+			"heat": 1
+		}
+	},
+	"bottom": {
+		"name": "Leather Apron",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Gain 3 armor. If you control a construct with a part, gain 5 instead.",
+		"tags": [],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "conditional",
+			"if": {
+				"type": "has_part"
+			},
+			"then": {
+				"type": "armor",
+				"amount": 5
+			},
+			"else": {
+				"type": "armor",
+				"amount": 3
+			}
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Bolt-On Furnace+",
+			"bottom_name": "Leather Apron+",
+			"description": "It burns hotter. Thicker hide.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Furnace",
+						"abbrev": "FURN",
+						"damage": 4,
+						"heat": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach a Furnace to a construct you control within 4. It gets +4 damage, and gains 1 Heat each time it attacks."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "has_part"
+						},
+						"then": {
+							"type": "armor",
+							"amount": 6
+						},
+						"else": {
+							"type": "armor",
+							"amount": 4
+						}
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 4 armor. If you control a construct with a part, gain 6 instead."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Lined Furnace",
+			"description": "The lining helps the frame.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Furnace",
+						"abbrev": "FURN",
+						"damage": 4,
+						"hp": 3,
+						"heat": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach a Furnace to a construct you control within 4. It gets +4 damage and +3 HP, and gains 1 Heat each time it attacks."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Riveted Apron",
+			"description": "Spare plate, well used.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "has_part"
+						},
+						"then": {
+							"type": "armor",
+							"amount": 8
+						},
+						"else": {
+							"type": "armor",
+							"amount": 4
+						}
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 4 armor. If you control a construct with a part, gain 8 instead."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Twin Burners",
+			"description": "One more burner.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Furnace",
+						"abbrev": "FURN",
+						"damage": 5,
+						"hp": 3,
+						"heat": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach a Furnace to a construct you control within 4. It gets +5 damage and +3 HP, and gains 1 Heat each time it attacks."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Shop Plate",
+			"description": "Everything you had left over.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "conditional",
+						"if": {
+							"type": "has_part"
+						},
+						"then": {
+							"type": "armor",
+							"amount": 10
+						},
+						"else": {
+							"type": "armor",
+							"amount": 6
+						}
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 6 armor. If you control a construct with a part, gain 10 instead."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Blast Furnace",
+			"description": "The hammer glows.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Furnace",
+						"abbrev": "FURN",
+						"damage": 7,
+						"hp": 3,
+						"heat": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach a Furnace to a construct you control within 4. It gets +7 damage and +3 HP, and gains 1 Heat each time it attacks."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Walking Workshop",
+			"description": "You carry the bench with you.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "conditional",
+								"if": {
+									"type": "has_part"
+								},
+								"then": {
+									"type": "armor",
+									"amount": 10
+								},
+								"else": {
+									"type": "armor",
+									"amount": 6
+								}
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 6 armor. If you control a construct with a part, gain 10 instead. Draw 1 card."
+				}
+			]
+		}
+	]
+}

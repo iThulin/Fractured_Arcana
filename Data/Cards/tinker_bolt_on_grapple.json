@@ -1,0 +1,214 @@
+{
+	"id": "tinker_bolt_on_grapple",
+	"status": "ready",
+	"name": "Bolt-On Grapple",
+	"school": "Tinker",
+	"rarity": "Common",
+	"top": {
+		"name": "Bolt-On Grapple",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Attach a Grapple to a construct you control within 4. Its attacks pull the target 1 tile toward it.",
+		"tags": [],
+		"requires": [
+			"attacker_part_room"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "attach_part",
+			"part": "Grapple",
+			"abbrev": "GRAP",
+			"pull": 1
+		}
+	},
+	"bottom": {
+		"name": "Quick Weld",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Repair a construct you control within 4 for 4 HP.",
+		"tags": [],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "repair_construct",
+			"amount": 4
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Bolt-On Grapple+",
+			"bottom_name": "Quick Weld+",
+			"description": "The hook bites. A better seam.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Grapple",
+						"abbrev": "GRAP",
+						"pull": 1,
+						"damage": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach a Grapple to a construct you control within 4. Its attacks pull the target 1 tile toward it and deal +1 damage."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 6
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair a construct you control within 4 for 6 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Long Cable",
+			"description": "More cable on the drum.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Grapple",
+						"abbrev": "GRAP",
+						"pull": 2,
+						"damage": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach a Grapple to a construct you control within 4. Its attacks pull the target 2 tiles toward it and deal +1 damage."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Spot Weld",
+			"description": "Done in passing.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Barbed Hook",
+			"description": "It does not let go.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Grapple",
+						"abbrev": "GRAP",
+						"pull": 2,
+						"damage": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach a Grapple to a construct you control within 4. Its attacks pull the target 2 tiles toward it and deal +2 damage."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Double Seam",
+			"description": "Two passes.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 9
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair a construct you control within 4 for 9 HP."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Harpoon Rig",
+			"description": "Built for larger things.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Grapple",
+						"abbrev": "GRAP",
+						"pull": 2,
+						"damage": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach a Grapple to a construct you control within 4. Its attacks pull the target 2 tiles toward it and deal +4 damage."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Better Steel",
+			"description": "Stronger at the join.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_construct",
+						"amount": 9,
+						"armor": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Repair a construct you control within 4 for 9 HP. It gains 4 armor."
+				}
+			]
+		}
+	]
+}

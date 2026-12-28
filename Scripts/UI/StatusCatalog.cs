@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // StatusCatalog.cs
@@ -91,7 +92,7 @@ public readonly struct UnitCondition
         return Key switch
         {
             "poisoned" => $"{Label} ({Count} per turn)",
-            "chitin" or "heat" or "apparatus_ward" => $"{Label} {Count}",
+            "chitin" or "heat" or "apparatus_ward" or "volts" => $"{Label} {Count}",
             _ => Count == 1 ? $"{Label} (1 turn)" : $"{Label} ({Count} turns)",
         };
     }
@@ -169,6 +170,10 @@ public static class StatusCatalog
         { "veil",          new("Veil",         "VEIL", StatusTone.Trait,  "Damage from anything more than 1 tile away is negated. Damage over time and terrain still land.") },
         { "chitin",        new("Chitin",       "CHT",  StatusTone.Trait,  "Every hit against it is reduced by {n}.") },
         { "taunting",      new("Taunting",     "TAUNT",StatusTone.Trait,  "Enemies prefer to attack it.") },
+        { "setup",         new("Setting up",   "SET",  StatusTone.Trait,  "Cannot act until its setup ends.") },
+        { "sits_out",      new("Just moved",   "MOVD", StatusTone.Trait,  "Does not act at the end of this turn.") },
+        { "linked",        new("Linked",       "LINK", StatusTone.Trait,  "Joined to another unit by a Conduit Link.") },
+        { "volts",         new("Volts",        "VOLT", StatusTone.Trait,  "Stores 1 each time a Linked unit is hit, up to 6. Discharge it with Capacitor Bank.") },
         { "heat",          new("Heat",         "HEAT", StatusTone.Trait,  "+{n} attack damage.") },
     };
 
@@ -282,7 +287,23 @@ public static class StatusCatalog
         if (u.IsTaunting)
             list.Add(new UnitCondition("taunting", Get("taunting"), 0));
         if (u.Heat > 0)
-            list.Add(new UnitCondition("heat", Get("heat"), u.Heat));
+            list.Add(new UnitCondition("heat", Get("heat"), u.Heat, u.BurnoutThreshold > 0
+                ? $"+{u.Heat} attack damage. At {u.BurnoutThreshold} Heat it detonates after it acts." : null));
+        if (u.SetupTurnsRemaining > 0)
+            list.Add(new UnitCondition("setup", Get("setup"), u.SetupTurnsRemaining));
+        if (u.SitsOut)
+            list.Add(new UnitCondition("sits_out", Get("sits_out"), 0));
+        if (u.Volts > 0)
+            list.Add(new UnitCondition("volts", Get("volts"), u.Volts));
+        if (ConduitLinkSystem.PartnersOf(u) is { Count: > 0 } partners)
+            list.Add(new UnitCondition("linked", Get("linked"), 0,
+                $"Joined by a Conduit Link to {string.Join(", ", partners.Select(p => p.Name))}."));
+        // One chip for each part. The key carries its place, so two of a kind both show.
+        for (int i = 0; i < u.Parts.Count; i++)
+        {
+            string says = u.Parts[i].Describe(ConstructParts.Times(u));
+            list.Add(new UnitCondition($"part:{i}", new StatusInfo(u.Parts[i].Name, u.Parts[i].Abbrev, StatusTone.Buff, says), 0));
+        }
         // A checklist's wards (CombatManager.Tutorial.cs): unit fields, never a status key.
         if (u.WardSections > 0 && u.WardsStanding > 0)
             list.Add(new UnitCondition("apparatus_ward", Get("apparatus_ward"), u.WardsStanding));

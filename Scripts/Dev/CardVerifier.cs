@@ -110,6 +110,7 @@ public static partial class CardVerifier
         "illusion",
         "drone", "turret", "cannon", "grand_turret", "siege_engine", "sentinel",
         "lattice_node", "familiar", "tinker_barrier", "tinker_colossus", "foundry",
+        "mortar", "prototype", "capacitor", "disruptor",
         // summon_wildlife sentinel. GrowthManager resolves it to a terrain-appropriate kind
         "auto"
     };

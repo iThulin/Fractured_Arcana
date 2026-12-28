@@ -470,7 +470,7 @@ public static partial class CardScriptRegistry
         RegisterEffect("pull", n =>
         {
             int tiles = n.TryGetProperty("tiles", out var t) ? t.GetInt32() : 2;
-            return new PullEffect(tiles).WithTag("Movement");
+            return new PullEffect(tiles, Flag(n, "to_construct")).WithTag("Movement");
         });
 
 
@@ -612,6 +612,9 @@ public static partial class CardScriptRegistry
         // Caster controls at least `min` constructs: { "type": "construct_count", "min": 2 }
         RegisterPredicate("construct_count", n =>
             new ConstructCountPredicate(n.TryGetProperty("min", out var mn) ? mn.GetInt32() : 1));
+
+        // Caster controls a construct with a part: { "type": "has_part" }
+        RegisterPredicate("has_part", _ => new HasPartPredicate());
 
         // Primary target stands within 1 tile of a friendly construct: { "type": "target_adjacent_to_construct" }
         RegisterPredicate("target_adjacent_to_construct", _ => new TargetAdjacentToConstructPredicate());
@@ -773,7 +776,11 @@ public static partial class CardScriptRegistry
             bool friendlyOnly = n.TryGetProperty("friendlies_only", out var fo) && fo.GetBoolean();
             int range = n.TryGetProperty("range", out var r) ? r.GetInt32() : 4;
             int destRange = n.TryGetProperty("dest_range", out var d) ? d.GetInt32() : range;
-            return new SelectUnitThenUnitTarget(enemyOnly, range, destRange) { friendlyOnly = friendlyOnly };
+            return new SelectUnitThenUnitTarget(enemyOnly, range, destRange)
+            {
+                friendlyOnly = friendlyOnly, constructsOnly = Flag(n, "constructs_only"),
+                fromFirst = Flag(n, "from_first"), partTo = Flag(n, "part_to"),
+            };
         });
 
         // { "type": "tile_then_tile", "range": n, "dest_range": n, "friendly_glyphs": bool }

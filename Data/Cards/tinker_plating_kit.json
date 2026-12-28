@@ -1,0 +1,232 @@
+{
+	"id": "tinker_plating_kit",
+	"status": "ready",
+	"name": "Plating Kit",
+	"school": "Tinker",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Plating Kit",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Attach Plating to a construct you control within 4: +6 HP and +2 armor. Enemies within 2 of it prefer to attack it.",
+		"tags": [],
+		"requires": [
+			"part_room"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true,
+			"constructs_only": true
+		},
+		"effect": {
+			"type": "attach_part",
+			"part": "Plating",
+			"abbrev": "PLAT",
+			"hp": 6,
+			"armor": 2,
+			"draws_within": 2
+		}
+	},
+	"bottom": {
+		"name": "Refit",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Move a part from a construct you control within 4 to another one within 4.",
+		"tags": [],
+		"requires": [
+			"part_on_target"
+		],
+		"targeting": {
+			"type": "unit_then_unit",
+			"range": 4,
+			"dest_range": 4,
+			"friendlies_only": true,
+			"constructs_only": true,
+			"part_to": true
+		},
+		"effect": {
+			"type": "move_part"
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Plating Kit+",
+			"bottom_name": "Refit+",
+			"description": "Thicker sheet. The new home gets a polish.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Plating",
+						"abbrev": "PLAT",
+						"hp": 8,
+						"armor": 2,
+						"draws_within": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach Plating to a construct you control within 4: +8 HP and +2 armor. Enemies within 2 of it prefer to attack it."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "move_part",
+						"repair": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Move a part from a construct you control within 4 to another one within 4. The construct that gets it repairs 3 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Layered Plate",
+			"description": "One layer over another.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Plating",
+						"abbrev": "PLAT",
+						"hp": 8,
+						"armor": 4,
+						"draws_within": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach Plating to a construct you control within 4: +8 HP and +4 armor. Enemies within 2 of it prefer to attack it."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Swap Meet",
+			"description": "Quick hands.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Tower Plate",
+			"description": "It is mostly door.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Plating",
+						"abbrev": "PLAT",
+						"hp": 11,
+						"armor": 4,
+						"draws_within": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach Plating to a construct you control within 4: +11 HP and +4 armor. Enemies within 2 of it prefer to attack it."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Clean Fit",
+			"description": "Made to measure.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "move_part",
+						"repair": 6
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Move a part from a construct you control within 4 to another one within 4. The construct that gets it repairs 6 HP."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Fortress Kit",
+			"description": "They cannot look at anything else.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "attach_part",
+						"part": "Plating",
+						"abbrev": "PLAT",
+						"hp": 14,
+						"armor": 6,
+						"draws_within": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Attach Plating to a construct you control within 4: +14 HP and +6 armor. Enemies within 2 of it prefer to attack it."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Interchangeable",
+			"description": "Every bolt the same size.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "move_part",
+								"repair": 6
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Move a part from a construct you control within 4 to another one within 4. The construct that gets it repairs 6 HP. Draw 1 card."
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,222 @@
+{
+	"id": "tinker_daisy_chain",
+	"status": "ready",
+	"name": "Daisy Chain",
+	"school": "Tinker",
+	"rarity": "Common",
+	"top": {
+		"name": "Daisy Chain",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Forge a Conduit Link between a construct you control within 4 and you or an ally within 3 of it. They split damage. While they are Linked, whenever that ally attacks, the construct fires at the same target if it can reach it.",
+		"tags": [],
+		"targeting": {
+			"type": "unit_then_unit",
+			"range": 4,
+			"dest_range": 3,
+			"friendlies_only": true,
+			"constructs_only": true,
+			"from_first": true
+		},
+		"effect": {
+			"type": "create_link",
+			"mode": "split",
+			"relay": true
+		}
+	},
+	"bottom": {
+		"name": "Shared Current",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Your Linked constructs repair 2 HP.",
+		"tags": [],
+		"requires": [
+			"any_linked_construct"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "repair_constructs",
+			"amount": 2,
+			"linked_only": true
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Daisy Chain+",
+			"bottom_name": "Shared Current+",
+			"description": "A longer lead. More down the line.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "targeting",
+					"value": {
+						"type": "unit_then_unit",
+						"range": 4,
+						"dest_range": 5,
+						"friendlies_only": true,
+						"constructs_only": true,
+						"from_first": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Forge a Conduit Link between a construct you control within 4 and you or an ally within 5 of it. They split damage. While they are Linked, whenever that ally attacks, the construct fires at the same target if it can reach it."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_constructs",
+						"amount": 4,
+						"linked_only": true
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your Linked constructs repair 4 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Live Wire",
+			"description": "The current mends it.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "create_link",
+								"mode": "split",
+								"relay": true
+							},
+							{
+								"type": "repair_construct",
+								"amount": 4
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Forge a Conduit Link between a construct you control within 4 and you or an ally within 5 of it. They split damage. While they are Linked, whenever that ally attacks, the construct fires at the same target if it can reach it. The construct repairs 4 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Insulated Line",
+			"description": "The wire is wrapped.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_constructs",
+						"amount": 4,
+						"linked_only": true,
+						"armor": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your Linked constructs repair 4 HP and gain 2 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Shielded Cable",
+			"description": "Wrapped twice.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "create_link",
+								"mode": "split",
+								"relay": true
+							},
+							{
+								"type": "repair_construct",
+								"amount": 4,
+								"armor": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Forge a Conduit Link between a construct you control within 4 and you or an ally within 5 of it. They split damage. While they are Linked, whenever that ally attacks, the construct fires at the same target if it can reach it. The construct repairs 4 HP and gains 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Free Current",
+			"description": "It costs nothing to leave on.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "In Series",
+			"description": "One switch for everything.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 0
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Full Load",
+			"description": "The whole line hums.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "repair_constructs",
+						"amount": 7,
+						"linked_only": true,
+						"armor": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your Linked constructs repair 7 HP and gain 3 armor."
+				}
+			]
+		}
+	]
+}

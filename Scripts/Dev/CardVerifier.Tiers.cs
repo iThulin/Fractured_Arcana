@@ -44,7 +44,11 @@ public static partial class CardVerifier
         "any_memorial", "two_memorials_nearby", "memorial_or_spirit_nearby", "any_spirit",
         "spirit_or_memorial", "memorial_within_1", "memorial_within_2", "memorial_near_target",
         "memorial_by_target", "spirit_pair", "spirit_by_ally", "discard_pile",
-        "enemy_died_this_turn", "any_risen", "growth_tile", "old_growth_tile", "any_growth"
+        "enemy_died_this_turn", "any_risen", "growth_tile", "old_growth_tile", "any_growth",
+        "part_room", "attacker_part_room", "part_on_target", "setup_target",
+        "overheated_target", "heated_target", "linked_target", "any_construct",
+        "any_turret", "any_linked_enemy", "any_linked_construct", "charged_capacitor",
+        "construct_in_hand", "lost_construct"
     };
 
     /// <summary>Keys JsonCardLoader.BuildHalf reads from a half.</summary>

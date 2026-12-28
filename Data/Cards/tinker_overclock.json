@@ -22,17 +22,17 @@
 		}
 	},
 	"bottom": {
-		"name": "Etched Ward",
+		"name": "Pre-Assembly",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Etch a rune on a tile within 2. The next construct deployed there enters with +3 HP and +3 damage.",
+		"rules_text": "Your next construct deploys with +3 HP and +3 damage.",
 		"tags": [],
 		"targeting": {
-			"type": "tile",
-			"range": 2
+			"type": "self"
 		},
 		"effect": {
-			"type": "etch_ward",
+			"type": "master_schematic",
+			"charges": 1,
 			"amount": 3
 		}
 	},
@@ -41,18 +41,13 @@
 			"tier": 1,
 			"half": "both",
 			"top_name": "Overclock+",
-			"bottom_name": "Etched Ward+",
-			"description": "Overclock runs cooler. The ward etches deeper.",
+			"bottom_name": "Pre-Assembly+",
+			"description": "Overclock runs cooler. The parts fit better.",
 			"changes": [
 				{
 					"half": "top",
 					"field": "effect.heat",
 					"value": 1
-				},
-				{
-					"half": "bottom",
-					"field": "effect.amount",
-					"value": 4
 				},
 				{
 					"half": "top",
@@ -61,8 +56,17 @@
 				},
 				{
 					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "master_schematic",
+						"charges": 1,
+						"amount": 4
+					}
+				},
+				{
+					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch a rune on a tile within 2. The next construct deployed there enters with +4 HP and +4 damage."
+					"value": "Your next construct deploys with +4 HP and +4 damage."
 				}
 			]
 		},
@@ -87,18 +91,22 @@
 		{
 			"tier": 2,
 			"half": "bottom",
-			"bottom_name": "Deep Etching",
-			"description": "The rune runs deeper.",
+			"bottom_name": "Fitted Parts",
+			"description": "Every piece is cut to size.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.amount",
-					"value": 5
+					"field": "effect",
+					"value": {
+						"type": "master_schematic",
+						"charges": 1,
+						"amount": 5
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch a rune on a tile within 2. The next construct deployed there enters with +5 HP and +5 damage."
+					"value": "Your next construct deploys with +5 HP and +5 damage."
 				}
 			]
 		},
@@ -135,31 +143,22 @@
 		{
 			"tier": 3,
 			"half": "bottom",
-			"bottom_name": "Rune Field",
-			"description": "Two wards from one chisel.",
+			"bottom_name": "Second Set",
+			"description": "You made two of everything.",
 			"changes": [
 				{
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "etch_ward",
+						"type": "master_schematic",
+						"charges": 2,
 						"amount": 5
 					}
 				},
 				{
 					"half": "bottom",
-					"field": "targeting",
-					"value": {
-						"type": "tile_then_tile",
-						"range": 2,
-						"dest_range": 2,
-						"friendly_glyphs": false
-					}
-				},
-				{
-					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch 2 runes: one within 2, and one within 2 of the first. The next construct deployed on each enters with +5 HP and +5 damage."
+					"value": "Your next 2 constructs deploy with +5 HP and +5 damage."
 				}
 			]
 		},
@@ -196,21 +195,22 @@
 		{
 			"tier": 4,
 			"half": "bottom",
-			"bottom_name": "Masterwork Etching",
-			"description": "The definitive rune.",
+			"bottom_name": "Masterwork Kit",
+			"description": "The best work on the bench.",
 			"changes": [
 				{
 					"half": "bottom",
 					"field": "effect",
 					"value": {
-						"type": "etch_ward",
+						"type": "master_schematic",
+						"charges": 2,
 						"amount": 8
 					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Etch 2 runes: one within 2, and one within 2 of the first. The next construct deployed on each enters with +8 HP and +8 damage."
+					"value": "Your next 2 constructs deploy with +8 HP and +8 damage."
 				}
 			]
 		}

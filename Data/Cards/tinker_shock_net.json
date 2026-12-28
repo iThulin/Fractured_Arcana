@@ -8,7 +8,7 @@
 		"name": "Shock Net",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "The target is Rooted for 1 turn. If it stands beside one of your constructs, it also takes 4 damage.",
+		"rules_text": "The target is Slowed for 1 turn. If it stands beside one of your constructs, it also takes 4 damage.",
 		"tags": [],
 		"targeting": {
 			"type": "unit",
@@ -21,7 +21,7 @@
 			"steps": [
 				{
 					"type": "apply_status",
-					"status": "rooted",
+					"status": "slowed",
 					"duration": 1
 				},
 				{
@@ -66,11 +66,6 @@
 			"description": "The net bites harder beside a construct. Bolt-Hole reaches further.",
 			"changes": [
 				{
-					"half": "top",
-					"field": "effect.steps[1].then.amount",
-					"value": 6
-				},
-				{
 					"half": "bottom",
 					"field": "targeting",
 					"value": {
@@ -81,14 +76,41 @@
 					}
 				},
 				{
-					"half": "top",
-					"field": "rules_text",
-					"value": "The target is Rooted for 1 turn. If it stands beside one of your constructs, it also takes 6 damage."
-				},
-				{
 					"half": "bottom",
 					"field": "rules_text",
 					"value": "Swap positions with a construct you control within 4."
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "apply_status",
+								"status": "slowed",
+								"duration": 1
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "target_adjacent_to_construct"
+								},
+								"then": {
+									"type": "damage",
+									"amount": 6
+								},
+								"else": {
+									"type": "empty"
+								}
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "The target is Slowed for 1 turn. If it stands beside one of your constructs, it also takes 6 damage."
 				}
 			]
 		},
@@ -100,13 +122,35 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[0].duration",
-					"value": 2
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "apply_status",
+								"status": "slowed",
+								"duration": 2
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "target_adjacent_to_construct"
+								},
+								"then": {
+									"type": "damage",
+									"amount": 6
+								},
+								"else": {
+									"type": "empty"
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Rooted for 2 turns. If it stands beside one of your constructs, it also takes 6 damage."
+					"value": "The target is Slowed for 2 turns. If it stands beside one of your constructs, it also takes 6 damage."
 				}
 			]
 		},
@@ -136,13 +180,35 @@
 			"changes": [
 				{
 					"half": "top",
-					"field": "effect.steps[1].then.amount",
-					"value": 8
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "apply_status",
+								"status": "slowed",
+								"duration": 2
+							},
+							{
+								"type": "conditional",
+								"if": {
+									"type": "target_adjacent_to_construct"
+								},
+								"then": {
+									"type": "damage",
+									"amount": 8
+								},
+								"else": {
+									"type": "empty"
+								}
+							}
+						]
+					}
 				},
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "The target is Rooted for 2 turns. If it stands beside one of your constructs, it also takes 8 damage."
+					"value": "The target is Slowed for 2 turns. If it stands beside one of your constructs, it also takes 8 damage."
 				}
 			]
 		},
@@ -190,7 +256,7 @@
 						"steps": [
 							{
 								"type": "apply_status",
-								"status": "rooted",
+								"status": "slowed",
 								"duration": 2
 							},
 							{
@@ -203,7 +269,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Deal 6 damage. The target is Rooted for 2 turns."
+					"value": "Deal 6 damage. The target is Slowed for 2 turns."
 				}
 			]
 		},

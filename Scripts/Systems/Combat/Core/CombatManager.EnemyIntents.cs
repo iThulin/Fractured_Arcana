@@ -107,7 +107,7 @@ using System.Threading.Tasks;
 // KEEP in the main file (this partial calls them):
 //   MoveToDistance, MoveAwayFrom, CountAdjacentAllies, IsValidActor,
 //   FindNearestPlayerUnit, ProcessStatusEffects, ApplyHazardDamage,
-//   PerformAttack, PerformRangedAttack (legacy callers may remain).
+//   PerformAttack.
 // ============================================================
 
 /// <summary>What an enemy has committed to (CombatManager.Commitment.cs). Tile is first so it

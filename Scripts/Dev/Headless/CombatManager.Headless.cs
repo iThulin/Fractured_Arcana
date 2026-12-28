@@ -193,6 +193,11 @@ public partial class CombatManager
                 await WaitForPlayStack();
                 await RunNecromancerDrill();
             }
+            if (test.Drill == "tinker" && !_playReopened)
+            {
+                await WaitForPlayStack();
+                await RunTinkerDrill();
+            }
 
             while (!PlayFinished && roundNumber <= test.RoundLimit)
             {

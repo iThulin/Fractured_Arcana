@@ -143,7 +143,7 @@
 				},
 				"requires": {
 					"type": "array",
-					"description": "Pre-cast validation checks. Card cannot be played unless ALL conditions are met. Checked in CheckCastRequirements() in CombatManager.\n\nTile-target checks (block selection of invalid tiles via the targeter):\n  'memorial_tile'         \u2014 Targeted tile must have an active memorial.\n  'memorial_or_spirit_tile' \u2014 Targeted tile must have a memorial OR be occupied by a friendly spirit.\n  'fire_tile'             \u2014 Targeted tile must be Fire terrain or imbued with Fire.\n  'ice_tile'              \u2014 Targeted tile must be Ice terrain or imbued with Frost.\n  'storm_tile'            \u2014 Targeted tile must be Storm terrain or imbued with Lightning.\n  'stone_tile'            \u2014 Targeted tile must be Stone terrain or imbued with Earth.\n  'empty_tile'            \u2014 Targeted tile must have no occupant.\n\nBoard-state checks (evaluated against global game state at cast time):\n  'any_memorial'          \u2014 At least one memorial must exist anywhere on the board.\n  'any_spirit'            \u2014 At least one friendly spirit must be alive on the board.\n  'spirit_or_memorial'    \u2014 At least one friendly spirit OR one memorial must exist.\n\n  'two_memorials_nearby'  : At least 2 memorials within 3 of the caster.\n\nOther:\n  'ally_adjacent'         \u2014 A friendly unit must be adjacent to the caster.\n  'enemy_adjacent'        \u2014 An enemy unit must be adjacent to the caster.",
+					"description": "Pre-cast validation checks. Card cannot be played unless ALL conditions are met. Checked in CheckCastRequirements() in CombatManager.\n\nTile-target checks (block selection of invalid tiles via the targeter):\n  'memorial_tile'         \u2014 Targeted tile must have an active memorial.\n  'memorial_or_spirit_tile' \u2014 Targeted tile must have a memorial OR be occupied by a friendly spirit.\n  'fire_tile'             \u2014 Targeted tile must be Fire terrain or imbued with Fire.\n  'ice_tile'              \u2014 Targeted tile must be Ice terrain or imbued with Frost.\n  'storm_tile'            \u2014 Targeted tile must be Storm terrain or imbued with Lightning.\n  'stone_tile'            \u2014 Targeted tile must be Stone terrain or imbued with Earth.\n  'empty_tile'            \u2014 Targeted tile must have no occupant.\n\nBoard-state checks (evaluated against global game state at cast time):\n  'any_memorial'          \u2014 At least one memorial must exist anywhere on the board.\n  'any_spirit'            \u2014 At least one friendly spirit must be alive on the board.\n  'spirit_or_memorial'    \u2014 At least one friendly spirit OR one memorial must exist.\n\n  'two_memorials_nearby'  : At least 2 memorials within 3 of the caster.\n\nTinker checks (CombatManager.ConstructGate):\n  'part_room': the target construct has a free part slot.\n  'attacker_part_room': the same, and it attacks.\n  'part_on_target': the target construct has a part.\n  'setup_target': the target construct is still in setup.\n  'overheated_target': the target construct is at its Burnout threshold.\n  'heated_target': the target construct has Heat.\n  'linked_target': the target is in a Conduit Link.\n  'any_construct': the caster controls a construct.\n  'any_turret': one of the caster's turrets can fire at the target.\n  'any_linked_enemy': an enemy is in a Conduit Link.\n  'any_linked_construct': one of the caster's constructs is in a Conduit Link.\n  'charged_capacitor': the caster has a Capacitor with a Volt.\n  'construct_in_hand': the hand holds a card that deploys a construct.\n  'lost_construct': the player has lost a construct this fight.\n\nOther:\n  'ally_adjacent'         \u2014 A friendly unit must be adjacent to the caster.\n  'enemy_adjacent'        \u2014 An enemy unit must be adjacent to the caster.",
 					"items": {
 						"type": "string",
 						"enum": [
@@ -175,7 +175,21 @@
 							"spirit_by_ally",
 							"discard_pile",
 							"enemy_died_this_turn",
-							"any_risen"
+							"any_risen",
+							"part_room",
+							"attacker_part_room",
+							"part_on_target",
+							"setup_target",
+							"overheated_target",
+							"heated_target",
+							"linked_target",
+							"any_construct",
+							"any_turret",
+							"any_linked_enemy",
+							"any_linked_construct",
+							"charged_capacitor",
+							"construct_in_hand",
+							"lost_construct"
 						]
 					}
 				},
@@ -308,6 +322,14 @@
 					"type": "boolean",
 					"description": "unit_then_tile: any tile within dest_range, occupied ones included (Borrowed Will)."
 				},
+				"from_first": {
+					"type": "boolean",
+					"description": "unit_then_unit: the second pick is measured from the first unit, not the caster (Daisy Chain)."
+				},
+				"part_to": {
+					"type": "boolean",
+					"description": "unit_then_unit: the second pick is a construct that can take a part from the first (Plating Kit)."
+				},
 				"friendlies_only": {
 					"type": "boolean",
 					"description": "unit_then_*: step one may only pick friendly units."
@@ -421,15 +443,30 @@
 						"set_construct_cap",
 						"master_schematic",
 						"assembly_line",
-						"disruption_field",
 						"create_link",
 						"arc_damage",
 						"conduit_singularity",
-						"etch_ward",
 						"redirector_field",
 						"construct_volley",
 						"damage_per_construct",
 						"enhance_construct",
+						"attach_part",
+						"move_part",
+						"gain_schematics",
+						"write_it_down",
+						"deploy_copy",
+						"turrets_fire",
+						"reduce_setup",
+						"repair_construct",
+						"ram",
+						"vent_heat",
+						"redline",
+						"detonate_construct",
+						"controlled_demolition",
+						"rebuild_from_hand",
+						"ground_fault",
+						"break_link",
+						"discharge_capacitor",
 						"mana_per_kill",
 						"negate_action",
 						"retaliate",
@@ -1063,9 +1100,57 @@
 					"description": "Bonus amount per point of memorial strength. Used by upgrade patches on armour/damage scaling effects.",
 					"minimum": 0
 				},
+				"part": {
+					"type": "string",
+					"description": "The part's name, shown on its chip. Used by: attach_part."
+				},
+				"abbrev": {
+					"type": "string",
+					"description": "The letters on the part's chip. Used by: attach_part."
+				},
+				"pull": {
+					"type": "integer",
+					"description": "Tiles each attack pulls the target. Used by: attach_part."
+				},
+				"draws_within": {
+					"type": "integer",
+					"description": "Enemies within this many tiles prefer to attack the construct. Used by: attach_part."
+				},
+				"repair": {
+					"type": "integer",
+					"description": "HP repaired as a rider. Used by: move_part, redline."
+				},
+				"recoil": {
+					"type": "integer",
+					"description": "Damage the ramming construct takes. Used by: ram."
+				},
+				"per_heat": {
+					"type": "integer",
+					"description": "Damage per point of Heat. Used by: detonate_construct."
+				},
+				"per_volt": {
+					"type": "integer",
+					"description": "Damage per Volt. Used by: discharge_capacitor."
+				},
+				"relay": {
+					"type": "boolean",
+					"description": "The first unit fires at whatever the second attacks. Used by: create_link."
+				},
+				"immobile_only": {
+					"type": "boolean",
+					"description": "Only constructs that cannot move. Used by: repair_constructs."
+				},
+				"linked_only": {
+					"type": "boolean",
+					"description": "Only Linked constructs. Used by: repair_constructs."
+				},
+				"to_construct": {
+					"type": "boolean",
+					"description": "Pull toward the caster's construct nearest the target. With none, nothing is pulled. Used by: pull."
+				},
 				"heat": {
 					"type": "integer",
-					"description": "Heat added to the targeted construct. Used by: overclock.",
+					"description": "Heat added to the construct. Used by: overclock, repair_construct, redline. attach_part: Heat gained per attack.",
 					"minimum": 1
 				},
 				"draw": {
@@ -1268,10 +1353,6 @@
 					"type": "integer",
 					"description": "Damage per live team link converged onto the lowest-HP enemy. Used by: conduit_singularity.",
 					"minimum": 1
-				},
-				"slows": {
-					"type": "boolean",
-					"description": "When true, enemies pulsed by the zone are also slowed for 1 turn. Used by: disruption_field."
 				},
 				"armor_per": {
 					"description": "Effect parameter (schema catch-up 2026-07-10 \u2014 see the school registry partial that registers this effect's type for semantics)."
@@ -2328,7 +2409,7 @@
 			"properties": {
 				"type": {
 					"type": "string",
-					"description": "Predicate kind. Registered values include: always_true, was_lethal, target_on_tile, target_adjacent_to_tile, target_adjacent_to_caster, caster_on_terrain, has_elements_near_caster, has_construct, construct_count, target_adjacent_to_construct, count_of_tile_at_least, is_channeled, unit_died_this_turn, ally_hurt_this_round, target_below_half_hp, and, or, not.",
+					"description": "Predicate kind. Registered values include: always_true, was_lethal, target_on_tile, target_adjacent_to_tile, target_adjacent_to_caster, caster_on_terrain, has_elements_near_caster, has_construct, construct_count, target_adjacent_to_construct, has_part, count_of_tile_at_least, is_channeled, unit_died_this_turn, ally_hurt_this_round, target_below_half_hp, and, or, not.",
 					"minLength": 1
 				},
 				"or_target": {
