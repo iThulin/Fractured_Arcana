@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Reserve",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Common",
 	"top": {
 		"name": "Reserve",

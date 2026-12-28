@@ -158,7 +158,7 @@ Sections 2 to 4 are built, and so are the Register lines of section 6. Section 5
 
 **Upgrades:** all four tiers of the 13 new cards, and the changed tiers of the reworded ones, had no ruling and are Claude's.
 
-**Conductor's Baton** has its new text but keeps its unfinished status, so it does not appear in the game.
+**Conductor's Baton** is finished and in the game (RULED by Magos, 2026-12-28). Its four upgrade tiers are Claude's: the top hits harder and draws a card at tier 4, and the repair adds armor from tier 2.
 
 **Removed:** the code for runes on tiles and for disruption zones. No card uses it now.
 

@@ -65,6 +65,7 @@ public partial class CombatManager
             ledger.OnCombatStart();
             State.LastLostConstruct = null;
             State.ActiveEffects.Clear();
+            State.OncePerFightSpent.Clear();
             ConduitLinkSystem.Clear();
             foreach (Unit unit in new[] { hero, friend })
             {
@@ -310,8 +311,6 @@ public partial class CombatManager
             for (int step = 0; step <= 9; step++)
             {
                 string id = card.Id["tinker_".Length..];
-                if (step >= 2 && id == "conductors_baton")
-                    continue;   // it has no upgrades yet
                 await Reset();
                 Build("turret").KillFromEffect();
                 await Settle();

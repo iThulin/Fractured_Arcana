@@ -51,7 +51,7 @@ public static partial class CardVerifier
         "construct_in_hand", "lost_construct",
         "any_harvest", "adjacent_growth", "growth_within_3", "any_old_growth", "old_growth_near_target",
         "ally_on_young_growth", "any_deadwood", "any_carcass", "any_wildlife", "wildlife_nearby",
-        "alpha_target", "boar_can_charge", "painted_ally_on_growth"
+        "alpha_target", "boar_can_charge", "painted_ally_on_growth", "ally_with_deck"
     };
 
     /// <summary>Keys JsonCardLoader.BuildHalf reads from a half.</summary>

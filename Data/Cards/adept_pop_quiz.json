@@ -1,0 +1,291 @@
+{
+  "id": "adept_pop_quiz",
+  "status": "ready",
+  "name": "Pop Quiz",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Uncommon",
+  "top": {
+    "name": "Pop Quiz",
+    "mana": 1,
+    "speed": "Reflex",
+    "rules_text": "If your party has played from 3 or more schools this turn, negate target enemy's next action. Otherwise it is Weakened for 1 turn.",
+    "tags": [],
+    "targeting": {
+      "type": "unit",
+      "range": 6,
+      "los": true,
+      "enemies_only": true
+    },
+    "effect": {
+      "type": "conditional",
+      "if": {
+        "type": "breadth_at_least",
+        "min": 3
+      },
+      "then": {
+        "type": "negate_action"
+      },
+      "else": {
+        "type": "apply_status",
+        "status": "weakened",
+        "duration": 1
+      }
+    }
+  },
+  "bottom": {
+    "name": "Read the Room",
+    "mana": 1,
+    "speed": "Studied",
+    "rules_text": "Reveal every enemy's intent this turn. Draw 1 card.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "sequence",
+      "steps": [
+        {
+          "type": "peek_intent"
+        },
+        {
+          "type": "draw",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Pop Quiz+",
+      "bottom_name": "Read the Room+",
+      "description": "Pencils ready.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "conditional",
+                "if": {
+                  "type": "breadth_at_least",
+                  "min": 3
+                },
+                "then": {
+                  "type": "negate_action"
+                },
+                "else": {
+                  "type": "apply_status",
+                  "status": "weakened",
+                  "duration": 1
+                }
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "If your party has played from 3 or more schools this turn, negate target enemy's next action. Otherwise it is Weakened for 1 turn. Gain 2 shield."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "peek_intent"
+              },
+              {
+                "type": "draw",
+                "count": 1
+              },
+              {
+                "type": "shield",
+                "amount": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Reveal every enemy's intent this turn. Draw 1 card. Gain 1 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Surprise Inspection",
+      "description": "Nobody studied for this one.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "conditional",
+                "if": {
+                  "type": "breadth_at_least",
+                  "min": 3
+                },
+                "then": {
+                  "type": "negate_action"
+                },
+                "else": {
+                  "type": "apply_status",
+                  "status": "weakened",
+                  "duration": 2
+                }
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "If your party has played from 3 or more schools this turn, negate target enemy's next action. Otherwise it is Weakened for 2 turns. Gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Pencils Down",
+      "description": "The answers are on their faces.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "peek_intent"
+              },
+              {
+                "type": "draw",
+                "count": 2
+              },
+              {
+                "type": "shield",
+                "amount": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Reveal every enemy's intent this turn. Draw 2 cards. Gain 1 shield."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Final Exam",
+      "description": "It counts toward the grade.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage",
+                "amount": 4
+              },
+              {
+                "type": "conditional",
+                "if": {
+                  "type": "breadth_at_least",
+                  "min": 3
+                },
+                "then": {
+                  "type": "negate_action"
+                },
+                "else": {
+                  "type": "apply_status",
+                  "status": "weakened",
+                  "duration": 2
+                }
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 4 damage. If your party has played from 3 or more schools this turn, negate target enemy's next action. Otherwise it is Weakened for 2 turns. Gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "Automatic Fail",
+      "description": "There was no right answer.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage",
+                "amount": 4
+              },
+              {
+                "type": "conditional",
+                "if": {
+                  "type": "breadth_at_least",
+                  "min": 2
+                },
+                "then": {
+                  "type": "negate_action"
+                },
+                "else": {
+                  "type": "apply_status",
+                  "status": "weakened",
+                  "duration": 2
+                }
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 4 damage. If your party has played from 2 or more schools this turn, negate target enemy's next action. Otherwise it is Weakened for 2 turns. Gain 2 shield."
+        }
+      ]
+    }
+  ]
+}

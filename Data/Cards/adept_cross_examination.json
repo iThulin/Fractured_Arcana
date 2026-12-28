@@ -1,0 +1,204 @@
+{
+  "id": "adept_cross_examination",
+  "status": "ready",
+  "name": "Cross-Examination",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Common",
+  "top": {
+    "name": "Cross-Examination",
+    "mana": 1,
+    "speed": "Studied",
+    "rules_text": "Deal 2 damage for each school your party has played from this turn (at least 4).",
+    "tags": [],
+    "targeting": {
+      "type": "unit",
+      "range": 5,
+      "los": true,
+      "enemies_only": true
+    },
+    "effect": {
+      "type": "damage_per_breadth",
+      "base": 0,
+      "per": 2,
+      "min": 4
+    }
+  },
+  "bottom": {
+    "name": "Follow-Up Question",
+    "mana": 1,
+    "speed": "Reflex",
+    "rules_text": "Look at the top 4 cards of your deck. Keep 1 from a school your party has not played from this turn. The rest go to the bottom.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "seek",
+      "look": 4,
+      "keep": 1,
+      "new_school": true
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Cross-Examination+",
+      "bottom_name": "Follow-Up Question+",
+      "description": "Better prepared on both sides of the table.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "damage_per_breadth",
+            "base": 1,
+            "per": 2,
+            "min": 5
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 1 damage, plus 2 for each school your party has played from this turn (at least 5)."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "seek",
+            "look": 5,
+            "keep": 1,
+            "new_school": true
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Look at the top 5 cards of your deck. Keep 1 from a school your party has not played from this turn. The rest go to the bottom."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Leading Question",
+      "description": "The question carries further than the voice.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "targeting.range",
+          "value": 7
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 1 damage, plus 2 for each school your party has played from this turn (at least 5). Reaches 2 tiles farther."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "The Right Question",
+      "description": "The answer was in the next book along.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "seek",
+            "look": 5,
+            "keep": 1,
+            "new_school": true,
+            "kept_discount": 1
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Look at the top 5 cards of your deck. Keep 1 from a school your party has not played from this turn. The rest go to the bottom. The kept card costs 1 less this turn."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Hostile Witness",
+      "description": "Every school has an objection.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage_per_breadth",
+                "base": 2,
+                "per": 2,
+                "min": 6
+              },
+              {
+                "type": "conditional",
+                "if": {
+                  "type": "breadth_at_least",
+                  "min": 3
+                },
+                "then": {
+                  "type": "draw",
+                  "count": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 2 damage, plus 2 for each school your party has played from this turn (at least 6). At 3 schools or more, draw 1 card."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "No Further Questions",
+      "description": "There is nothing left to ask.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage_per_breadth",
+                "base": 2,
+                "per": 3,
+                "min": 8
+              },
+              {
+                "type": "conditional",
+                "if": {
+                  "type": "breadth_at_least",
+                  "min": 3
+                },
+                "then": {
+                  "type": "draw",
+                  "count": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 2 damage, plus 3 for each school your party has played from this turn (at least 8). At 3 schools or more, draw 1 card."
+        }
+      ]
+    }
+  ]
+}

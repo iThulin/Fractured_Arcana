@@ -32,6 +32,9 @@ public partial class SchoolSigilView : Control
     private uint _seed;
     private GlyphCipherView _cipher;
 
+    /// <summary>Strength of the ink. A watermark by default; a symbol that stands on its own sets it higher.</summary>
+    public float InkAlpha = UITheme.CardSigilAlpha;
+
     /// <summary>Assigns the half whose motif to draw. <paramref name="cardId"/> and <paramref name="whichHalf"/> seed the variation.</summary>
     public void SetHalf(CardHalf half, string cardId, string whichHalf)
     {
@@ -63,7 +66,7 @@ public partial class SchoolSigilView : Control
                 _cipher.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             }
             _cipher.PaperColor = UITheme.SurfaceLight;
-            _cipher.Modulate = new Color(1f, 1f, 1f, UITheme.CardSigilAlpha * UITheme.CardSigilCipherBoost);
+            _cipher.Modulate = new Color(1f, 1f, 1f, InkAlpha * UITheme.CardSigilCipherBoost);
             _cipher.Visible = !string.IsNullOrEmpty(cardId)
                 && _cipher.SetSpell(cardId, whichHalf, half);
         }
@@ -86,7 +89,7 @@ public partial class SchoolSigilView : Control
         var c = Size * 0.5f;
         float r = s * 0.46f;
         var ink = UITheme.CardInk;
-        ink.A = UITheme.CardSigilAlpha;
+        ink.A = InkAlpha;
         float w = Mathf.Max(1.5f, s * 0.022f);
 
         switch (_school)
@@ -162,10 +165,10 @@ public partial class SchoolSigilView : Control
             if (has)
             {
                 var col = ElementColors.Get(el);
-                var fill = col; fill.A = UITheme.CardSigilAlpha * UITheme.CardSigilTintBoost;
+                var fill = col; fill.A = InkAlpha * UITheme.CardSigilTintBoost;
                 DrawColoredPolygon(pts, fill);
                 DrawPolyline(new[] { pts[0], pts[1], pts[2], pts[3], pts[0] }, ink, w, true);
-                var ray = col; ray.A = UITheme.CardSigilAlpha * UITheme.CardSigilTintBoost;
+                var ray = col; ray.A = InkAlpha * UITheme.CardSigilTintBoost;
                 for (int k = -2; k <= 2; k++)
                 {
                     float aa = a + k * 0.16f;

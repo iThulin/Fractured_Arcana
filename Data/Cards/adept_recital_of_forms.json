@@ -1,0 +1,206 @@
+{
+  "id": "adept_recital_of_forms",
+  "status": "ready",
+  "name": "Recital of Forms",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Rare",
+  "top": {
+    "name": "Recital of Forms",
+    "mana": 3,
+    "speed": "Studied",
+    "rules_text": "For the rest of the fight, your first card from each school each turn costs 1 less.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "recital_of_forms",
+      "discount": 1
+    },
+    "once_per_fight": true
+  },
+  "bottom": {
+    "name": "Encore",
+    "mana": 2,
+    "speed": "Reflex",
+    "rules_text": "Draw 3 cards.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "draw",
+      "count": 3
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Recital of Forms+",
+      "bottom_name": "Encore+",
+      "description": "Steadier hands, louder applause.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "recital_of_forms",
+                "discount": 1
+              },
+              {
+                "type": "shield",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Gain 3 shield. For the rest of the fight, your first card from each school each turn costs 1 less."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "draw",
+                "count": 3
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Draw 3 cards. Gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "By Heart",
+      "description": "No need to look at the page.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "mana",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Second Encore",
+      "description": "They are still clapping.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "draw",
+                "count": 4
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Draw 4 cards. Gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Grand Recital",
+      "description": "Every form, one after another.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "recital_of_forms",
+                "discount": 1,
+                "shield": 1
+              },
+              {
+                "type": "shield",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Gain 3 shield. For the rest of the fight, your first card from each school each turn costs 1 less and gives you 1 shield."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "The Whole Repertoire",
+      "description": "Everything you were ever taught.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "recital_of_forms",
+                "discount": 1,
+                "shield": 2
+              },
+              {
+                "type": "breadth_rewards",
+                "rewards": [
+                  {
+                    "at": 3,
+                    "mana": 1
+                  }
+                ]
+              },
+              {
+                "type": "shield",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Gain 3 shield. For the rest of the fight, your first card from each school each turn costs 1 less and gives you 2 shield. The first time each turn your party has played from 3 schools, gain 1 mana."
+        }
+      ]
+    }
+  ]
+}

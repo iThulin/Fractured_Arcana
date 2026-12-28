@@ -1,0 +1,183 @@
+{
+  "id": "adept_group_study",
+  "status": "ready",
+  "name": "Group Study",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Uncommon",
+  "top": {
+    "name": "Group Study",
+    "mana": 1,
+    "speed": "Studied",
+    "rules_text": "You and each ally within 3 draw 1 card. An ally with no deck gains 3 shield instead.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "share_with_allies",
+      "with_caster": true,
+      "range": 3,
+      "draw": 1,
+      "no_deck_shield": 3
+    }
+  },
+  "bottom": {
+    "name": "Shared Notes",
+    "mana": 1,
+    "speed": "Reflex",
+    "rules_text": "Target ally gains 2 mana. An ally with no deck gains 4 shield instead.",
+    "tags": [],
+    "targeting": {
+      "type": "unit",
+      "range": 3,
+      "friendlies_only": true,
+      "others_only": true
+    },
+    "effect": {
+      "type": "share_with_allies",
+      "to_target": true,
+      "mana": 2,
+      "no_deck_shield": 4
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Group Study+",
+      "bottom_name": "Shared Notes+",
+      "description": "The room fills up.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "share_with_allies",
+            "with_caster": true,
+            "range": 3,
+            "draw": 1,
+            "no_deck_shield": 4
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "You and each ally within 3 draw 1 card. An ally with no deck gains 4 shield instead."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "share_with_allies",
+            "to_target": true,
+            "mana": 2,
+            "shield": 2,
+            "no_deck_shield": 4
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Target ally gains 2 mana. An ally with no deck gains 4 shield instead. The target also gains 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Study Hall",
+      "description": "Nobody is too far away to join in.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "share_with_allies",
+            "with_caster": true,
+            "draw": 1,
+            "no_deck_shield": 4
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "You and each ally draw 1 card. An ally with no deck gains 4 shield instead."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Pass the Notes",
+      "description": "Read it, then hand it on.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "share_with_allies",
+            "to_target": true,
+            "mana": 2,
+            "shield": 2,
+            "draw": 1,
+            "no_deck_shield": 4
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Target ally gains 2 mana and draws 1 card. An ally with no deck gains 4 shield instead. The target also gains 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Full Attendance",
+      "description": "Every chair is taken, and there is soup.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "share_with_allies",
+            "with_caster": true,
+            "draw": 1,
+            "heal": 2,
+            "no_deck_shield": 4
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "You and each ally draw 1 card. An ally with no deck gains 4 shield instead. Each of you heals 2 HP."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "Everyone Passes",
+      "description": "Not one of them is left behind.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "share_with_allies",
+            "with_caster": true,
+            "draw": 2,
+            "heal": 2,
+            "no_deck_shield": 4
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "You and each ally draw 2 cards. An ally with no deck gains 4 shield instead. Each of you heals 2 HP."
+        }
+      ]
+    }
+  ]
+}

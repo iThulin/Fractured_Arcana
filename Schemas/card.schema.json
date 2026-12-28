@@ -41,6 +41,14 @@
 				"Chronomancer"
 			]
 		},
+		"pool": {
+			"type": "string",
+			"description": "Who may draft an Adept card. fundamentals: every school's last draft slot, and an Adept guild. adept: an Adept guild only. Required on Adept cards, absent on all others.",
+			"enum": [
+				"fundamentals",
+				"adept"
+			]
+		},
 		"rarity": {
 			"type": "string",
 			"description": "Card rarity tier.",
@@ -176,6 +184,7 @@
 							"discard_pile",
 							"enemy_died_this_turn",
 							"any_risen",
+							"ally_with_deck",
 							"part_room",
 							"attacker_part_room",
 							"part_on_target",
@@ -363,6 +372,10 @@
 				"spirits_only": {
 					"type": "boolean",
 					"description": "Only friendly spirits. Used by: unit."
+				},
+				"others_only": {
+					"type": "boolean",
+					"description": "The caster cannot be the target. Used by: unit."
 				}
 			}
 		},
@@ -485,6 +498,17 @@
 						"retaliate",
 						"choose_one",
 						"seek",
+						"damage_per_breadth",
+						"shield_ally_by_target",
+						"shield_per_ally",
+						"share_with_allies",
+						"tutor_ally",
+						"study_partner",
+						"keep_one_per_school",
+						"mana_per_hand_school",
+						"redraw_hand",
+						"recital_of_forms",
+						"breadth_rewards",
 						"foretell",
 						"exile_discard_for_memorial",
 						"push_aimed",
@@ -2514,6 +2538,53 @@
 					"type": "integer",
 					"description": "HP each arriving spirit heals the nearest wounded ally. Used by: summon_spirit_from_all_memorials.",
 					"minimum": 0
+				},
+				"new_school": {
+					"type": "boolean",
+					"description": "seek: only cards from a school the party has not played from this turn are offered."
+				},
+				"kept_discount": {
+					"type": "integer",
+					"description": "Mana off each kept card, this turn only. Used by: seek, keep_one_per_school."
+				},
+				"per_breadth": {
+					"type": "boolean",
+					"description": "retarget: one pick for each Breadth above 1, up to chains."
+				},
+				"no_deck_shield": {
+					"type": "integer",
+					"description": "share_with_allies: shield an ally with no deck gains in place of the cards and mana."
+				},
+				"no_resource_shield": {
+					"type": "integer",
+					"description": "tutor_ally: shield for a Necromancer or an ally with no school resource."
+				},
+				"match_discount": {
+					"type": "integer",
+					"description": "study_partner: mana off a card whose school you hold or have played this turn."
+				},
+				"draw_on_match": {
+					"type": "integer",
+					"description": "study_partner: cards you draw the first time the schools match."
+				},
+				"extra": {
+					"type": "integer",
+					"description": "redraw_hand: cards drawn beyond the number returned."
+				},
+				"rewards": {
+					"type": "array",
+					"description": "breadth_rewards: what the caster gains the first time each turn that Breadth reaches 'at'.",
+					"items": {
+						"type": "object",
+						"required": ["at"],
+						"additionalProperties": false,
+						"properties": {
+							"at": { "type": "integer", "minimum": 2 },
+							"draw": { "type": "integer" },
+							"mana": { "type": "integer" },
+							"shield": { "type": "integer" }
+						}
+					}
 				}
 			}
 		},
@@ -2527,7 +2598,7 @@
 			"properties": {
 				"type": {
 					"type": "string",
-					"description": "Predicate kind. Registered values include: always_true, was_lethal, target_on_tile, target_adjacent_to_tile, target_adjacent_to_caster, caster_on_terrain, has_elements_near_caster, has_construct, construct_count, target_adjacent_to_construct, has_part, count_of_tile_at_least, is_channeled, unit_died_this_turn, ally_hurt_this_round, target_below_half_hp, and, or, not.",
+					"description": "Predicate kind. Registered values include: always_true, was_lethal, target_on_tile, target_adjacent_to_tile, target_adjacent_to_caster, caster_on_terrain, has_elements_near_caster, has_construct, construct_count, target_adjacent_to_construct, has_part, count_of_tile_at_least, is_channeled, unit_died_this_turn, ally_hurt_this_round, target_below_half_hp, breadth_at_least, ally_by_target, and, or, not.",
 					"minLength": 1
 				},
 				"or_target": {
@@ -2536,7 +2607,7 @@
 				},
 				"min": {
 					"type": "integer",
-					"description": "Minimum count the predicate compares against. Used by: construct_count.",
+					"description": "Minimum count the predicate compares against. Used by: construct_count, breadth_at_least.",
 					"minimum": 1
 				},
 				"at_least": {

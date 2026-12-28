@@ -3,6 +3,7 @@
   "status": "ready",
   "name": "Focused Strike",
   "school": "Adept",
+  "pool": "fundamentals",
   "rarity": "Common",
   "top": {
     "name": "Focused Strike",

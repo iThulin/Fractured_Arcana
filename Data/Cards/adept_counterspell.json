@@ -3,6 +3,7 @@
 	"status": "ready",
 	"name": "Counterspell",
 	"school": "Adept",
+	"pool": "fundamentals",
 	"rarity": "Uncommon",
 	"top": {
 		"name": "Counterspell",

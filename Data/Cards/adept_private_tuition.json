@@ -1,0 +1,242 @@
+{
+  "id": "adept_private_tuition",
+  "status": "ready",
+  "name": "Private Tuition",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Common",
+  "top": {
+    "name": "Private Tuition",
+    "mana": 1,
+    "speed": "Studied",
+    "rules_text": "Target ally gains 1 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead.",
+    "tags": [],
+    "targeting": {
+      "type": "unit",
+      "range": 3,
+      "friendlies_only": true,
+      "others_only": true
+    },
+    "effect": {
+      "type": "tutor_ally",
+      "amount": 1,
+      "no_resource_shield": 4
+    }
+  },
+  "bottom": {
+    "name": "House Call",
+    "mana": 1,
+    "speed": "Studied",
+    "rules_text": "Allies adjacent to you gain 3 shield. Move 2 tiles.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "sequence",
+      "steps": [
+        {
+          "type": "share_with_allies",
+          "range": 1,
+          "shield": 3
+        },
+        {
+          "type": "move",
+          "tiles": 2
+        }
+      ]
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Private Tuition+",
+      "bottom_name": "House Call+",
+      "description": "An hour well spent, and a quicker walk home.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "tutor_ally",
+                "amount": 1,
+                "no_resource_shield": 4
+              },
+              {
+                "type": "shield",
+                "amount": 2,
+                "to_target": true
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Target ally gains 1 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. The target also gains 2 shield."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "share_with_allies",
+                "range": 1,
+                "shield": 3
+              },
+              {
+                "type": "move",
+                "tiles": 3
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Allies adjacent to you gain 3 shield. Move 3 tiles."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Honors Seminar",
+      "description": "Twice the reading, twice the reward.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "tutor_ally",
+                "amount": 2,
+                "no_resource_shield": 4
+              },
+              {
+                "type": "shield",
+                "amount": 2,
+                "to_target": true
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Target ally gains 2 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. The target also gains 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Walk and Talk",
+      "description": "The lesson continues on the road.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "share_with_allies",
+                "range": 1,
+                "shield": 5
+              },
+              {
+                "type": "move",
+                "tiles": 3
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Allies adjacent to you gain 5 shield. Move 3 tiles."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "Master Class",
+      "description": "The pupil leaves with something to try.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "tutor_ally",
+                "amount": 2,
+                "no_resource_shield": 4
+              },
+              {
+                "type": "share_with_allies",
+                "to_target": true,
+                "shield": 2,
+                "draw": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Target ally gains 2 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. The target also gains 2 shield and draws 1 card."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "The Star Pupil",
+      "description": "The one the whole faculty remembers.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "tutor_ally",
+                "amount": 3,
+                "no_resource_shield": 4
+              },
+              {
+                "type": "share_with_allies",
+                "to_target": true,
+                "shield": 2,
+                "draw": 1
+              },
+              {
+                "type": "study_partner",
+                "count": 1,
+                "discount": 1
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Target ally gains 3 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. The target also gains 2 shield, draws 1 card, and its next card this turn costs 1 less."
+        }
+      ]
+    }
+  ]
+}

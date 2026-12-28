@@ -1,0 +1,277 @@
+{
+  "id": "adept_lecture_circuit",
+  "status": "ready",
+  "name": "Lecture Circuit",
+  "school": "Adept",
+  "pool": "adept",
+  "rarity": "Uncommon",
+  "top": {
+    "name": "Lecture Circuit",
+    "mana": 2,
+    "speed": "Studied",
+    "rules_text": "Deal 5 damage. For each other school your party has played from this turn, deal 4 damage to another enemy within 3 of the target (max 3 enemies).",
+    "tags": [],
+    "targeting": {
+      "type": "unit",
+      "range": 5,
+      "los": true,
+      "enemies_only": true
+    },
+    "effect": {
+      "type": "sequence",
+      "steps": [
+        {
+          "type": "damage",
+          "amount": 5
+        },
+        {
+          "type": "retarget",
+          "targeting": {
+            "type": "nearest_to_target",
+            "range": 3
+          },
+          "chains": 3,
+          "per_breadth": true,
+          "do": {
+            "type": "damage",
+            "amount": 4
+          }
+        }
+      ]
+    }
+  },
+  "bottom": {
+    "name": "Travel Day",
+    "mana": 1,
+    "speed": "Studied",
+    "rules_text": "Move 3 tiles.",
+    "tags": [],
+    "targeting": {
+      "type": "self"
+    },
+    "effect": {
+      "type": "move",
+      "tiles": 3
+    }
+  },
+  "upgrades": [
+    {
+      "tier": 1,
+      "half": "both",
+      "top_name": "Lecture Circuit+",
+      "bottom_name": "Travel Day+",
+      "description": "The talk gets better at every stop.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage",
+                "amount": 6
+              },
+              {
+                "type": "retarget",
+                "targeting": {
+                  "type": "nearest_to_target",
+                  "range": 3
+                },
+                "chains": 3,
+                "per_breadth": true,
+                "do": {
+                  "type": "damage",
+                  "amount": 5
+                }
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 6 damage. For each other school your party has played from this turn, deal 5 damage to another enemy within 3 of the target (max 3 enemies)."
+        },
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "move",
+                "tiles": 3
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Move 3 tiles. Gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "top",
+      "top_name": "Guest Lecture",
+      "description": "They have heard of you there, too.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "targeting.range",
+          "value": 7
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 6 damage. For each other school your party has played from this turn, deal 5 damage to another enemy within 3 of the target (max 3 enemies). Reaches 2 tiles farther."
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "half": "bottom",
+      "bottom_name": "Long Way Round",
+      "description": "The scenic road has its uses.",
+      "changes": [
+        {
+          "half": "bottom",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "move",
+                "tiles": 4
+              },
+              {
+                "type": "shield",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "half": "bottom",
+          "field": "rules_text",
+          "value": "Move 4 tiles. Gain 2 shield."
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "half": "top",
+      "top_name": "World Tour",
+      "description": "Audiences everywhere, all of them sitting down.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage",
+                "amount": 6
+              },
+              {
+                "type": "apply_status",
+                "status": "slowed",
+                "duration": 1
+              },
+              {
+                "type": "retarget",
+                "targeting": {
+                  "type": "nearest_to_target",
+                  "range": 3
+                },
+                "chains": 3,
+                "per_breadth": true,
+                "do": {
+                  "type": "sequence",
+                  "steps": [
+                    {
+                      "type": "damage",
+                      "amount": 5
+                    },
+                    {
+                      "type": "apply_status",
+                      "status": "slowed",
+                      "duration": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 6 damage. For each other school your party has played from this turn, deal 5 damage to another enemy within 3 of the target (max 3 enemies). Every enemy hit is Slowed for 1 turn."
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "half": "top",
+      "top_name": "The Grand Tour",
+      "description": "Every hall, every seat, every enemy.",
+      "changes": [
+        {
+          "half": "top",
+          "field": "effect",
+          "value": {
+            "type": "sequence",
+            "steps": [
+              {
+                "type": "damage",
+                "amount": 8
+              },
+              {
+                "type": "apply_status",
+                "status": "slowed",
+                "duration": 1
+              },
+              {
+                "type": "retarget",
+                "targeting": {
+                  "type": "nearest_to_target",
+                  "range": 3
+                },
+                "chains": 3,
+                "per_breadth": true,
+                "do": {
+                  "type": "sequence",
+                  "steps": [
+                    {
+                      "type": "damage",
+                      "amount": 6
+                    },
+                    {
+                      "type": "apply_status",
+                      "status": "slowed",
+                      "duration": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "half": "top",
+          "field": "rules_text",
+          "value": "Deal 8 damage. For each other school your party has played from this turn, deal 6 damage to another enemy within 3 of the target (max 3 enemies). Every enemy hit is Slowed for 1 turn."
+        }
+      ]
+    }
+  ]
+}

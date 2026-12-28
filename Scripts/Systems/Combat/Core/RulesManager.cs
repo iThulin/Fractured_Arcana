@@ -196,6 +196,8 @@ public sealed class Resolver
         s.ResolutionDepth++;   // GameState.RequestCardChoice: a resolver pass is live
         var prevAbilityName = s.ResolvingAbilityName;
         s.ResolvingAbilityName = item.Ability?.Name;   // Almanac labels (schedule)
+        var prevCard = s.ResolvingCard;
+        s.ResolvingCard = item.SourceCard;
         var prevGlyphHalf = GlyphManager.ResolvingHalf;
         GlyphManager.ResolvingHalf = item.Ability as CardHalf;   // glyph tooltip source
         bool prevPaidGrief = s.CardPaidGrief;
@@ -251,6 +253,7 @@ public sealed class Resolver
             s.ActiveCasterUnit = prevCaster;
             Unit.AmbientDamageSource = prevDamageSource;
             s.ResolvingAbilityName = prevAbilityName;
+            s.ResolvingCard = prevCard;
             GlyphManager.ResolvingHalf = prevGlyphHalf;
         }
 
@@ -438,6 +441,12 @@ public static class Rules
                 s.Mana[caster] = Math.Min(s.Mana[caster] + manaDiscount, 5);
                 s.Log($"[CostReduction] Refunded {manaDiscount} mana (discount applied).");
             }
+        }
+
+        if (a is CardHalf spent && spent.OncePerFight)
+        {
+            s.OncePerFightSpent.Add(GameState.OncePerFightKey(spent));
+            RegisterManager.Fire("card.once");
         }
 
         // Per-card discount is single-use: consumed by the cast it just priced.
