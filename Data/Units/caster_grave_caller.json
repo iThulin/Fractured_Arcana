@@ -2,7 +2,7 @@
   "id": "caster_grave_caller",
   "threatLabel": "Grave-Caller",
   "role": "line",
-  "intelDescription": "Its charged bolt leaves a wound that keeps draining. The poison lingers all fight, so kill it fast.",
+  "intelDescription": "Its charged bolt also poisons for 2 turns, and each turn takes 3 max HP. Lost max HP does not come back during the fight, so kill it fast.",
   "maxHealth": 12,
   "baseSpeed": 1,
   "readiness": 1,

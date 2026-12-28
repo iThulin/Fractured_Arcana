@@ -150,9 +150,16 @@ Sections 2 to 4 are built. Growth on a fixed rule and its forecast were already 
 
 **Deadwood** (`TileData.IsDeadwood`, not a fourth stage)
 - Costs 1 more movement for everyone. It does not block sight and is not living ground, so Woad, healing and roots ignore it.
-- It belongs to the side whose tree fell. Enemies of that side are Poisoned 1 when their turn starts on it.
+- It belongs to the side whose tree fell. Enemies of that side are Poisoned for 1 turn when their turn starts on it.
 - Every card that harvests takes it as a tile of 1 stage, and those cards say so. It leaves carcass ground.
-- Poison lasts for the rest of the fight in this game and the strongest dose counts. "Poisoned for 2 turns" in section 3 is therefore built as Poisoned 2, which is 2 max HP a turn, and the new cards say that.
+
+**Poison** (ruled 2026-12-28: it lasts turns, not the rest of the fight)
+- A Poisoned unit loses 3 max HP at the start of each of its turns. The number on a card is how many turns. The max HP does not come back during the fight.
+- A second poison does not add up: the longer one counts, as with every other status.
+- It is a harmful status, so it counts down when its bearer's turn ends (`StatusTiming.cs`).
+- The Grave-Caller's bolt poisons for 2 turns, like the other casters' Burn and Bleed.
+- Permitted to Close stops new poison and holds off the poison that is there, which keeps running out meanwhile.
+- 3 a turn and 2 turns for the Grave-Caller are Claude's. The turn counts on the cards are the numbers they already had.
 
 **Growth**
 - Witness the Land ticks your side's growth only. Carcass ground does not age on it.
@@ -184,7 +191,7 @@ Sections 2 to 4 are built. Growth on a fixed rule and its forecast were already 
 
 **Cards**
 - Nettle Bed is finished and can be drafted (ruled 2026-12-28). Its upgrades are Claude's.
-- Hexweed and Spores now say what their poison does: "Poisoned N", N max HP each turn for the rest of the fight. Their effects are unchanged. A rework is proposed in `docs/druid_poison_rework_proposal_v1.md`.
+- Hexweed and Spores keep their effects and use the new poison rule.
 - Deadfall's bottom half was called Leaf Fall. It is now Leaf Litter, because the new card has that name.
 - The upgrade steps of the 13 new cards, Call the Boar, Pathmaker and Grasping Loam had no ruling and are Claude's.
 - The pool is 39: 15 C, 14 U, 7 R, 3 L. The starter deck is unchanged.

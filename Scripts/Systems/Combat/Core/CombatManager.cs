@@ -3837,12 +3837,12 @@ public partial class CombatManager : Node3D
                 }
             }
 
-            // ── Poison (max HP drain per turn) ───────────────────────────────
-            if (unit.HasStatus("poisoned") && unit.Stats.PoisonDrainPerTurn > 0 && !unit.HasStatus("poison_ward"))
+            // ── Poison (3 max HP per turn, for its turns) ────────────────────
+            if (unit.HasStatus("poisoned") && !unit.HasStatus("poison_ward"))
             {
-                int drain = unit.Stats.PoisonDrainPerTurn;
+                const int drain = 3;
 
-                // Reduce max HP permanently (WitheredMaxHp keeps the original
+                // The max HP stays lost after the poison ends (WitheredMaxHp keeps the original
                 // width visible on the bar as a sickly right-end segment)
                 int beforeMax = unit.Stats.MaxHealth;
                 unit.Stats.MaxHealth = Math.Max(0, unit.Stats.MaxHealth - drain);

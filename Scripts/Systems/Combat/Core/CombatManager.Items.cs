@@ -558,7 +558,7 @@ public partial class CombatManager
     }
 
     /// <summary>Lifts every status the cure covers and returns their names for
-    /// the action log. Poison goes through ClearPoison so its drain resets too.</summary>
+    /// the action log.</summary>
     private static string CureStatuses(Unit unit, string effect)
     {
         var lifted = new List<string>();
@@ -568,16 +568,8 @@ public partial class CombatManager
             {
                 continue;
             }
-            if (status == "poisoned")
-            {
-                unit.ClearPoison();
-                lifted.Add("Poison");
-            }
-            else
-            {
-                unit.RemoveStatus(status);
-                lifted.Add(char.ToUpperInvariant(status[0]) + status.Substring(1));
-            }
+            unit.RemoveStatus(status);
+            lifted.Add(status == "poisoned" ? "Poison" : char.ToUpperInvariant(status[0]) + status.Substring(1));
         }
         return string.Join(" and ", lifted);
     }
