@@ -8,7 +8,7 @@
 		"name": "Warband's Blessing",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Paint yourself, your allies and your wildlife within 2 with Woad for 2 turns: each deals +2 damage while on living ground of your side, or +3 on Old Growth. Painted martial allies gain 1 Edge.",
+		"rules_text": "Paint yourself and allies within 2 with Woad for 2 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 1 Edge.",
 		"tags": [
 			"growth"
 		],
@@ -26,7 +26,7 @@
 		"name": "The Ground Remembers You",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Each of you painted with Woad and standing on living ground of your side heals 3 HP.",
+		"rules_text": "You and allies painted with Woad heal 3 HP while on your living ground.",
 		"tags": [
 			"growth"
 		],
@@ -62,7 +62,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Paint yourself, your allies and your wildlife within 2 with Woad for 3 turns: each deals +2 damage while on living ground of your side, or +3 on Old Growth. Painted martial allies gain 1 Edge."
+					"value": "Paint yourself and allies within 2 with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 1 Edge."
 				},
 				{
 					"half": "bottom",
@@ -75,7 +75,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each of you painted with Woad and standing on living ground of your side heals 5 HP."
+					"value": "You and allies painted with Woad heal 5 HP while on your living ground."
 				}
 			]
 		},
@@ -98,7 +98,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Paint yourself, your allies and your wildlife within 3 with Woad for 3 turns: each deals +2 damage while on living ground of your side, or +3 on Old Growth. Painted martial allies gain 1 Edge."
+					"value": "Paint yourself and allies within 3 with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 1 Edge."
 				}
 			]
 		},
@@ -120,7 +120,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each of you painted with Woad and standing on living ground of your side heals 5 HP and gains 2 armor."
+					"value": "You and allies painted with Woad heal 5 HP and gain 2 armor while on your living ground."
 				}
 			]
 		},
@@ -143,7 +143,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Paint yourself, your allies and your wildlife within 3 with Woad for 3 turns: each deals +2 damage while on living ground of your side, or +3 on Old Growth. Painted martial allies gain 2 Edge."
+					"value": "Paint yourself and allies within 3 with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 2 Edge."
 				}
 			]
 		},
@@ -165,7 +165,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each of you painted with Woad and standing on living ground of your side heals 8 HP and gains 2 armor."
+					"value": "You and allies painted with Woad heal 8 HP and gain 2 armor while on your living ground."
 				}
 			]
 		},
@@ -189,7 +189,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Paint yourself, your allies and your wildlife within 3 with Woad for 3 turns: each deals +2 damage while on living ground of your side, or +3 on Old Growth. Painted martial allies gain 2 Edge. Everyone painted gains 4 armor."
+					"value": "Paint yourself and allies within 3 with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 2 Edge. All gain 4 armor."
 				}
 			]
 		},
@@ -220,7 +220,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each of you painted with Woad and standing on living ground of your side heals 8 HP and gains 4 armor. Gain 1 Wilding."
+					"value": "You and allies painted with Woad heal 8 HP and gain 4 armor while on your living ground. Gain 1 Wilding."
 				}
 			]
 		}

@@ -28,7 +28,7 @@
 		"name": "Gore",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Your nearest Boar with a clear line charges the target in a straight line and deals its damage +4.",
+		"rules_text": "Your nearest Boar with a clear line charges the target and deals its damage +4.",
 		"tags": [
 			"growth"
 		],
@@ -72,7 +72,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Your nearest Boar with a clear line charges the target in a straight line and deals its damage +5."
+					"value": "Your nearest Boar with a clear line charges the target and deals its damage +5."
 				}
 			],
 			"top_name": "Call the Boar+",
@@ -125,7 +125,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Your nearest Boar with a clear line charges the target in a straight line and deals its damage +5. The target is Slowed for 1 turn."
+					"value": "Your nearest Boar with a clear line charges the target and deals its damage +5. The target is Slowed for 1 turn."
 				}
 			],
 			"bottom_name": "Trample"
@@ -182,7 +182,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Your nearest Boar with a clear line charges the target in a straight line and deals its damage +8. The target is Slowed for 1 turn."
+					"value": "Your nearest Boar with a clear line charges the target and deals its damage +8. The target is Slowed for 1 turn."
 				}
 			],
 			"bottom_name": "Ram"
@@ -248,7 +248,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Each of your Boars with a clear line charges the target in a straight line and deals its damage +8. The target is Slowed for 1 turn."
+					"value": "Each of your Boars with a clear line charges the target and deals its damage +8. The target is Slowed for 1 turn."
 				}
 			],
 			"bottom_name": "Devastate"

@@ -29,6 +29,10 @@ were looked at in still pictures. Nobody has played it with a mouse yet.
 - No balance pass. The headless player fights with the starter deck after its
   staged case, so it says nothing about how strong the new cards are.
 - No new sounds or spell visuals.
+- The new rules texts are at most 155 characters, the length measured to fit a card
+  half for the Elementalist cards. The cards were not rendered to confirm it. Deadwood
+  is explained by its Register note, not on the cards. The Wild Wakes at tier 4 is
+  189 characters and was not touched.
 
 ## To verify in the game
 

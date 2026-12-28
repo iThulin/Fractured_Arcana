@@ -8,7 +8,7 @@
 		"name": "Leaf-Fall",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Every Old Growth within 2 of the target falls as Deadwood (rough ground that poisons enemies who start their turn on it). Enemies on them are Poisoned 2 (lose 2 max HP each turn for the rest of the fight).",
+		"rules_text": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned 2 (2 max HP each turn).",
 		"tags": [
 			"growth"
 		],
@@ -61,7 +61,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Every Old Growth within 2 of the target falls as Deadwood (rough ground that poisons enemies who start their turn on it). Enemies on them are Poisoned 3 (lose 3 max HP each turn for the rest of the fight)."
+					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned 3 (3 max HP each turn)."
 				},
 				{
 					"half": "bottom",
@@ -114,7 +114,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Every Old Growth within 2 of the target falls as Deadwood (rough ground that poisons enemies who start their turn on it). Enemies on them are Poisoned 3 (lose 3 max HP each turn for the rest of the fight). Gain 1 Wilding."
+					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned 3 (3 max HP each turn). Gain 1 Wilding."
 				}
 			]
 		},
@@ -180,7 +180,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Every Old Growth within 2 of the target falls as Deadwood (rough ground that poisons enemies who start their turn on it). Enemies on or adjacent to them are Poisoned 3 (lose 3 max HP each turn for the rest of the fight). Gain 1 Wilding."
+					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on or adjacent to it are Poisoned 3 (3 max HP each turn). Gain 1 Wilding."
 				}
 			]
 		},
@@ -247,7 +247,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Every Old Growth within 2 of the target falls as Deadwood (rough ground that poisons enemies who start their turn on it). Enemies on or adjacent to them are Poisoned 4 (lose 4 max HP each turn for the rest of the fight) and Slowed for 1 turn. Gain 1 Wilding."
+					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on or adjacent to it are Poisoned 4 (4 max HP each turn) and Slowed for 1 turn. Gain 1 Wilding."
 				}
 			]
 		},
