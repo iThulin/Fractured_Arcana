@@ -173,7 +173,7 @@ public partial class CombatManager
     {
         "ember" => ("burn", 2),
         "chrono" => ("slowed", 2),
-        "grave" => ("poisoned", 1),
+        "grave" => ("poisoned", 2),
         "thorn" => ("rooted", 1),
         "mind" => ("stunned", 1),
         "geas" => ("bleed", 2),

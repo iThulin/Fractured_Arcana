@@ -91,7 +91,6 @@ public readonly struct UnitCondition
             return Label;
         return Key switch
         {
-            "poisoned" => $"{Label} ({Count} per turn)",
             "chitin" or "heat" or "apparatus_ward" or "volts" => $"{Label} {Count}",
             _ => Count == 1 ? $"{Label} (1 turn)" : $"{Label} ({Count} turns)",
         };
@@ -101,7 +100,7 @@ public readonly struct UnitCondition
 public static class StatusCatalog
 {
     /// <summary>Durations at or above this are "until combat ends" markers
-    /// (poison is stored as 999, stagger and exile as 99). They show no number.</summary>
+    /// (stagger and exile are stored as 99). They show no number.</summary>
     public const int PermanentThreshold = 99;
 
     private static readonly Dictionary<string, StatusInfo> Map = new(StringComparer.OrdinalIgnoreCase)
@@ -134,7 +133,7 @@ public static class StatusCatalog
         // ── Damage over time ───────────────────────────────────────────
         { "burn",          new("Burn",         "BRN",  StatusTone.Damage, "Takes 3 damage each turn.") },
         { "bleed",         new("Bleed",        "BLD",  StatusTone.Damage, "Takes 2 damage each turn.") },
-        { "poisoned",      new("Poisoned",     "PSN",  StatusTone.Damage, "Loses {n} max HP each turn until combat ends. Lost max HP shows violet at the end of the bar.") },
+        { "poisoned",      new("Poisoned",     "PSN",  StatusTone.Damage, "Loses 3 max HP each turn. The lost max HP stays lost for the rest of the fight and shows violet at the end of the bar.") },
         { "ball_lightning",new("Ball Lightning","BALL",StatusTone.Damage, "Each turn: 6 damage to this unit and to up to 3 of its allies within 3 tiles.") },
         // ── Marks ──────────────────────────────────────────────────────
         { "marked",        new("Marked",       "MRK",  StatusTone.Mark,   "The next martial hit on it deals at least +3 damage and spends the mark.") },
@@ -236,12 +235,6 @@ public static class StatusCatalog
                 string key = kvp.Key;
                 var info = Get(key);
 
-                if (key == "poisoned")
-                {
-                    int drain = Math.Max(0, u.Stats.PoisonDrainPerTurn);
-                    list.Add(new UnitCondition(key, info, drain));
-                    continue;
-                }
                 if (key == "stagger")
                 {
                     if (staggerShown)

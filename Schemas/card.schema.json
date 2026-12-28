@@ -902,7 +902,7 @@
 				},
 				"poison": {
 					"type": "integer",
-					"description": "Poison put on enemies under falling Old Growth: max HP lost per turn. Used by: fell_growth, riot."
+					"description": "Turns that enemies under falling Old Growth are Poisoned. Used by: fell_growth, riot."
 				},
 				"slow": {
 					"type": "integer",

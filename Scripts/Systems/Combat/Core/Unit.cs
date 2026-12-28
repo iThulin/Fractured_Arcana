@@ -69,10 +69,6 @@ public sealed class Stats
     /// and it never survives a forced move (a push knocks the unit out of position).</summary>
     public int CoverArmor;
 
-    // Poison tracks drain rate separately because the status dict only
-    // stores duration. Set when poisoned is applied, persists until combat ends.
-    public int PoisonDrainPerTurn = 0;
-
     // Total max HP eaten by poison this combat. The health bar keeps the
     // ORIGINAL max as its full width and paints this span in a sickly color
     // at the right end, so decay is visible as the effective max creeps left.
@@ -1874,19 +1870,6 @@ public partial class Unit : Node3D
             // frozen: can't act or move this turn. bound: same, plus immune to cleanse
             // (see CanBeFreed). Movement is separately zeroed via EffectiveMovement.
             CurrentActionPoints = 0;
-        else if (status == "poisoned")
-        {
-            Stats.PoisonDrainPerTurn = Math.Max(Stats.PoisonDrainPerTurn, duration);
-            // Override duration to a large number so TickStatuses doesn't
-            // accidentally expire it; poison is permanent until combat ends.
-            if (Stats.StatusEffects.ContainsKey("poisoned"))
-                Stats.StatusEffects["poisoned"] = 999;
-            else
-                Stats.StatusEffects["poisoned"] = 999;
-            // Don't fall through to the normal duration assignment below.
-            GD.Print($"{Name} is poisoned ({Stats.PoisonDrainPerTurn} max HP/turn).");
-            return;
-        }
         else if (status == "chaining")
         {
             // no immediate effect, but checked at cast time by DealDamageEffect
@@ -1975,8 +1958,6 @@ public partial class Unit : Node3D
         }
 
         Stats.StatusEffects?.Remove(statusName);
-        if (statusName == "poisoned")
-            Stats.PoisonDrainPerTurn = 0;   // or the next, weaker poison would drain as much as this one
         RefreshWoadLook();
         RefreshHealthBar();
     }
@@ -2024,7 +2005,7 @@ public partial class Unit : Node3D
         var expired = new List<string>();
         foreach (var kvp in Stats.StatusEffects)
         {
-            if (kvp.Key == "poisoned" || !counts(kvp.Key))
+            if (!counts(kvp.Key))
                 continue;
 
             Stats.StatusEffects[kvp.Key] = kvp.Value - 1;
@@ -2040,16 +2021,6 @@ public partial class Unit : Node3D
         RefreshWoadLook();
 
         _healthBar?.RefreshStatuses(Stats.StatusEffects);
-    }
-
-    /// <summary>
-    /// Clears the poison status and resets the drain rate.
-    /// Call this at combat end to avoid carrying poison state into the next fight.
-    /// </summary>
-    public void ClearPoison()
-    {
-        Stats.StatusEffects.Remove("poisoned");
-        Stats.PoisonDrainPerTurn = 0;
     }
 
     public bool CanAct()

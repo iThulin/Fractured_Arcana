@@ -471,7 +471,7 @@ public class GrowthManager
             RegisterManager.Fire("druid.first_deadwood");
     }
 
-    /// <summary>These units start their turn: any that stands on an enemy's Deadwood is Poisoned 1.</summary>
+    /// <summary>These units start their turn: any that stands on an enemy's Deadwood is Poisoned for 1 turn.</summary>
     public void RotUnder(IEnumerable<Unit> starting)
     {
         foreach (Unit unit in new List<Unit>(starting))

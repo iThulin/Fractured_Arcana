@@ -856,7 +856,7 @@
       "lines": [
         "A tree has come down. It is dead. It is not finished."
       ],
-      "note": "Deadwood is Old Growth that fell. It costs 1 more movement to enter, and an enemy that starts its turn on it is Poisoned 1. It does not spread or advance. Harvest it like living ground: it counts as one tile and leaves carcass ground, where growth spreads first."
+      "note": "Deadwood is Old Growth that fell. It costs 1 more movement to enter, and an enemy that starts its turn on it is Poisoned for 1 turn. It does not spread or advance. Harvest it like living ground: it counts as one tile and leaves carcass ground, where growth spreads first."
     },
     {
       "key": "druid.first_woad",

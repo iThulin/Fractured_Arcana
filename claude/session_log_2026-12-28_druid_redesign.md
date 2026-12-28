@@ -46,16 +46,16 @@ were looked at in still pictures. Nobody has played it with a mouse yet.
 ## Rulings needed
 
 1. Do the upgrade steps suit you?
-2. Hexweed and Spores: is the corrected text enough, or should the effects change too?
-   See `docs/druid_poison_rework_proposal_v1.md`.
+2. Is 3 max HP a turn the right strength for poison?
 
 ## Later the same day: rulings by Magos
 
 - **Fire destroys living growth.** Built: at once, for any stage, from Fire and Magma.
   It used to burn at the next growth tick only.
 - **Finish Nettle Bed.** Built, with upgrades. It can be drafted.
-- **Rework Hexweed and Spores.** The text is corrected. The proposal for new effects is
-  written and not built.
+- **Poison lasts turns, not the rest of the fight.** Built for every source: 3 max HP a
+  turn for the turns the card names. Hexweed, Spores, Leaf-Fall, Samhain, Deadwood and
+  the Grave-Caller use it. This is the rework of Hexweed and Spores.
 - **Ríastrad keeps its armor.** No change.
 
 To verify in the game: light a Thicket with an Elementalist in the party and with an

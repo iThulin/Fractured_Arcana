@@ -2965,8 +2965,8 @@ public partial class CombatManager
                 break;
             case "grave":                          // Necromancer: creeping poison
                 if (caster.FieldProfile == "caster_grave_caller" && victim.HasStatus("poisoned")) break;
-                victim.ApplyStatus("poisoned", 1);
-                combatUI?.AppendActionLog($"{victim.Name} is poisoned. The tab grows!");
+                victim.ApplyStatus("poisoned", 2);
+                combatUI?.AppendActionLog($"{victim.Name} is Poisoned for 2 turns.");
                 break;
             case "thorn":                          // Druid: root in place
                 if (caster.FieldProfile == "caster_thornspeaker" && victim.HasStatus("rooted"))

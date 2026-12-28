@@ -39,7 +39,7 @@
 		"name": "Wither",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "The target is Poisoned 2: it loses 2 max HP each turn for the rest of the fight.",
+		"rules_text": "The target is Poisoned for 2 turns (3 max HP each turn).",
 		"tags": [
 			"growth"
 		],
@@ -59,7 +59,7 @@
 		{
 			"tier": 1,
 			"half": "both",
-			"description": "The weakness lasts longer; the poison bites deeper.",
+			"description": "Both hexes last longer.",
 			"changes": [
 				{
 					"half": "top",
@@ -79,7 +79,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "The target is Poisoned 3: it loses 3 max HP each turn for the rest of the fight."
+					"value": "The target is Poisoned for 3 turns (3 max HP each turn)."
 				}
 			],
 			"top_name": "Hexweed+",
@@ -130,7 +130,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "The target is Poisoned 3 (3 max HP each turn for the rest of the fight) and Weakened for 2 turns."
+					"value": "The target is Poisoned for 3 turns (3 max HP each turn) and Weakened for 2 turns."
 				}
 			],
 			"bottom_name": "Blight"
@@ -208,7 +208,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "The target is Poisoned 3 (3 max HP each turn for the rest of the fight). Enemies adjacent to it are Poisoned 2."
+					"value": "The target is Poisoned for 3 turns (3 max HP each turn). Enemies adjacent to it are Poisoned for 2 turns."
 				}
 			],
 			"bottom_name": "Contagion"
@@ -286,7 +286,7 @@
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "The target is Poisoned 4 (4 max HP each turn for the rest of the fight). Enemies within 2 of it are Poisoned 3."
+					"value": "The target is Poisoned for 4 turns (3 max HP each turn). Enemies within 2 of it are Poisoned for 3 turns."
 				}
 			],
 			"bottom_name": "Plague"

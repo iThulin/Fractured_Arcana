@@ -8,7 +8,7 @@
 		"name": "Leaf-Fall",
 		"mana": 1,
 		"speed": "Studied",
-		"rules_text": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned 2 (2 max HP each turn).",
+		"rules_text": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned for 2 turns (3 max HP each turn).",
 		"tags": [
 			"growth"
 		],
@@ -61,7 +61,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned 3 (3 max HP each turn)."
+					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned for 3 turns (3 max HP each turn)."
 				},
 				{
 					"half": "bottom",
@@ -114,7 +114,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned 3 (3 max HP each turn). Gain 1 Wilding."
+					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on it are Poisoned for 3 turns (3 max HP each turn). Gain 1 Wilding."
 				}
 			]
 		},
@@ -180,7 +180,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on or adjacent to it are Poisoned 3 (3 max HP each turn). Gain 1 Wilding."
+					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on or adjacent to it are Poisoned for 3 turns (3 max HP each turn). Gain 1 Wilding."
 				}
 			]
 		},
@@ -247,7 +247,7 @@
 				{
 					"half": "top",
 					"field": "rules_text",
-					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on or adjacent to it are Poisoned 4 (4 max HP each turn) and Slowed for 1 turn. Gain 1 Wilding."
+					"value": "Old Growth within 2 of target falls as Deadwood. Enemies on or adjacent to it are Poisoned for 4 turns and Slowed for 1 turn. Gain 1 Wilding."
 				}
 			]
 		},

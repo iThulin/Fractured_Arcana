@@ -25,7 +25,7 @@ public static class StatusTiming
         "frozen", "stunned", "bound", "rooted", "slowed", "temporal_drag",
         "blinded", "weakened", "named", "suppressed", "taunted", "mana_taxed",
         "silenced", "cursed", "hexed", "geas", "vulnerable",
-        "burn", "bleed", "ball_lightning",
+        "burn", "bleed", "poisoned", "ball_lightning",
         "marked", "arcane_mark", "haunted", "owed", "tethered", "hunted",
     };
 

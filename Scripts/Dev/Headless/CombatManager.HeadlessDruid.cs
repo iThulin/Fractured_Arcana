@@ -311,10 +311,10 @@ public partial class CombatManager
         Grow(prey.CurrentTile, 3);
         await Cast("leaf_fall", true, null, prey.CurrentTile);
         DrillCheck("Leaf-Fall drops the Old Growth", prey.CurrentTile is { IsDeadwood: true, GrowthStage: 0 }, $"stage {prey.CurrentTile.GrowthStage}");
-        DrillEqual("Leaf-Fall poisons", 2, prey.Stats.PoisonDrainPerTurn);
-        prey.ClearPoison();
+        DrillEqual("Leaf-Fall poisons", 2, prey.Stats.StatusEffects.GetValueOrDefault("poisoned"));
+        prey.RemoveStatus("poisoned");
         growth.RotUnder(new[] { prey });
-        DrillEqual("Deadwood poisons an enemy at its turn", 1, prey.Stats.PoisonDrainPerTurn);
+        DrillEqual("Deadwood poisons an enemy at its turn", 1, prey.Stats.StatusEffects.GetValueOrDefault("poisoned"));
         TileData fallen = prey.CurrentTile;
         await Cast("samhain", false);
         DrillCheck("Clear the Fallen", !fallen.IsDeadwood && fallen.CarcassTicks > 0, $"deadwood {fallen.IsDeadwood}, carcass {fallen.CarcassTicks}");
@@ -387,7 +387,40 @@ public partial class CombatManager
         DrillEqual("The Verge Closes hits", 8, health - prey.Stats.Health);
         DrillCheck("The Verge Closes seeds and roots", prey.CurrentTile.GrowthStage == 2 && prey.HasStatus("rooted"), $"stage {prey.CurrentTile.GrowthStage}");
         await Cast("hexweed", false, prey, null, 1);
-        DrillEqual("Wither+ poisons for 3 a turn", 3, prey.Stats.PoisonDrainPerTurn);
+        DrillEqual("Wither+ poisons for 3 turns", 3, prey.Stats.StatusEffects.GetValueOrDefault("poisoned"));
+
+        // ── Poison runs out ─────────────────────────────────────────────
+        // One enemy turn, in the order StartEnemyTurn and the enemy's own turn run it.
+        void Suffer(Unit unit)
+        {
+            unit.TickStatuses();
+            ProcessStatusEffects(new List<Unit> { unit });
+            unit.TurnUnderway = true;
+            unit.TickHarmfulStatuses();
+        }
+        await Reset();
+        prey = Dummy(At(2)[0]);
+        await Cast("hexweed", false, prey);
+        prey.ApplyStatus("poisoned", 1);
+        DrillEqual("A shorter poison adds nothing", 2, prey.Stats.StatusEffects.GetValueOrDefault("poisoned"));
+        Suffer(prey);
+        DrillEqual("Poison takes 3 max HP", 87, prey.Stats.MaxHealth);
+        Suffer(prey);
+        Suffer(prey);
+        DrillEqual("Poison for 2 turns takes 6", 84, prey.Stats.MaxHealth);
+        DrillCheck("Poison is over", !prey.HasStatus("poisoned"), string.Join(",", prey.Stats.StatusEffects.Keys));
+
+        // Poison taken in the enemy turn, then Permitted to Close on yours: it is waited out.
+        await Reset();
+        friend.ApplyStatus("poisoned", 2);
+        Suffer(friend);
+        DrillEqual("One turn of poison on an ally", 57, friend.Stats.MaxHealth);
+        Grow(friend.CurrentTile, 1);
+        friend.ApplyStatus("poisoned", 2);
+        await Cast("permitted_to_close", true, friend);
+        Suffer(friend);
+        DrillEqual("Permitted to Close holds the poison off", 57, friend.Stats.MaxHealth);
+        friend.Stats.WitheredMaxHp = 0;
 
         // ── Fire and growth ─────────────────────────────────────────────
         await Reset();
