@@ -150,6 +150,10 @@ public class TileData
     /// <summary>Magnitude of the current imbuement (0..1 typical). Used by element-aware effects to scale.</summary>
     public float ElementStrength = 0f;
 
+    /// <summary>Team of the unit that imbued the element, or -1 for the map's own. The Oath
+    /// of the Pyre spreads only its side's Fire.</summary>
+    public int ElementTeam = -1;
+
     /// <summary>Left by a spell that arms the ground it imbues: the caster's enemies take
     /// <see cref="EntryDamage"/> and can be Slowed as they step on. Holds while the tile keeps
     /// <see cref="EntryElement"/>, so any change of element clears it.</summary>
@@ -241,6 +245,11 @@ public class TileData
 
     /// <summary>Whose side this growth favours (spread bonus, heal, root). May be null.</summary>
     public Unit GrowthOwner = null;
+
+    /// <summary>A fallen Old Growth lies here (GrowthStage is 0). Difficult terrain that poisons
+    /// the enemies of <see cref="GrowthOwner"/> who start their turn on it. It neither spreads nor
+    /// advances, nothing takes root on it, and harvesting it leaves carcass ground.</summary>
+    public bool IsDeadwood = false;
 
     /// <summary>Remaining ticks this tile counts as fertile carcass ground (spread bonus + crow draw). 0 = none.</summary>
     public int CarcassTicks = 0;

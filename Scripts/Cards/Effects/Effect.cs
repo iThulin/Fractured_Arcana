@@ -286,6 +286,7 @@ public sealed class DealDamageEffect : EffectBase
 		int bonus = 0;
 		if (casterUnit != null && casterUnit.HasStatus("empowered"))
 			bonus += 3;
+		bonus += casterUnit?.WoadBonus ?? 0;   // painted, and on living ground (Druid)
 
 		var avatarAura = s.GetActiveEffect<AvatarAuraEffect>(caster);
 		if (avatarAura != null)
@@ -879,8 +880,6 @@ public sealed class PullEffect : EffectBase
 		if (casterUnit?.CurrentTile == null || s?.Grid == null || targets == null)
 			return;
 
-		var casterPos = casterUnit.CurrentTile.Axial;
-
 		foreach (var obj in targets.Items)
 		{
 			var victim = ResolveTargetUnit(s, obj);
@@ -890,60 +889,62 @@ public sealed class PullEffect : EffectBase
 			// Don't pull the caster toward themselves
 			if (victim == casterUnit)
 				continue;
-			if (ForcedMove.IsAnchored(victim))
-				continue;
+			PullToward(s, victim, casterUnit, Tiles);
+		}
+	}
 
-			// Pull is positioning, not a hazard: suppress falling and keep the
-			// no-collision asymmetry (spec §4). Verbs (Fire Sears, Frost Slides,
-			// Stone Anchors) still apply on the forced entry.
-			var ctx = new MoveContext(s.Grid) { SuppressFalling = true };
-			int pulled = 0;
+	/// <summary>One unit dragged up to <paramref name="tiles"/> tiles closer to the caster.</summary>
+	public static void PullToward(GameState s, Unit victim, Unit casterUnit, int tiles)
+	{
+		if (ForcedMove.IsAnchored(victim))
+			return;
+		var casterPos = casterUnit.CurrentTile.Axial;
 
-			for (int i = 0; i < Tiles; i++)
+		// Pull is positioning, not a hazard: suppress falling and keep the
+		// no-collision asymmetry (spec §4). Verbs (Fire Sears, Frost Slides,
+		// Stone Anchors) still apply on the forced entry.
+		var ctx = new MoveContext(s.Grid) { SuppressFalling = true };
+		int pulled = 0;
+
+		for (int i = 0; i < tiles; i++)
+		{
+			// A tile it was dragged over may have killed it.
+			if (ctx.HaltForced || ctx.ForcedTilesRemaining <= 0 || victim.CurrentTile == null)
+				break;
+
+			var current = victim.CurrentTile.Axial;
+
+			// Already adjacent to caster, so nowhere closer to go
+			if (s.Grid.Distance(casterPos, current) <= 1)
+				break;
+
+			TileData bestTile = null;
+			int bestDist = int.MaxValue;
+
+			foreach (var neighbor in s.Grid.GetNeighbors(current))
 			{
-				if (ctx.HaltForced || ctx.ForcedTilesRemaining <= 0)
-					break;
+				var td = s.Grid.GetTile(neighbor);
+				if (td == null || !td.CanEnter(victim))
+					continue;
 
-				var current = victim.CurrentTile.Axial;
-
-				// Already adjacent to caster, so nowhere closer to go
-				if (s.Grid.Distance(casterPos, current) <= 1)
-					break;
-
-				TileData bestTile = null;
-				int bestDist = int.MaxValue;
-
-				foreach (var neighbor in s.Grid.GetNeighbors(current))
+				int distFromCaster = s.Grid.Distance(casterPos, neighbor);
+				if (distFromCaster < bestDist)
 				{
-					var td = s.Grid.GetTile(neighbor);
-					if (td == null || !td.CanEnter(victim))
-						continue;
-
-					int distFromCaster = s.Grid.Distance(casterPos, neighbor);
-					if (distFromCaster < bestDist)
-					{
-						bestDist = distFromCaster;
-						bestTile = td;
-					}
-				}
-
-				if (bestTile != null)
-				{
-					ctx.ForcedTilesRemaining--;
-					victim.PlaceOnTile(bestTile, MovementKind.Forced, ctx);
-					pulled++;
-					if (ctx.HaltForced) // Stone Anchors caught it, or the cap hit
-						break;
-				}
-				else
-				{
-					// Blocked, so stop here, no collision
-					break;
+					bestDist = distFromCaster;
+					bestTile = td;
 				}
 			}
 
-			s.Log($"[Pull] {victim.Name} pulled {pulled} tile(s) toward {casterUnit.Name}.");
+			// Blocked, so stop here, no collision
+			if (bestTile == null)
+				break;
+
+			ctx.ForcedTilesRemaining--;
+			victim.PlaceOnTile(bestTile, MovementKind.Forced, ctx);
+			pulled++;
 		}
+
+		s.Log($"[Pull] {victim.Name} pulled {pulled} tile(s) toward {casterUnit.Name}.");
 	}
 }
 
@@ -1415,12 +1416,12 @@ public sealed class ImbueAllTilesOpposedEffect : EffectBase
 			var opposed = ElementPick.Opposed(tile.ElementType);
 			if (opposed != TileElementType.None)
 			{
-				ElementPick.Imbue(tile, opposed);
+				ElementPick.Imbue(tile, opposed, FindCasterUnit(s, caster));
 				flipped++;
 			}
 			else
 			{
-				ElementPick.Imbue(tile, fallback);
+				ElementPick.Imbue(tile, fallback, FindCasterUnit(s, caster));
 				filled++;
 			}
 		}

@@ -5,6 +5,8 @@
 - **The current Adept cards split** into the Fundamentals (neutral) pool and a new Adept-only pool.
 - **Breadth is the Adept's engine.**
 
+**Ruled again 2026-12-28 (Magos: "Build it as recommended") and built.** Section 9 is the record. Where it differs from sections 1 to 8, section 9 wins.
+
 Closes the class identity pass (`docs/class_identity_*_v1.md`). Extends the verb ownership table in `docs/class_identity_elementalist_v1.md` §0 and the four-way split in `docs/class_identity_arcanist_v1.md` §1.
 
 ## 1. Identity
@@ -101,3 +103,83 @@ An Adept guild's signature library ends up holding cards from many schools. Alli
 4. The Breadth tracker and sigil row; the 10 Adept-only cards with drilled ladders.
 5. Board-state defaults for non-owners (§3c), one per engine.
 6. Register triggers: first Adept draft with an off-school offer, first Breadth 3.
+
+## 9. As ruled and built, 2026-12-28
+
+Magos asked for a plan ("I don't have a plan for the adept"), and ruled all five
+recommendations in it. The numbers are estimates and have not been played.
+
+### 9a. Rulings that change this spec
+
+1. **Breadth counts the whole party's cards**, not only the Adept's own. Alone,
+   an Adept almost never reaches 3 schools in a turn. The card being cast
+   counts. It resets when your turn starts, so a Reflex card on the enemy's turn
+   still reads your last turn. Fundamentals and Adept cards are one school.
+2. **The off-school slot opens early.** A school is open when an arcane
+   companion of that school is in the active party, or when the guild has
+   8 mastery in it (`SchoolMasteryService.DeclarableThreshold`). Fluency
+   (60 mastery) cannot be reached in one timeline. While no school is open the
+   slot offers an Adept card.
+3. **The filter reads both halves.** A card is left out if either half needs,
+   spends or gains a resource only its own school has.
+4. **The ten cards below** replace the table in section 4, with five upgrade
+   steps each. Office Hours became Private Tuition.
+5. **No Legendary.**
+
+### 9b. The cards
+
+| Card | Rarity | Top | Bottom |
+|---|---|---|---|
+| Cross-Examination | C | **Cross-Examination** (1, Studied): Deal 2 damage for each school your party has played from this turn (at least 4). | **Follow-Up Question** (1, Reflex): Look at the top 4 cards of your deck. Keep 1 from a school your party has not played from this turn. The rest go to the bottom. |
+| Common Ground | C | **Common Ground** (1, Studied): Deal 4 damage, or 7 if an ally is adjacent to the target. | **Quorum** (1, Reflex): Gain 3 shield, plus 2 for each ally within 2 (max 7). |
+| Private Tuition | C | **Private Tuition** (1, Studied): Target ally gains 1 of its school's resource. A Necromancer, or an ally with no resource, gains 4 shield instead. | **House Call** (1, Studied): Allies adjacent to you gain 3 shield. Move 2 tiles. |
+| Study Partner | C | **Study Partner** (1, Studied): Target ally's next card this turn costs 1 less, or 2 less if you hold or have played a card of the same school this turn. Requires an ally who plays cards. | **Buddy System** (1, Reflex): You and target ally each gain 3 shield. |
+| Pop Quiz | U | **Pop Quiz** (1, Reflex): If your party has played from 3 or more schools this turn, negate target enemy's next action. Otherwise it is Weakened for 1 turn. | **Read the Room** (1, Studied): Reveal every enemy's intent this turn. Draw 1 card. |
+| Syllabus | U | **Syllabus** (2, Studied): Look at the top 5 cards of your deck. Keep 1 of each school. The rest go to the bottom. | **Course Credits** (1, Reflex): Gain 1 mana for each different school in your hand (max 3). |
+| Group Study | U | **Group Study** (1, Studied): You and each ally within 3 draw 1 card. An ally with no deck gains 3 shield instead. | **Shared Notes** (1, Reflex): Target ally gains 2 mana. An ally with no deck gains 4 shield instead. |
+| Lecture Circuit | U | **Lecture Circuit** (2, Studied): Deal 5 damage. For each other school your party has played from this turn, deal 4 damage to another enemy within 3 of the target (max 3 enemies). | **Travel Day** (1, Studied): Move 3 tiles. |
+| Recital of Forms | R | **Recital of Forms** (3, Studied): For the rest of the fight, your first card from each school each turn costs 1 less. | **Encore** (2, Reflex): Draw 3 cards. |
+| Undeclared | R | **Undeclared** (3, Studied): For the rest of the fight, the first time each turn your party has played from 3 schools, draw 2 cards and gain 3 shield. | **Change of Major** (2, Reflex): Shuffle your hand into your deck. Draw that many cards plus 1. |
+
+The upgrade steps are in the card files. Appraise and Invigilation now have full
+ladders as well.
+
+### 9c. The off-school slot in the code
+
+- `Scripts/Cards/OffSchoolCards.cs` holds the rules. An open school is picked
+  first, each equally likely, then a card by rarity weight.
+- The filter reads the rules text for the names of the resources, plus a short
+  list of effect types whose text names none. The text is what the player
+  reads, and `--verify-cards` already holds text and effects together. No card
+  is tagged by hand. On 2026-12-28, 111 of 226 ready cards pass. The Arcanist
+  has only 5, because nearly all of its cards touch Charge.
+- The draft shows "Needs memorials", or "Bottom half needs glyphs", under an
+  off-school card. A line that only adds a bonus is not a need.
+- A party with an Adept and no Tinker can keep 2 constructs. For every
+  school, a deploy card cast at the limit is now refused and costs nothing. It
+  used to be paid for and do nothing.
+
+### 9d. Working choices (Claude's, not ruled)
+
+- "Target ally" on these cards never means yourself. Spirits and constructs are
+  not allies here.
+- The cards say "schools your party has played from this turn". The word Breadth
+  is only on the row of symbols in the fight.
+- Study Partner refuses an ally who has no deck.
+- Undeclared pays nothing in the turn it is cast if the party had already
+  reached 3 schools.
+- Recital of Forms and Undeclared can each be cast once per fight.
+- House Call shields before you move. One Front shields the ally with the least
+  HP beside the target.
+- Private Tuition gives an Elementalist attunement in its highest element, and a
+  Tinker Schematics.
+- Cards cast from items do not count for Breadth.
+- A guild of another school can still learn an Adept-only Rare at the Library.
+- An upgrade step on an off-school card may add its school's resource. That part
+  does nothing for an Adept.
+
+### 9e. Not built
+
+- The Register's two lines (section 8, step 6).
+- A default for each engine beyond constructs (section 3c). The filter leaves
+  out the cards that would need one.

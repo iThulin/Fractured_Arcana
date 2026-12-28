@@ -1,0 +1,270 @@
+{
+	"id": "druid_the_river_goes_where_it_wants",
+	"status": "ready",
+	"name": "The River Goes Where It Wants",
+	"school": "Druid",
+	"rarity": "Legendary",
+	"top": {
+		"name": "The River Goes Where It Wants",
+		"mana": 4,
+		"speed": "Studied",
+		"rules_text": "For the rest of the fight all your growth spreads each tick and you steer 1 of the spreads (Steer Growth button).",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"effect": {
+			"type": "river",
+			"steers": 1
+		},
+		"requires": [
+			"any_growth"
+		]
+	},
+	"bottom": {
+		"name": "The Banks Give Way",
+		"mana": 3,
+		"speed": "Reflex",
+		"rules_text": "Every living tile on the board advances a stage. Enemies on Thickets or Old Growth are Rooted for 1 turn.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "advance_growth",
+					"radius": 99
+				},
+				{
+					"type": "entangle",
+					"radius": 99,
+					"duration": 1,
+					"min_stage": 2
+				}
+			]
+		},
+		"requires": [
+			"any_growth"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "The River Goes Where It Wants+",
+			"bottom_name": "The Banks Give Way+",
+			"description": "The river costs less; the banks hold them longer.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 3
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "advance_growth",
+								"radius": 99
+							},
+							{
+								"type": "entangle",
+								"radius": 99,
+								"duration": 2,
+								"min_stage": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Every living tile on the board advances a stage. Enemies on Thickets or Old Growth are Rooted for 2 turns."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "A Fork in the Water",
+			"description": "A Fork in the Water: you choose twice.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "river",
+						"steers": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight all your growth spreads each tick and you steer 2 of the spreads (Steer Growth button)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Silt and Seed",
+			"description": "Silt and Seed: the silt stirs the wild.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "advance_growth",
+								"radius": 99
+							},
+							{
+								"type": "entangle",
+								"radius": 99,
+								"duration": 2,
+								"min_stage": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Every living tile on the board advances a stage. Enemies on Thickets or Old Growth are Rooted for 2 turns. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Spring Melt",
+			"description": "Spring Melt: it arrives with Wilding.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "river",
+								"steers": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight all your growth spreads each tick and you steer 2 of the spreads (Steer Growth button). Gain 2 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "High Water",
+			"description": "High Water: it costs you less.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "mana",
+					"value": 2
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "It Was Always Going There",
+			"description": "It Was Always Going There: it starts at once, and you choose three times.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "river",
+								"steers": 3
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "growth_tick",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "For the rest of the fight all your growth spreads each tick and you steer 3 of the spreads (Steer Growth button). Gain 2 Wilding. A tick happens now."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Flood Plain",
+			"description": "The Flood Plain: draw from what it leaves.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "advance_growth",
+								"radius": 99
+							},
+							{
+								"type": "entangle",
+								"radius": 99,
+								"duration": 2,
+								"min_stage": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							},
+							{
+								"type": "draw",
+								"count": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Every living tile on the board advances a stage. Enemies on Thickets or Old Growth are Rooted for 2 turns. Gain 1 Wilding. Draw 2 cards."
+				}
+			]
+		}
+	]
+}

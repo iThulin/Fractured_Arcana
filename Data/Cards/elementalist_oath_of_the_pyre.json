@@ -1,0 +1,222 @@
+{
+	"id": "elementalist_oath_of_the_pyre",
+	"status": "ready",
+	"name": "Oath of the Pyre",
+	"school": "Elementalist",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Oath of the Pyre",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "This fight, while you hold no attunement but Fire: each turn, your side's Fire tiles spread toward the nearest enemy.",
+		"tags": [
+			"fire"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "swear_oath",
+			"element": "fire"
+		},
+		"once_per_fight": true
+	},
+	"bottom": {
+		"name": "Stoke the Coals",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Deal 2 damage to each enemy standing on Fire.",
+		"tags": [
+			"fire"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "damage_on_element",
+			"element": "fire",
+			"amount": 2
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Oath of the Pyre+",
+			"bottom_name": "Stoke the Coals+",
+			"description": "The spreading fire bites. Hotter coals.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "fire",
+						"spread_damage": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "This fight, while you hold no attunement but Fire: each turn, your side's Fire tiles spread toward the nearest enemy. Each enemy reached takes 2 damage."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "damage_on_element",
+						"element": "fire",
+						"amount": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 3 damage to each enemy standing on Fire."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Oath of One Flame",
+			"description": "Swearing it empties your other elements.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "fire",
+						"spread_damage": 2,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Fire attunement. While you hold no other this fight, each turn, your side's Fire tiles spread toward the nearest enemy. Each enemy reached takes 2 damage."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Fan the Embers",
+			"description": "Hotter.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "damage_on_element",
+						"element": "fire",
+						"amount": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 4 damage to each enemy standing on Fire."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Oath of the Wildfire",
+			"description": "The flames bite harder.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "fire",
+						"spread_damage": 4,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Fire attunement. While you hold no other this fight, each turn, your side's Fire tiles spread toward the nearest enemy. Each enemy reached takes 4 damage."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "White Heat",
+			"description": "Hotter still.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "damage_on_element",
+						"element": "fire",
+						"amount": 5
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 5 damage to each enemy standing on Fire."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Unending Pyre",
+			"description": "Cheaper.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 1
+				},
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "swear_oath",
+						"element": "fire",
+						"spread_damage": 4,
+						"clear_others": true
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Lose all but Fire attunement. While you hold no other this fight, each turn, your side's Fire tiles spread toward the nearest enemy. Each enemy reached takes 4 damage."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Everything Burns",
+			"description": "It keeps burning.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "damage_on_element",
+						"element": "fire",
+						"amount": 5,
+						"status": "burn",
+						"duration": 1
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Deal 5 damage to each enemy standing on Fire. They are Burned for 1 turn (3 damage at the start of each turn)."
+				}
+			]
+		}
+	]
+}

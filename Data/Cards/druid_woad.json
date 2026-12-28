@@ -1,0 +1,282 @@
+{
+	"id": "druid_woad",
+	"status": "ready",
+	"name": "Woad",
+	"school": "Druid",
+	"rarity": "Common",
+	"top": {
+		"name": "Woad",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Paint yourself or an ally with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true
+		},
+		"effect": {
+			"type": "paint_woad",
+			"duration": 3
+		}
+	},
+	"bottom": {
+		"name": "Gather the Leaf",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Gain 1 Wilding. Draw 1 card.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "gain_wilding",
+					"amount": 1
+				},
+				{
+					"type": "draw",
+					"count": 1
+				}
+			]
+		}
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Woad+",
+			"bottom_name": "Gather the Leaf+",
+			"description": "The paint lasts longer; the leaf gives more Wilding.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "paint_woad",
+						"duration": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Paint yourself or an ally with Woad for 4 turns: +2 damage on your living ground, +3 on Old Growth."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 2 Wilding. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Woad and Ash",
+			"description": "Woad and Ash: the ash hardens on the skin.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "paint_woad",
+						"duration": 4,
+						"armor": 3
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Paint yourself or an ally with Woad for 4 turns: +2 damage on your living ground, +3 on Old Growth. It gains 3 armor."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Steep the Leaf",
+			"description": "Steep the Leaf: a mouthful of the bitter stuff.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							},
+							{
+								"type": "armor",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 2 Wilding. Draw 1 card. Gain 2 armor."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Woad and Oath",
+			"description": "Woad and Oath: draw as the oath is said.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "paint_woad",
+								"duration": 4,
+								"armor": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Paint yourself or an ally with Woad for 4 turns: +2 damage on your living ground, +3 on Old Growth. It gains 3 armor. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "A Full Vat",
+			"description": "A Full Vat: more leaf than you need.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "draw",
+								"count": 2
+							},
+							{
+								"type": "armor",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 2 Wilding. Draw 2 cards. Gain 2 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Blue Does Not Wash",
+			"description": "The Blue Does Not Wash: it stays on for good.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "paint_woad",
+								"duration": 999,
+								"armor": 3
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Paint yourself or an ally with Woad for the rest of the fight: +2 damage on your living ground, +3 on Old Growth. It gains 3 armor. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Hands Stained Blue",
+			"description": "Hands Stained Blue: the most the leaf will give.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "gain_wilding",
+								"amount": 3
+							},
+							{
+								"type": "draw",
+								"count": 2
+							},
+							{
+								"type": "armor",
+								"amount": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Gain 3 Wilding. Draw 2 cards. Gain 3 armor."
+				}
+			]
+		}
+	]
+}

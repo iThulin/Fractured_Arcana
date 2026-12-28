@@ -1,0 +1,297 @@
+{
+	"id": "druid_witness_the_land",
+	"status": "ready",
+	"name": "Witness the Land",
+	"school": "Druid",
+	"rarity": "Common",
+	"top": {
+		"name": "Witness the Land",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Your next growth tick happens now. Gain 1 Wilding.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "growth_tick",
+					"count": 1
+				},
+				{
+					"type": "gain_wilding",
+					"amount": 1
+				}
+			]
+		},
+		"requires": [
+			"any_growth"
+		]
+	},
+	"bottom": {
+		"name": "Held by Green",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Heal 2 HP for each of your living tiles adjacent to you (max 6).",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "heal_per_growth",
+			"amount": 2,
+			"max": 6
+		},
+		"requires": [
+			"adjacent_growth"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Witness the Land+",
+			"bottom_name": "Held by Green+",
+			"description": "More Wilding above, more healing below.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "growth_tick",
+								"count": 1
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your next growth tick happens now. Gain 2 Wilding."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "heal_per_growth",
+						"amount": 3,
+						"max": 9
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Heal 3 HP for each of your living tiles adjacent to you (max 9)."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Read the Rings",
+			"description": "Read the Rings: draw as the season turns.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "growth_tick",
+								"count": 1
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your next growth tick happens now. Gain 2 Wilding. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Kept by Green",
+			"description": "Kept by Green: the ground stirs as you rest.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "heal_per_growth",
+								"amount": 3,
+								"max": 9
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Heal 3 HP for each of your living tiles adjacent to you (max 9). Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Two Springs",
+			"description": "Two Springs: two seasons pass at once.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "growth_tick",
+								"count": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your next 2 growth ticks happen now. Gain 2 Wilding. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Rooted and Rested",
+			"description": "Rooted and Rested: deeper rest.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "heal_per_growth",
+								"amount": 4,
+								"max": 12
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Heal 4 HP for each of your living tiles adjacent to you (max 12). Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Land Testifies",
+			"description": "The Land Testifies: the record is read back to you.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "growth_tick",
+								"count": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							},
+							{
+								"type": "draw",
+								"count": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Your next 2 growth ticks happen now. Gain 2 Wilding. Draw 2 cards."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Grove Keeps Its Own",
+			"description": "The Grove Keeps Its Own: the whole ring feeds you.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "heal_per_growth",
+								"amount": 5,
+								"max": 20
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Heal 5 HP for each of your living tiles adjacent to you (max 20). Gain 2 Wilding."
+				}
+			]
+		}
+	]
+}

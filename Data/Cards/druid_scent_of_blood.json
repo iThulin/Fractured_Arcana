@@ -1,0 +1,255 @@
+{
+	"id": "druid_scent_of_blood",
+	"status": "ready",
+	"name": "Scent of Blood",
+	"school": "Druid",
+	"rarity": "Common",
+	"top": {
+		"name": "Scent of Blood",
+		"mana": 1,
+		"speed": "Studied",
+		"rules_text": "Mark an enemy as Hunted for 2 turns: wildlife deals +3 damage to it, and a beast that kills it heals 4 HP.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 6,
+			"enemies_only": true
+		},
+		"effect": {
+			"type": "hunt",
+			"duration": 2,
+			"bonus": 3,
+			"heal": 4
+		}
+	},
+	"bottom": {
+		"name": "Out of the Green",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Summon a Wolf beside your nearest living ground within 3 (HP 12 / DMG 5 / SPD 2).",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "summon_from_growth",
+			"unit": "Wolf",
+			"radius": 3
+		},
+		"requires": [
+			"growth_within_3"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Scent of Blood+",
+			"bottom_name": "Out of the Green+",
+			"description": "The pack bites harder; the Wolf comes with a thicker hide.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "hunt",
+						"duration": 2,
+						"bonus": 4,
+						"heal": 5
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Mark an enemy as Hunted for 2 turns: wildlife deals +4 damage to it, and a beast that kills it heals 5 HP."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "summon_from_growth",
+						"unit": "Wolf",
+						"radius": 3,
+						"armor": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon a Wolf beside your nearest living ground within 3 (HP 12 / DMG 5 / SPD 2). It arrives with 2 armor."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "The Long Trail",
+			"description": "The Long Trail: the trail holds longer.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "hunt",
+						"duration": 3,
+						"bonus": 4,
+						"heal": 5
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Mark an enemy as Hunted for 3 turns: wildlife deals +4 damage to it, and a beast that kills it heals 5 HP."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Out of the Deep Green",
+			"description": "Out of the Deep Green: the green stirs as the Wolf leaves it.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon_from_growth",
+								"unit": "Wolf",
+								"radius": 3,
+								"armor": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon a Wolf beside your nearest living ground within 3 (HP 12 / DMG 5 / SPD 2). It arrives with 2 armor. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Run to Ground",
+			"description": "Run to Ground: no prey gets far.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "hunt",
+						"duration": 3,
+						"bonus": 5,
+						"heal": 8
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Mark an enemy as Hunted for 3 turns: wildlife deals +5 damage to it, and a beast that kills it heals 8 HP."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Winter Coat",
+			"description": "Winter Coat: a Wolf that has seen winter.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon_from_growth",
+								"unit": "Wolf",
+								"radius": 3,
+								"armor": 5
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon a Wolf beside your nearest living ground within 3 (HP 12 / DMG 5 / SPD 2). It arrives with 5 armor. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "The Wild Hunt",
+			"description": "The Wild Hunt: the whole herd is prey.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "hunt",
+						"duration": 3,
+						"bonus": 5,
+						"heal": 8,
+						"radius": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Mark an enemy and those adjacent to it as Hunted for 3 turns: wildlife deals +5 damage to them, and a beast that kills one heals 8 HP."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Two Out of the Green",
+			"description": "Two Out of the Green: the Wolf did not come alone.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "summon_from_growth",
+								"unit": "Wolf",
+								"radius": 3,
+								"armor": 5,
+								"count": 2
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Summon 2 Wolves beside your nearest living ground within 3 (HP 12 / DMG 5 / SPD 2). They arrive with 5 armor. Gain 1 Wilding."
+				}
+			]
+		}
+	]
+}

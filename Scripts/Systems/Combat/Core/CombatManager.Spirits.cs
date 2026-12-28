@@ -30,6 +30,7 @@ public partial class CombatManager
     {
         UninstallSpiritHooks();
         Unit.AttackShift = AttackShiftFor;
+        InstallDruidHooks();   // CombatManager.Druid.cs
         State.RaiseFallen = RaiseFallen;
         Unit.LethalStandIn = unit => (State != null && StandInEffect.TrySave(State, unit)) || ConvergenceSaves(unit);
         Unit.OnUnitEnteredTile += EnterHallowedGround;
@@ -39,6 +40,7 @@ public partial class CombatManager
     private void UninstallSpiritHooks()
     {
         Unit.AttackShift = null;
+        Unit.BorrowedTag = null;
         Unit.LethalStandIn = null;
         Unit.OnUnitEnteredTile -= EnterHallowedGround;
         Unit.DamageResolved -= NoteConvergenceDamage;

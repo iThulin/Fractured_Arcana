@@ -32,7 +32,7 @@ internal sealed class CombatCase
     public int WizardStart { get; set; } = -1;
     public int CompanionStart { get; set; } = -1;
     public PoolCase Pool { get; set; }
-    /// <summary>A staged check to run before the first turn: "necromancer", "adept" or empty.</summary>
+    /// <summary>A staged check to run before the first turn: "necromancer", "elementalist", "druid", "adept" or empty.</summary>
     public string Drill { get; set; } = "";
 }
 
@@ -98,7 +98,8 @@ internal static partial class HeadlessCombat
         if (Case == null || Case.Seed == 0 || Case.Shuffle <= 0 || Case.RoundLimit is < 1 or > 200 ||
             !(Case.Difficulty >= 0.5f && Case.Difficulty <= 3f) ||
             !Enum.GetNames<CardSchool>().Contains(Case.School) ||
-            Case.Drill is not ("" or "necromancer" or "adept") || (Case.Drill != "" && !Case.School.Equals(Case.Drill, StringComparison.OrdinalIgnoreCase)) ||
+            Case.Drill is not ("" or "necromancer" or "elementalist" or "druid" or "adept") ||
+            (Case.Drill != "" && !Case.School.Equals(Case.Drill, StringComparison.OrdinalIgnoreCase)) ||
             (Case.Approach == "close" && (Case.Map != "quarry_clear" || Case.Seed != 1)) ||
             (Case.Pool != null && (Case.Map != "pool" || Case.Approach == "close" || Case.Attrition ||
                 Case.Expedition != null || !Enum.TryParse<EncounterTier>(Case.Pool.Tier, true, out _) ||

@@ -1,0 +1,296 @@
+{
+	"id": "druid_permitted_to_close",
+	"status": "ready",
+	"name": "Permitted to Close",
+	"school": "Druid",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Permitted to Close",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Heal yourself or an ally 3 HP for each growth stage under the target. Poison does nothing to the target for 2 turns.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "unit",
+			"range": 4,
+			"friendlies_only": true
+		},
+		"effect": {
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "heal_per_stage",
+					"amount": 3
+				},
+				{
+					"type": "apply_status",
+					"status": "poison_ward",
+					"duration": 2
+				}
+			]
+		}
+	},
+	"bottom": {
+		"name": "Ground Underfoot",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Advance the growth under you and each ally by 1 stage.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "advance_under_allies",
+			"radius": 0
+		},
+		"requires": [
+			"ally_on_young_growth"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Permitted to Close+",
+			"bottom_name": "Ground Underfoot+",
+			"description": "More healing per stage; the ground also gives Wilding.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "heal_per_stage",
+								"amount": 4
+							},
+							{
+								"type": "apply_status",
+								"status": "poison_ward",
+								"duration": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Heal yourself or an ally 4 HP for each growth stage under the target. Poison does nothing to the target for 2 turns."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "advance_under_allies",
+								"radius": 0
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Advance the growth under you and each ally by 1 stage. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Clean Closing",
+			"description": "Clean Closing: the poison stays out longer.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "heal_per_stage",
+								"amount": 4
+							},
+							{
+								"type": "apply_status",
+								"status": "poison_ward",
+								"duration": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Heal yourself or an ally 4 HP for each growth stage under the target. Poison does nothing to the target for 3 turns."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Firm Ground",
+			"description": "Firm Ground: the ground mends whoever stands on it.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "advance_under_allies",
+								"radius": 0,
+								"heal": 3
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Advance the growth under you and each ally by 1 stage. Each of you whose own tile advanced heals 3 HP. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Closed by the Root",
+			"description": "Closed by the Root: each stage closes more.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "heal_per_stage",
+								"amount": 6
+							},
+							{
+								"type": "apply_status",
+								"status": "poison_ward",
+								"duration": 3
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Heal yourself or an ally 6 HP for each growth stage under the target. Poison does nothing to the target for 3 turns."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Common Ground",
+			"description": "Common Ground: the growth around you rises too.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "advance_under_allies",
+								"radius": 1,
+								"heal": 3
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Advance the growth under and adjacent to you and each ally by 1 stage. Each of you whose own tile advanced heals 3 HP. Gain 1 Wilding."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Never Opened",
+			"description": "Never Opened: poison is done with them.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "heal_per_stage",
+								"amount": 7
+							},
+							{
+								"type": "apply_status",
+								"status": "poison_ward",
+								"duration": 999
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Heal yourself or an ally 7 HP for each growth stage under the target. Poison does nothing to the target for the rest of the fight."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "Good Ground",
+			"description": "Good Ground: more healing and more Wilding.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "advance_under_allies",
+								"radius": 1,
+								"heal": 5
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 2
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Advance the growth under and adjacent to you and each ally by 1 stage. Each of you whose own tile advanced heals 5 HP. Gain 2 Wilding."
+				}
+			]
+		}
+	]
+}

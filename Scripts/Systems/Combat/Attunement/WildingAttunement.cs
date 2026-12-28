@@ -88,6 +88,9 @@ public class WildingAttunement : ISchoolAttunement
             OnTierReached?.Invoke(CurrentTier);
     }
 
+    /// <summary>A card set the Riot off itself (Samhain): the counter starts over as after any Riot.</summary>
+    public void Spend() => SetCharges(0);
+
     private void SetCharges(int value)
     {
         int clamped = Mathf.Clamp(value, 0, MaxCharges);

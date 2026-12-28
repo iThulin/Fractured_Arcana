@@ -36,6 +36,13 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
 - The Necromancer redesign is built (2026-12-27). Record and open rulings:
   `claude/session_log_2026-12-27_necromancer_redesign.md`.
 
+- The Druid redesign is built (2026-12-28), not played by hand. Record and open rulings:
+  `claude/session_log_2026-12-28_druid_redesign.md`.
+
+- The Adept's ten cards, Breadth and the off-school draft slot are built
+  (2026-12-28), not played by hand. Record and open rulings:
+  `claude/session_log_2026-12-28_adept.md`.
+
 - The Convergence finale: spec ruled 2026-12-27
   (`docs/convergence_finale_v3_siege.md`). All 4 stages are built, not played by hand. Records:
   `claude/session_log_2026-12-27_finale_stage_1.md`, `..._stage_2.md`, `..._stage_3.md`

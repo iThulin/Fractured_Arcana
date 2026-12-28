@@ -25,30 +25,40 @@
 		]
 	},
 	"bottom": {
-		"name": "Thrash",
+		"name": "Underfoot",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Push the target 2 tiles in a direction you choose. It takes 3 damage per tile moved.",
+		"rules_text": "Seed a Thicket beneath target enemy. It is Slowed for 1 turn.",
 		"tags": [
 			"growth"
 		],
 		"targeting": {
-			"type": "unit_then_direction",
+			"type": "unit",
 			"range": 4,
 			"enemies_only": true
 		},
 		"effect": {
-			"type": "push_damage",
-			"tiles": 2,
-			"damage_per_tile": 3,
-			"aimed": true
+			"type": "sequence",
+			"steps": [
+				{
+					"type": "seed_growth",
+					"stage": 2,
+					"radius": 0,
+					"wilding": 0
+				},
+				{
+					"type": "apply_status",
+					"status": "slowed",
+					"duration": 1
+				}
+			]
 		}
 	},
 	"upgrades": [
 		{
 			"tier": 1,
 			"half": "both",
-			"description": "Overgrow reaches further; Thrash hits harder.",
+			"description": "Overgrow reaches further; Underfoot slows for longer.",
 			"changes": [
 				{
 					"half": "top",
@@ -62,17 +72,32 @@
 				},
 				{
 					"half": "bottom",
-					"field": "effect.damage_per_tile",
-					"value": 4
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 2,
+								"radius": 0,
+								"wilding": 0
+							},
+							{
+								"type": "apply_status",
+								"status": "slowed",
+								"duration": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 2 tiles in a direction you choose. It takes 4 damage per tile moved."
+					"value": "Seed a Thicket beneath target enemy. It is Slowed for 2 turns."
 				}
 			],
 			"top_name": "Overgrow+",
-			"bottom_name": "Thrash+"
+			"bottom_name": "Underfoot+"
 		},
 		{
 			"tier": 2,
@@ -107,20 +132,35 @@
 		{
 			"tier": 2,
 			"half": "bottom",
-			"description": "Hurl: shove them farther.",
+			"description": "Briar Road: the thicket spreads around it.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.tiles",
-					"value": 3
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 2,
+								"radius": 1,
+								"wilding": 0
+							},
+							{
+								"type": "apply_status",
+								"status": "slowed",
+								"duration": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 3 tiles in a direction you choose. It takes 4 damage per tile moved."
+					"value": "Seed Thickets beneath target enemy and on every tile adjacent to it. It is Slowed for 2 turns."
 				}
 			],
-			"bottom_name": "Hurl"
+			"bottom_name": "Briar Road"
 		},
 		{
 			"tier": 3,
@@ -143,20 +183,40 @@
 		{
 			"tier": 3,
 			"half": "bottom",
-			"description": "Maul: brutal knockback.",
+			"description": "Tanglefoot: it cannot step out.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.damage_per_tile",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 2,
+								"radius": 1,
+								"wilding": 0
+							},
+							{
+								"type": "apply_status",
+								"status": "slowed",
+								"duration": 2
+							},
+							{
+								"type": "apply_status",
+								"status": "rooted",
+								"duration": 1
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 3 tiles in a direction you choose. It takes 6 damage per tile moved."
+					"value": "Seed Thickets beneath target enemy and on every tile adjacent to it. It is Slowed for 2 turns and Rooted for 1 turn."
 				}
 			],
-			"bottom_name": "Maul"
+			"bottom_name": "Tanglefoot"
 		},
 		{
 			"tier": 4,
@@ -191,25 +251,40 @@
 		{
 			"tier": 4,
 			"half": "bottom",
-			"description": "Rampage: cast them across the field.",
+			"description": "The Path Closes: the old wood stands up around it.",
 			"changes": [
 				{
 					"half": "bottom",
-					"field": "effect.tiles",
-					"value": 4
-				},
-				{
-					"half": "bottom",
-					"field": "effect.damage_per_tile",
-					"value": 6
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "seed_growth",
+								"stage": 3,
+								"radius": 1,
+								"wilding": 0
+							},
+							{
+								"type": "apply_status",
+								"status": "slowed",
+								"duration": 2
+							},
+							{
+								"type": "apply_status",
+								"status": "rooted",
+								"duration": 2
+							}
+						]
+					}
 				},
 				{
 					"half": "bottom",
 					"field": "rules_text",
-					"value": "Push the target 4 tiles in a direction you choose. It takes 6 damage per tile moved."
+					"value": "Seed Old Growth beneath target enemy and on every tile adjacent to it. It is Slowed for 2 turns and Rooted for 2 turns."
 				}
 			],
-			"bottom_name": "Rampage"
+			"bottom_name": "The Path Closes"
 		}
 	]
 }

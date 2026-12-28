@@ -1,0 +1,228 @@
+{
+	"id": "druid_warbands_blessing",
+	"status": "ready",
+	"name": "Warband's Blessing",
+	"school": "Druid",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Warband's Blessing",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "Paint yourself and allies within 2 with Woad for 2 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 1 Edge.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "paint_woad",
+			"duration": 2,
+			"radius": 2,
+			"edge": 1
+		}
+	},
+	"bottom": {
+		"name": "The Ground Remembers You",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "You and allies painted with Woad heal 3 HP while on your living ground.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "tend_painted",
+			"heal": 3
+		},
+		"requires": [
+			"painted_ally_on_growth"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Warband's Blessing+",
+			"bottom_name": "The Ground Remembers You+",
+			"description": "The paint lasts longer; the ground heals more.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "paint_woad",
+						"duration": 3,
+						"radius": 2,
+						"edge": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Paint yourself and allies within 2 with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 1 Edge."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "tend_painted",
+						"heal": 5
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "You and allies painted with Woad heal 5 HP while on your living ground."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "The Line Is Painted",
+			"description": "The Line Is Painted: it reaches further.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "paint_woad",
+						"duration": 3,
+						"radius": 3,
+						"edge": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Paint yourself and allies within 3 with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 1 Edge."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Stand Where You Stood",
+			"description": "Stand Where You Stood: the ground shields them too.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "tend_painted",
+						"heal": 5,
+						"armor": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "You and allies painted with Woad heal 5 HP and gain 2 armor while on your living ground."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Blood Up",
+			"description": "Blood Up: the martials come ready to spend.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "paint_woad",
+						"duration": 3,
+						"radius": 3,
+						"edge": 2
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Paint yourself and allies within 3 with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 2 Edge."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Held by Name",
+			"description": "Held by Name: a deeper mending.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "tend_painted",
+						"heal": 8,
+						"armor": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "You and allies painted with Woad heal 8 HP and gain 2 armor while on your living ground."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "None of Us Alone",
+			"description": "None of Us Alone: everyone painted is armored.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "paint_woad",
+						"duration": 3,
+						"radius": 3,
+						"edge": 2,
+						"armor": 4
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "Paint yourself and allies within 3 with Woad for 3 turns: +2 damage on your living ground, +3 on Old Growth. Martial allies gain 2 Edge. All gain 4 armor."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "The Ground Will Not Give You Up",
+			"description": "The Ground Will Not Give You Up: more armor, and the wild stirs.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "tend_painted",
+								"heal": 8,
+								"armor": 4
+							},
+							{
+								"type": "gain_wilding",
+								"amount": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "You and allies painted with Woad heal 8 HP and gain 4 armor while on your living ground. Gain 1 Wilding."
+				}
+			]
+		}
+	]
+}

@@ -26,6 +26,9 @@ public sealed class GameState
     public Resolver Resolver;
 
     public List<PersistentEffect> ActiveEffects = new();
+
+    /// <summary>A spell ended the field's own weather: its events stop for this fight.</summary>
+    public bool FieldWeatherEnded;
     public MemorialManager Memorials;
     public GlyphManager Glyphs;
     public GrowthManager Growth;
@@ -211,6 +214,10 @@ public sealed class GameState
     public Unit EnemyUnit;
     public List<Unit> UnitsInPlay = new();
     public Func<string, TileData, int, Unit> OnSummonRequested;
+
+    /// <summary>A card makes a unit strike with its weapon: attacker, target, the damage the card
+    /// prints. Set by CombatManager.Druid.cs.</summary>
+    public Action<Unit, Unit, int> WeaponStrike;
     /// <summary>Raises a fallen enemy for the player: its record, its HP (0 is half its own) and
     /// its turns (0 is the rest of the fight). Null when it cannot rise.</summary>
     public Func<FallenRecord, int, int, Unit> RaiseFallen;

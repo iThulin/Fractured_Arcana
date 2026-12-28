@@ -48,6 +48,8 @@ public partial class CombatManager
         int damage = striker.ModifyOutgoingAttackDamage(striker.AttackDamage);
         if (damage <= 0)
             return false;
+        damage += striker.HuntBonusAgainst(mover);
+        int huntHeal = striker.IsWildlife && mover.HasStatus("hunted") ? mover.HuntedHeal : 0;
 
         string line = $"{mover.Name} breaks away from {striker.Name} and takes a free strike for {damage}.";
         GD.Print($"[ZoC] {line}");
@@ -55,6 +57,7 @@ public partial class CombatManager
 
         CombatPresenter.EmitStrike(striker, mover, Delivery.Melee);   // spell_vfx_pipeline_v1 §5 phase 2
         mover.ApplyDamage(damage, striker, Delivery.Melee);
+        PayHuntKill(striker, mover, huntHeal);   // Hunted (Druid)
         RefreshSelectedUnitUI();
         RefreshEnemyRoster();
         RefreshPlayerUnitBar();

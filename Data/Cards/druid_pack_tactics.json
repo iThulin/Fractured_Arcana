@@ -1,0 +1,237 @@
+{
+	"id": "druid_pack_tactics",
+	"status": "ready",
+	"name": "Pack Tactics",
+	"school": "Druid",
+	"rarity": "Uncommon",
+	"top": {
+		"name": "Pack Tactics",
+		"mana": 2,
+		"speed": "Studied",
+		"rules_text": "This turn each of your wildlife may move 2 tiles and attack once without spending AP.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "none"
+		},
+		"effect": {
+			"type": "pack_tactics",
+			"move": 2,
+			"strikes": 1
+		},
+		"requires": [
+			"any_wildlife"
+		]
+	},
+	"bottom": {
+		"name": "Close Together",
+		"mana": 1,
+		"speed": "Reflex",
+		"rules_text": "Your wildlife within 2 gains 3 armor.",
+		"tags": [
+			"growth"
+		],
+		"targeting": {
+			"type": "self"
+		},
+		"effect": {
+			"type": "tend_wildlife",
+			"armor": 3,
+			"radius": 2
+		},
+		"requires": [
+			"wildlife_nearby"
+		]
+	},
+	"upgrades": [
+		{
+			"tier": 1,
+			"half": "both",
+			"top_name": "Pack Tactics+",
+			"bottom_name": "Close Together+",
+			"description": "The pack runs further and stands thicker.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "pack_tactics",
+						"move": 3,
+						"strikes": 1
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "This turn each of your wildlife may move 3 tiles and attack once without spending AP."
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "tend_wildlife",
+						"armor": 4,
+						"radius": 2
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your wildlife within 2 gains 4 armor."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "top",
+			"top_name": "Flank and Fall Back",
+			"description": "Flank and Fall Back: draw as they run.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "pack_tactics",
+								"move": 3,
+								"strikes": 1
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "This turn each of your wildlife may move 3 tiles and attack once without spending AP. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 2,
+			"half": "bottom",
+			"bottom_name": "Lick the Wounds",
+			"description": "Lick the Wounds: the pack mends as it closes up.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "tend_wildlife",
+						"armor": 4,
+						"radius": 2,
+						"heal": 3
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your wildlife within 2 gains 4 armor and heals 3 HP."
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "top",
+			"top_name": "Before They Turn",
+			"description": "Before They Turn: it costs you less.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "mana",
+					"value": 1
+				}
+			]
+		},
+		{
+			"tier": 3,
+			"half": "bottom",
+			"bottom_name": "Backs to the Den",
+			"description": "Backs to the Den: more armor and more healing.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "tend_wildlife",
+						"armor": 6,
+						"radius": 2,
+						"heal": 4
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "Your wildlife within 2 gains 6 armor and heals 4 HP."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "top",
+			"top_name": "Everything With Teeth",
+			"description": "Everything With Teeth: they bite twice.",
+			"changes": [
+				{
+					"half": "top",
+					"field": "effect",
+					"value": {
+						"type": "sequence",
+						"steps": [
+							{
+								"type": "pack_tactics",
+								"move": 3,
+								"strikes": 2
+							},
+							{
+								"type": "draw",
+								"count": 1
+							}
+						]
+					}
+				},
+				{
+					"half": "top",
+					"field": "rules_text",
+					"value": "This turn each of your wildlife may move 3 tiles and attack twice without spending AP. Draw 1 card."
+				}
+			]
+		},
+		{
+			"tier": 4,
+			"half": "bottom",
+			"bottom_name": "One Hide",
+			"description": "One Hide: it reaches every beast you have.",
+			"changes": [
+				{
+					"half": "bottom",
+					"field": "requires",
+					"value": [
+						"any_wildlife"
+					]
+				},
+				{
+					"half": "bottom",
+					"field": "effect",
+					"value": {
+						"type": "tend_wildlife",
+						"armor": 6,
+						"radius": 99,
+						"heal": 5
+					}
+				},
+				{
+					"half": "bottom",
+					"field": "rules_text",
+					"value": "All your wildlife gains 6 armor and heals 5 HP."
+				}
+			]
+		}
+	]
+}

@@ -8,7 +8,7 @@
 		"name": "Nettle Bed",
 		"mana": 2,
 		"speed": "Studied",
-		"rules_text": "Pull enemies within 3 toward you by 2. Enemies on your growth are Rooted for 1 turn.",
+		"rules_text": "Enemies standing on your growth within 3 are dragged 2 tiles toward you by the roots, then Rooted for 1 turn.",
 		"tags": [
 			"growth"
 		],
@@ -16,33 +16,17 @@
 			"type": "self"
 		},
 		"effect": {
-			"type": "sequence",
-			"steps": [
-				{
-					"type": "retarget",
-					"targeting": {
-						"type": "aoe",
-						"radius": 3,
-						"enemies_only": true
-					},
-					"do": {
-						"type": "pull",
-						"tiles": 2
-					}
-				},
-				{
-					"type": "entangle",
-					"radius": 3,
-					"duration": 1
-				}
-			]
+			"type": "root_drag",
+			"radius": 3,
+			"tiles": 2,
+			"duration": 1
 		}
 	},
 	"bottom": {
 		"name": "Thorn Verge",
 		"mana": 1,
 		"speed": "Reflex",
-		"rules_text": "Deal 3 damage. If the target is adjacent to you, push it 1 (collision 2).",
+		"rules_text": "Deal 3 damage. If the target is adjacent to you, it is Rooted for 1 turn.",
 		"tags": [
 			"growth"
 		],
@@ -65,9 +49,9 @@
 						"amount": 3
 					},
 					{
-						"type": "push",
-						"tiles": 1,
-						"collision_damage": 2
+						"type": "apply_status",
+						"status": "rooted",
+						"duration": 1
 					}
 				]
 			},
