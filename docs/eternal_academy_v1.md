@@ -156,13 +156,13 @@ half the price, and a second when it is paid in full.
 ## 12. Not built yet
 
 - From the first version: the short campus introduction after the first return, and one
-  finished art prop per project. The scaffolding is there. The buildings share one
-  stand-in model, so a prop would be the first piece of real campus art.
+  finished art prop per project. Every building has a simple model
+  now (section 17), and its crown is the place for that prop.
 - From the document's section 4: refusing to deploy while the deck is under its minimum
   after Thin Deck ends, and temporary fillers for a small collection.
 - From section 14: finished art for the courtyard table and the restored landmarks. The
   table is built from plain shapes.
-- Work package 7: art and tuning. The seven new school seats use the shared stand-in model.
+- From work package 7: sound, which Magos has put off, and finished models (section 17).
 
 ## 13. The shared catalogue (work package 3)
 
@@ -470,3 +470,89 @@ Only new fields. `CampusDevelopment`: `Links`, `RemoteLinks`, `RefineMark`, `Hon
    choose and nothing new to find on the map.
 5. **Every finished story gives a keepsake by itself**, a portrait until you choose another
    kind, so ending a timeline cannot lose it.
+
+## 17. Looks and tuning (work package 7)
+
+### The models
+
+- Every building and landmark has a scene of its own in `Scenes/Campus/Buildings`, made of
+  simple shapes. A building has one look for each tier, and each tier adds to the one before.
+  The table shows what is added. The five that stand from the start and have no tiers have
+  one look each, and so does the Ceremony Hall.
+- The roof tells the kind of building from far off: red for the guild's own halls, blue for
+  study, green for the outside world, and the school's own colour for a school seat.
+- A landmark is a grey ruin, then a ruin with props against it while its story is under way,
+  then whole.
+- `tools/generate_campus_buildings.py` writes the scenes. A finished model can replace any one
+  of them: put its id in the tool's `HAND_MADE` list, or the next run writes over it.
+- The game joins each tier into one mesh for each paint when it first draws it, so a full
+  campus stays cheap. A scene with lights or animation in it is used as it is.
+
+| Building | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|
+| Grand Hall | Hall | Side bays | Gallery with the seven schools' banners |
+| Arcane Library | Low stack room | Clerestory | Lantern roof |
+| Scriptorum | Desk windows | Copyists' arcade | Tower with coloured glass |
+| Dissolution Chamber | Stone laboratory | Exhaust flues | Brass retort |
+| Enchanter's Workshop | Open bench | Back wall with script windows | Turning gantry |
+| Scribe's Tower | Ink shop | Glass loft | Spiral roof |
+| Training Grounds | Fenced yard | Stance posts | Viewing stand |
+| Scrying Chambers | Reflecting pool | Lens frame | Turning crown |
+| Embassy | Reception house | Garden court | Banner loggia |
+| Courier Station | Road office | Loft | Signal tower |
+| Undercroft | Cellar entrance | Stair | Lit grilles |
+| Teleport Sigil | Broken circle | Linked arches | Hanging keystone |
+| Crucible of Storms | Open furnace | Ring of wind vanes | Turning eye |
+| Theorem Hall | House and scroll rack | Two floors | Hanging folio |
+| Hall of Hours | Fire sanctuary | Terrace on four pillars | Star instrument |
+| Grand Manufactory | Drafting shed | Machine hall | Turning crane |
+| House of Communion | Iron courtyard | Sunken stage | Lanterns in a ring |
+| Resonance House | Workshop | Wings and tuning rods | Tower with mirrors |
+| Sacred Grove | Standing stones | Woad and an arch | Great tree |
+| Collegium | Faculty desk | Lecture benches | Demonstration floor |
+
+### What a project shows
+
+| State | What stands there |
+|---|---|
+| Anything paid | Stakes and rope around the building |
+| Half paid | Poles and one deck of planks |
+| Paid in full, not opened | The next tier without its crown, behind two decks of planks |
+| Opened | The next tier, whole |
+| Destroyed | The broken walls of the tier it had, with "(ruin)" after its name, until it is rebuilt or the rubble is cleared |
+
+### Names on the campus
+
+A name stands at the foot of its own building, whichever way the camera is turned. It used to
+float above the building and was read as the name of the one behind it.
+
+### What a guild earns, against what the campus costs
+
+Measured on 2026-12-30 with `tools/combat_playtest/run.py purse`: 12 test guilds, 46
+expeditions, 43 of them brought home. The test player is not a person, and it visits few
+sites, so read these as rough.
+
+| Fights won on the trip | Trips | Gold, average | Materials, average |
+|---|---|---|---|
+| None | 9 | 8 | 0 |
+| 1 | 15 | 24 | 10 |
+| 2 | 6 | 50 | 22 |
+| 3 or more | 13 | 108 | 36 |
+
+| Price in the middle of its tier | Gold | Materials |
+|---|---|---|
+| Tier 1 | 120 | 90 |
+| Tier 2 | 180 | 120 |
+| Tier 3 | 300 | 190 |
+
+- **Materials set the pace.** A good trip earns three times as much gold as materials, and a
+  building asks for about one and a half times as much.
+- **The first building** needs 20 to 40 materials on top of the 60 a guild starts with, for
+  most buildings. That is one trip with three fights, which is what the document aims for.
+- **A tier 2** with its proof (worth 25 to 40) needs two or three such trips. The document
+  aims for two to four.
+- **A guild that avoids fights** brought home no materials at all, so its campus stands still
+  until it has trade routes or a companion's help. The document asks to check the peaceful
+  ways before raising what battles pay.
+- No price or reward was changed, because Magos ruled on 2026-12-30 that prices suit the
+  current rewards.

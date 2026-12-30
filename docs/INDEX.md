@@ -153,7 +153,7 @@ root, named by date. They record what was built and what was left unverified.
 
 ## Campus and world
 
-- `eternal_academy_v1.md`: The Eternal Academy: campus projects, deposits, the relief drill, meals, ruins, landmark services, recovery fights, school seats, appointments, moving halls, connections and honors (spec v1, 2026-12-29)
+- `eternal_academy_v1.md`: The Eternal Academy: campus projects, deposits, the relief drill, meals, ruins, landmark services, recovery fights, school seats, appointments, moving halls, connections, honors, building models and what a guild earns (spec v1, 2026-12-29)
 - `campus_building_upgrades_design_v1.md`: Campus Building Upgrades v1.1: Doors, Crafts, Doctrines, School Seats
 - `campus_landmarks_3d_v1.md`: Campus landmarks on the 3D grid: spec v1
 - `campus_siege_and_defense_v1_1.docx`

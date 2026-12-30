@@ -1,0 +1,381 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://Assets/Materials/Campus/shade.tres" id="shade"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/limestone.tres" id="limestone"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/elementalist.tres" id="elementalist"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/iron.tres" id="iron"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/brass.tres" id="brass"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/chronomancer.tres" id="chronomancer"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/lamp.tres" id="lamp"]
+
+[sub_resource type="CylinderMesh" id="m1"]
+top_radius = 0.76
+bottom_radius = 0.76
+height = 0.05
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m2"]
+top_radius = 0.36
+bottom_radius = 0.44
+height = 0.5
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(0.1, 0.22, 0.1)
+
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(0.18, 0.24, 0.02)
+
+[sub_resource type="CylinderMesh" id="m5"]
+top_radius = 0.24
+bottom_radius = 0.24
+height = 0.1
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m6"]
+top_radius = 0
+bottom_radius = 0.15
+height = 0.22
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m7"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.74
+radial_segments = 5
+rings = 1
+
+[sub_resource type="BoxMesh" id="m8"]
+size = Vector3(0.22, 0.06, 0.015)
+
+[sub_resource type="BoxMesh" id="m9"]
+size = Vector3(0.08, 0.56, 0.08)
+
+[sub_resource type="TorusMesh" id="m10"]
+inner_radius = 0.36
+outer_radius = 0.42
+rings = 18
+ring_segments = 5
+
+[sub_resource type="TorusMesh" id="m11"]
+inner_radius = 0.28
+outer_radius = 0.32
+rings = 18
+ring_segments = 5
+
+[sub_resource type="SphereMesh" id="m12"]
+radius = 0.11
+height = 0.22
+radial_segments = 12
+rings = 6
+
+[node name="BuildingMesh" type="Node3D"]
+
+[node name="T1" type="Node3D" parent="."]
+
+[node name="Part1" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0, 0.025, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part2" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, -0.06)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part3" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.2404, 0.61, 0.1804)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part4" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.2404, 0.61, 0.1804)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part5" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.2404, 0.61, -0.3004)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part6" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.2404, 0.61, -0.3004)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part7" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.34)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("elementalist")
+
+[node name="Crown" type="Node3D" parent="T1"]
+
+[node name="Part1" type="MeshInstance3D" parent="T1/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.57, -0.06)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part2" type="MeshInstance3D" parent="T1/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.71, -0.06)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("elementalist")
+
+[node name="T2" type="Node3D" parent="."]
+visible = false
+
+[node name="Part1" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0, 0.025, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part2" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, -0.06)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part3" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.2404, 0.61, 0.1804)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part4" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.2404, 0.61, 0.1804)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part5" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.2404, 0.61, -0.3004)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part6" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.2404, 0.61, -0.3004)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part7" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.34)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("elementalist")
+
+[node name="Part8" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.57, -0.06)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part9" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.71, -0.06)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("elementalist")
+
+[node name="Crown" type="Node3D" parent="T2"]
+
+[node name="Part1" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.41, -0.04)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part2" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.77, -0.04)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part3" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.41, 0.4623)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part4" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0.31, 0.77, 0.4623)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part5" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.31, 0.41, 0.4623)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part6" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, -0.31, 0.77, 0.4623)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part7" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.41, -0.04)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part8" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.62, 0.77, -0.04)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part9" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.31, 0.41, -0.5423)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part10" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -0.31, 0.77, -0.5423)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part11" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.41, -0.5423)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part12" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 0.31, 0.77, -0.5423)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="T3" type="Node3D" parent="."]
+visible = false
+
+[node name="Part1" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0, 0.025, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part2" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, -0.06)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part3" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.2404, 0.61, 0.1804)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part4" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.2404, 0.61, 0.1804)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part5" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.2404, 0.61, -0.3004)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part6" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.2404, 0.61, -0.3004)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part7" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.34)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("elementalist")
+
+[node name="Part8" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.57, -0.06)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part9" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.71, -0.06)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("elementalist")
+
+[node name="Part10" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.41, -0.04)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part11" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.77, -0.04)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part12" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.41, 0.4623)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part13" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0.31, 0.77, 0.4623)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part14" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.31, 0.41, 0.4623)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part15" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, -0.31, 0.77, 0.4623)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part16" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.41, -0.04)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part17" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.62, 0.77, -0.04)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part18" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.31, 0.41, -0.5423)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part19" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -0.31, 0.77, -0.5423)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part20" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.41, -0.5423)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part21" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 0.31, 0.77, -0.5423)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part22" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.2263, 1, 0.1663)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part23" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.2263, 1, 0.1663)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part24" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.2263, 1, -0.2863)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part25" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.2263, 1, -0.2863)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="TurnY1" type="Node3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.36, -0.06)
+
+[node name="Part1" type="MeshInstance3D" parent="T3/TurnY1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("elementalist")
+
+[node name="Part2" type="MeshInstance3D" parent="T3/TurnY1"]
+transform = Transform3D(1, 0, 0, 0, 0.9848, -0.1736, 0, 0.1736, 0.9848, 0, 0.08, 0)
+mesh = SubResource("m11")
+surface_material_override/0 = ExtResource("chronomancer")
+
+[node name="Part3" type="MeshInstance3D" parent="T3/TurnY1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("m12")
+surface_material_override/0 = ExtResource("lamp")

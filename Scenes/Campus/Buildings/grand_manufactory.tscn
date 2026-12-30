@@ -1,0 +1,356 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://Assets/Materials/Campus/shade.tres" id="shade"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/brick.tres" id="brick"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/roof_tinker.tres" id="roof_tinker"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/walnut.tres" id="walnut"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/lamp.tres" id="lamp"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/plank.tres" id="plank"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/paper.tres" id="paper"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/glass.tres" id="glass"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/brass.tres" id="brass"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/iron.tres" id="iron"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/tinker.tres" id="tinker"]
+
+[sub_resource type="CylinderMesh" id="m1"]
+top_radius = 0.76
+bottom_radius = 0.76
+height = 0.05
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(0.72, 0.3, 0.46)
+
+[sub_resource type="PrismMesh" id="m3"]
+size = Vector3(0.54, 0.18, 0.8)
+
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(0.22, 0.22, 0.03)
+
+[sub_resource type="BoxMesh" id="m5"]
+size = Vector3(0.08, 0.13, 0.02)
+
+[sub_resource type="BoxMesh" id="m6"]
+size = Vector3(0.26, 0.18, 0.2)
+
+[sub_resource type="BoxMesh" id="m7"]
+size = Vector3(0.24, 0.02, 0.18)
+
+[sub_resource type="BoxMesh" id="m8"]
+size = Vector3(0.3, 0.26, 0.6)
+
+[sub_resource type="BoxMesh" id="m9"]
+size = Vector3(0.05, 0.18, 0.6)
+
+[sub_resource type="BoxMesh" id="m10"]
+size = Vector3(0.32, 0.03, 0.64)
+
+[sub_resource type="CylinderMesh" id="m11"]
+top_radius = 0.08
+bottom_radius = 0.1
+height = 1
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m12"]
+top_radius = 0.11
+bottom_radius = 0.11
+height = 0.05
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="m13"]
+size = Vector3(0.1, 1.16, 0.1)
+
+[sub_resource type="BoxMesh" id="m14"]
+size = Vector3(0.16, 0.08, 0.16)
+
+[sub_resource type="BoxMesh" id="m15"]
+size = Vector3(0.86, 0.06, 0.06)
+
+[sub_resource type="BoxMesh" id="m16"]
+size = Vector3(0.14, 0.12, 0.12)
+
+[sub_resource type="BoxMesh" id="m17"]
+size = Vector3(0.015, 0.27, 0.015)
+
+[sub_resource type="BoxMesh" id="m18"]
+size = Vector3(0.14, 0.12, 0.14)
+
+[node name="BuildingMesh" type="Node3D"]
+
+[node name="T1" type="Node3D" parent="."]
+
+[node name="Part1" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0, 0.025, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part2" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.19, -0.14)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part3" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.06, 0.43, -0.14)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Part4" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.15, 0.1)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("walnut")
+
+[node name="Part5" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.33, 0.225, 0.1)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("lamp")
+
+[node name="Part6" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.21, 0.225, 0.1)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("lamp")
+
+[node name="Crown" type="Node3D" parent="T1"]
+
+[node name="Part1" type="MeshInstance3D" parent="T1/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 0.13, 0.22)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("plank")
+
+[node name="Part2" type="MeshInstance3D" parent="T1/Crown"]
+transform = Transform3D(1, 0, 0, 0, 0.9613, -0.2756, 0, 0.2756, 0.9613, 0.46, 0.24, 0.22)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("paper")
+
+[node name="T2" type="Node3D" parent="."]
+visible = false
+
+[node name="Part1" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0, 0.025, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part2" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.19, -0.14)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part3" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.06, 0.43, -0.14)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Part4" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.15, 0.1)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("walnut")
+
+[node name="Part5" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.33, 0.225, 0.1)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("lamp")
+
+[node name="Part6" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.21, 0.225, 0.1)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("lamp")
+
+[node name="Part7" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 0.13, 0.22)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("plank")
+
+[node name="Part8" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 0.9613, -0.2756, 0, 0.2756, 0.9613, 0.46, 0.24, 0.22)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("paper")
+
+[node name="Part9" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 0.47, -0.16)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part10" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 0.69, -0.16)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("glass")
+
+[node name="Part11" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.866, 0.5, 0, -0.5, 0.866, 0, 0, 0, 1, -0.22, 0.655, -0.16)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Part12" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04, 0.47, -0.16)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part13" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.69, -0.16)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("glass")
+
+[node name="Part14" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.866, 0.5, 0, -0.5, 0.866, 0, 0, 0, 1, 0.08, 0.655, -0.16)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Part15" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.47, -0.16)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part16" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.69, -0.16)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("glass")
+
+[node name="Part17" type="MeshInstance3D" parent="T2"]
+transform = Transform3D(0.866, 0.5, 0, -0.5, 0.866, 0, 0, 0, 1, 0.38, 0.655, -0.16)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Crown" type="Node3D" parent="T2"]
+
+[node name="Part1" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 0.54, -0.36)
+mesh = SubResource("m11")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part2" type="MeshInstance3D" parent="T2/Crown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 1.065, -0.36)
+mesh = SubResource("m12")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="T3" type="Node3D" parent="."]
+visible = false
+
+[node name="Part1" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0, 0.025, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part2" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.19, -0.14)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part3" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.06, 0.43, -0.14)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Part4" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.15, 0.1)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("walnut")
+
+[node name="Part5" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.33, 0.225, 0.1)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("lamp")
+
+[node name="Part6" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.21, 0.225, 0.1)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("lamp")
+
+[node name="Part7" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 0.13, 0.22)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("plank")
+
+[node name="Part8" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 0.9613, -0.2756, 0, 0.2756, 0.9613, 0.46, 0.24, 0.22)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("paper")
+
+[node name="Part9" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 0.47, -0.16)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part10" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 0.69, -0.16)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("glass")
+
+[node name="Part11" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.866, 0.5, 0, -0.5, 0.866, 0, 0, 0, 1, -0.22, 0.655, -0.16)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Part12" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04, 0.47, -0.16)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part13" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.69, -0.16)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("glass")
+
+[node name="Part14" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.866, 0.5, 0, -0.5, 0.866, 0, 0, 0, 1, 0.08, 0.655, -0.16)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Part15" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.47, -0.16)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part16" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.69, -0.16)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("glass")
+
+[node name="Part17" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(0.866, 0.5, 0, -0.5, 0.866, 0, 0, 0, 1, 0.38, 0.655, -0.16)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("roof_tinker")
+
+[node name="Part18" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 0.54, -0.36)
+mesh = SubResource("m11")
+surface_material_override/0 = ExtResource("brick")
+
+[node name="Part19" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 1.065, -0.36)
+mesh = SubResource("m12")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part20" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54, 0.62, 0.34)
+mesh = SubResource("m13")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part21" type="MeshInstance3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54, 1.24, 0.34)
+mesh = SubResource("m14")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="TurnY1" type="Node3D" parent="T3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54, 1.3, 0.34)
+
+[node name="Part1" type="MeshInstance3D" parent="T3/TurnY1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.03, 0)
+mesh = SubResource("m15")
+surface_material_override/0 = ExtResource("brass")
+
+[node name="Part2" type="MeshInstance3D" parent="T3/TurnY1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.02, 0)
+mesh = SubResource("m16")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part3" type="MeshInstance3D" parent="T3/TurnY1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, -0.125, 0)
+mesh = SubResource("m17")
+surface_material_override/0 = ExtResource("iron")
+
+[node name="Part4" type="MeshInstance3D" parent="T3/TurnY1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, -0.32, 0)
+mesh = SubResource("m18")
+surface_material_override/0 = ExtResource("tinker")

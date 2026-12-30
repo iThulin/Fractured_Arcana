@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://Assets/Materials/Campus/shade.tres" id="shade"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/trim.tres" id="trim"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/limestone.tres" id="limestone"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/tile.tres" id="tile"]
+[ext_resource type="Material" path="res://Assets/Materials/Campus/lamp.tres" id="lamp"]
+
+[sub_resource type="CylinderMesh" id="m1"]
+top_radius = 0.76
+bottom_radius = 0.76
+height = 0.05
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m2"]
+top_radius = 0.6
+bottom_radius = 0.6
+height = 0.06
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m3"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.48
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m4"]
+top_radius = 0.1
+bottom_radius = 0.6
+height = 0.34
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m5"]
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.1
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="m6"]
+top_radius = 0.14
+bottom_radius = 0.14
+height = 0.16
+radial_segments = 8
+rings = 1
+
+[sub_resource type="SphereMesh" id="m7"]
+radius = 0.07
+height = 0.14
+radial_segments = 12
+rings = 6
+
+[node name="BuildingMesh" type="Node3D"]
+
+[node name="T1" type="Node3D" parent="."]
+
+[node name="Part1" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 0, 0.025, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("shade")
+
+[node name="Part2" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("trim")
+
+[node name="Part3" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.48, 0.34, 0)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part4" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.34, 0.4157)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part5" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 0.34, 0.4157)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part6" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.48, 0.34, 0)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part7" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 0.34, -0.4157)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part8" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.34, -0.4157)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("limestone")
+
+[node name="Part9" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61, 0)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("trim")
+
+[node name="Part10" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.81, 0)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("tile")
+
+[node name="Part11" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.03, 0)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("lamp")
+
+[node name="Part12" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("trim")
+
+[node name="Part13" type="MeshInstance3D" parent="T1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("lamp")

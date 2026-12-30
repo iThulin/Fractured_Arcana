@@ -174,8 +174,26 @@ public partial class CampusGridManager : HexGridManager
 
             StampBuilding(b.Id, anchor, footprintHexes, b.Tier, b.Rotation);
         }
+        StampRuins(map, buildings);
 
         RefreshBlight();
+    }
+
+    /// <summary>What is left of each destroyed building, on the rubble it made, until it is rebuilt or
+    /// the rubble is cleared.</summary>
+    private void StampRuins(CampusMapSaveData map, List<BuildingSaveData> buildings)
+    {
+        foreach (var b in buildings)
+        {
+            if (b.RuinedAtTier <= 0 || !map.Tiles.Exists(t => t.Q == b.Q && t.R == b.R && t.Ground == "Rubble" && t.RubbleOf == b.Id))
+                continue;
+            if (Tiles.GetValueOrDefault(new Vector2I(b.Q, b.R))?.TileView is not { } view || BuildingDatabase.GetTemplate(b.Id) is not { } template)
+                continue;
+            if (BuildingMeshLibrary.TryInstantiateRuin(b.Id, b.RuinedAtTier, b.Rotation) is { } ruin)
+                view.AddChild(ruin);
+            if (ShowNameLabels)
+                view.SetPoiLabel($"{template.EffectiveMapLabel} (ruin)", UITheme.BuildingLabelPlain, UITheme.Label3DPlaceName, below: true);
+        }
     }
 
     // ── Campus corruption, placeholder visuals (§11) ──────────────────
@@ -278,7 +296,7 @@ public partial class CampusGridManager : HexGridManager
                     : template.EffectiveMapLabel;
                 Color tint = b.BlightLevel > 0 ? UITheme.CampusBlightText
                            : isDoor ? UITheme.BuildingLabelDoor : UITheme.BuildingLabelPlain;
-                view.SetPoiLabel(text, tint, UITheme.Label3DPlaceName);
+                view.SetPoiLabel(text, tint, UITheme.Label3DPlaceName, below: true);
             }
         }
     }
@@ -449,7 +467,7 @@ public partial class CampusGridManager : HexGridManager
                 // The full name, not an abbreviation: "The Belfry" reads; "BL" needs a
                 // legend the player does not have.
                 if (ShowNameLabels)
-                    tile.TileView.SetPoiLabel(lm.DisplayName, tint, UITheme.Label3DPlaceName);
+                    tile.TileView.SetPoiLabel(lm.DisplayName, tint, UITheme.Label3DPlaceName, below: true);
 
                 // Placeholder massing (2026-08-19): landmarks get the same convention-scene
                 // treatment as buildings: Scenes/Campus/Buildings/{landmarkId}.tscn, tier
@@ -656,9 +674,8 @@ public partial class CampusGridManager : HexGridManager
         // On the ANCHOR hex only. Labelling every footprint hex would print "Teleport
         // Sigil" seven times across its 7-hex footprint.
         //
-        // Stands in for building meshes, which do not exist yet: until then every campus
-        // structure is an identically-tinted hex, and the map cannot be navigated without
-        // this. Colour carries the second half of the message: cyan means the building is
+        // The models are simple shapes, so the name is still what tells a new player which
+        // building is which. Colour carries the second half of the message: cyan means the building is
         // a door to a system, grey means it only grants passive bonuses.
         var template = BuildingDatabase.GetTemplate(buildingId);
         if (template != null && Tiles.TryGetValue(anchor, out var anchorTile))
@@ -668,7 +685,7 @@ public partial class CampusGridManager : HexGridManager
                 anchorTile.TileView?.SetPoiLabel(
                     template.EffectiveMapLabel,
                     isDoor ? UITheme.BuildingLabelDoor : UITheme.BuildingLabelPlain,
-                    UITheme.Label3DPlaceName);
+                    UITheme.Label3DPlaceName, below: true);
 
             // ── Building mesh (2026-08-13) ─────────────────────────────────
             // Convention scene on the ANCHOR tile, tier group visible per the
@@ -679,16 +696,20 @@ public partial class CampusGridManager : HexGridManager
             {
                 if (anchorTile.TileView.GetNodeOrNull(BuildingMeshLibrary.InstanceName) is Node old)
                     old.QueueFree();
-                var mesh = BuildingMeshLibrary.TryInstantiate(buildingId, tier, rotation);
+
+                // A project that is paid in full stands as the next tier, without its crown.
+                var save = SaveManager.ActiveSave;
+                var project = CampusProjects.NextFor(save, buildingId);
+                float share = project == null ? 0f : CampusProjects.PaidShare(save, project);
+                var mesh = share >= 1f ? BuildingMeshLibrary.TryInstantiate(buildingId, project.TargetTier, rotation, shell: true)
+                                       : BuildingMeshLibrary.TryInstantiate(buildingId, tier, rotation);
                 if (mesh != null)
                     anchorTile.TileView.AddChild(mesh);
 
                 // Scaffolding, while the next tier's project is being paid for.
                 if (anchorTile.TileView.GetNodeOrNull(CampusScaffold.InstanceName) is Node oldScaffold)
                     oldScaffold.Free();
-                var save = SaveManager.ActiveSave;
-                var project = CampusProjects.NextFor(save, buildingId);
-                if (project != null && CampusScaffold.Build(CampusProjects.PaidShare(save, project)) is { } scaffold)
+                if (CampusScaffold.Build(share) is { } scaffold)
                     anchorTile.TileView.AddChild(scaffold);
             }
         }

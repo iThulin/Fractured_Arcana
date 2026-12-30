@@ -1218,7 +1218,10 @@ public partial class HexTile : Node3D
     /// two-character marker. Everything on the campus map (buildings and landmarks alike)
     /// passes <see cref="UITheme.Label3DPlaceName"/> instead, because it labels with a full
     /// name rather than initials.</param>
-    public void SetPoiLabel(string text, Color tint, int fontSize = 0)
+    /// <param name="below">Draw the name under the middle of the tile, on the screen, whichever way
+    /// the camera is turned. For the campus, where a name held above a building reads as the name of
+    /// the building behind it.</param>
+    public void SetPoiLabel(string text, Color tint, int fontSize = 0, bool below = false)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -1251,7 +1254,6 @@ public partial class HexTile : Node3D
                 // Sits above the memorial indicator (0.85) so the two never overlap
                 // on a tile that carries both. Raised from 1.15 for the campus map: at a
                 // shallow camera pitch a low label is read as sitting on the tile BEHIND it.
-                Position = new Vector3(0f, UITheme.Label3DPoiHeight, 0f),
                 Modulate = tint,
             };
             // Deferred for the same reason the memorial label is: SetPoiLabel can be
@@ -1267,6 +1269,8 @@ public partial class HexTile : Node3D
             _poiLabel.OutlineSize = UITheme.Label3DOutlineSize;
             _poiLabel.OutlineModulate = UITheme.Label3DOutline;
         }
+        _poiLabel.Position = new Vector3(0f, below ? 0.1f : UITheme.Label3DPoiHeight, 0f);
+        _poiLabel.Offset = new Vector2(0f, below ? -UITheme.Label3DBelowOffset : 0f);
     }
 
     /// <summary>Hides the point-of-interest label. Safe on a tile that never had one.</summary>
