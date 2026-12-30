@@ -631,6 +631,7 @@ public partial class DebugToolsPanel : VBoxContainer
             ArmorySaveAssert.AssertAll();   // Edge M6: belts, charges, bindings
             CharterSaveAssert.AssertAll();  // campus doctrines: charters, fills
             CampusProjectAssert.AssertAll();   // campus projects, the founding purse, ruins
+            CampusServicesAssert.AssertAll();  // restored landmarks, recovery and cleansing fights
             LeadsSaveAssert.AssertAll();    // knowledge ladder L1: leads, Known
             IntervalSaveAssert.AssertAll(); // Standing Orders O1: the interval
             ProvinceSaveAssert.AssertAll(); // provinces PV1 and PV2a: the partition, influence, their save

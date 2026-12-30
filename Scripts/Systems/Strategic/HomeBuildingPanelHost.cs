@@ -61,6 +61,11 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     /// upgrade button only while the ground under the building is fouled.</summary>
     private Button _cleanseBtn;
 
+    /// <summary>Ruins, fouled ground and their fights, and the restored academy's honors
+    /// (docs/eternal_academy_v1.md section 14).</summary>
+    private VBoxContainer _recoveryBox;
+    private VBoxContainer _honorsBox;
+
     /// <summary>True when <paramref name="id"/> is a panel this host can float today, i.e. one
     /// whose <see cref="CampusContext"/> needs no shell cycle/narrative lifecycle. Guard every
     /// call site with this; <see cref="CreatePanel"/> throws for anything else.</summary>
@@ -214,6 +219,8 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
             _doctrineBox.AddThemeConstantOverride("separation", 4);
             vbox.AddChild(_doctrineBox);
 
+            _recoveryBox = new VBoxContainer();
+            _recoveryBox.AddThemeConstantOverride("separation", 4);
             _projectBox = new VBoxContainer();
             _projectBox.AddThemeConstantOverride("separation", 4);
             if (_buildingId == GrandHallId)
@@ -231,11 +238,16 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
                 projectScroll.AddChild(both);
                 _projectListBox = new VBoxContainer();
                 _projectListBox.AddThemeConstantOverride("separation", 4);
+                _honorsBox = new VBoxContainer();
+                _honorsBox.AddThemeConstantOverride("separation", 4);
+                both.AddChild(_recoveryBox);   // damage first: it is what cannot wait
                 both.AddChild(_projectBox);
                 both.AddChild(_projectListBox);
+                both.AddChild(_honorsBox);
             }
             else
             {
+                vbox.AddChild(_recoveryBox);
                 vbox.AddChild(_projectBox);
             }
 
@@ -412,6 +424,8 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         if (_projectBox == null)
             return;
         var save = SaveManager.ActiveSave;
+        RefreshRecovery();
+        RefreshHonors();
         if (_projectListBox != null)
             CampusProjectCard.FillList(_projectListBox, save, RefreshProject);
         CampusProjectCard.Fill(_projectBox, save, CampusProjects.NextFor(save, _buildingId),
@@ -425,6 +439,34 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
                 _onBuildingChanged?.Invoke();
             },
             onDrill: () => ReliefDrill.Launch(GetTree(), SaveManager.ActiveSave));
+    }
+
+    /// <summary>Ruins and fouled ground: all of them in the Grand Hall, a hall's own fight on its own card.</summary>
+    private void RefreshRecovery()
+    {
+        var save = SaveManager.ActiveSave;
+        if (_buildingId != GrandHallId)
+        {
+            CampusRecoverySection.FillFor(_recoveryBox, save, _buildingId);
+            return;
+        }
+        CampusRecoverySection.FillAll(_recoveryBox, save, line => _toasts?.Push(line, QuestToastKind.Progress), () =>
+        {
+            RefreshUpgradeStrip();
+            RefreshDoctrines();
+            RefreshProject();
+            _onBuildingChanged?.Invoke();
+        });
+    }
+
+    /// <summary>The Grand Hall's chairs and doctrine layouts, once all six landmarks are restored.</summary>
+    private void RefreshHonors()
+    {
+        if (_honorsBox == null)
+            return;
+        AcademyWakesSection.Fill(_honorsBox, SaveManager.ActiveSave, line => _toasts?.Push(line, QuestToastKind.Progress),
+            onDoctrines: () => { RefreshDoctrines(); RefreshHonors(); },
+            onChairs: () => _onBuildingChanged?.Invoke());
     }
 
     /// <summary>Close the floated panel and hand control back to the city view via

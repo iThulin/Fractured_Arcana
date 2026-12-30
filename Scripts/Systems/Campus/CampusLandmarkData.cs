@@ -99,6 +99,11 @@ public class CampusLandmarkData
         if (ChronicleHall)
             return ChronicleScheduler.RaiseHall() ?? HallAtRest();
 
+        // The beats' own flags can belong to one timeline. The restored flag is for good, so a
+        // landmark restored by an earlier wizard is never asked for again.
+        if (!string.IsNullOrEmpty(RestoredFlag) && hasFlag != null && hasFlag(RestoredFlag))
+            return null;
+
         foreach (var beat in Beats)
         {
             bool gateOk = string.IsNullOrEmpty(beat.GateFlag) ||

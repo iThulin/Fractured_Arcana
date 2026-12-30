@@ -1,0 +1,13 @@
+{
+  "id": "belfry",
+  "landmarkId": "belfry",
+  "restoredFlag": "campus_belfry_complete",
+  "evidenceFlag": "tuning_fork_recovered",
+  "encounterId": "recover_tuning_fork",
+  "name": "Ring the Bell",
+  "rewardSummary": "The Belfry shows which court is closest to attacking through your Teleport Sigil, and warns you a moon ahead.",
+  "need": "the founder's tuning fork",
+  "site": {
+    "name": "the bell foundry"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "campus_mason",
+  "threatLabel": "The Mason",
+  "role": "ward",
+  "intelDescription": "A mason of the Academy, clearing the ruin. They do not move and do not fight. If they fall, the fight is lost.",
+  "maxHealth": 24,
+  "baseSpeed": 0,
+  "armor": 1,
+  "attackRange": 0,
+  "attackDamage": 0,
+  "preferredDistance": 1,
+  "behaviorKey": "ranged_kite",
+  "behaviorTags": [
+    "immobile"
+  ],
+  "colorR": 0.9,
+  "colorG": 0.9,
+  "colorB": 0.8
+}

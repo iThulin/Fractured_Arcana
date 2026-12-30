@@ -199,6 +199,24 @@ public static class TeleportSigil
 
     // ── Portal strikes ───────────────────────────────────────────────────
 
+    /// <summary>How much of the pattern a kingdom learns at a new moon as things stand, 0 when it is
+    /// not hostile or unfriendly. A blighted Sigil (§11c) leaks its pattern: learning doubles. The
+    /// Undercroft's handlers (T2+) feed false patterns back and slow it by one.</summary>
+    public static int LearnPerMoon(CycleState cycle, GuildSaveData save, string kingdomId)
+    {
+        int learn = CouncilQueries.StanceFor(cycle, kingdomId) switch
+        {
+            KingdomStance.Hostile => HostileLearn,
+            KingdomStance.Unfriendly => UnfriendlyLearn,
+            _ => 0,
+        };
+        if (learn > 0 && CampusBlight.IsBlighted(save, Id))
+        {
+            learn *= 2;
+        }
+        return learn > 0 && Networks.UndercroftTier(save) >= 2 ? learn - 1 : learn;
+    }
+
     /// <summary>Lunation tick: kingdoms learn or forget the pattern, and one that
     /// knows it may strike. Returns report lines. Non-throwing by construction
     /// (every lookup null-checked).</summary>
@@ -210,6 +228,7 @@ public static class TeleportSigil
             return lines;
         }
         cycle.PortalKnowledge ??= new Dictionary<string, int>();
+        bool belfry = CampusLandmarkServices.Open(save, CampusLandmarkServices.Belfry);
 
         // The circle only has to STAND for its pattern to be learned: an overrun
         // Sigil (campus corruption) no longer carries the guild's parties, but the
@@ -222,9 +241,6 @@ public static class TeleportSigil
         }
 
         int lunation = cycle.Calendar?.CurrentLunation ?? 1;
-        // A blighted Sigil (§11c) leaks its pattern: learning doubles. The
-        // Undercroft's handlers (T2+) feed false patterns back and slow it by one.
-        bool leaking = CampusBlight.IsBlighted(save, Id);
         int undercroft = Networks.UndercroftTier(save);
         var knowers = new List<string>();
         foreach (var kv in cycle.Kingdoms)
@@ -232,28 +248,22 @@ public static class TeleportSigil
             string kid = kv.Key;
             var stance = CouncilQueries.StanceFor(cycle, kid);
             cycle.PortalKnowledge.TryGetValue(kid, out int before);
-            int learn = stance switch
-            {
-                KingdomStance.Hostile => HostileLearn,
-                KingdomStance.Unfriendly => UnfriendlyLearn,
-                _ => 0,
-            };
-            if (learn > 0)
-            {
-                if (leaking)
-                {
-                    learn *= 2;
-                }
-                if (undercroft >= 2)
-                {
-                    learn = Math.Max(0, learn - 1);
-                }
-            }
+            int learn = LearnPerMoon(cycle, save, kid);
             int after = learn > 0 ? before + learn
                       : stance == KingdomStance.Hostile || stance == KingdomStance.Unfriendly ? before
                       : Math.Max(0, before - 1);
             after = Math.Min(after, KnowledgeToStrike);
             cycle.PortalKnowledge[kid] = after;
+
+            // The Belfry's one alert: the next moon's learning completes the pattern.
+            if (belfry && learn > 0 && after > before && after < KnowledgeToStrike && after + learn >= KnowledgeToStrike)
+            {
+                string bell = $"The Belfry: {kv.Value.DisplayName} knows {after} of the {KnowledgeToStrike} parts of the Teleport "
+                            + $"Sigil's pattern and learns {learn} a moon. At the next new moon they will know all of it. After that, "
+                            + $"each new moon they have a {StrikeChancePercent}% chance to attack. Improve relations to stop them learning.";
+                ScryInbox.Post(cycle, ScryChannel.Note, "One moon from the pattern", bell, "", "portal");
+                lines.Add(bell);
+            }
 
             // The Undercroft's early word (T1+): a kingdom halfway to the pattern.
             if (undercroft >= 1 && before < UndercroftWarnAt && after >= UndercroftWarnAt && after < KnowledgeToStrike)
@@ -324,7 +334,7 @@ public static class TeleportSigil
         }
         else if (outcome == "sealed")
         {
-            string hit = DamageBuilding(save, Id);
+            string hit = DamageBuilding(save, Id, StrikeDamage, warded: false);   // our own doing: the wards let it pass
             line = $"The circle is broken by our own hands before {attackerName} can step through. " + hit;
         }
         else
@@ -394,7 +404,7 @@ public static class TeleportSigil
     /// <summary>Damage a standing building. On destruction its campus effects
     /// leave with it and its footprint becomes Rubble (CampusBlight). Returns the
     /// report line, "" when there is no standing building by that id.</summary>
-    public static string DamageBuilding(GuildSaveData save, string buildingId, int amount)
+    public static string DamageBuilding(GuildSaveData save, string buildingId, int amount, bool warded = true)
     {
         if (save?.Buildings == null)
         {
@@ -406,6 +416,17 @@ public static class TeleportSigil
             {
                 continue;
             }
+            string ward = "";
+            if (warded)
+            {
+                int took = CampusLandmarkServices.WardHit(save, amount);
+                amount -= took;
+                ward = took > 0 ? $"The Gatehouse's wards stopped {took} damage to {b.Name}. They are spent for this timeline." : "";
+                if (amount <= 0)
+                {
+                    return ward;
+                }
+            }
             bool destroyed = b.ApplyDamage(amount);
             if (destroyed)
             {
@@ -415,9 +436,10 @@ public static class TeleportSigil
                 CampusBlight.Recompute(save);
                 BuildingEffectApplier.ApplyCampusEffects(save);
             }
-            return destroyed
+            string hit = destroyed
                 ? $"{b.Name} is destroyed."
                 : $"{b.Name} is damaged ({b.CurrentIntegrity}/{b.MaxIntegrity}).";
+            return $"{ward} {hit}".Trim();
         }
         return "";
     }

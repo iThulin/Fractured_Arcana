@@ -9,9 +9,10 @@ using System.Collections.Generic;
 //                 project half paid for by one wizard is finished by
 //                 the next.
 // Layer:          Data
-// Collaborators:  EternalLedger.cs (owns one), CampusProjects.cs (the
-//                 only writer), CampusProjectAssert.cs (round trip)
-// See:            docs/eternal_academy_v1.md section 3
+// Collaborators:  EternalLedger.cs (owns one), CampusProjects.cs and
+//                 AcademyWakes.cs (the writers), CampusProjectAssert.cs
+//                 (round trip)
+// See:            docs/eternal_academy_v1.md sections 3 and 14
 // ============================================================
 
 /// <summary>Every campus project's permanent state. Additive: an older save reads it empty.</summary>
@@ -22,6 +23,17 @@ public class CampusDevelopment
 
     /// <summary>Progress by project id. A project nobody has touched has no entry.</summary>
     public Dictionary<string, ProjectProgress> Projects = new();
+
+    // ── The Academy Wakes (section 14) ───────────────────────────────────
+    /// <summary>True once the celebration page for all six landmarks has been shown.</summary>
+    public bool CelebrationSeen = false;
+
+    /// <summary>The names on the three empty chairs. A missing or empty one is left open.</summary>
+    public List<string> Chairs = new();
+
+    /// <summary>The saved doctrine layouts, each from building id to doctrine id. An empty one is
+    /// free to save in.</summary>
+    public List<Dictionary<string, string>> DoctrineLayouts = new();
 }
 
 /// <summary>One project's progress. Every amount is zero or more. The price is the frozen quote

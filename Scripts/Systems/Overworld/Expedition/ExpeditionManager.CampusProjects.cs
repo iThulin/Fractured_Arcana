@@ -56,6 +56,7 @@ public partial class ExpeditionManager
             return;   // the opening errand is the only thing in the field
         }
         CampusMeals.Pack(save, _fieldPartyId);
+        CampusLandmarkServices.PackStudy(save, _fieldPartyId);
 
         var def = CampusProjects.Pinned(save);
         if (def == null || CampusProjects.IsQualified(save, def)
@@ -232,6 +233,10 @@ public partial class ExpeditionManager
         {
             lines.Add(left == 1 ? $"{CampusMeals.NameOf(plan)}: heals after the next fight won."
                                 : $"{CampusMeals.NameOf(plan)}: heals after each of the next {left} fights won.");
+        }
+        if (cycle?.PartyStudies != null && cycle.PartyStudies.TryGetValue(_fieldPartyId ?? "", out string studied))
+        {
+            lines.Add($"The Observatory: the first fight with {CampusLandmarkServices.FactionName(studied)} shows their plans for round 1.");
         }
         return string.Join("\n", lines);
     }
@@ -646,5 +651,6 @@ public partial class ExpeditionManager
         }
         save.Cycle.ProjectLeads?.Remove(_fieldPartyId);
         save.Cycle.PartyMeals?.Remove(_fieldPartyId);
+        save.Cycle.PartyStudies?.Remove(_fieldPartyId);
     }
 }

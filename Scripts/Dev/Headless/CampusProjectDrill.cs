@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 //                 user folder that holds no saves (set XDG_DATA_HOME to
 //                 an empty folder). Exit 0 when everything passed. With a
 //                 display, FA_SHOTS names a folder for pictures.
-//                 FA_PART=first or =protection runs half of it,
+//                 FA_PART=first, =protection or =services runs one part,
 //                 and =cards stops after the building cards.
 // Layer:          Debug tools
 // Collaborators:  SceneMomentDrill.cs (getting about),
@@ -99,6 +99,14 @@ public partial class SceneMomentDrill
         grounds.QueueFree();
         // The two halves of the walk need nothing from each other, so they can run side by side.
         string part = OS.GetEnvironment("FA_PART");
+        if (part is "services" or "")
+        {
+            await WalkServices();
+        }
+        if (part == "services")
+        {
+            return;
+        }
         if (part is not ("first" or "cards"))
         {
             await ProtectAtSite("embassy", CombatObjectiveDef.KindProtect, "14_delegation");
@@ -458,7 +466,7 @@ public partial class StrategicView
 {
     internal void OpenTestCard(string buildingId) => OnHomeBuildingPicked(buildingId, Vector2I.Zero);
 
-    internal void OpenTestMeals() => ShowMealPicker();
+    internal void OpenTestMeals() => ShowLandmarkDoor(CampusLandmarkServices.Refectory, Vector2I.Zero);
 
     internal void PressTestCard(string startsWith)
     {

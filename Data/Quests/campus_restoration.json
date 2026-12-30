@@ -138,8 +138,9 @@
     "title": "The Academy Wakes",
     "category": "Campus",
     "permanent": true,
-    "summary": "Six places on the campus stopped mid-motion when the Sundering took it. None of them can be finished from inside the Long Second alone. Every one needs something carried in from the world outside. Restore all six.",
-    "requiredQuest": "q_relight_refectory",
+    "summary": "Six places on the campus stopped mid-motion when the Sundering took it. None of them can be finished from inside the Long Second alone. Five need something carried in from the world outside. The Uncatalogued Wing needs only a careful reader. Restore all six.",
+    "requiredCounter": "landmarks_met",
+    "requiredCounterTarget": 1,
     "objectives": [
       {
         "text": "Relight the refectory",

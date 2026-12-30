@@ -135,6 +135,7 @@ public static class YearTurn
         // "Already done this moon" marks. The old year's numbers would match the new year's
         // moons as they come round, so they are cleared.
         cycle.LastAudienceLunation?.Clear();
+        cycle.InfirmaryMoon = cycle.RecoveryMoon = cycle.CleansingMoon = 0;
         if (cycle.LeadRecords != null)
         {
             foreach (var r in cycle.LeadRecords)

@@ -125,6 +125,10 @@ public partial class EncounterRouter : Node
     /// <summary>A scripted fight: no gold, splinters, materials or card draft, and either
     /// outcome returns to <see cref="ReturnScenePath"/> (P-1, noDefeat).</summary>
     public bool SuppressRewards = false;
+
+    /// <summary>A fight for the campus itself (CampusRecovery): played by the ordinary rules, but it pays
+    /// nothing, offers no card, and a loss spends no Anchor.</summary>
+    public bool ForTheCampus = false;
     /// <summary>The scripted fight's id, for the host that consumes the return.</summary>
     public string ScriptedFightId = "";
     /// <summary>The transition card's title on a scripted fight's way back.</summary>
@@ -262,6 +266,7 @@ public partial class EncounterRouter : Node
     public void ClearScript()
     {
         SuppressRewards = false;
+        ForTheCampus = false;
         EndOnUnitFall = "";
         ScriptedFightId = "";
         ScriptedReturnTitle = "";
@@ -323,7 +328,7 @@ public partial class EncounterRouter : Node
         SplinterReward = SplinterDropTable.Combat(_currentTier);
         MaterialReward = CalculateMaterialRewardForTier(_currentTier);
         HasPendingReturn = true;
-        if (SuppressRewards)
+        if (SuppressRewards || ForTheCampus)
         {
             // C4 (P-1): a scripted fight pays nothing.
             GoldReward = 0;
@@ -336,7 +341,7 @@ public partial class EncounterRouter : Node
 
         // Every way out below writes the mid-run state (cast counts, etc.) and, on an expedition, the
         // result itself, once its rewards are final (SortieResume.Record).
-        if (SuppressRewards)
+        if (SuppressRewards || ForTheCampus)
         {
             SaveManager.SaveIfDirty();
             SceneMoments.RecordReturn(ReturnScenePath);

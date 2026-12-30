@@ -1,0 +1,13 @@
+{
+  "id": "observatory",
+  "landmarkId": "observatory",
+  "restoredFlag": "campus_observatory_complete",
+  "evidenceFlag": "night_ledgers_recovered",
+  "encounterId": "recover_night_ledgers",
+  "name": "Grind the Counter-Lens",
+  "rewardSummary": "The Observatory opens the Hall of Records, and shows a faction's plans for round 1 once each expedition.",
+  "need": "the night-ledgers",
+  "site": {
+    "name": "the abandoned station"
+  }
+}

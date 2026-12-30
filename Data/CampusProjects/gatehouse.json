@@ -1,0 +1,13 @@
+{
+  "id": "gatehouse",
+  "landmarkId": "gatehouse",
+  "restoredFlag": "campus_gatehouse_complete",
+  "evidenceFlag": "warding_primer_recovered",
+  "encounterId": "recover_warding_primer",
+  "name": "Raise the Wards",
+  "rewardSummary": "Once each timeline, the wards stop up to 10 damage from the first hit to a campus building.",
+  "need": "the warding primer",
+  "site": {
+    "name": "the vault library"
+  }
+}
