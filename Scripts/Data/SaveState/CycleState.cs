@@ -142,7 +142,8 @@ public class CycleState
     /// <summary>Building construction/upgrade cost's second resource, alongside Gold.
     /// Standard ratio is BuildingTier.StandardMaterialsPerGold. Same tier as Gold by
     /// design (dies with the timeline). Earned from fight salvage and held supply
-    /// caches; a new guild is founded with SaveManager.FoundingMaterials.</summary>
+    /// caches; a new guild is founded with SaveManager.FoundingMaterials, and a
+    /// later timeline opens with SaveManager.LaterTimelineMaterials.</summary>
     public int BuildMaterials
     {
         get => _buildMaterials;

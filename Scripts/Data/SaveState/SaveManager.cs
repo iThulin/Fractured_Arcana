@@ -44,8 +44,14 @@ public static class SaveManager
     private const string SAVE_DIR = "user://saves/";
     private const int MAX_SLOTS = 3;
 
-    /// <summary>Build materials a new guild is founded with (see NewGame).</summary>
-    public const int FoundingMaterials = 150;
+    /// <summary>Build materials a new guild is founded with (see NewGame). Ruled 2026-12-30: less
+    /// than any building costs, so the first one waits for an expedition. CampusProjectAssert holds
+    /// it to that.</summary>
+    public const int FoundingMaterials = 60;
+
+    /// <summary>Build materials every later timeline opens with. They cannot pay for construction
+    /// (CampusFunds), so they can stay enough to repair or rebuild with.</summary>
+    public const int LaterTimelineMaterials = 150;
 
     /// <summary>Base gold a new guild is founded with (see NewGame). The founding
     /// scenario's StartingGold is applied on top, floored at 0: by NewGameScreen at the
@@ -477,8 +483,8 @@ public static class SaveManager
                 // (e.g. Brutal −200 → 0 cushion) instead of being inert. Tune freely.
                 Gold = FoundingGold,
                 // Founding materials (2026-09-29), replacing the 10,000 placeholder
-                // now that fights and held caches pay materials: enough for one
-                // first-tier building or a few waystones. Tune freely.
+                // now that fights and held caches pay materials: one waystone, or most
+                // of a first building.
                 BuildMaterials = FoundingMaterials,
                 // The first timeline's whole grant may pay for construction (CampusFunds).
                 FoundingGoldLeft = FoundingGold,
@@ -598,7 +604,7 @@ public static class SaveManager
             // U18: every reading opens with the founding's purse, as the first one did.
             // Shardfall H6c: the Pattern Foundry enlarges the purse every timeline opens with.
             Gold = Pinnacles.FoundingAmount(ActiveSave, FoundingPurse(ActiveSave.Ledger?.FoundingScenario)),
-            BuildMaterials = Pinnacles.FoundingAmount(ActiveSave, FoundingMaterials),
+            BuildMaterials = Pinnacles.FoundingAmount(ActiveSave, LaterTimelineMaterials),
         };
         CampusFunds.RestrictGrant(old, ActiveSave.Cycle);
 

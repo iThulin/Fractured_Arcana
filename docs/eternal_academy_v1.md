@@ -26,7 +26,12 @@ The table above is the first playable version. The others are in section 13.
 
 ## 2. The founding purse
 
+- A new guild starts with 60 materials (ruled by Magos 2026-12-30, was 150). The
+  cheapest building needs 75, so the first one waits for an expedition. The number 60
+  is Claude's: the playtests brought home about 10 materials for each fight won, so one
+  good expedition pays for the rest of a first building. Starting gold is unchanged.
 - The first timeline's grant can build. Whatever part of it you spend is used up.
+- A later timeline still opens with 150 materials, because they cannot build.
 - In a later timeline the fresh grant is restricted: it pays for anything except
   construction. Only the unused part of the first grant still builds.
 - Ordinary spending takes the restricted part first. Construction takes only what
@@ -139,13 +144,14 @@ half the price, and a second when it is paid in full.
 9. **A bug from the document's own audit is fixed** (its test A12): slot prices and
    the disenchant bonus no longer grow each time buildings are recounted.
 
-## 11. Rulings needed
+## 11. Rulings (Magos, 2026-12-30)
 
-1. **What the meals heal.** Built: each party member's own health, the health that
-   carries between fights. The other reading is the expedition's health pool.
-2. **Rebuilding a ruin out of the restricted grant.** Built: allowed, so an early
-   disaster never locks a guild out. The other choice is earned materials only.
-3. **Districts from the restricted grant.** Built: not allowed, as the document says.
+1. **The meals heal each party member's own health**, the health that carries between
+   fights.
+2. **A ruin can be rebuilt out of the restricted grant**, so an early disaster never
+   locks a guild out.
+3. **Districts cannot be bought from the restricted grant.**
+4. **Prices stay as they are. The starting purse was too large** (section 2).
 
 ## 12. Not built yet
 
