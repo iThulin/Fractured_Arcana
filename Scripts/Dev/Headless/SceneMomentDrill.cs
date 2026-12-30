@@ -189,7 +189,24 @@ public partial class SceneMomentDrill : Node
             await Table(id, ++seed);
         }
         await FieldStep();
+        await SitePay();
         await FieldFight();
+    }
+
+    /// <summary>Each kind of site finished without a fight pays its building materials once, and a deal
+    /// that uses up no site pays none.</summary>
+    private async Task SitePay()
+    {
+        ExpeditionManager field = await CloseAndLoad<ExpeditionManager>();
+        foreach (var (what, first, again) in field.TestSitePay())
+        {
+            int due = what.StartsWith("no site") ? 0 : ExpeditionManager.SiteMaterials;
+            Check($"{what}: {due} materials, and none the second time", first == due && again == 0, $"{first}, then {again}");
+        }
+        string purse = field.TestPurse();
+        SaveManager.Save();
+        field = await CloseAndLoad<ExpeditionManager>();
+        Check("the sites' materials are kept", field.TestPurse() == purse, $"{purse} became {field.TestPurse()}");
     }
 
     /// <summary>One order on the field map, then the power goes: nothing but the save that follows a click
@@ -435,6 +452,57 @@ public partial class ExpeditionManager
 {
     internal void OpenTestTable(string id) =>
         LaunchNegotiationAt(NegotiationEncounterLoader.Load(id), _party.CurrentCoord, "");
+
+    /// <summary>Works one site of each kind under the party's feet, twice, and says what each visit paid.</summary>
+    internal List<(string What, int First, int Again)> TestSitePay()
+    {
+        Vector2I here = _party.CurrentCoord;
+        _window.TryLocalToWorld(here, out int col, out int row);
+        var paid = new List<(string, int, int)>();
+        int Take(Action visit)
+        {
+            int before = MaterialEarned;
+            visit();
+            return MaterialEarned - before;
+        }
+        void Visit()
+        {
+            OnPartyArrived(here);
+            if (_narrativePanel.Visible)
+            {
+                _narrativePanel.Hide();
+                _narrativePanel.OnCompleted(new EncounterChoice());
+            }
+        }
+
+        TileOverlay was = _overlay.OverlayAt(here);
+        foreach (var kind in new[] { OverworldHex.POIType.Stash, OverworldHex.POIType.Shrine, OverworldHex.POIType.Rest,
+            OverworldHex.POIType.Outpost, OverworldHex.POIType.Narrative })
+        {
+            SetOverlay(here, new TileOverlay { Poi = kind });
+            paid.Add((kind.ToString(), Take(Visit), Take(Visit)));
+        }
+        SetOverlay(here, was);
+
+        void Deal(bool compelled)
+        {
+            NegotiationContext.Clear();
+            NegotiationContext.HasResult = NegotiationContext.DealAccepted = true;
+            NegotiationContext.FromCompulsion = compelled;
+            OnNegotiationReturned(here);
+        }
+        paid.Add(("no site, an audience", Take(() => Deal(false)), 0));
+        _world.TryIndex(col, row, out int tile);
+        int placeWas = _world.Tiles[tile].PoiIndex;
+        WorldPoi parley = new() { X = col, Y = row, Kind = PoiKind.Negotiation, Consumed = true };
+        _world.Pois.Add(parley);
+        _world.Tiles[tile].PoiIndex = _world.Pois.Count - 1;
+        paid.Add(("no site, a patrol talked down", Take(() => Deal(true)), 0));
+        paid.Add(("Parley", Take(() => Deal(false)), Take(Visit)));
+        _world.Tiles[tile].PoiIndex = placeWas;
+        _world.Pois.Remove(parley);
+        return paid;
+    }
 
     internal void OpenTestFight() => LaunchNegotiationEscalation(_party.CurrentCoord, "generic_merchant");
 

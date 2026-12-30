@@ -179,9 +179,8 @@ public partial class ExpeditionManager : Node2D
     public int SplinterEarned { get; set; }
     /// <summary>Build Materials gathered on this run: banked only on
     /// extraction, forfeited on failure (same stake rules as gold/splinters).
-    /// No encounter grants materials yet (the gathering system is unbuilt);
-    /// the channel exists so the top-bar pending readout and banking are
-    /// already correct the day something does.</summary>
+    /// Won fights pay them, and so does each site finished without one
+    /// (ExpeditionManager.SiteMaterials.cs).</summary>
     public int MaterialEarned { get; set; }
     /// <summary>Supplies GAINED by negotiation deals on this run: banked only on
     /// extraction, forfeited on failure (the 2026-08-05 "all spoils are losable"
@@ -1810,14 +1809,15 @@ public partial class ExpeditionManager : Node2D
         {
             var (gold, spl) = TakeStash(local);
             LogRun("stash", "stash (skimmer)", goldDelta: +gold, splinterDelta: +spl, at: local);
-            result = $"the skimmer returns with {gold} gold and {spl} Arcane Splinters";
+            result = $"the skimmer returns with {gold} gold, {spl} Arcane Splinters and {SiteMaterials} building materials";
         }
         else
         {
             _spells?.AddEssence(4, "Shrine");
             LogRun("shrine", "shrine (skimmer)", at: local);
-            result = "the skimmer carries the shrine's gift back: +4 Essence";
+            result = $"the skimmer carries the shrine's gift back: +4 Essence and {SiteMaterials} building materials";
         }
+        TakeSiteMaterials();
         ConsumeOverlayPoi(local);
         ConsumeWorldPoi(local);
         UpdateUI();
@@ -2144,17 +2144,18 @@ public partial class ExpeditionManager : Node2D
                        + (seepPay > 1f ? " Seeped by the shard: stronger and richer." : "");
             }
             case OverworldHex.POIType.Narrative:
-                return "  ·  Encounter: a story choice.";
+                return "  ·  Encounter: a story choice. " + SiteMaterialsText;
             case OverworldHex.POIType.Negotiation:
-                return "  ·  Parley: a negotiation. No fight unless it breaks down.";
+                return "  ·  Parley: a negotiation. No fight unless it breaks down. "
+                       + $"A signed deal also pays {SiteMaterials} building materials.";
             case OverworldHex.POIType.Rest:
-                return "  ·  Refuge: heals your party by a quarter of its health.";
+                return "  ·  Refuge: heals your party by a quarter of its health. " + SiteMaterialsText;
             case OverworldHex.POIType.Outpost:
-                return "  ·  Outpost: full heal, 25 gold, and a new place to deploy from.";
+                return "  ·  Outpost: full heal, 25 gold, and a new place to deploy from. " + SiteMaterialsText;
             case OverworldHex.POIType.Stash:
-                return "  ·  Stash: 12 to 24 gold plus splinters. One click, no fight.";
+                return "  ·  Stash: 12 to 24 gold plus splinters. One click, no fight. " + SiteMaterialsText;
             case OverworldHex.POIType.Shrine:
-                return "  ·  Shrine: restores 4 Essence. One click, no fight.";
+                return "  ·  Shrine: restores 4 Essence. One click, no fight. " + SiteMaterialsText;
             case OverworldHex.POIType.SupplyCache:
                 return "  ·  Supply depot: looking is free. Taking it is ordered from the strategic map.";
             case OverworldHex.POIType.Settlement:
@@ -3347,6 +3348,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 int restSpl = SplinterDropTable.RestSite();
                 SplinterEarned += restSpl;
                 GoldEarned += 15;
+                TakeSiteMaterials();
                 LogRun("rest_site", campward ? "rest (Campward)" : "rest",
                        goldDelta: +15, splinterDelta: +restSpl, at: coord);
                 // Mobile Fortress §3.2: a refuge tops the furnace up (+RestRefuel).
@@ -3355,7 +3357,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 int restFuelGain = StepsRemaining - restFuelBefore;
                 ShowInfo($"Rest site{(campward ? " (Campward)" : "")}. +{3 + campEssence} Essence." +
                          $" Everyone heals {(campward ? "37" : "25")}% of their health." +
-                         $" +15 gold. +{restSpl} Arcane Splinters." +
+                         $" +15 gold. +{restSpl} Arcane Splinters. {SiteMaterialsText}" +
                          (restFuelGain > 0 ? $" +{DaysText(restFuelGain)} of rations." : ""));
                 UpdateUI();
                 break;
@@ -3364,10 +3366,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             {
                 // P3: taken in one click. Gold and splinters, no window.
                 var (stashGold, stashSpl) = TakeStash(coord);
+                TakeSiteMaterials();
                 ConsumeOverlayPoi(coord);
                 ConsumeWorldPoi(coord);
                 LogRun("stash", "stash", goldDelta: +stashGold, splinterDelta: +stashSpl, at: coord);
-                ShowInfo($"Stash taken. +{stashGold} gold. +{stashSpl} Arcane Splinters.");
+                ShowInfo($"Stash taken. +{stashGold} gold. +{stashSpl} Arcane Splinters. {SiteMaterialsText}");
                 UpdateUI();
                 break;
             }
@@ -3375,10 +3378,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             case OverworldHex.POIType.Shrine:
                 // P3: taken in one click. Essence for the Grimoire.
                 _spells?.AddEssence(4, "Shrine");
+                TakeSiteMaterials();
                 ConsumeOverlayPoi(coord);
                 ConsumeWorldPoi(coord);
                 LogRun("shrine", "shrine", at: coord);
-                ShowInfo("Shrine. +4 Essence.");
+                ShowInfo($"Shrine. +4 Essence. {SiteMaterialsText}");
                 UpdateUI();
                 break;
 
@@ -3417,12 +3421,13 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 int outSpl = SplinterDropTable.RestSite();
                 SplinterEarned += outSpl;
                 GoldEarned += 25;
+                TakeSiteMaterials();
                 LogRun("outpost", "secured (refuel, staging point)",
                        goldDelta: +25, splinterDelta: +outSpl, at: coord);
                 // Mobile Fortress §3.2: a secured outpost refuels the castle fully.
                 Refuel(0, "outpost (full)", coord, full: true);
                 SaveManager.SaveIfDirty(); // checkpoint
-                ShowInfo($"Outpost secured and refueled. +{outSpl} Arcane Splinters.");
+                ShowInfo($"Outpost secured and refueled. +25 gold. +{outSpl} Arcane Splinters. {SiteMaterialsText}");
                 UpdateUI();
                 break;
 
@@ -4736,14 +4741,15 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         {
             int gold = 15 + (int)(GD.Randf() * 20);
             GoldEarned += gold;
+            TakeSiteMaterials();
             LogRun("gold_find", "unmarked cache (narrative pool empty)",
                    goldDelta: +gold, at: coord);
-            ShowInfo($"You find something of value here. (+{gold} gold)");
+            ShowInfo($"You find something of value here. +{gold} gold. {SiteMaterialsText}");
             UpdateUI();
             return;
         }
         var loreTerrain = TerrainAt(coord); // S4: the drop pool is terrain-flavored
-        ShowNarrative(encounter, coord, choice => OnNarrativeCompleted(encounter, choice, loreTerrain));
+        ShowNarrative(encounter, coord, choice => OnNarrativeCompleted(encounter, choice, loreTerrain, usesUpSite: true));
     }
 
     /// <summary>Open a page over the map, with what the guild holds and whom it fields as its keys.
@@ -5169,8 +5175,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         return def;
     }
 
+    /// <param name="usesUpSite">True for a page opened by a site on the map, which then pays its
+    /// building materials. A caravan met on the road or a campus project's page is no such site.</param>
     private void OnNarrativeCompleted(NarrativeEncounterData encounter, EncounterChoice choice,
-                                      OverworldHex.TerrainType terrain)
+                                      OverworldHex.TerrainType terrain, bool usesUpSite = false)
     {
         if (choice == null)
             return;
@@ -5201,6 +5209,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         int spl = SplinterDropTable.Narrative();
         SplinterEarned += spl;
+        if (usesUpSite)
+            TakeSiteMaterials();
+        string sitePay = usesUpSite ? $" {SiteMaterialsText}" : "";
 
         // T3 (2026-08-13): the intel verb: information as a first-class
         // reward. Reveals the N nearest hidden POIs as beacons.
@@ -5241,9 +5252,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             t2.Add("uncover a truth for the Hall of Records");
 
         string msg = learnedId != ""
-            ? $"Encounter resolved. +{spl} Arcane Splinters. The site yields the secret of " +
+            ? $"Encounter resolved. +{spl} Arcane Splinters.{sitePay} The site yields the secret of " +
               $"{OverworldSpellRegistry.Get(learnedId)?.Name}. You can prepare it when you next take the field."
-            : $"Encounter resolved. +{spl} Arcane Splinters.";
+            : $"Encounter resolved. +{spl} Arcane Splinters.{sitePay}";
         if (t2.Count > 0)
             msg += " You " + string.Join(", ", t2) + ".";
         if (discoveredCard != "")
@@ -5386,6 +5397,12 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 negGoldAfter = 0;
             }
             GoldEarned = negGoldAfter;
+            string sitePay = "";
+            if (DealUsedUpASite(hexCoord))
+            {
+                TakeSiteMaterials();
+                sitePay = $". {SiteMaterialsText}";
+            }
 
             // Supplies bargained at the table (docs/supply_cache_spec_v1): GAINS
             // ride home with the party (SuppliesEarned, at risk until extraction);
@@ -5577,7 +5594,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                      kingdomAligned ? kingdom : null))
                 _toasts?.Push(qt.Text, qt.Kind);
 
-            ShowInfo($"Deal struck. Gold: {(NegotiationContext.GoldDelta >= 0 ? "+" : "")}{NegotiationContext.GoldDelta}{taught}{buried}");
+            ShowInfo($"Deal struck. Gold: {(NegotiationContext.GoldDelta >= 0 ? "+" : "")}{NegotiationContext.GoldDelta}{sitePay}{taught}{buried}");
         }
         else
         {
