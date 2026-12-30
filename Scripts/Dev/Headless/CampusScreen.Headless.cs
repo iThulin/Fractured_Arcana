@@ -82,7 +82,11 @@ public partial class CampusScreen
             Building template = BuildingDatabase.GetTemplate(id);
             int tier = entry.Tier + 1;
             BuildingTier price = template.Tiers.Find(t => t.Tier == tier);
-            if (save.Gold - price.GoldCost < options.ReserveGold)
+            // A project tier was paid for in deposits, so finishing it costs nothing.
+            bool prepaid = CampusProjects.Get(price.ProjectId) != null;
+            int goldCost = prepaid ? 0 : price.GoldCost;
+            int materialsCost = prepaid ? 0 : price.EffectiveMaterialsCost;
+            if (save.Gold - goldCost < options.ReserveGold)
                 continue;
             Vector2I? anchor = null;
             if (!entry.IsPlaced)
@@ -103,8 +107,8 @@ public partial class CampusScreen
             int materials = save.BuildMaterials;
             if (!CampusConstruction.TryBuildOrUpgrade(save, id) ||
                 anchor.HasValue && !grid.PlaceBuilding(id, anchor.Value, 0, save.Buildings) ||
-                !entry.IsFunctional || entry.Tier != tier || gold - save.Gold != price.GoldCost ||
-                materials - save.BuildMaterials != price.EffectiveMaterialsCost)
+                !entry.IsFunctional || entry.Tier != tier || gold - save.Gold != goldCost ||
+                materials - save.BuildMaterials != materialsCost)
                 throw new InvalidOperationException($"Invalid construction or payment for {id} tier {tier}.");
             RefreshAll();
             HeadlessCombat.Decision("invest", id, $"Tier {tier} at ({entry.Q}, {entry.R})",

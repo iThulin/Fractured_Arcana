@@ -731,6 +731,7 @@ public partial class ExpeditionManager : Node2D
             _fog.RevealLandmarks();   // the lures are drawn once, as the party sets out
             RememberLures();
             // Reveal-on-deploy: the staging tile and its vision write to World.
+            PrepareCampusProject();   // the Refectory's meal and the pinned project's site (ExpeditionManager.CampusProjects.cs)
             WriteVisibleToWorld();
             // Field Party v1 (2026-09-24): an audience sought from the map
             // opens its table before the first step. Deferred: the rest of
@@ -832,6 +833,7 @@ public partial class ExpeditionManager : Node2D
         StampStronghold(); // warfront objective: place + reveal the besieging stronghold
         StampSighted();    // knowledge ladder L3: places on the map stand as beacons in the field
         PaintContestedGround();   // and show WHICH ground the war is over
+        StampProjectSite();
         StampLures();                   // the lures of this outing, after a fight rebuilt the window
         OpenProvinceGround();           // P2: the province lies open on arrival (province_field_v1, F3)
         KnowSitesNear(_party.CurrentCoord);   // SP1: what stands beside the arrival tile is known
@@ -1320,6 +1322,7 @@ public partial class ExpeditionManager : Node2D
         _window3D.TileHovered += OnWindow3DHover;
         _window3D.TileUnhovered += OnWindow3DUnhover;
         _window3D.LureLabel = LureLabelAtWorld;
+        _window3D.LureIsProject = w => ProjectSiteNameAt(w.X, w.Y).Length > 0;
         _window3D.FieldMark = FieldMarkAtWorld;   // P4: guards, held ground, the border
         // WG2: the table asks in world coordinates. The weather and the seep answer in local ones.
         _window3D.WeatherAtTile = w => _window != null ? WeatherSystem.WeatherAt(_window.LocalOf(w.X, w.Y)) : WeatherType.Clear;
@@ -1465,6 +1468,11 @@ public partial class ExpeditionManager : Node2D
         if (IntervalStore.IsStoreAt(SaveManager.ActiveSave?.Cycle, worldCoord.X, worldCoord.Y))
         {
             return IntervalStore.StoreName;   // Standing Orders O3 (D191)
+        }
+        string project = ProjectSiteNameAt(worldCoord.X, worldCoord.Y);
+        if (project.Length > 0)
+        {
+            return project;
         }
         return PoiSignal.Label(ov.Poi, TerrainAt(local), worldCoord);
     }
@@ -2735,6 +2743,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             WorldTile? fromTile = TryTileAt(oldCoord, out var ft) ? ft : (WorldTile?)null;
             stepCost = OverworldMovementCost.StepCost(destTerrain, fromTile, oldCoord, newCoord,
                 EquipmentLoadout.PartyPathfinder(destTerrain.ToString()));
+            if (EquipmentLoadout.PartyPathfinder(destTerrain.ToString()) > 0
+                && stepCost < OverworldMovementCost.StepCost(destTerrain, fromTile, oldCoord, newCoord, 0))
+                NoteScriptedEnchant("pathfinder", destTerrain.ToString());
 
             // S4.2 (user ruling 2026-07-16): a step traveled ALONG A ROAD is
             // safe going (see the drain sites below). Edge roads are the real
@@ -2849,6 +2860,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 // deep stacking is pointless past the tier you're actually walking.
                 int tier = CorruptionTierAt(newCoord);
                 int ward = Mathf.Min(EquipmentLoadout.PartyCorruptionWard(), tier * 2);
+                if (ward > 0 && corruptionDrain > 1)
+                    NoteScriptedEnchant("corruption_ward");
                 corruptionDrain = Mathf.Max(1, corruptionDrain - ward);
                 Hull -= corruptionDrain;
                 LogRun("corruption_drain", $"tier {tier}",
@@ -3183,6 +3196,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                         NegotiationPreread(axial) + HeldTipAt(axial) + SiteCard(axial, ovTip.Poi); // S5: True Names. O3c (D209): a held place says so.
             if (_window.TryLocalToWorld(axial, out int col, out int row))
             {
+                string projectSite = ProjectSiteNameAt(col, row);
+                if (projectSite.Length > 0)
+                    line += $"  ·  {projectSite}, for your pinned project";
                 // City tile: name the settlement whose greyed footprint this tile belongs to, so the
                 // player can tell they're standing in a city (not just on its terrain).
                 var cityTip = _world.SettlementAt(col, row);
@@ -3251,6 +3267,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // P4: shard sub-region tiles carry NO POI, so handle them BEFORE the
         // POIType early-return. Gate -> guardian; sanctum (post-clear) -> collect.
         if (TryHandleShardZone(coord))
+            return;
+
+        // The pinned campus project's site stands on top of whatever place is here.
+        if (TryProjectSite(coord))
             return;
 
         // Step 2: the arrival gate reads the overlay model, including the
@@ -3476,6 +3496,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 // Knowledge ladder L4b1 (D213): a party that walks into a settlement hears its talk.
                 HearTalkOnFoot(coord);
 
+                DeliverProjectDispatch();
+                // A contact for the pinned campus project comes before the city's own services.
+                if (OfferProjectAccord(coord, () => OpenCityServices(coord)))
+                    break;
+
                 // Phase 3: reaching a CITY centre on foot (a gold seat capital or a blue lesser city)
                 // opens its services menu, the same shell as the strategic-map city view. Gated to
                 // Tier==City inside OpenCityServices, so towns fall through. Persistent (never
@@ -3626,6 +3651,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                (string.IsNullOrEmpty(guardianKey) ? "" : $" [guardian:{guardianKey}]"),
                at: hexCoord);
 
+        CampusMilestones.FightStarts(SaveManager.ActiveSave?.Cycle, _fieldPartyId);
         // Before anything the fight uses up is spent: a game closed during it comes back to this.
         LeaveForEncounter(router, hexCoord, pendingKind, pendingId);
         // Vista world-adjacency (combat_environments §5): capture what surrounds
@@ -4084,6 +4110,14 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // FailExpedition's banner owns that beat.
         var spoils = new List<(string, Color)>();
 
+        // What the party fought or bargained for on a campus project's behalf. Read before the table's
+        // result is cleared.
+        bool projectFight = ResolveProjectStake(resultHex,
+            NegotiationContext.HasResult ? NegotiationContext.DealAccepted : router.CombatWon, spoils);
+
+        if (!NegotiationContext.HasResult)
+            NoteFightOver(router.CombatWon, spoils);
+
         if (NegotiationContext.HasResult)
         {
             OnNegotiationReturned(resultHex);
@@ -4239,6 +4273,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 {
                     wfCycle.WarfrontStrongholdCleared = true;
                     SaveManager.MarkDirty();
+                    NoteMarkedObjective();
                     _toasts?.Push("The stronghold falls. The siege breaks. Extract to secure the front.",
                                   QuestToastKind.Progress);
                 }
@@ -4257,8 +4292,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 }
             }
 
-            ConsumeOverlayPoi(resultHex);   // Step 2: unloaded-guard built into the seam
-            var clearedSite = ConsumeWorldPoi(resultHex);
+            // A fight for a project's cargo leaves the place it stood on as it was.
+            if (!projectFight)
+                ConsumeOverlayPoi(resultHex);   // Step 2: unloaded-guard built into the seam
+            var clearedSite = projectFight ? null : ConsumeWorldPoi(resultHex);
+            ServeCampusMeal(spoils);
             GrantStagingPointAt(resultHex); // securing a seat/settlement via combat can grant staging
             ShowInfo($"Victory! +{router.GoldReward} gold, +{router.SplinterReward} Splinters, +{router.MaterialReward} materials.");
             EmitCombatDeed(router, resultHex);
@@ -4340,7 +4378,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             // own backdrop gates map input until Continue; no host state to
             // re-enable on close.
             // Standing Orders O3 (D194): the field store's page follows the card.
-            CombatSummaryPanel.Show(this, spoils, storeTaken ? new System.Action(ShowStorePanel) : null);
+            CombatSummaryPanel.Show(this, spoils, storeTaken ? new System.Action(ShowStorePanel)
+                                                      : () => OpenProjectGround(projectFight));
         }
         else if (router.LastOutcome != null && router.LastOutcome.Result == CombatResult.Withdrawn)
         {
@@ -4703,6 +4742,14 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             UpdateUI();
             return;
         }
+        var loreTerrain = TerrainAt(coord); // S4: the drop pool is terrain-flavored
+        ShowNarrative(encounter, coord, choice => OnNarrativeCompleted(encounter, choice, loreTerrain));
+    }
+
+    /// <summary>Open a page over the map, with what the guild holds and whom it fields as its keys.
+    /// <paramref name="onChosen"/> gets the choice once the page is closed.</summary>
+    private void ShowNarrative(NarrativeEncounterData encounter, Vector2I coord, System.Action<EncounterChoice> onChosen)
+    {
         var gateSave = SaveManager.ActiveSave;
         System.Func<string, bool> hasFlag = null;
         if (gateSave != null) hasFlag = gateSave.HasFlag;
@@ -4736,8 +4783,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             hasItem,
             hasCompanion);
         LogRun("narrative_start", encounter.Id, at: coord);
-        var loreTerrain = TerrainAt(coord); // S4: the drop pool is terrain-flavored
-        _narrativePanel.OnCompleted = (choice) => OnNarrativeCompleted(encounter, choice, loreTerrain);
+        _narrativePanel.OnCompleted = onChosen;
     }
 
     /// <summary>K3 (§5a): synthesize the found-person encounter for a rescue POI.
@@ -5395,6 +5441,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                     RefreshWindowSilhouettes();
                 }
             }
+            if (kingdomAligned && CouncilQueries.StanceFor(cycle, kingdom) == KingdomStance.Allied)
+            {
+                foreach (string line in CampusMilestones.Achieved(SaveManager.ActiveSave, CampusMilestones.TrustedParley))
+                    _toasts?.Push(line, QuestToastKind.Complete);
+            }
             if (kingdomAligned)
             {
                 // Kingdom-aligned: the deal echoes to the court (C4). Routed
@@ -5854,6 +5905,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         {
             save.Cycle.PendingWarfrontRun = extracted ? 1 : 2;
         }
+        SettleCampusProjects(save, extracted);
         RunResultData.Set(extracted, GoldEarned, EncountersWon, CurrentHP, SplinterEarned);
         SaveManager.Save();
     }
@@ -6171,8 +6223,12 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return;
         if (!_isWarfront)
         {
-            _objectiveLabel.Visible = false;
-            if (_objectiveSeparator != null) _objectiveSeparator.Visible = false;
+            // The pinned campus project, and the meal the party carries.
+            string project = ProjectObjectiveText();
+            _objectiveLabel.Text = project;
+            _objectiveLabel.Modulate = Colors.White;
+            _objectiveLabel.Visible = project.Length > 0;
+            if (_objectiveSeparator != null) _objectiveSeparator.Visible = project.Length > 0;
             return;
         }
 
@@ -7667,6 +7723,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         {
             StampSighted();   // knowledge ladder L3: sighted places that streamed in
             StampLures();
+            StampProjectSite();
         }
         PaintContestedGround();   // newly streamed fringe joins (or leaves) the war zone
         if (added > 0)

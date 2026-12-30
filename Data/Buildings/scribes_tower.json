@@ -10,21 +10,26 @@
     {
       "tier": 1,
       "displayName": "The Copying Room",
-      "goldCost": 120,
+      "goldCost": 100,
+      "materialsCost": 80,
       "description": "Scribe overworld scrolls, and seal Common spells in glass.",
       "requiredBuildings": []
     },
     {
       "tier": 2,
       "displayName": "The Glass Loft",
-      "goldCost": 240,
+      "goldCost": 150,
+      "materialsCost": 105,
+      "projectId": "scribes_tower_2",
       "description": "Seal Uncommon spells. A field party's wands recharge at any staging anchor or the parked castle, not only at home.",
       "requiredBuildings": []
     },
     {
       "tier": 3,
       "displayName": "The High Bench",
-      "goldCost": 400,
+      "goldCost": 250,
+      "materialsCost": 170,
+      "projectId": "scribes_tower_3",
       "description": "You choose one of two doctrines. The Glasswright: Rare glass, and glass that keeps your card's upgrades. Or the Wandwright: rebind any wand to a spell the guild knows.",
       "requiredBuildings": [],
       "doctrines": [

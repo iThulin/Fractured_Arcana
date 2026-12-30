@@ -452,6 +452,8 @@ public partial class CombatManager
         }
         else if (def.IsSpellglass)
         {
+            CampusMilestones.InBattle(CampusMilestones.ScribedConsumable);
+            CampusMilestones.InBattle(CampusMilestones.TwoGlassSpells, inst.EffectiveBoundCardId(def));
             save.Armory.RemoveItem(inst.InstanceId);
             combatUI?.AppendActionLog($"{inst.Name} shatters.");
             if (inst.Cracked && u.Stats.IsAlive)
@@ -579,7 +581,11 @@ public partial class CombatManager
     {
         var save = SaveManager.ActiveSave;
         bool isScroll = def.ConsumeKind == "scroll";
-        if (isScroll) _scrollReadThisTurn = true;
+        if (isScroll)
+        {
+            _scrollReadThisTurn = true;
+            CampusMilestones.InBattle(CampusMilestones.ScribedConsumable);
+        }
         else unit.HasUsedConsumableThisTurn = true;
         int edgeBeforeItem = unit.Edge;
         EdgeRules.OnAction(unit, EdgeActionKind.Item);   // Skirmish momentum

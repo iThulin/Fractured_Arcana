@@ -4135,7 +4135,7 @@ public partial class CombatManager : Node3D
         bool incomingDefenders = allEnemiesDead && _objective?.Rounds > 0
             && _objective.Kind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindProtect
             && !string.IsNullOrEmpty(EncounterDirector.ActiveId) && NextArrival() != null;
-        if (allEnemiesDead && !incomingDefenders && !ObjectiveWavesPending && !SunderingEndsOnSentence && !CaptureActive && !RitualActive
+        if (allEnemiesDead && !incomingDefenders && !ObjectiveWavesPending && !SunderingEndsOnSentence && !DrillArmed && !CaptureActive && !RitualActive
             && _setPiece == null)   // a set piece is won by its archmage's fall
             return DeclareVictory();
 
@@ -7207,7 +7207,11 @@ public partial class CombatManager : Node3D
             // Record mastery cast against the original half's blueprint
             // C4 (P-1): a scripted fight counts no casts toward mastery.
             if (!string.IsNullOrEmpty(cardUi.CardInstance?.BlueprintId) && !ScriptedFight)
+            {
                 CastMasteryTracker.RecordCast(cardUi.CardInstance.BlueprintId);
+                CampusMilestones.CastInBattle(cardUi.CardInstance.BlueprintId, isTop,
+                                              cardUi.CardInstance.TopTier, cardUi.CardInstance.BottomTier);
+            }
 
             CombatTelemetry.RecordCardCast(
                 cardUi.CardInstance?.BlueprintId ?? resolvedHalf.Name,

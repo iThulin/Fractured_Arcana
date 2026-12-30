@@ -333,6 +333,8 @@ public static class CardCommissionService
             }
         }
 
+        CampusMilestones.Achieved(save, CampusMilestones.CommissionCompleted);
+
         save.Ledger.UnlockedCardBlueprintIds ??= new List<string>();
         bool already = save.Ledger.UnlockedCardBlueprintIds.Any(id =>
             string.Equals(id, c.BlueprintId, StringComparison.OrdinalIgnoreCase));

@@ -68,7 +68,8 @@ public static class PlayerSession
 
     /// <summary>Gold cost to slot one card into the active deck.
     /// Base 30, reduced by buildings. Never below 0.</summary>
-    public static int CardSlotCost = 30;
+    public const int BaseCardSlotCost = 30;
+    public static int CardSlotCost = BaseCardSlotCost;
 
     /// <summary>
     /// Extra Arcane Splinters added to every disenchant yield.
@@ -185,6 +186,9 @@ public static class PlayerSession
     public static CardSchool? ScriptedSchool = null;
     /// <summary>The wizard fights alone: no companions and no companion cards.</summary>
     public static bool ScriptedWizardOnly = false;
+    /// <summary>The martials a campus drill fields instead of the party, without the wizard, or null
+    /// (ReliefDrill). They are copies: nothing that happens to them is kept.</summary>
+    public static List<Companion> ScriptedParty = null;
 
     // ── Feature flags ────────────────────────────────────────────────────
     // Populated by BuildingEffectApplier.CalculateRunBonuses() via SetFeature().
@@ -226,7 +230,7 @@ public static class PlayerSession
     {
         _activeFeatures.Clear();
         DisenchantSplinterBonus = 0;
-        CardSlotCost = 30;
+        CardSlotCost = BaseCardSlotCost;
     }
 
     /// <summary>The Third Eye's portent was spent this sortie. Reset on a fresh

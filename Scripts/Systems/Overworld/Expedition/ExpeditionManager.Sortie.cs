@@ -270,6 +270,10 @@ public partial class ExpeditionManager
     /// pay, mend or trade are left alone: arriving again would do it again.</summary>
     private bool OpensAgain(Vector2I coord)
     {
+        if (TryProjectLead(out _, out Vector2I site, out _, out _) && site == coord)
+        {
+            return true;
+        }
         TileOverlay here = _overlay.OverlayAt(coord);
         if (!here.Consumed && (here.Poi == OverworldHex.POIType.Combat || here.Poi == OverworldHex.POIType.Prison
             || here.Poi == OverworldHex.POIType.Narrative || here.Poi == OverworldHex.POIType.Negotiation))

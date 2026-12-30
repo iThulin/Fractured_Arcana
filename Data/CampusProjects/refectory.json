@@ -1,0 +1,13 @@
+{
+  "id": "refectory",
+  "landmarkId": "refectory",
+  "restoredFlag": "campus_refectory_complete",
+  "evidenceFlag": "kitchen_ledger_recovered",
+  "encounterId": "recover_kitchen_ledger",
+  "name": "Relight the Refectory",
+  "rewardSummary": "Your party takes a meal on every expedition. It heals them after their first fights.",
+  "need": "the kitchen ledger",
+  "site": {
+    "name": "the carter's depot"
+  }
+}

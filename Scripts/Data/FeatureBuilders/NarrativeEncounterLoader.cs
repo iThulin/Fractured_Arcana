@@ -69,14 +69,15 @@ public static class NarrativeEncounterLoader
     /// <summary>Find an encounter by id in the companion-mission pool. Used by
     /// the campus host to launch campus-located arc stages directly.</summary>
     public static NarrativeEncounterData FindMissionById(string encounterId)
-    {
-        if (string.IsNullOrEmpty(encounterId)) return null;
-        var missions = LoadFile("companion_missions");
-        if (missions == null) return null;
-        foreach (var enc in missions)
-            if (enc.Id == encounterId) return enc;
-        return null;
-    }
+        => FindIn("companion_missions", encounterId);
+
+    /// <summary>Find an encounter by id in the pool every region draws from. A campus project's
+    /// marked site opens its own encounter this way.</summary>
+    public static NarrativeEncounterData FindGenericById(string encounterId)
+        => FindIn("generic_encounters", encounterId);
+
+    private static NarrativeEncounterData FindIn(string file, string encounterId)
+        => string.IsNullOrEmpty(encounterId) ? null : LoadFile(file)?.Find(enc => enc.Id == encounterId);
 
     private static List<NarrativeEncounterData> LoadFile(string fileNoExt)
     {

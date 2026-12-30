@@ -53,6 +53,12 @@ public partial class GameBootstrap : Node
                 Callable.From(() => SceneMomentDrill.Start(this)).CallDeferred();
                 return;
             }
+            // `godot --headless -- --verify-campus-projects`: walk the campus projects through the real scenes.
+            if (arg == "--verify-campus-projects")
+            {
+                Callable.From(() => SceneMomentDrill.Start(this, campus: true)).CallDeferred();
+                return;
+            }
             if (arg == "--verify-finale")
             {
                 Callable.From(() => FinaleWalk.Run(this)).CallDeferred();

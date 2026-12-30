@@ -836,6 +836,7 @@ public partial class OverworldSpellManager : Node2D
             // S4: the scroll is spent HERE, after a successful dispatch,
             // never on a cancel/refuse path.
             _scrollSpellId = null;
+            _expedition.NoteScrollUsed();
             if (_grimoire.ScrollInventory.TryGetValue(def.Id, out int held))
             {
                 scrollsLeft = Mathf.Max(0, held - 1);

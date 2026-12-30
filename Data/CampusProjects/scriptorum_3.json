@@ -1,0 +1,34 @@
+{
+  "id": "scriptorum_3",
+  "buildingId": "scriptorum",
+  "targetTier": 3,
+  "name": "Master Transcription",
+  "rewardSummary": "You can refine cards to Stages 3 and 4, and choose one of two doctrines.",
+  "need": "a Stage 2 half cast in a fight you win, or a master copyist's instruction",
+  "accord": {
+    "title": "A Master Copyist",
+    "body": "The copyist looks at your hands before your face. They have taught four people in thirty years, and three of them gave it up.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "stage_two",
+      "pattern": "demonstration",
+      "event": "stage_two_half",
+      "credit": "T",
+      "summary": "Cast a card half refined to Stage 2 or higher, in a fight you win on an expedition"
+    },
+    {
+      "id": "copyist",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 90,
+      "negotiation": "generic_scholar",
+      "summary": "Agree terms with a master copyist in a settlement",
+      "label": "Negotiate for instruction",
+      "feeLabel": "Pay for instruction (90 gold)",
+      "result": "The copyist writes out the method, then crosses out one word and writes it better."
+    }
+  ]
+}

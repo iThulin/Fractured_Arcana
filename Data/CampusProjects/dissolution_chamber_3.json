@@ -1,0 +1,34 @@
+{
+  "id": "dissolution_chamber_3",
+  "buildingId": "dissolution_chamber",
+  "targetTier": 3,
+  "name": "Master Deconstruction",
+  "rewardSummary": "Each disenchanted card gives 10 more splinters, adding a card to your deck costs 10 gold, and you choose one of two doctrines.",
+  "need": "a fight won with a ten card deck, or a conservation treatise",
+  "accord": {
+    "title": "A Conservator",
+    "body": "The conservator saves books by deciding which pages can go. They would write that down for you, for the right terms.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "ten_cards",
+      "pattern": "demonstration",
+      "event": "ten_card_win",
+      "credit": "T",
+      "summary": "Win a fight on an expedition with exactly 10 cards in your active deck and your wizard in the party"
+    },
+    {
+      "id": "treatise",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 90,
+      "negotiation": "generic_scholar",
+      "summary": "Agree terms for a conservation treatise in a settlement",
+      "label": "Negotiate for the treatise",
+      "feeLabel": "Commission the treatise (90 gold)",
+      "result": "The treatise is short. Its author says that is the point of it."
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "grand_hall_2",
+  "buildingId": "grand_hall",
+  "targetTier": 2,
+  "name": "Great Hall",
+  "rewardSummary": "The active party grows to three, and you can have a second active doctrine.",
+  "need": "the old muster roll, a siege broken with a companion, or a civic charter",
+  "site": {
+    "name": "the muster roll",
+    "title": "The Muster Roll",
+    "body": "A signal post stands empty by the road, and somebody is burning its papers for warmth. The next book on the pile is the Academy's muster roll, the one with the names of everyone who ever sat in the Great Hall.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "accord": {
+    "title": "The Town Clerk",
+    "body": "The clerk has the form for a civic charter in the drawer. Nobody has asked for one since the roof of your hall came down.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "muster",
+      "pattern": "recovery",
+      "event": "marked_objective",
+      "credit": "T",
+      "guarded": true,
+      "needsCompanion": true,
+      "carrying": "the old muster roll",
+      "summary": "Bring home the muster roll with a companion in the party, or break a siege with one",
+      "label": "Take the muster roll (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    },
+    {
+      "id": "charter",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 60,
+      "negotiation": "generic_idealist",
+      "friendlyOnly": true,
+      "summary": "Agree a civic charter in a settlement of a kingdom that is friendly to you",
+      "label": "Negotiate a civic charter",
+      "feeLabel": "Pay the charter fee (60 gold)",
+      "result": "The seal goes on. The guild may hold a hall that size."
+    }
+  ]
+}

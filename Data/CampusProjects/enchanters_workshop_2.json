@@ -1,0 +1,35 @@
+{
+  "id": "enchanters_workshop_2",
+  "buildingId": "enchanters_workshop",
+  "targetTier": 2,
+  "name": "Scripting Chamber",
+  "rewardSummary": "You can write scripted enchants: wards, waymarks and mending verses.",
+  "need": "a fight won wearing a stat enchant, or the ward plate",
+  "site": {
+    "name": "the ward plate",
+    "title": "The Ward Plate",
+    "body": "A door lies in the grass with no building near it. The ward plate on it is whole, and still warm. Someone has been trying to lever it off.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "bench",
+      "pattern": "demonstration",
+      "event": "bench_enchant",
+      "credit": "T",
+      "summary": "Win a fight on an expedition while someone in the party wears an item with a stat enchant"
+    },
+    {
+      "id": "plate",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the ward plate",
+      "summary": "Bring home an intact ward plate",
+      "label": "Take the plate (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    }
+  ]
+}

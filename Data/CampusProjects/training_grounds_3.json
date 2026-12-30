@@ -1,0 +1,34 @@
+{
+  "id": "training_grounds_3",
+  "buildingId": "training_grounds",
+  "targetTier": 3,
+  "name": "Veteran's Proving Grounds",
+  "rewardSummary": "Martials gain 1 action point, and you choose one of two doctrines.",
+  "need": "two different maneuvers used in one battle, or a garrison's instruction",
+  "accord": {
+    "title": "A Garrison Veteran",
+    "body": "They held a wall for a winter with nine people. They will tell you how, if you can agree what it is worth.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "maneuvers",
+      "pattern": "demonstration",
+      "event": "two_maneuvers",
+      "credit": "T",
+      "summary": "Use two different maneuvers in one battle that you win on an expedition"
+    },
+    {
+      "id": "garrison",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 90,
+      "negotiation": "generic_survivor",
+      "summary": "Agree terms with a garrison veteran in a settlement",
+      "label": "Negotiate for instruction",
+      "feeLabel": "Pay for instruction (90 gold)",
+      "result": "The veteran draws it in the dust, then makes you stand in it."
+    }
+  ]
+}

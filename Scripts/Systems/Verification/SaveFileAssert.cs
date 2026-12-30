@@ -41,6 +41,7 @@ public static class SaveFileAssert
             ("progression", ProgressionSaveAssert.AssertAll),
             ("armory", ArmorySaveAssert.AssertAll),
             ("charters", CharterSaveAssert.AssertAll),
+            ("campus projects", CampusProjectAssert.AssertAll),
             ("leads", LeadsSaveAssert.AssertAll),
             ("interval", IntervalSaveAssert.AssertAll),
             ("provinces", ProvinceSaveAssert.AssertAll),

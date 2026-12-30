@@ -755,6 +755,17 @@ public static class PrologueDirector
         return LaunchFight(tree, fightId, save, returnScene, "", Fight(fightId)?.Script?.ExamMapRecipe, scaling);
     }
 
+    /// <summary>Launch a campus drill (ReliefDrill): a scripted fight with its own party and no wizard,
+    /// in the Register's own voice, that comes back to <paramref name="returnScene"/>.</summary>
+    public static bool LaunchDrill(SceneTree tree, string fightId, GuildSaveData save, string returnScene,
+                                   List<Companion> party)
+    {
+        if (party == null || party.Count == 0 || !LaunchFight(tree, fightId, save, returnScene, ""))
+            return false;
+        PlayerSession.ScriptedParty = party;
+        return true;
+    }
+
     /// <summary>The launch itself: the hall's fights return to the hall in the script's Register
     /// mode, on their own map; an exam names its own return and mode (<paramref name="registerMode"/>,
     /// when not null), its map (<paramref name="mapRecipe"/>, when not empty) and its fitting
@@ -793,6 +804,7 @@ public static class PrologueDirector
                 }
                 break;
         }
+        PlayerSession.ScriptedParty = null;   // a drill sets its own (LaunchDrill)
         PlayerSession.ScriptedWizardOnly = string.Equals(script.Party, "wizard_only", StringComparison.OrdinalIgnoreCase);
         PlayerSession.IsOnExpedition = false;
         PlayerSession.ExpeditionRunKind = ExpeditionRunKind.Castle;
@@ -882,6 +894,7 @@ public static class PrologueDirector
         PlayerSession.ScriptedInnate = null;
         PlayerSession.ScriptedSchool = null;
         PlayerSession.ScriptedWizardOnly = false;
+        PlayerSession.ScriptedParty = null;
         EncounterRouter.Instance?.ClearScript();
         RegisterManager.PrologueMode = "";
     }

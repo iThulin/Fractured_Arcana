@@ -1,0 +1,56 @@
+{
+  "id": "arcane_library_2",
+  "buildingId": "arcane_library",
+  "targetTier": 2,
+  "name": "Expanded Stacks",
+  "rewardSummary": "Open two research commissions. Each takes three moons.",
+  "need": "the accession catalogue, or the right to copy one",
+  "site": {
+    "name": "the accession cart",
+    "title": "The Accession Cart",
+    "body": "A cart stands on its shafts beside the road, tarpaulin still laced. Inside are the drawers of an accession catalogue, every card in order. A cataloguer fled with the index when the roof failed, and got this far. Fresh boot marks circle the cart, and whoever made them has not gone far.",
+    "leave": "Leave the cart",
+    "leaveResult": "You leave the catalogue where it is. Your party can come back to it on this expedition."
+  },
+  "accord": {
+    "title": "An Archive Scholar",
+    "body": "A scholar here kept a copy of the Academy's catalogue out of professional spite. They have been waiting some time for somebody to ask for it.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "original",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the accession catalogue",
+      "summary": "Bring home the original catalogue",
+      "label": "Take the original (start a fight with a patrol)",
+      "result": "You take the drawers down from the cart, and the patrol comes back for them."
+    },
+    {
+      "id": "copy",
+      "pattern": "recovery",
+      "event": "copy_extracted",
+      "credit": "T",
+      "days": 2,
+      "carrying": "a copy of the accession catalogue",
+      "summary": "Copy the catalogue at the cart",
+      "label": "Copy the index (no fight, 2 more days away)",
+      "result": "It is two days of small handwriting. The patrol passes twice and sees people reading."
+    },
+    {
+      "id": "rights",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 60,
+      "negotiation": "generic_scholar",
+      "summary": "Agree copying rights with a scholar in a settlement",
+      "label": "Negotiate copying rights",
+      "feeLabel": "Pay for copying rights (60 gold)",
+      "result": "The scholar signs. The Library may copy the catalogue whenever it likes."
+    }
+  ]
+}

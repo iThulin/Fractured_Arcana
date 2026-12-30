@@ -10,20 +10,25 @@
 			"tier": 1,
 			"displayName": "Basic Training Grounds",
 			"goldCost": 80,
+			"materialsCost": 80,
 			"description": "Martials may retrain: forget a stance and learn another of their class. And drill: +1 action point for Fighters, +2 for Rangers.",
 			"requiredBuildings": []
 		},
 		{
 			"tier": 2,
 			"displayName": "Drilling Yard",
-			"goldCost": 150,
+			"goldCost": 110,
+			"materialsCost": 90,
+			"projectId": "training_grounds_2",
 			"description": "A third stance slot.",
 			"requiredBuildings": []
 		},
 		{
 			"tier": 3,
 			"displayName": "Veteran's Proving Grounds",
-			"goldCost": 280,
+			"goldCost": 210,
+			"materialsCost": 150,
+			"projectId": "training_grounds_3",
 			"description": "+1 action point. And you choose one of two doctrines. Levy Muster: a martial whose weapon teaches no maneuvers drills Brace, and garrisons raise militia a moon sooner. Or the Proving Grounds: a martial carries a second weapon and changes to it mid-fight, and signature stances unlock their finishers at 5 Edge.",
 			"requiredBuildings": [],
 			"doctrines": [

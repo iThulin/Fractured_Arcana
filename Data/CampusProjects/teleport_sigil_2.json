@@ -1,0 +1,35 @@
+{
+  "id": "teleport_sigil_2",
+  "buildingId": "teleport_sigil",
+  "targetTier": 2,
+  "name": "The Recall",
+  "rewardSummary": "You can recall a detachment to its party from anywhere, and a marching party can step home to the dock.",
+  "need": "a held site visited through the Sigil, or a waystone core",
+  "site": {
+    "name": "the waystone core",
+    "title": "The Waystone Core",
+    "body": "The waystone split in the cold and the core has rolled out of it, humming. It has drawn a small crowd, and none of them are here to listen.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "visit",
+      "pattern": "demonstration",
+      "event": "sigil_visit",
+      "credit": "T",
+      "summary": "Step a party through the Sigil to a site you hold, then come home from an expedition with it"
+    },
+    {
+      "id": "core",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the waystone core",
+      "summary": "Bring home a waystone core",
+      "label": "Take the core (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    }
+  ]
+}

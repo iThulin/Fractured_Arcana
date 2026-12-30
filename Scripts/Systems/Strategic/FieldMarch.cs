@@ -524,6 +524,10 @@ public static class FieldMarch
         }
 
         IsWaystone(cycle, x, y, out string what);
+        if (TeleportSigil.IsSigilWaystone(cycle, x, y, out _))
+        {
+            CampusMilestones.OnTheRoad(SaveManager.ActiveSave, party.Id, CampusMilestones.SigilVisit);
+        }
         int fromX = party.X, fromY = party.Y;
         party.X = x;
         party.Y = y;

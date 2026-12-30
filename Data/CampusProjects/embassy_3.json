@@ -1,0 +1,36 @@
+{
+  "id": "embassy_3",
+  "buildingId": "embassy",
+  "targetTier": 3,
+  "name": "Seat of Statecraft",
+  "rewardSummary": "Four envoys may be afield, you may keep a third Patron and Broker the Compact, and you choose one of two doctrines.",
+  "need": "a deal with a Trusted court, or the delegation brought through safely",
+  "site": {
+    "name": "the neutral delegate",
+    "title": "The Neutral Delegation",
+    "body": "A delegation has stopped under a white flag, and somebody has decided not to respect it. One delegate is still standing in the road with the flag. They will not run, because then it would not mean anything.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "parley",
+      "pattern": "demonstration",
+      "event": "trusted_parley",
+      "credit": "D",
+      "summary": "Win a negotiation on an expedition in a kingdom whose court trusts you (standing Trusted)"
+    },
+    {
+      "id": "delegation",
+      "pattern": "protection",
+      "event": "unit_protected",
+      "credit": "T",
+      "ward": "neutral_delegate",
+      "rounds": 4,
+      "carrying": "the delegation's sealed thanks",
+      "summary": "Protect a neutral delegate for four rounds, then come home",
+      "label": "Protect the delegate for 4 rounds (start a fight; if the delegate falls, you lose it)",
+      "result": "You put your people between the delegate and the road."
+    }
+  ]
+}

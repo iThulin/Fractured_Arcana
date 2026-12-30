@@ -230,6 +230,44 @@ public class CampusMapSaveData
         }
     }
 
+    /// <summary>The districts a campus starts with.</summary>
+    public const int FoundingDistricts = 3;
+
+    /// <summary>Gold for the next district: 120, 180, then 250 for every one after. It counts the
+    /// districts bought so far and never the timelines.</summary>
+    public int NextDistrictCost()
+        => (Districts.FindAll(d => d != null && d.Unlocked).Count - FoundingDistricts) switch
+        {
+            <= 0 => 120,
+            1 => 180,
+            _ => 250,
+        };
+
+    /// <summary>Locked, and beside a district the guild already has.</summary>
+    public bool CanAnnex(int dq, int dr)
+    {
+        bool Unlocked(int q, int r) => Districts.Exists(d => d != null && d.Unlocked && d.Q == q && d.R == r);
+        return !Unlocked(dq, dr) && (Unlocked(dq + 1, dr) || Unlocked(dq - 1, dr) || Unlocked(dq, dr + 1)
+                                     || Unlocked(dq, dr - 1) || Unlocked(dq + 1, dr - 1) || Unlocked(dq - 1, dr + 1));
+    }
+
+    /// <summary>How many build tiles annexing a district would add, bonus corners included.</summary>
+    public int TilesGained(int dq, int dr)
+    {
+        var trial = new CampusMapSaveData { LatticeVersion = LatticeVersion };
+        foreach (var d in Districts)
+        {
+            if (d != null && d.Unlocked)
+            {
+                trial.Districts.Add(new CampusDistrict { Q = d.Q, R = d.R, Unlocked = true });
+            }
+        }
+        trial.RebuildTilesFromDistricts();
+        int before = trial.Tiles.Count;
+        trial.UnlockDistrict(dq, dr);
+        return trial.Tiles.Count - before;
+    }
+
     /// <summary>Unlock a district (adding it to the lattice if not listed) and rebuild the
     /// tiles. Returns false if it was already unlocked. The unlock TRIGGER (cost /
     /// progression gate) is wired separately. This is the state change + relayout.</summary>

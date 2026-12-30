@@ -1,0 +1,35 @@
+{
+  "id": "scrying_chambers_3",
+  "buildingId": "scrying_chambers",
+  "targetTier": 3,
+  "name": "The Third Eye",
+  "rewardSummary": "Each expedition charts one more site (4 in all), and you choose one of two doctrines.",
+  "need": "a spell cast through the lens, or the observatory counterweight",
+  "site": {
+    "name": "the counterweight",
+    "title": "The Counterweight",
+    "body": "The observatory fell in, and its great counterweight rolled clear of it. It would balance your own lens exactly. The people chipping at it think it is lead.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "remote",
+      "pattern": "demonstration",
+      "event": "remote_lens",
+      "credit": "T",
+      "summary": "Cast a spell through the lens, from the campus, in a field fight that your party wins"
+    },
+    {
+      "id": "counterweight",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the counterweight",
+      "summary": "Bring home the counterweight of a ruined observatory",
+      "label": "Take the counterweight (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    }
+  ]
+}

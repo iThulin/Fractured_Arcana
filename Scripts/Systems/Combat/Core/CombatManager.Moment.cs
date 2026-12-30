@@ -148,7 +148,7 @@ public partial class CombatManager
         && !TwoStepPending && !AnyCardArmed && _armedAction == UnitAction.None
         && !_isDraggingUnit && !_isCardBeingDragged
         && !State.UnitsInPlay.Exists(HasFallen) && !_placeStageBusy && !CombatSim.Active
-        && !SunderingArmed;
+        && !SunderingArmed && !DrillArmed;   // a drill left half way is simply run again
 
     /// <summary>Dead, with its body still in play until the next prune. A unit waiting to arrive has no tile
     /// and is not.</summary>

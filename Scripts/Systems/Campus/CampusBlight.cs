@@ -359,16 +359,23 @@ public static class CampusBlight
         }
         int cost = RubbleCost(save, buildingId);
         save.BuildMaterials -= cost;
+        LiftRubble(save, buildingId);
+        SaveManager.Save();
+        GD.Print($"[CampusBlight] Rubble of '{buildingId}' cleared for {cost} materials.");
+        return true;
+    }
+
+    /// <summary>Give the ground under a building's rubble back, at no cost of its own. Clearing it and
+    /// rebuilding on it both end here.</summary>
+    public static void LiftRubble(GuildSaveData save, string buildingId)
+    {
         foreach (var t in RubbleTiles(save, buildingId))
         {
             t.Ground = string.IsNullOrEmpty(t.PriorGround) ? "Lawn" : t.PriorGround;
             t.PriorGround = "";
             t.RubbleOf = "";
         }
-        SaveManager.Save();
         RaiseChanged();
-        GD.Print($"[CampusBlight] Rubble of '{buildingId}' cleared for {cost} materials.");
-        return true;
     }
 
     // ── The moon ─────────────────────────────────────────────────────────

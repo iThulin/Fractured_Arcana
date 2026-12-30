@@ -150,6 +150,7 @@ public partial class CombatManager
         _nextObjectivePoint = 0;
         _wardUnit = null;   // O3
         ResetScriptedFightState();   // C4 hook d: the fallen list is this fight's
+        ArmReliefDrill();            // the Training Grounds' drill (CombatManager.ReliefDrill.cs)
         ArmTutorialSteps();          // C4: the trial's checklist (CombatManager.Tutorial.cs)
         ArmSundering();              // S1: the Sundering's sentence and volleys (CombatManager.Sundering.cs)
         _zoneRenderer?.ClearObjectiveZone();
@@ -206,6 +207,9 @@ public partial class CombatManager
 
     // ── protect (O3): ward spawn + death ─────────────────────────────────
 
+    /// <summary>The ward the places' own protect fights name. It takes the name of the place.</summary>
+    private const string PlaceWardUnitId = "anchor_moment";
+
     /// <summary>Spawns the protect objective's ward player-side, after the
     /// party (SpawnTestUnits tail). Stats from UnitRegistry; 0 speed, 0 AP.
     /// It takes damage and benefits from shields/heals/auras normally, but
@@ -249,7 +253,7 @@ public partial class CombatManager
         ward.IsMartial = false;
         ward.DisplayName = string.IsNullOrEmpty(def.ThreatLabel)
             ? "The Ward" : def.ThreatLabel;
-        if (grid?.PlaceWardSite != null)
+        if (grid?.PlaceWardSite != null && _objective.WardUnitId == PlaceWardUnitId)
         {
             ward.DisplayName = grid.ActivePlaceId == "ruined_abbey" ? "Abbey Relic" : "Observatory Anchor";
             ward.Name = ward.DisplayName;
@@ -426,6 +430,11 @@ public partial class CombatManager
 
     private void EvaluateObjectiveRoundBoundary()
     {
+        if (DrillArmed)
+        {
+            EvaluateReliefDrill();
+            return;
+        }
         if (_objective == null && !ObjectiveWavesPending)
             return;
 
@@ -727,6 +736,9 @@ public partial class CombatManager
             }
         }
 
+        if (DrillArmed)
+            ShowDrillMarks();
+
         if (combatUI == null)
             return;
         string text = ObjectiveBannerText();
@@ -758,6 +770,8 @@ public partial class CombatManager
 
     private string ObjectiveBannerText()
     {
+        if (DrillArmed)
+            return DrillBannerText();
         if (TutorialStepsArmed)
             return TutorialBannerText();   // C4: the checklist replaces the line
         if (SunderingArmed)

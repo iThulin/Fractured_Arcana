@@ -585,6 +585,7 @@ public static class EquipmentLoadout
                 Trigger = trigger,
                 Value = value,
                 SourceName = sourceName,
+                FromEnchant = true,   // only the enchant slot comes through here with a trigger
             });
         }
     }

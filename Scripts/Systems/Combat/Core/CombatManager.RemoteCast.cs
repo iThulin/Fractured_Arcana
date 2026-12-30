@@ -290,6 +290,7 @@ public partial class CombatManager
         }
 
         _remoteCastsUsed++;
+        CampusMilestones.InBattle(CampusMilestones.RemoteLens);
         if (essence > 0 && grimoire != null)
             grimoire.EssenceCurrent = Math.Max(0, grimoire.EssenceCurrent - essence);
         combatUI?.AppendActionLog($"From the campus, the wizard casts {half.Name} through {u.Name}."

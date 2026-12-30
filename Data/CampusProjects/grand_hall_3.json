@@ -1,0 +1,47 @@
+{
+  "id": "grand_hall_3",
+  "buildingId": "grand_hall",
+  "targetTier": 3,
+  "name": "Seat of the Guild",
+  "rewardSummary": "The active party grows to four, you can send a second field party, and you can have a third active doctrine.",
+  "need": "the foundation stone, or the endorsement of two courts",
+  "site": {
+    "name": "the foundation stone",
+    "title": "The Foundation Stone",
+    "body": "The ruin was a sister hall once. Its foundation stone still carries the first oath, and the people camped around it have been using it as a table.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "accord": {
+    "title": "A Court Speaker",
+    "body": "The speaker hears petitions for the court on market days. An endorsement costs the court nothing to give, and they have noticed that you want one.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "stone",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the foundation stone",
+      "summary": "Bring home a foundation stone from a defended ruin",
+      "label": "Take the foundation stone (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    },
+    {
+      "id": "endorsements",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 90,
+      "negotiation": "generic_idealist",
+      "friendlyOnly": true,
+      "courts": 2,
+      "summary": "Win the endorsement of two different friendly courts, one settlement at a time, in any timelines",
+      "label": "Negotiate an endorsement",
+      "feeLabel": "Pay for an endorsement (90 gold)",
+      "result": "The court puts its name to yours."
+    }
+  ]
+}

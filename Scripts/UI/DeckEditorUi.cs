@@ -929,8 +929,13 @@ public partial class DeckEditorUi : Control
         return save.Gold < cost ? $"Adding a card costs {cost} gold. You have {save.Gold}." : null;
     }
 
-    /// <summary>Gold to add a card to the deck. Nothing on the debug deck: it is a test bench.</summary>
-    private static int SlotCost() => PlayerDeckSave.UseDebugDeck ? 0 : PlayerSession.CardSlotCost;
+    /// <summary>Gold to add a card to the deck. Nothing on the debug deck: it is a test bench. Nothing
+    /// below the deck floor either: a deck left short when Thin Deck ends is filled back up for free.</summary>
+    private static int SlotCost()
+        => PlayerDeckSave.UseDebugDeck || BelowFloor(SaveManager.ActiveSave) ? 0 : PlayerSession.CardSlotCost;
+
+    private static bool BelowFloor(GuildSaveData save)
+        => save?.PlayerDeck != null && (save.PlayerDeck.ActiveDeckInstanceIds?.Count ?? 0) < CardHalls.DeckFloor(save);
 
     private void ShowRefusal(string why)
     {
@@ -1016,6 +1021,8 @@ public partial class DeckEditorUi : Control
         save.PlayerDeck.Cards?.Remove(owned);
 
         save.ArcaneSplinters += yield;
+        if (!isActive)
+            CampusMilestones.Achieved(save, CampusMilestones.CardDisenchanted);
 
         SaveManager.Save();
         GD.Print($"[Disenchant] '{owned.BlueprintId}' removed. +{yield} splinters. " +

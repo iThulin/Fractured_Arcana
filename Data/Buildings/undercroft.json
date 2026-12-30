@@ -11,21 +11,26 @@
             "tier": 1,
             "displayName": "The Dead Drop",
             "description": "A first quiet room and a handful of trusted couriers. Up to 2 informants may run at once (1 without the Undercroft) and 1 Veiled Concord contract may be in play. Its couriers bring early word when a kingdom is halfway to the Teleport Sigil's pattern.",
-            "goldCost": 150,
+            "goldCost": 130,
+            "materialsCost": 90,
             "requiredBuildings": []
         },
         {
             "tier": 2,
             "displayName": "The Handler's Table",
             "description": "A standing corps of handlers works the networks so companions need not. Up to 4 informants and 2 contracts at once, and the Undercroft itself runs your assets, so unhandled informants take less heat from counter-intelligence. The handlers feed false patterns to anyone studying the Teleport Sigil: they learn it one step slower each moon, and a merely Unfriendly kingdom makes no progress at all.",
-            "goldCost": 300,
+            "goldCost": 185,
+            "materialsCost": 115,
+            "projectId": "undercroft_2",
             "requiredBuildings": []
         },
         {
             "tier": 3,
             "displayName": "The Silent Floor",
             "description": "Tradecraft deep enough to reach the Inner cabal. Up to 6 informants and 3 contracts at once. And you choose one of two doctrines. The Silent Floor: Assassination through the Veiled Concord, and every contract leaves a shorter shadow. Or the Whisper Market: sell the secrets your network holds to rival courts, for gold and favour.",
-            "goldCost": 500,
+            "goldCost": 300,
+            "materialsCost": 175,
+            "projectId": "undercroft_3",
             "requiredBuildings": [],
             "doctrines": [
                 {

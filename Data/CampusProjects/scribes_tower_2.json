@@ -1,0 +1,34 @@
+{
+  "id": "scribes_tower_2",
+  "buildingId": "scribes_tower",
+  "targetTier": 2,
+  "name": "Glass Loft",
+  "rewardSummary": "You can seal Uncommon spells in glass, and wands recharge at any staging anchor and at the parked castle.",
+  "need": "a scribed thing used, or a glassmaker's instruction",
+  "accord": {
+    "title": "A Glassmaker",
+    "body": "The glassmaker has made lamps for this town for twenty years. What you describe is not a lamp, and they have already started sketching it.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "used",
+      "pattern": "demonstration",
+      "event": "scribed_consumable",
+      "credit": "T",
+      "summary": "Use a scroll on the road, or a tablet or spellglass in a fight you win"
+    },
+    {
+      "id": "glassmaker",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 60,
+      "negotiation": "generic_merchant",
+      "summary": "Agree terms with a glassmaker in a settlement",
+      "label": "Negotiate for instruction",
+      "feeLabel": "Pay for instruction (60 gold)",
+      "result": "You leave with the method, two burns and a list of sands."
+    }
+  ]
+}

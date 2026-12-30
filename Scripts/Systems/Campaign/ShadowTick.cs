@@ -108,6 +108,11 @@ public static class ShadowTick
                     $"(access {inf.Access}).");
             }
 
+            if (survived >= 1)
+            {
+                CampusMilestones.Achieved(save, CampusMilestones.InformantReport);
+            }
+
             int a = Mathf.Clamp(inf.Access, ShadowVocab.AccessMin, ShadowVocab.AccessMax);
 
             if (inf.Role == ShadowVocab.RoleWatcher)
@@ -349,6 +354,10 @@ public static class ShadowTick
 
             ApplyContractEffect(cycle, c, lun, reports);
             council.ConcordDealings += 1;
+            if (c.ContractType != ShadowVocab.ContractAssassination)
+            {
+                CampusMilestones.Achieved(SaveManager.ActiveSave, CampusMilestones.CovertContract);
+            }
 
             // Undercroft III shaves Marked off each contract (§6).
             int undercroft = SaveManager.ActiveSave != null

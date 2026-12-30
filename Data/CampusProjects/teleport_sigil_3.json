@@ -1,0 +1,46 @@
+{
+  "id": "teleport_sigil_3",
+  "buildingId": "teleport_sigil",
+  "targetTier": 3,
+  "name": "The Open Circle",
+  "rewardSummary": "You choose one of two doctrines: every settlement of an Allied kingdom becomes a waystone, or your wizard joins castle defenses at once.",
+  "need": "a test breach held closed, or waystone rights",
+  "site": {
+    "name": "the test breach",
+    "title": "The Test Breach",
+    "body": "The ruin has a circle cut into its floor, small and complete. It could be opened for a few minutes and studied while it closes. Anything near it would come to look, and nothing about it can reach your campus.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "accord": {
+    "title": "The Keeper of Roads",
+    "body": "The keeper decides what may be built beside the king's roads. Waystones are not on the list. The list is negotiable.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "breach",
+      "pattern": "protection",
+      "event": "breach_closed",
+      "credit": "T",
+      "rounds": 4,
+      "carrying": "the readings from the test breach",
+      "summary": "Open a test breach at a ruin and hold out for four rounds while it closes, then come home",
+      "label": "Open the test breach and hold out for 4 rounds (start a fight)",
+      "result": "The circle opens a hand's width. Something on the other side notices."
+    },
+    {
+      "id": "rights",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 90,
+      "negotiation": "generic_idealist",
+      "friendlyOnly": true,
+      "summary": "Agree waystone rights in a settlement of a kingdom that is friendly to you",
+      "label": "Negotiate waystone rights",
+      "feeLabel": "Pay for waystone rights (90 gold)",
+      "result": "They will let you raise your stones on their ground."
+    }
+  ]
+}

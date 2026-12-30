@@ -162,7 +162,6 @@ public partial class StrategicView : Node2D
     private QuestToastKind _reenterToastKind = QuestToastKind.Progress;
     private System.Collections.Generic.List<string> _reenterContractToasts;  // contract completions from the fight
     private bool _suppressServicesOnce;       // skip the services auto-open for one city entry (fight return)
-    private const int DistrictAnnexCost = 250;   // placeholder gold cost to annex a district; tune in playtest
 
     public override void _Ready()
     {
@@ -258,6 +257,7 @@ public partial class StrategicView : Node2D
         // keyed on the exam's pending school, so no other fight's return is touched;
         // StrategicView.Exam.cs shows the outcome at the first quiet moment.
         ConsumeExamReturn();
+        ConsumeDrillReturn();   // the relief drill, the same way (StrategicView.CampusProjects.cs)
 
         // W3: pay the emergency-extraction debt BEFORE anything renders.
         // The straggle lunations advance the calendar and tick the
@@ -1828,6 +1828,11 @@ public partial class StrategicView : Node2D
         }
 
         var enc = lm.GetEncounter(save.HasFlag);
+        if (enc == null && landmarkId == "refectory" && CampusMeals.Open(save))
+        {
+            ShowMealPicker();
+            return;
+        }
         if (enc == null)
         {
             // Restoration complete. If this landmark is now a door (restored Observatory →
@@ -1846,7 +1851,12 @@ public partial class StrategicView : Node2D
         // Restoration advances change the grounds themselves (ruined → active
         // → restored stamps), so rebuild the 3D grounds after the beat applies.
         RegisterManager.Fire("campus.first_landmark");   // S5: taught when first met
-        ShowFloatedPanelNarrative(enc, onApplied: () => _atlas3D?.RefreshCityGrowth());
+        ShowFloatedPanelNarrative(enc, onApplied: () =>
+        {
+            _atlas3D?.RefreshCityGrowth();
+            if (landmarkId == "refectory" && CampusMeals.Open(save))
+                ShowMealPicker();   // the ovens are lit: choose the first meal at once
+        });
     }
 
     // ── Construction from the city view (2026-08-13) ─────────────────────
@@ -1958,7 +1968,7 @@ public partial class StrategicView : Node2D
 
         var sub = new Label
         {
-            Text = $"Gold: {save.Gold}   Materials: {save.BuildMaterials}   Siting at the chosen ground.",
+            Text = CampusFunds.Line(save) + " The building goes on the ground you picked.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         sub.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
@@ -2067,6 +2077,17 @@ public partial class StrategicView : Node2D
         _atlas3D?.RefreshCityGrowth();
     }
 
+    private void OnRebuildPicked(string buildingId)
+    {
+        EnsureCityExploreToasts();
+        if (!CampusConstruction.TryRebuild(SaveManager.ActiveSave, buildingId))
+            return;
+        _cityExploreToasts?.Push($"{BuildingDatabase.GetTemplate(buildingId)?.Name ?? buildingId} is rebuilt.",
+                                 QuestToastKind.Complete);
+        CloseConstructCard();
+        _atlas3D?.RefreshCityGrowth();
+    }
+
     /// <summary>Check the fit, buy, then place. A building that does not fit costs nothing.
     /// </summary>
     private void OnConstructPicked(string buildingId, Vector2I coord)
@@ -2085,16 +2106,17 @@ public partial class StrategicView : Node2D
         // flow's contract: buy, then site). A failed siting refunds the tier,
         // so gold is never stranded. (2026-08-13 fix: the original
         // place-first ordering failed silently for every unbuilt building.)
+        var allowance = CampusFunds.Allowance(save);
         if (!CampusConstruction.TryBuildOrUpgrade(save, buildingId))
         {
-            _cityExploreToasts?.Push("The coin came up short. Construction cancelled.",
+            _cityExploreToasts?.Push(CampusConstruction.CannotBuildReason(save, buildingId) ?? "It could not be built.",
                                      QuestToastKind.Progress);
             return;
         }
 
         if (!_atlas3D.TryPlaceHomeBuilding(buildingId, coord, _constructRotation))
         {
-            CampusConstruction.RefundTier(save, buildingId);
+            CampusConstruction.RefundTier(save, buildingId, allowance);
             _cityExploreToasts?.Push(DoesNotFitText, QuestToastKind.Progress);
             return;
         }
@@ -2120,6 +2142,13 @@ public partial class StrategicView : Node2D
                                      "Place here (free)", null, () => OnPlaceOwnedPicked(id, coord));
                 row.MouseEntered += () => _atlas3D?.PreviewHomeFootprint(id, coord, _constructRotation);
                 row.MouseExited += () => _atlas3D?.ClearHomeFootprintPreview();
+            }
+            if (bs.RuinedAtTier > 0)
+            {
+                AddLandRow(vbox, $"{name} is a ruin. Rebuilding returns it to tier {bs.RuinedAtTier} where it stood, and clears its rubble.",
+                           $"Rebuild ({CampusConstruction.RebuildCost(bs)} materials)",
+                           CampusConstruction.CannotRebuildReason(save, bs), () => OnRebuildPicked(id));
+                continue;
             }
             int cost = CampusBlight.RubbleCost(save, id);
             if (cost > 0)
@@ -3049,27 +3078,29 @@ public partial class StrategicView : Node2D
     // (2026-08-19): the three city-chrome buttons are built with the HUD's right-docked
     // stack in BuildHud, so they layout WITH the calendar instead of over it.
 
-    /// <summary>An annexable district was clicked in annex mode. Confirm the placeholder gold
-    /// spend, then unlock the district, persist, and rebuild the city around the new tile.</summary>
+    /// <summary>An annexable district was clicked in annex mode. Confirm the price, then unlock the district, persist, and rebuild the city around the new tile.</summary>
     private void OnHomeDistrictPicked(Vector2I district)
     {
         var save = SaveManager.ActiveSave;
         var map = save?.Ledger?.CampusMap;
         if (save == null || map == null) return;
 
+        // A district is permanent, so it is paid for as construction is.
+        int cost = map.NextDistrictCost();
+        string refusal = !map.CanAnnex(district.X, district.Y) ? "It has to touch a district you already have."
+                                                               : CampusFunds.CannotSpendReason(save, cost, 0);
         var dialog = new ConfirmationDialog
         {
             Title = "Annex district",
-            DialogText = save.Gold >= DistrictAnnexCost
-                ? $"Annex this district for {DistrictAnnexCost} gold?\nTreasury: {save.Gold} gold."
-                : $"Not enough gold to annex: costs {DistrictAnnexCost}, treasury has {save.Gold}.",
+            DialogText = refusal == null
+                ? $"Annex this district for {cost} gold?\nIt adds {map.TilesGained(district.X, district.Y)} building tiles, with room for one building of any size.\n{CampusFunds.Line(save)}"
+                : $"This district costs {cost} gold. You cannot annex it yet. {refusal}",
         };
         // Only allow the buy when affordable; otherwise the dialog is informational.
-        dialog.GetOkButton().Disabled = save.Gold < DistrictAnnexCost;
+        dialog.GetOkButton().Disabled = refusal != null;
         dialog.Confirmed += () =>
         {
-            if (save.Gold < DistrictAnnexCost) return;
-            save.Gold -= DistrictAnnexCost;
+            if (!map.CanAnnex(district.X, district.Y) || !CampusFunds.SpendCapital(save, cost, 0)) return;
             map.UnlockDistrict(district.X, district.Y);
             SaveManager.Save();
             _atlas3D?.RefreshCityGrowth();          // rebuild + snap back into city (clears annex mode)
@@ -3485,7 +3516,7 @@ public partial class StrategicView : Node2D
         if (!ChronicleQuiet())
             return;
         // A declaration exam's outcome (StrategicView.Exam.cs) comes before the chronicle.
-        if (ShowPendingExamOutcome())
+        if (ShowPendingExamOutcome() || ShowPendingDrillOutcome())
             return;
         string screen = InCityView && (_atlas3D?.ActiveCityIsHome ?? false) ? "campus" : "strategic";
         // S4: once the Anchorhold has been seen, the founding (and the Door after it) waits in the
@@ -5548,6 +5579,8 @@ public partial class StrategicView : Node2D
         // unlocks its named card into the permanent draft pool. This is the ONE
         // per-lunation call site; calling it twice would double the countdown.
         CardCommissionService.TickLunation(SaveManager.ActiveSave);
+        // Campus projects that a sworn Patron or a supply cache held through the moon proves.
+        CampusMilestones.NewMoon(SaveManager.ActiveSave);
 
         // C5: the seat arcs' new moon (on_lunation_turn), at the end of the tick.
         ChronicleScheduler.RaiseQueued("on_lunation_turn");

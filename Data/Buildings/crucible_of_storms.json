@@ -11,14 +11,16 @@
     {
       "tier": 1,
       "displayName": "The Weathervane",
-      "goldCost": 150,
+      "goldCost": 120,
+      "materialsCost": 90,
       "description": "Fronts: choose the element the weather favours this timeline. Every Elementalist opens each fight with 1 attunement in it. You can build it once you have unlocked the Elementalist discipline.",
       "requiredBuildings": []
     },
     {
       "tier": 2,
       "displayName": "The Standing Storm",
-      "goldCost": 300,
+      "goldCost": 180,
+      "materialsCost": 120,
       "requiredFacets": 3,
       "description": "Standing Weather: attunement carries between the fights of one expedition at half. Needs 3 Elementalist facets.",
       "requiredBuildings": []
@@ -26,7 +28,8 @@
     {
       "tier": 3,
       "displayName": "The Eye",
-      "goldCost": 500,
+      "goldCost": 300,
+      "materialsCost": 190,
       "requiredFacets": 5,
       "description": "A doctrine (free while you play Elementalist). Monoelement: bursts at 3, one element only. Or the Confluence: the third different element cast in a turn bursts for free. Needs 5 Elementalist facets.",
       "requiredBuildings": [],

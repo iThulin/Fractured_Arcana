@@ -1,0 +1,35 @@
+{
+  "id": "dissolution_chamber_2",
+  "buildingId": "dissolution_chamber",
+  "targetTier": 2,
+  "name": "Refined Formulae",
+  "rewardSummary": "Each disenchanted card gives 5 more splinters, and adding a card to your deck costs 20 gold.",
+  "need": "a card disenchanted, or the solvent notes",
+  "site": {
+    "name": "the solvent notes",
+    "title": "The Solvent Notes",
+    "body": "The workshop burned from the inside. A steel case came through it with the solvent notes dry inside, and other people have worked out what it is worth.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "surplus",
+      "pattern": "demonstration",
+      "event": "card_disenchanted",
+      "credit": "T",
+      "summary": "Disenchant a card that is not in your active deck"
+    },
+    {
+      "id": "notes",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the solvent notes",
+      "summary": "Bring home the solvent notes",
+      "label": "Take the notes (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    }
+  ]
+}
