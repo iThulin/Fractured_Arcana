@@ -27,12 +27,15 @@ using System.Linq;
 //                 CombatManager.SetPieces.Workshop.cs (Bram),
 //                 CombatManager.SetPieces.Layers.cs (Cael),
 //                 CombatManager.SetPieces.Practical.cs (Wenna),
-//                 CombatManager.SetPieces.Argument.cs (Joren)
+//                 CombatManager.SetPieces.Argument.cs (Joren),
+//                 CombatManager.SetPieces.Notes.cs (Aurel),
+//                 CombatManager.SetPieces.HeartRoots.cs (Hess)
 // See:            docs/archmage_set_pieces_v1.md
 // ============================================================
 
 /// <summary>One of stage two's three tasks, which stage three remembers: a guest to settle (Ondria), a part or
-/// a ward to destroy (Bram, Cael), a paper to pass (Wenna), a stone to quiet (Joren).</summary>
+/// a ward to destroy (Bram, Cael), a paper to pass (Wenna), a stone to quiet (Joren), a lens or a root to
+/// destroy (Aurel, Hess).</summary>
 public sealed class SetPieceTask
 {
     public string Name = "";
@@ -78,6 +81,12 @@ public sealed class SetPieceState
     /// <summary>Joren has fallen, and the voices still speaking have not risen yet.</summary>
     public bool VoicesDue;
     public Vector2I FellAt;
+    /// <summary>Aurel: the cards he has marked, by Card.InstanceId, until they are cast.</summary>
+    public List<Guid> Noted = new();
+    /// <summary>Hess: how far the living ground reaches from each root.</summary>
+    public int Ring;
+    /// <summary>Hess has been damaged, so she no longer waits.</summary>
+    public bool Awake;
 }
 
 public partial class CombatManager
@@ -111,6 +120,7 @@ public partial class CombatManager
     {
         _setPiece = null;
         _setPieceTurning = false;
+        Unit.CardDamageCut = 0;
         SetPieceDef def = SetPieceRegistry.Get(encounter?.SetPieceId);
         if (def == null)
         {
@@ -228,6 +238,11 @@ public partial class CombatManager
         {
             MarkNextDevice();
         }
+        else if (!last && HeartRoots)
+        {
+            PlantRoots();
+        }
+        ApplyNotes();
         DrawSetPieceMarks();
         RefreshAllUI();
         TellStage(moveCamera: true);
@@ -440,6 +455,14 @@ public partial class CombatManager
             {
                 TurnDevices();
             }
+            else if (SetPieceStage == 2 && HeartRoots)
+            {
+                TurnLivingGround();
+            }
+            else if (SetPieceLastStage && HeartRoots)
+            {
+                FeedHess();
+            }
             else if (SetPieceStage == 1 && Argument)
             {
                 StrikeStorm();
@@ -455,13 +478,15 @@ public partial class CombatManager
         _setPieceTurning = false;
     }
 
-    // ── Tasks that are things to destroy (Bram's parts, Cael's wards) ─────
+    // ── Tasks that are things to destroy (Bram, Cael, Aurel, Hess) ────────
 
     private bool LongTable => _setPiece?.Id == "conductor";
     private bool Workshop => _setPiece?.Id == "engineer";
     private bool Layers => _setPiece?.Id == "namer";
     private bool Examiner => _setPiece?.Id == "wenna";
     private bool Argument => _setPiece?.Id == "joren";
+    private bool Lenses => _setPiece?.Id == "aurel";
+    private bool HeartRoots => _setPiece?.Id == "hess";
 
     private void ListTasks()
     {
@@ -482,6 +507,9 @@ public partial class CombatManager
             task.Site = tile.Axial;
             task.Unit = SpawnRegistryUnit(SetPieceDefinition.Tasks[i].Unit, tile, teamId: 1,
                 difficultyMult: EncounterContextCarrier.Current.DifficultyMult, isMidFightSummon: false);
+            task.Unit.Name = task.Name.ValidateNodeName();   // three roots of one kind have to be told apart
+            task.Unit.DisplayName = task.Name;
+            task.Unit.RefreshNameLabel();
             seated.Add(task.Unit);
         }
         return seated;
@@ -520,6 +548,7 @@ public partial class CombatManager
                 continue;
             }
             task.Done = true;
+            State.Growth?.Wither(task.Unit);   // only a heart-root owns living ground
             task.Unit = null;
             SetPieceNews(SetPieceDefinition.Tasks[i].Broken);
             changed = true;
@@ -533,6 +562,7 @@ public partial class CombatManager
         }
         if (changed)
         {
+            ApplyNotes();
             DrawSetPieceMarks();
             RefreshObjectiveBanner();
         }
@@ -545,6 +575,7 @@ public partial class CombatManager
         {
             if (TaskStands(task) && !task.Unit.IsMapObject)
             {
+                State.Growth?.Wither(task.Unit);
                 EnemyLeaves(task.Unit);
             }
         }
@@ -575,6 +606,10 @@ public partial class CombatManager
         if (Argument)
         {
             return VoicesLeft();
+        }
+        if (HeartRoots)
+        {
+            return RootsLeftRule();
         }
         if (LongTable)   // the guests carry no rule of their own
         {
@@ -625,6 +660,15 @@ public partial class CombatManager
         if (Argument && SetPieceStage > 1)
         {
             line += $" · {GroundLine()}";
+        }
+        if (Lenses && SetPieceLastStage)
+        {
+            line += MarkedCardsLine();
+        }
+        if (HeartRoots && SetPieceLastStage)
+        {
+            line += (!HessWaits(_slayTarget) ? "" : " · Hess does nothing until you damage her")
+                + (RootsLeft == 0 ? "" : $" · Roots left: {RootsLeft}, healing her {RootHeal * RootsLeft} each round");
         }
         if (LayerHolds(LayerSpeech))
         {
@@ -749,7 +793,7 @@ public partial class CombatManager
         _zoneRenderer?.ClearObjectiveZone();
 
         var marks = new HashSet<Vector2I>();
-        foreach (var (at, text, note) in SetPieceMarks())
+        foreach (var (at, text, note) in LivingGroundMarks().Concat(SetPieceMarks()))
         {
             marks.Add(at);
             if (grid.GetTile(at) is TileData tile)

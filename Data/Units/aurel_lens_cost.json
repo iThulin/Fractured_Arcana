@@ -1,0 +1,20 @@
+{
+  "id": "aurel_lens_cost",
+  "threatLabel": "The Lens of Cost",
+  "role": "line",
+  "factionId": "aurel",
+  "intelDescription": "Your cards cost 1 more mana, up to the caster's full mana. Break the lens to end this.",
+  "maxHealth": 16,
+  "baseSpeed": 0,
+  "armor": 0,
+  "attackRange": 0,
+  "attackDamage": 0,
+  "preferredDistance": 1,
+  "behaviorKey": "inert",
+  "behaviorTags": [
+    "immobile"
+  ],
+  "colorR": 0.72,
+  "colorG": 0.5,
+  "colorB": 0.9
+}

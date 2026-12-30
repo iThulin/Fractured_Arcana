@@ -300,7 +300,8 @@
       "drill": "set_piece"
     },
     {
-      "map": ["bram_proving_ground", "cael_layers", "wenna_practical", "joren_argument"],
+      "map": ["bram_proving_ground", "cael_layers", "wenna_practical", "joren_argument",
+              "aurel_lenses", "hess_heart_roots"],
       "school": "Elementalist",
       "companion": "brannoc_helm",
       "drill": "set_piece"
@@ -314,7 +315,8 @@
       "roundLimit": 60
     },
     {
-      "map": ["bram_proving_ground", "cael_layers", "wenna_practical", "joren_argument"],
+      "map": ["bram_proving_ground", "cael_layers", "wenna_practical", "joren_argument",
+              "aurel_lenses", "hess_heart_roots"],
       "seed": 1,
       "school": ["Elementalist", "Druid"],
       "companion": ["brannoc_helm", "kael_ashblade"],

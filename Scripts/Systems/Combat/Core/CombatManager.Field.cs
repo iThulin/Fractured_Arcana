@@ -447,6 +447,8 @@ public partial class CombatManager
                 Value = value,
                 Revealed = true
             };
+        if (HessWaits(u))   // archmage set pieces
+            return Mark(FieldAction.Observe, "Does nothing until you damage her.", from);
         if (id == "wildlife_bear")
         {
             foreach (Vector2I cell in grid.GetNeighbors(from))

@@ -2769,6 +2769,8 @@ public partial class CombatManager : Node3D
             ConvergencePowersTurnStart();   // the finale's posted archmages, before the auras they may switch off
         ApplyItemAuras();
         ApplyEnemyAuras();   // U3d radius auras (bodyguard, tithe_aura); idempotent
+        if (!extraTurn)
+            MarkDearestCard();   // archmage set pieces: Aurel, once the hand is drawn
 
         State.Growth?.RotUnder(playerUnits);
         ProcessStatusEffects(playerUnits);
@@ -3368,6 +3370,7 @@ public partial class CombatManager : Node3D
     private void HandleUnitAttacked(Unit target, Unit source, int amount)
     {
         NoteLayerAttack(target, source);   // archmage set pieces: Cael's Ward of Touch
+        NoteHessStruck(target);            // and Hess, who waits until she is damaged
         if (target == null || !IsInstanceValid(target) || !target.IsPlayerControlled)
             return;
         if (source == null || !IsInstanceValid(source) || source.TeamId == target.TeamId)
@@ -3976,7 +3979,7 @@ public partial class CombatManager : Node3D
             _marginaliaFightTally[unit.FactionId] = famKills + 1;
         }
 
-        if (!ScriptedFight && _setPiece?.Named.Contains(unit) != true)   // C4 (P-1): the prologue keeps no honored dead; an archmage's named dead are not yours
+        if (!ScriptedFight && _setPiece?.Named.Contains(unit) != true && _setPiece?.Tasks.Exists(t => t.Unit == unit) != true)   // C4 (P-1): the prologue keeps no honored dead; an archmage's named dead are not yours
             HonoredDeadService.RecordDeath(unit);
         if (unit.IsConstruct)          // ← feed Schematics on any construct loss
             RegisterConstructLoss(unit);
@@ -4921,6 +4924,7 @@ public partial class CombatManager : Node3D
         {
             tile.TileView?.SetGrowth(tile.IsDeadwood ? 4 : tile.GrowthStage);
             QueueGrowthPreview();   // BoardForecast: one repaint per frame, however many tiles changed
+            QueueLivingGroundMarks();
         };
 
         Bestiary.EnsureLoaded();
@@ -7009,8 +7013,8 @@ public partial class CombatManager : Node3D
                 if (selectedUnit?.CurrentTile != null)
                 {
                     int vdist = grid.Distance(selectedUnit.CurrentTile.Axial, victim.CurrentTile.Axial);
-                    if (vdist > ts.range + ExtendRange)
-                    { CancelTwoStep(); CastFail($"{resolvedHalf.Name}: {victim.Name} is out of range ({vdist} > {ts.range})."); return; }
+                    if (vdist > ts.range + ReachBonus(ts.range))
+                    { CancelTwoStep(); CastFail($"{resolvedHalf.Name}: {victim.Name} is out of range ({vdist} > {ts.range + ReachBonus(ts.range)})."); return; }
                 }
                 if (ts.enemyOnly && victim.TeamId == selectedUnit?.TeamId)
                 { CancelTwoStep(); CastFail($"{resolvedHalf.Name}: must target an enemy."); return; }
@@ -7052,11 +7056,11 @@ public partial class CombatManager : Node3D
                     return;
                 }
                 var reach = selectedUnit?.CurrentTile == null ? TargetBlock.None
-                    : ut.BlockedAt(grid, selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial, ExtendRange, ExtendIgnoresLos);
+                    : ut.BlockedAt(grid, selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial, ReachBonus(ut.range), ExtendIgnoresLos);
                 if (reach == TargetBlock.Range)
                 {
                     int dist = grid.Distance(selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial);
-                    CastFail($"{resolvedHalf.Name}: {unit.Name} is out of range ({dist} > {ut.range + ExtendRange}).");
+                    CastFail($"{resolvedHalf.Name}: {unit.Name} is out of range ({dist} > {ut.range + ReachBonus(ut.range)}).");
                     return;
                 }
                 if (reach == TargetBlock.Sight)
@@ -7110,9 +7114,9 @@ public partial class CombatManager : Node3D
                 if (selectedUnit?.CurrentTile != null)
                 {
                     int dist = grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial);
-                    if (dist > tt.range + ExtendRange)
+                    if (dist > tt.range + ReachBonus(tt.range))
                     {
-                        CastFail($"{resolvedHalf.Name}: tile is out of range ({dist} > {tt.range}).");
+                        CastFail($"{resolvedHalf.Name}: tile is out of range ({dist} > {tt.range + ReachBonus(tt.range)}).");
                         return;
                     }
                 }
@@ -7129,9 +7133,9 @@ public partial class CombatManager : Node3D
             case SelectLineTarget:
             case SelectRingTarget:
                 if (resolvedHalf.Targeting is SelectAreaTarget { AimRange: > 0 } aimed && selectedUnit?.CurrentTile != null
-                    && grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial) > aimed.AimRange + ExtendRange)
+                    && grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial) > aimed.AimRange + ReachBonus(aimed.AimRange))
                 {
-                    CastFail($"{resolvedHalf.Name}: that tile is out of range ({grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial)} > {aimed.AimRange}).");
+                    CastFail($"{resolvedHalf.Name}: that tile is out of range ({grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial)} > {aimed.AimRange + ReachBonus(aimed.AimRange)}).");
                     return;
                 }
                 if (!BuildShapeTargets(selectedUnit, resolvedHalf.Targeting, tile.Axial, out targets, out var shapeWhy))
@@ -7151,9 +7155,9 @@ public partial class CombatManager : Node3D
                 if (selectedUnit?.CurrentTile != null)
                 {
                     int dist = grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial);
-                    if (dist > et.Range + ExtendRange)
+                    if (dist > et.Range + ReachBonus(et.Range))
                     {
-                        CastFail($"{resolvedHalf.Name}: tile is out of range ({dist} > {et.Range}).");
+                        CastFail($"{resolvedHalf.Name}: tile is out of range ({dist} > {et.Range + ReachBonus(et.Range)}).");
                         return;
                     }
                 }

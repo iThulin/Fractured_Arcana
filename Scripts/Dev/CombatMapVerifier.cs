@@ -133,6 +133,8 @@ internal static class CombatMapVerifier
         ("cael_layers", "river_wall_layers", "siege_lines"),
         ("wenna_practical", "old_wall_practical", "pass_ruins"),
         ("joren_argument", "marsh_argument", "flooded_marsh"),
+        ("aurel_lenses", "observatory_lenses", "fractured_observatory"),
+        ("hess_heart_roots", "oldgrowth_heart_roots", "oldgrowth_forest"),
     };
 
     private static HashSet<string> CheckSetPiece(Node host, PackedScene scene, string place)

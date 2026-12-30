@@ -114,6 +114,10 @@ public partial class CombatManager
                 await RunPracticalDrill();
             else if (Argument)
                 await RunArgumentDrill();
+            else if (Lenses)
+                await RunNotesDrill();
+            else if (HeartRoots)
+                await RunHeartRootsDrill();
             else
                 await RunLayersDrill();
             FinishSetPieceChecks();
@@ -441,6 +445,116 @@ public partial class CombatManager
         DrillEqual("Enemies once two voices have risen", stood - 1 + 2, PlayFoes().Count);
         DrillCheck("They are the storm and the earth, beside where he stood", new[] { 1, 2 }.All(i => PlayFoes().Exists(u =>
             u.DefinitionId == VoiceUnits[i] && grid.Distance(PlayPosition(u), at) <= 2)), string.Join(", ", PlayFoes().Select(ShownName)));
+    }
+
+    /// <summary>Aurel: each lens's effect while it stands and after it breaks, and the card he marks.</summary>
+    private async Task RunNotesDrill()
+    {
+        Unit hero = PlayParty().Single(u => u.CompanionId == "wizard");
+        Unit friend = PlayParty().Single(u => u != hero);
+        int CardHit()
+        {
+            Unit foe = PlayFoes().Last();
+            foe.Stats.Health = foe.Stats.MaxHealth;
+            (foe.Stats.Armor, foe.Stats.Shield) = (0, 0);
+            Unit before = Unit.AmbientDamageSource;
+            Unit.AmbientDamageSource = hero;   // what RulesManager sets while a card resolves
+            foe.ApplyDamage(5);
+            Unit.AmbientDamageSource = before;
+            int hit = foe.Stats.MaxHealth - foe.Stats.Health;
+            foe.Stats.Health = foe.Stats.MaxHealth;
+            return hit;
+        }
+        void Notes(string when, int cost, int hit, int reach)
+        {
+            SelectUnit(hero);
+            DrillEqual($"Mana a card costs on top {when}", cost, State.PlayerSpellCostIncrease);
+            DrillEqual($"Damage a 5 damage card deals {when}", hit, CardHit());
+            DrillEqual($"Range a card of range 4 gains {when}", reach, ReachBonus(4));
+        }
+        Notes("in stage one", 0, 5, 0);
+        await OpenStageTwo();
+        Notes("with 3 lenses", 1, 3, -1);
+        DrillEqual("Range a card of range 1 gains", 0, ReachBonus(1));
+        SelectUnit(friend);
+        DrillEqual("Range a martial's technique gains", 0, ReachBonus(4));
+        await SetPieceFell(_setPiece.Tasks[DamageNote].Unit);
+        Notes("without the Lens of Force", 1, 5, -1);
+        await SetPieceFell(_setPiece.Tasks[CostNote].Unit);
+        Notes("without the Lens of Cost", 0, 5, -1);
+        await SetPieceTimeRunsOut();
+        DrillCheck("Aurel is the target", IsValidActor(_slayTarget) && _slayTarget.DefinitionId == SetPieceDefinition.ArchmageUnit, _slayTargetName);
+        Notes("in the high archive", 0, 5, -1);
+
+        List<Card> Marked() => hero.DeckData.Hand.Where(c => _setPiece.Noted.Contains(c.InstanceId)).ToList();
+        DrillEqual("Cards marked as his first turn starts", 1, Marked().Count);
+        Card card = Marked()[0];
+        CardHalf dear = new[] { card.TopHalf, card.BottomHalf }.Where(h => h != null && h.ManaCost < hero.Stats.MaxMana).OrderByDescending(h => h.ManaCost).First();
+        int marked = PriceOf(card, dear, hero);
+        State.CardCostDeltas.Remove(card.InstanceId);
+        DrillEqual("What the mark adds to its price", 1, marked - PriceOf(card, dear, hero));
+        DrillCheck("No other card can rise from a higher price", hero.DeckData.Hand.TrueForAll(c => new[] { c.TopHalf, c.BottomHalf }
+            .Where(h => h != null).Select(h => PriceOf(c, h, hero)).Where(p => p < hero.Stats.MaxMana).DefaultIfEmpty(0).Max() <= marked - 1), CardTitle(card));
+        State.AddCardSurcharge(card, NoteCost);
+        DrillCheck("The player is told", SetPieceBanner().Contains(CardTitle(card)), SetPieceBanner());
+        SetPieceHeal();
+        await PlayEndTurn();
+        DrillCheck("The mark stays in the next turn", State.GetCardDiscount(card) == -NoteCost, $"{_setPiece.Noted.Count} marked");
+        State.CardCostDeltas.Remove(card.InstanceId);   // what casting it does
+        MarkDearestCard();
+        DrillCheck("A cast card can be marked again", _setPiece.Noted.All(State.CardCostDeltas.ContainsKey), $"{_setPiece.Noted.Count} marked");
+    }
+
+    /// <summary>Hess: the ground's rings, its healing, fire and a fallen root, then the wait and the roots left.</summary>
+    private async Task RunHeartRootsDrill()
+    {
+        int Living(Unit root) => grid.Tiles.Values.Count(t => t?.GrowthOwner == root && t.GrowthStage > 0);
+        int Reach(SetPieceTask root) => grid.Tiles.Values.Where(t => t?.GrowthOwner == root.Unit && t.GrowthStage > 0)
+            .Max(t => grid.Distance(t.Axial, root.Site));
+        await OpenStageTwo();
+        SetPieceTask hill = _setPiece.Tasks[0], creek = _setPiece.Tasks[1];
+        DrillEqual("How far the ground reaches as the valley opens", 1, Reach(hill));
+        TileData burned = grid.GetNeighbors(hill.Site).Select(grid.GetTile).First(t => t?.GrowthOwner == hill.Unit);
+        ElementReactions.Imbue(burned, TileElementType.Fire, source: PlayParty()[0]);
+        DrillEqual("Living ground on a tile set on fire", 0, burned.GrowthStage);
+        creek.Unit.Stats.Health = 5;
+        SetPieceHeal();
+        await PlayEndTurn();
+        DrillEqual("How far it reaches a round later", 2, Reach(hill));
+        DrillEqual("Health the ground gave a hurt enemy on it", LivingGroundHeal, creek.Unit.Stats.Health - 5);
+        DrillCheck("It stays Saplings", grid.Tiles.Values.All(t => t.GrowthStage <= 1), $"{Living(creek.Unit)} tiles");
+        DrillEqual("The burned tile stays clear", 0, burned.GrowthStage);
+        SetPieceHeal();
+        await PlayEndTurn();
+        DrillEqual("How far it reaches after two rounds", 3, Reach(creek));
+        DrillCheck("It is still Saplings", grid.Tiles.Values.All(t => t.GrowthStage <= 1), $"{Living(creek.Unit)} tiles");
+        Unit root = hill.Unit;
+        await SetPieceFell(root);
+        DrillCheck("A destroyed root takes its ground with it", hill.Done && Living(root) == 0 && Living(creek.Unit) > 0, $"{Living(creek.Unit)} tiles left");
+        await SetPieceTimeRunsOut();
+        DrillCheck("Hess is the target", IsValidActor(_slayTarget) && _slayTarget.DefinitionId == SetPieceDefinition.ArchmageUnit, _slayTargetName);
+        DrillEqual("Living ground in the hollow", 0, grid.Tiles.Values.Count(t => t.GrowthStage > 0));
+
+        Unit hess = _slayTarget;
+        Vector2I at = PlayPosition(hess);
+        await SetPieceFell(PlayFoes().Where(u => u != hess).ToArray());
+        DrillCheck("Her plan is to do nothing", hess.CurrentIntent?.FieldMove == FieldAction.Observe, hess.CurrentIntent?.WorkNote ?? "none");
+        TileData beside = grid.GetNeighbors(at).Select(grid.GetTile).First(t => t != null && t.CanEnter(null));
+        Unit friend = PlayParty()[0];
+        friend.PlaceOnTile(beside);
+        SetPieceHeal();
+        await PlayEndTurn();
+        DrillCheck("She lets a unit stand beside her", PlayPosition(hess) == at && friend.Stats.Health == friend.Stats.MaxHealth && !_setPiece.Awake, SetPieceBanner());
+        hess.ApplyDamage(20, friend);
+        await SetPieceSettle();
+        DrillCheck("Damage wakes her, and her plan changes at once", _setPiece.Awake && hess.CurrentIntent != null
+            && hess.CurrentIntent.FieldMove != FieldAction.Observe, hess.CurrentIntent?.Kind.ToString() ?? "none");
+        int health = hess.Stats.Health;
+        FeedHess();
+        DrillEqual("Health two roots give her in a round", 2 * RootHeal, hess.Stats.Health - health);
+        SetPieceHeal();
+        await PlayEndTurn();
+        DrillCheck("She has struck", friend.Stats.Health < friend.Stats.MaxHealth || PlayParty().Exists(u => u.Stats.Health < u.Stats.MaxHealth), $"{friend.Stats.Health} health");
     }
 
     /// <summary>In the scene that opened again.</summary>

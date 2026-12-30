@@ -1,0 +1,19 @@
+{
+  "id": "hess_witness",
+  "threatLabel": "Hess",
+  "role": "boss",
+  "factionId": "hess",
+  "intelDescription": "Does nothing until you damage her. Then she closes in and strikes from an adjacent tile. Every root you left standing heals her 2 at the end of each round.",
+  "maxHealth": 55,
+  "baseSpeed": 2,
+  "armor": 0,
+  "attackRange": 1,
+  "attackDamage": 6,
+  "preferredDistance": 1,
+  "behaviorKey": "melee_advance",
+  "behaviorTags": [],
+  "readiness": 5,
+  "colorR": 0.35,
+  "colorG": 0.48,
+  "colorB": 0.16
+}

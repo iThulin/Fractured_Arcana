@@ -1,0 +1,67 @@
+{
+  "id": "hess",
+  "displayName": "The Heart-Roots",
+  "recipe": "oldgrowth_heart_roots",
+  "terrain": "Forest",
+  "archmageUnit": "hess_witness",
+  "archmageName": "Hess",
+  "taskDone": "destroyed",
+  "tasks": [
+    {
+      "unit": "hess_heart_root",
+      "name": "The Hill Root",
+      "rule": "Living ground spreads from it 1 tile further each round. Destroy the root and its ground dies.",
+      "broken": "The Hill Root is destroyed and its living ground is dead."
+    },
+    {
+      "unit": "hess_heart_root",
+      "name": "The Creek Root",
+      "rule": "Living ground spreads from it 1 tile further each round. Destroy the root and its ground dies.",
+      "broken": "The Creek Root is destroyed and its living ground is dead."
+    },
+    {
+      "unit": "hess_heart_root",
+      "name": "The Road Root",
+      "rule": "Living ground spreads from it 1 tile further each round. Destroy the root and its ground dies.",
+      "broken": "The Road Root is destroyed and its living ground is dead."
+    }
+  ],
+  "stages": [
+    {
+      "title": "The forest road",
+      "line": "They followed you from the road. I did not send them. They wanted to see how it ends.",
+      "rule": "The Watching Pack hunts you together. Get through: work the Gate Winch, break the gate, or defeat everyone here.",
+      "goal": "Open the gate: work its winch, break it, or defeat everyone here",
+      "units": [
+        "hess_watching_pack",
+        "hess_watching_pack",
+        "hess_watching_pack",
+        "hess_watching_pack"
+      ]
+    },
+    {
+      "title": "The valley",
+      "line": "This ground was always going to do this. You are only here for it.",
+      "rule": "Living ground spreads 1 tile further each round from 3 marked heart-roots. When a round ends, enemies standing on it heal 2. It is also low cover, for both sides. Destroying a root kills its ground, and fire burns the ground away. The gate opens when all 3 roots are destroyed, or after 5 rounds. Each root you leave heals Hess 2 a round in the last stage.",
+      "goal": "Destroy the 3 heart-roots",
+      "rounds": 5,
+      "units": [
+        "hess_watching_pack",
+        "hess_root_warden"
+      ]
+    },
+    {
+      "title": "The hollow",
+      "line": "I do not intervene. You may stand there as long as you like.",
+      "lineDone": "You dug all three out. The valley will take sixty years to forgive that. I am in no hurry.",
+      "rule": "Defeat Hess to win. She does nothing until you damage her, so choose when to start. {left}",
+      "ruleDone": "Defeat Hess to win. She does nothing until you damage her, so choose when to start. You destroyed all 3 roots, so nothing heals her.",
+      "goal": "Defeat Hess",
+      "units": [
+        "hess_witness",
+        "hess_root_warden",
+        "hess_watching_pack"
+      ]
+    }
+  ]
+}

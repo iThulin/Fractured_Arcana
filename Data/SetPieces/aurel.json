@@ -1,0 +1,66 @@
+{
+  "id": "aurel",
+  "displayName": "The Three Lenses",
+  "recipe": "observatory_lenses",
+  "terrain": "ArcaneGround",
+  "archmageUnit": "aurel_pendry",
+  "archmageName": "Aurel Pendry",
+  "taskDone": "broken",
+  "tasks": [
+    {
+      "unit": "aurel_lens_cost",
+      "name": "The Lens of Cost",
+      "rule": "Your cards cost 1 more mana, up to the caster's full mana.",
+      "broken": "The Lens of Cost is broken. Your cards cost their normal mana again."
+    },
+    {
+      "unit": "aurel_lens_force",
+      "name": "The Lens of Force",
+      "rule": "Each hit from your cards deals 2 less damage, but at least 1.",
+      "broken": "The Lens of Force is broken. Your cards deal their full damage again."
+    },
+    {
+      "unit": "aurel_lens_reach",
+      "name": "The Lens of Reach",
+      "rule": "Your cards reach 1 tile less far, but at least 1 tile.",
+      "broken": "The Lens of Reach is broken. Your cards reach their full range again."
+    }
+  ],
+  "stages": [
+    {
+      "title": "The star gate",
+      "line": "I have read everything you have cast since you crossed my border. Come in. I have some corrections.",
+      "rule": "Annotators shoot from up to 3 tiles away, and the tile they hit is slower to walk onto. Get through: work the Gate Winch, break the gate, or defeat everyone here.",
+      "goal": "Open the gate: work its winch, break it, or defeat everyone here",
+      "units": [
+        "aurel_annotator",
+        "aurel_annotator",
+        "aurel_marginalia"
+      ]
+    },
+    {
+      "title": "The three lenses",
+      "line": "Every spell has a clause nobody checked. I have three lenses and a steady hand.",
+      "rule": "Three marked lenses weaken your cards. {left} Break a lens to end its effect at once. The gate opens when all 3 are broken, or after 5 rounds. Aurel keeps the effect of every lens you leave.",
+      "goal": "Break the 3 lenses",
+      "rounds": 5,
+      "units": [
+        "aurel_annotator",
+        "aurel_marginalia"
+      ]
+    },
+    {
+      "title": "The high archive",
+      "line": "I kept what you left me. The notes improve you, whatever you think of them.",
+      "lineDone": "You broke the lenses. Very well. I will revise you by hand, one page at a time.",
+      "rule": "Defeat Aurel Pendry to win. Each turn he marks the most expensive card in your wizard's hand: it costs 1 more mana until you cast it, up to your wizard's full mana. Aurel keeps the effect of the lenses you left. {left}",
+      "ruleDone": "Defeat Aurel Pendry to win. Each turn he marks the most expensive card in your wizard's hand: it costs 1 more mana until you cast it, up to your wizard's full mana. You broke all 3 lenses, so your cards are otherwise normal.",
+      "goal": "Defeat Aurel Pendry",
+      "units": [
+        "aurel_pendry",
+        "aurel_annotator",
+        "aurel_marginalia"
+      ]
+    }
+  ]
+}

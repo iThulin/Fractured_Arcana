@@ -551,7 +551,9 @@ public partial class CombatManager
                     && string.Equals(ab.Key, "tithe_aura", StringComparison.OrdinalIgnoreCase))
                     tithe += Math.Max(0, ab.GetIntParam("amount", 1));
         }
-        if (tithe != State.PlayerSpellCostIncrease)
+        if (NoteHolds(CostNote))   // archmage set pieces: Aurel's first lens says so in its own words
+            tithe += NoteCost;
+        else if (!Lenses && tithe != State.PlayerSpellCostIncrease)
         {
             string msg = tithe > 0
                 ? UIContent.FormatLogLine("Tithe", "Tithe", $"your spells cost +{tithe} mana")

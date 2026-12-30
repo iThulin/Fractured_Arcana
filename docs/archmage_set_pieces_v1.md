@@ -4,8 +4,8 @@ Overthrowing an archmage is a staged battle on its own ground. It replaces the
 three generic units that `ResolutionEncounterBuilder.BuildOverthrowCombat` fields
 at 1.8 strength. Ruled by Magos on 2026-12-28 ("Approve all as recommended").
 
-Built so far: the shared parts, and the fights of Ondria, Bram, Cael, Joren and Wenna.
-Aurel and Hess keep the old fight until theirs is built.
+Built: the shared parts and all seven fights. The old three generic units remain in the
+code only for an archmage without a file in `Data/SetPieces`.
 
 ## 1. Rulings
 
@@ -134,7 +134,7 @@ ends: 4 damage to the device and to everyone within 1 tile, both sides. A device
 Grand Turret or a Bench Turret, and the one nearest your party is marked. The marked
 tiles show from the start of the round. Destroy the device first and nothing misfires.
 
-### 3.3 Aurel, the Fractured Observatory
+### 3.3 Aurel, the Fractured Observatory (built)
 
 50 health, 4 damage at range 4. About 10 enemies.
 
@@ -143,6 +143,23 @@ tiles show from the start of the round. Destroy the device first and nothing mis
    range. Break a lens to end its note.
 3. The high archive. Unbroken notes stay. Each turn Aurel marks the most expensive card
    in the wizard's hand, which costs 1 more mana until it is cast.
+
+The rules, exactly:
+
+- The notes begin when stage two opens. Breaking a lens ends its note at once.
+- Cost: every card of yours that costs mana costs 1 more, never above the caster's full
+  mana. Free cards stay free.
+- Force: each hit dealt while a card of yours resolves is 2 less, but at least 1. Basic
+  attacks, techniques of martials and burning ground are not cards. The damage preview
+  shows the lower number.
+- Reach: a card's range is 1 less, but at least 1. Shapes around the caster keep their
+  size.
+- The mark: at the start of your turn, once the hand is drawn, Aurel marks the dearest
+  card in the wizard's hand whose price can still rise. A card that already costs the
+  wizard's full mana is passed over, and so is one he has marked. A mark stays with the
+  card, in the discard pile too, until the card is cast. The objective line names the
+  marked cards in hand.
+- The lenses have 16 health and stand 6 to 11 tiles behind the gate.
 
 ### 3.4 Cael, the River Wall (`siege_lines`) (built)
 
@@ -165,7 +182,7 @@ The rules, exactly:
 - Touch: an attack from an adjacent tile costs the attacker 2 damage, once for each action
   however many enemies it hits.
 
-### 3.5 Hess, the Oldgrowth Forest
+### 3.5 Hess, the Oldgrowth Forest (built)
 
 55 health, 6 damage in melee. About 12 enemies.
 
@@ -173,6 +190,20 @@ The rules, exactly:
 2. The valley. Living ground spreads one ring a round from three heart-roots. Her units
    on it heal 2 a round. Destroy the roots. Fire burns living ground away.
 3. The hollow. Hess does nothing until damaged. Each root left heals her 2 a round.
+
+The rules, exactly:
+
+- The ground is the Druid's own growth (`GrowthManager`), owned by the root. So fire
+  destroys it, a harvest takes it, and it is low cover for both sides. It never grows
+  past a Sapling and does not spread by the Druid's rules.
+- It starts as the root's tile and those around it. When a round ends enemies on it heal
+  2, the roots included, and then it takes the tiles 1 further from each root. A tile
+  that fire has cleared is not taken again. Water and burning tiles are never taken.
+- A destroyed root's ground dies with it. What is left dies when the last gate opens.
+- Living ground is outlined on the board, and hovering a tile says what it does.
+- Hess: her plan says that she does nothing until she is damaged. The first hit changes
+  her plan at once. The 2 units with her fight as usual.
+- The roots left heal her together at the end of each round, up to full health.
 
 ### 3.6 Joren, the Flooded Marsh (built)
 
@@ -231,7 +262,7 @@ The rules, exactly:
 2. Ondria complete. Done 2026-12-28.
 3. Stop and play.
 4. Bram and Cael (done 2026-12-30), then Wenna and Joren (done 2026-12-30).
-5. Aurel and Hess.
+5. Aurel and Hess. Done 2026-12-30.
 
 Frame rate risk: Ondria, Aurel and Bram low; Cael and Wenna medium; Joren and Hess high.
 Not included: new models or music, corrupted versions of ordinary units.
@@ -239,7 +270,7 @@ Not included: new models or music, corrupted versions of ordinary units.
 ## 5. Checking it
 
 - Debug launcher: templates `ondria_table`, `bram_proving_ground`, `cael_layers`,
-  `wenna_practical` and `joren_argument`.
+  `wenna_practical`, `joren_argument`, `aurel_lenses` and `hess_heart_roots`.
 - Headless: `tools/combat_playtest/run.py set_piece`, and again with
   `--moments reload` for saving and reloading after every action.
 - `godot --headless -- --verify-saves` holds the round trip of the saved types and of

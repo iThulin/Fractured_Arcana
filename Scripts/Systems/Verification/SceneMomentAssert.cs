@@ -234,7 +234,9 @@ public static class SceneMomentAssert
     private static bool AssertSetPiece(StringBuilder sb)
     {
         var src = new SetPieceState { Id = "conductor", StageRounds = 3, CheckpointDue = false, Marked = 1, NextTask = 2,
-            Raised = 3, Voice = 5, VoicesDue = true, FellAt = new Vector2I(-3, 7) };
+            Raised = 3, Voice = 5, VoicesDue = true, FellAt = new Vector2I(-3, 7),
+            Ring = 4, Awake = true };
+        src.Noted.Add(Guid.NewGuid());
         src.CardsCast.Add("spark");
         src.Storm.Add(new Vector2I(1, 2));
         src.Ground.AddRange(new[] { new Vector2I(3, 0), new Vector2I(-6, 3) });
@@ -249,6 +251,7 @@ public static class SceneMomentAssert
             && back.Tasks[0].Name == "Tam" && back.Tasks[0].Done && back.Tasks[0].Site == new Vector2I(4, -2)
             && back.Tasks[1].Name == "Kate" && !back.Tasks[1].Done && back.Tasks[1].Unit == null
             && back.Raised == 3 && back.Voice == 5 && back.VoicesDue && back.FellAt == new Vector2I(-3, 7)
+            && back.Ring == 4 && back.Awake && back.Noted.SequenceEqual(src.Noted)
             && back.CardsCast.SequenceEqual(src.CardsCast) && back.Storm.SequenceEqual(src.Storm) && back.Ground.SequenceEqual(src.Ground)
             && StateGraph.Write(new Names(null), new object[] { back }, Array.Empty<StaticRoot>()).Json == json);
 

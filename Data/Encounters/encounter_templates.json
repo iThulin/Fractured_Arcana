@@ -519,6 +519,50 @@
       ]
     },
     {
+      "id": "aurel_lenses",
+      "display_name": "Aurel: The Three Lenses",
+      "set_piece": "aurel",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "observatory_lenses"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "ArcaneGround"
+      ]
+    },
+    {
+      "id": "hess_heart_roots",
+      "display_name": "Hess: The Heart-Roots",
+      "set_piece": "hess",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "oldgrowth_heart_roots"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "Forest"
+      ]
+    },
+    {
       "id": "abbey_relic",
       "display_name": "Defend the Abbey Relic",
       "tiers": [
