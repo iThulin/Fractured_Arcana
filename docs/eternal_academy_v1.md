@@ -5,9 +5,10 @@ written against `main` at bccce5e. This spec records what is built from it on
 `combat/c3-posts`, where the live game made a different shape the right one, and
 what is left. Its numbers are first test settings.
 
-Built so far: work packages 1 and 2, the document's first playable version. Three
-projects run on the new rules. Every other tier keeps its old price and its old
-one-press purchase.
+Built so far: work packages 1 to 3. Every shared building's tiers 2 and 3 are
+projects with the document's prices, and so is the Refectory. The Crucible of Storms
+is a school seat (work package 5): it has the document's prices already and is still
+bought in one press.
 
 ## 1. What the player gets
 
@@ -20,6 +21,8 @@ the timeline ends.
 | Expanded Stacks (Arcane Library, tier 2) | 140 gold, 100 materials | Bring home the original catalogue after a fight (40 materials). Copy it, two more days away (25 materials). Agree copying rights with a scholar (40 gold), or pay them 60 gold (covers nothing). |
 | Drilling Yard (Training Grounds, tier 2) | 110 gold, 90 materials | Pass the relief drill (25 materials). Bring home the drill manual after a fight (40 materials). |
 | Relight the Refectory (landmark) | Free | Find the kitchen ledger. |
+
+The table above is the first playable version. The others are in section 13.
 
 ## 2. The founding purse
 
@@ -98,8 +101,8 @@ nobody who has fallen.
 ## 8. On screen
 
 The project card is one block (`CampusProjectCard`), drawn on the building's card and
-at the end of a timeline. The Grand Hall lists every open project with its pin. The
-last page of a timeline lists what each unfinished project still needs. On the map a
+at the end of a timeline. The Grand Hall shows its own project in full and lists
+the others with their pins. The last page of a timeline lists what each unfinished project still needs. On the map a
 building shows stakes and rope once anything is paid, one deck of scaffolding from
 half the price, and a second when it is paid in full.
 
@@ -108,8 +111,10 @@ half the price, and a second when it is paid in full.
 - `--verify-saves`, group "campus projects" (`CampusProjectAssert`): round trips, an
   older save, and the rules in sections 2, 4, 5, 6 and 7 on a guild made for it.
 - `--verify-campus-projects` (`CampusProjectDrill`): the same rules through the real
-  scenes. Needs an empty user folder: set `XDG_DATA_HOME` to one. `FA_SHOTS=<folder>`
-  saves pictures when there is a display.
+  scenes, with two protection fights and the deeds a fight can hold done by real casts,
+  glass and maneuvers. Needs an empty user folder: set `XDG_DATA_HOME` to one. `FA_SHOTS=<folder>`
+  saves pictures when there is a display. `FA_PART=first` and `FA_PART=protection` run
+  one half each, and `FA_PART=cards` stops after the building cards.
 
 ## 10. Where this differs from the document, and why
 
@@ -141,16 +146,76 @@ half the price, and a second when it is paid in full.
 2. **Rebuilding a ruin out of the restricted grant.** Built: allowed, so an early
    disaster never locks a guild out. The other choice is earned materials only.
 3. **Districts from the restricted grant.** Built: not allowed, as the document says.
-   The district's price has not changed yet.
 
 ## 12. Not built yet
 
 - From the first version: the short campus introduction after the first return, and one
   finished art prop per project. The scaffolding is there. The buildings share one
   stand-in model, so a prop would be the first piece of real campus art.
-- Work package 3: the other shared projects, their prices, the protection pattern,
-  district prices.
+- From the document's section 4: refusing to deploy while the deck is under its minimum
+  after Thin Deck ends, and temporary fillers for a small collection.
 - Work package 4: the other five restored landmarks, the celebration, ruin recovery
   missions, emergency cleansing.
 - Work package 5: school seats. Work package 6: appointments, grounds, links,
   keepsakes. Work package 7: art and tuning.
+
+## 13. The shared catalogue (work package 3)
+
+### Ways to prove a project
+
+| Pattern | What the player does | When it counts |
+|---|---|---|
+| Recovery | Take the thing at the marked site, usually after a fight. | When the party comes home. |
+| Protection | Win a fight with a goal at the marked site: keep a neutral unit alive, or hold out, for four rounds. Beating every enemy sooner also wins. | When the party comes home. |
+| Accord | Agree terms with a contact in a settlement, or pay 60 gold (tier 2) or 90 gold (tier 3). Paying covers none of the cost. | At once. |
+| Demonstration | Do something in ordinary play. No pin is needed, except to carry a dispatch. | In the field, when the party comes home. At the campus or at a new moon, at once. |
+
+- What is done in a fight counts only if that fight is won.
+- One deed proves every open project that asks for it.
+- A deed counts only while its project is open, so nothing is guessed about the past.
+  A sworn Patron is the exception: the court's own record is read.
+- A protection fight is lost if the unit it protects falls, and a lost fight ends the
+  expedition as any other does. The choice says so before the fight.
+
+### The projects
+
+T, C and D are the document's credits: 25, 40 materials and 40 gold at tier 2, and 40,
+60 materials and 60 gold at tier 3.
+
+| Building | Tier 2 | Tier 3 |
+|---|---|---|
+| Grand Hall | Great Hall, 220/150. T bring home the muster roll with a companion in the party, or break a siege with one. D a civic charter from a friendly court. | Seat of the Guild, 420/280. C a foundation stone. D endorsements from two friendly courts, in any timelines. |
+| Arcane Library | (section 1) | Deep Stacks, 260/180. T finish a commission. C a sealed manuscript. |
+| Scriptorium | Divided Folio, 130/95. T cast both halves of one refined card. C a split folio. | Master Transcription, 240/155. T cast a Stage 2 half. D a copyist's instruction. |
+| Dissolution Chamber | Refined Formulae, 160/110. T disenchant a card that is not in the active deck. C solvent notes. | Master Deconstruction, 255/170. T win with exactly ten cards in the deck. D a conservation treatise. |
+| Enchanter's Workshop | Scripting Chamber, 150/120. T win wearing a stat enchant. C a ward plate. | Master's Floor, 265/190. T have a scripted enchant take effect. C a cursed implement. |
+| Scribe's Tower | Glass Loft, 150/105. T use a scroll, a tablet or spellglass. D a glassmaker's instruction. | High Bench, 250/170. C the original mould. T cast two different glass spells on one expedition. |
+| Training Grounds | (section 1) | Proving Grounds, 210/150. T use two different maneuvers in one battle. D a garrison's instruction. |
+| Scrying Chambers | Far Sight, 175/120. C a field lens. D an astronomer's survey notes. | Third Eye, 275/190. T cast through the lens in a field fight. C an observatory's counterweight. |
+| Embassy | Diplomatic Corps, 200/100. D swear a Patron. C a courier's credentials. | Seat of Statecraft, 330/160. D sign a deal in the land of a Trusted court. T protect a delegation. |
+| Courier Station | Regional Network, 155/100. T carry a dispatch to any settlement. C a route chart. | Long Roads, 270/160. T keep an overseen supply cache through a new moon. D a mail agreement. |
+| Undercroft | Handler's Table, 185/115. T a report from a placed informant. C a cipher book. | Silent Floor, 300/175. T a finished contract that kills nobody. D safe passage for a defector. |
+| Teleport Sigil | Recall, 230/175. T step through the Sigil to a held site, then come home from an expedition. C a waystone core. | Open Circle, 360/250. T hold a test breach for four rounds. D waystone rights with a friendly kingdom. |
+
+### Prices
+
+Every tier in the table uses the document's price, tier 1 included. New districts cost
+120, 180, then 250 gold each, counted from the three a campus starts with.
+
+### What is saved
+
+No new struct. `ProjectProgress.Endorsements` lists the courts that have endorsed a
+project. `CycleState.ProjectNotes` lists what each party has shown, as
+"party|event|detail|state".
+
+### Differences from the document, and why
+
+1. **"A successful expedition" is a fight won, then the party home.** One rule covers
+   every deed done in a fight.
+2. **"A marked encounter" is any fight won in the field** for Master Transcription.
+   Deeds count without a pin, so there may be no mark to fight at.
+3. **"A marked objective" is the Great Hall's own site, another project's site, or a
+   siege broken.** Expeditions here have no other fixed goal.
+4. **A controlled breach is held for four rounds.** It uses the survive goal, which any
+   battlefield can host.
+5. **The dispatch needs the pin.** It is something the party is given to carry.
