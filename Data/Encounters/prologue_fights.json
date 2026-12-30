@@ -860,5 +860,36 @@
       "floorMinimum": 3,
       "presenterSpeed": 1.0
     }
+  },
+  {
+    "id": "campus_relief_drill",
+    "encounter": {
+      "id": "campus_relief_drill",
+      "displayName": "The Relief Drill",
+      "tier": "Skirmish",
+      "enemies": [
+        {
+          "unitId": "generic_soldier",
+          "difficultyMult": 1.0
+        },
+        {
+          "unitId": "generic_soldier",
+          "difficultyMult": 1.0
+        }
+      ],
+      "regionId": "",
+      "terrainType": "",
+      "mapRecipe": "courtyard",
+      "difficultyMult": 1.0,
+      "waves": []
+    },
+    "script": {
+      "part": "drill",
+      "party": "drill",
+      "noDefeat": true,
+      "suppressRewards": true,
+      "suppressDeeds": true,
+      "deck": "persistent"
+    }
   }
 ]

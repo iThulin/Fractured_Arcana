@@ -101,6 +101,11 @@ public static class Administrator
     public static bool WizardFieldsThisFight(out string why)
     {
         why = "";
+        if (PlayerSession.ScriptedParty != null)
+        {
+            why = "You watch this drill from the side.";
+            return false;
+        }
         if (PlayerSession.DebugCombat || PlayerSession.ExpeditionRunKind != ExpeditionRunKind.Field)
         {
             return true;

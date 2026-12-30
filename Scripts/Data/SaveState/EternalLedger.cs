@@ -225,6 +225,10 @@ public class EternalLedger
     /// </summary>
     public CampusMapSaveData CampusMap = new();
 
+    /// <summary>The campus projects: which is pinned, and what each has been paid, credited and
+    /// proved (docs/eternal_academy_v1.md). Written only by CampusProjects.</summary>
+    public CampusDevelopment Campus = new();
+
     // ── The beacon (Phase 4 reader) ──────────────────────────────────────
     /// <summary>Kassian's perception of total anchored essence.</summary>
     public float BeaconValue = 0f;

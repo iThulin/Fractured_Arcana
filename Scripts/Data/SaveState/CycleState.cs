@@ -126,13 +126,59 @@ public class CycleState
     public List<string> CorruptionDelays = new();
 
     // ── Timeline economy ─────────────────────────────────────────────────
-    public int Gold = 0;
+    // Gold and materials are properties so that every loss, wherever it comes from, settles which
+    // money it was (docs/eternal_academy_v1.md section 2). Spending takes restricted money first.
+    private int _gold = 0;
+    public int Gold
+    {
+        get => _gold;
+        set
+        {
+            CampusFunds.NoteChange(_gold, value, ref RestrictedGold, ref FoundingGoldLeft);
+            _gold = value;
+        }
+    }
 
     /// <summary>Building construction/upgrade cost's second resource, alongside Gold.
     /// Standard ratio is BuildingTier.StandardMaterialsPerGold. Same tier as Gold by
     /// design (dies with the timeline). Earned from fight salvage and held supply
     /// caches; a new guild is founded with SaveManager.FoundingMaterials.</summary>
-    public int BuildMaterials = 0;
+    public int BuildMaterials
+    {
+        get => _buildMaterials;
+        set
+        {
+            CampusFunds.NoteChange(_buildMaterials, value, ref RestrictedMaterials, ref FoundingMaterialsLeft);
+            _buildMaterials = value;
+        }
+    }
+    private int _buildMaterials = 0;
+
+    /// <summary>The part of the wallet that cannot pay for permanent construction: a later timeline's
+    /// founding grant. Any other spending uses it first. Additive: 0 in an older save, whose funds
+    /// all stay good for building.</summary>
+    public int RestrictedGold = 0;
+    public int RestrictedMaterials = 0;
+
+    /// <summary>What is left unspent of the one founding grant that may pay for construction. The
+    /// next timeline's grant is unrestricted up to this much and no further.</summary>
+    public int FoundingGoldLeft = 0;
+    public int FoundingMaterialsLeft = 0;
+
+    // ── Campus projects in the field (docs/eternal_academy_v1.md section 5) ──
+    /// <summary>Where each party's marked project site is, as "project|x|y", by party id. Set as a
+    /// party sets out and dropped when it comes home.</summary>
+    public Dictionary<string, string> ProjectLeads = new();
+
+    /// <summary>Project proof a party is carrying, or is fighting for, as
+    /// "party|project|route|state". Settled once, when that party comes home or is lost.</summary>
+    public List<string> ProjectClaims = new();
+
+    /// <summary>The Refectory's standing order, "lunch", "supper" or "" for none.</summary>
+    public string MealPlan = "";
+
+    /// <summary>The meal each party still carries, as "lunch:1" or "supper:2", by party id.</summary>
+    public Dictionary<string, string> PartyMeals = new();
 
     // ── Charters (campus_building_upgrades_design_v1 §2b) ──────────────
     /// <summary>The doctrines this timeline has chartered at the Grand Hall, one

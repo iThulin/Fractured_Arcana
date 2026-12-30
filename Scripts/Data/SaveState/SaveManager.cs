@@ -477,6 +477,9 @@ public static class SaveManager
                 // now that fights and held caches pay materials: enough for one
                 // first-tier building or a few waystones. Tune freely.
                 BuildMaterials = FoundingMaterials,
+                // The first timeline's whole grant may pay for construction (CampusFunds).
+                FoundingGoldLeft = FoundingGold,
+                FoundingMaterialsLeft = FoundingMaterials,
             },
         };
 
@@ -594,6 +597,7 @@ public static class SaveManager
             Gold = Pinnacles.FoundingAmount(ActiveSave, FoundingPurse(ActiveSave.Ledger?.FoundingScenario)),
             BuildMaterials = Pinnacles.FoundingAmount(ActiveSave, FoundingMaterials),
         };
+        CampusFunds.RestrictGrant(old, ActiveSave.Cycle);
 
         Pinnacles.ApplyToFreshCalendar(ActiveSave, ActiveSave.Cycle.Calendar);   // shardfall H6c
         // Shardfall H6d: the pact. No screen chooses it yet, so the lightest that meets the floor.

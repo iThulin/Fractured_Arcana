@@ -213,6 +213,7 @@ public static class CompanionRoster
     public static List<Companion> GetActiveParty()
     {
         if (DebugPartyOverride != null) return DebugPartyOverride;
+        if (PlayerSession.ScriptedParty != null) return PlayerSession.ScriptedParty;   // a drill's own pair
         var save = SaveManager.ActiveSave;
         if (save == null) return new List<Companion>();
         // K2 (§5b): injured companions are excluded from all three demands.

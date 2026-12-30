@@ -588,6 +588,14 @@ public partial class CampusGridManager : HexGridManager
                 var mesh = BuildingMeshLibrary.TryInstantiate(buildingId, tier, rotation);
                 if (mesh != null)
                     anchorTile.TileView.AddChild(mesh);
+
+                // Scaffolding, while the next tier's project is being paid for.
+                if (anchorTile.TileView.GetNodeOrNull(CampusScaffold.InstanceName) is Node oldScaffold)
+                    oldScaffold.Free();
+                var save = SaveManager.ActiveSave;
+                var project = CampusProjects.NextFor(save, buildingId);
+                if (project != null && CampusScaffold.Build(CampusProjects.PaidShare(save, project)) is { } scaffold)
+                    anchorTile.TileView.AddChild(scaffold);
             }
         }
     }

@@ -155,6 +155,11 @@ public class BuildingTier
     /// grants one; no new building (campus audit 5A).</summary>
     public int FieldPartyBonus = 0;
 
+    /// <summary>The campus project that raises this tier (Data/CampusProjects), or "" for a tier
+    /// bought outright. A project tier is paid for in deposits and needs its proof as well; the
+    /// price is still the one above. See CampusProjects.cs.</summary>
+    public string ProjectId = "";
+
     public List<string> RequiredBuildings = new();  // other building ids required
 
     /// <summary>Doctrines (campus_building_upgrades_design_v1 §2a): the choice a

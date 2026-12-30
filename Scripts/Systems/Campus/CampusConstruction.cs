@@ -24,7 +24,8 @@ using System.Collections.Generic;
 /// gate on IsFunctional (Tier &gt; 0 &amp;&amp; IsPlaced) either way.</summary>
 public static class CampusConstruction
 {
-    /// <summary>Buildings not yet raised (Tier 0), with their tier-1 data.
+    /// <summary>Buildings not yet raised (Tier 0), with their tier-1 data. A ruin is not one of them:
+    /// it is rebuilt where it stood, to the tier it had (TryRebuild).
     /// This is the city construct card's list. Includes unaffordable ones (the UI
     /// greys them; hiding them hides the goal).</summary>
     public static List<(BuildingSaveData save, Building template)> Unbuilt(GuildSaveData save)
@@ -33,7 +34,7 @@ public static class CampusConstruction
         if (save == null) return result;
         foreach (var b in save.Buildings)
         {
-            if (b.Tier > 0) continue;
+            if (b.Tier > 0 || b.RuinedAtTier > 0) continue;
             var t = BuildingDatabase.GetTemplate(b.Id);
             if (t != null) result.Add((b, t));
         }
@@ -50,6 +51,7 @@ public static class CampusConstruction
 
         var bs = CampusBuildings.Find(save, buildingId);
         if (bs == null) return "Not in the ledger.";
+        if (bs.RuinedAtTier > 0) return "It is a ruin. Rebuild it where it stood.";
 
         int nextTier = bs.Tier + 1;
         if (nextTier > template.MaxTier) return "Already at its final tier.";
@@ -72,11 +74,13 @@ public static class CampusConstruction
         if (bs.Tier > 0 && bs.CurrentIntegrity < bs.MaxIntegrity)
             return $"Damaged ({bs.CurrentIntegrity}/{bs.MaxIntegrity}). Repair it first.";
 
-        if (save.Gold < tierData.GoldCost)
-            return $"Needs {tierData.GoldCost}g.";
-        if (save.BuildMaterials < tierData.EffectiveMaterialsCost)
-            return $"Needs {tierData.EffectiveMaterialsCost} materials.";
-        return null;
+        // A project tier is already paid for in deposits when it can be finished, so what is asked
+        // here is whether it is paid, proved and standing (docs/eternal_academy_v1.md section 4).
+        var project = CampusProjects.Get(tierData.ProjectId);
+        if (project != null)
+            return CampusProjects.CannotFinishReason(save, project);
+
+        return CampusFunds.CannotSpendReason(save, tierData.GoldCost, tierData.EffectiveMaterialsCost);
     }
 
     /// <summary>Purchase the next tier (1 = fresh construction). The exact
@@ -101,8 +105,11 @@ public static class CampusConstruction
         if (tierData == null || CannotBuildReason(save, buildingId) != null)
             return false;
 
-        save.Gold -= tierData.GoldCost;
-        save.BuildMaterials -= tierData.EffectiveMaterialsCost;
+        var project = CampusProjects.Get(tierData.ProjectId);
+        if (project != null)
+            CampusProjects.NoteFinished(save, project);   // its deposits were the price
+        else if (!CampusFunds.SpendCapital(save, tierData.GoldCost, tierData.EffectiveMaterialsCost))
+            return false;
         if (buildingSave.Tier == 0)
             buildingSave.CurrentIntegrity = buildingSave.MaxIntegrity; // fresh build starts at full HP
         buildingSave.Tier = nextTier;
@@ -156,6 +163,60 @@ public static class CampusConstruction
         return true;
     }
 
+    // ── Rebuilding a ruin (docs/eternal_academy_v1.md section 6) ─────────
+
+    /// <summary>A ruin costs this share of the materials its tiers cost, within these bounds, and
+    /// this much more for each hex past the first.</summary>
+    public const float RebuildShare = 0.30f;
+    public const int RebuildFloor = 60;
+    public const int RebuildCeiling = 120;
+    public const int RebuildPerExtraHex = 8;
+
+    /// <summary>Materials to raise a destroyed building again at the tier it had, 0 when it is not a
+    /// ruin. Its rubble is cleared in the same step.</summary>
+    public static int RebuildCost(BuildingSaveData bs)
+    {
+        var template = bs == null || bs.RuinedAtTier <= 0 ? null : BuildingDatabase.GetTemplate(bs.Id);
+        if (template == null) return 0;
+        int spent = 0;
+        foreach (var t in template.Tiers)
+        {
+            if (t.Tier <= bs.RuinedAtTier) spent += t.EffectiveMaterialsCost;
+        }
+        int share = System.Math.Clamp((int)System.Math.Ceiling(spent * (double)RebuildShare), RebuildFloor, RebuildCeiling);
+        return share + System.Math.Max(0, template.Footprint.Count - 1) * RebuildPerExtraHex;
+    }
+
+    /// <summary>Why this ruin cannot be rebuilt now, or null when it can. Any materials will do: it is
+    /// upkeep of what the guild already earned.</summary>
+    public static string CannotRebuildReason(GuildSaveData save, BuildingSaveData bs)
+    {
+        int cost = RebuildCost(bs);
+        if (save == null || cost <= 0) return "Not a ruin.";
+        if (save.BuildMaterials < cost) return $"Rebuilding needs {cost} materials. You have {save.BuildMaterials}.";
+        return null;
+    }
+
+    /// <summary>Raise a ruin again on the ground it stood on, whole, at the tier it had. Corruption in
+    /// the ground stays.</summary>
+    public static bool TryRebuild(GuildSaveData save, string buildingId)
+    {
+        var bs = CampusBuildings.Find(save, buildingId);
+        if (CannotRebuildReason(save, bs) != null) return false;
+        int cost = RebuildCost(bs);
+        save.BuildMaterials -= cost;
+        CampusBlight.LiftRubble(save, buildingId);
+        bs.Tier = bs.RuinedAtTier;
+        bs.RuinedAtTier = 0;
+        bs.CurrentIntegrity = bs.MaxIntegrity;
+        bs.IsPlaced = true;
+        CampusBlight.Recompute(save);
+        BuildingEffectApplier.ApplyCampusEffects(save);
+        SaveManager.Save();
+        GD.Print($"[Construction] {bs.Name} rebuilt at tier {bs.Tier} for {cost} materials.");
+        return true;
+    }
+
     /// <summary>School seats (design §8c): tier 1 needs the school declared (not
     /// facets: DeclarationService deliberately keeps shards off the path to a
     /// school); later tiers need that many facets of the school. Null when clear.</summary>
@@ -179,8 +240,9 @@ public static class CampusConstruction
     /// escape hatch when siting fails AFTER the buy (PlaceBuilding requires
     /// Tier &gt; 0, so purchase must precede placement; a paid-but-unplaceable
     /// building refunds rather than stranding gold). Only steps back one tier
-    /// and refunds exactly that tier's costs.</summary>
-    public static void RefundTier(GuildSaveData save, string buildingId)
+    /// and refunds exactly that tier's costs. <paramref name="allowance"/> is what
+    /// CampusFunds.Allowance gave before the purchase, so the refund restores it too.</summary>
+    public static void RefundTier(GuildSaveData save, string buildingId, (int gold, int materials) allowance)
     {
         if (save == null) return;
         var template = BuildingDatabase.GetTemplate(buildingId);
@@ -194,6 +256,8 @@ public static class CampusConstruction
         {
             save.Gold += tierData.GoldCost;
             save.BuildMaterials += tierData.EffectiveMaterialsCost;
+            save.Cycle.FoundingGoldLeft = allowance.gold;
+            save.Cycle.FoundingMaterialsLeft = allowance.materials;
         }
         bs.Tier -= 1;
         SaveManager.Save();

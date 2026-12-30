@@ -50,6 +50,11 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   shared parts and Ondria's fight are built, not played by hand. The other six
   wait until Magos has played it. Record and open rulings:
   `claude/session_log_2026-12-28_archmage_set_pieces.md`.
+- The Eternal Academy (`docs/eternal_academy_v1.md`): campus projects paid for across
+  timelines. The first playable version is built (2026-12-29), not played by hand: Expanded
+  Stacks, Drilling Yard and Relight the Refectory. The archmage fights are paused for it.
+  Record and open rulings: `claude/session_log_2026-12-29_eternal_academy.md`.
+
 - The last four unfinished cards are in the draft pool, and every card text fits its
   card (2026-12-28). Not played by hand. Record and open rulings:
   `claude/session_log_2026-12-28_last_cards_and_card_text.md`.

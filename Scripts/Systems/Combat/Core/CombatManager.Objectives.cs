@@ -150,6 +150,7 @@ public partial class CombatManager
         _nextObjectivePoint = 0;
         _wardUnit = null;   // O3
         ResetScriptedFightState();   // C4 hook d: the fallen list is this fight's
+        ArmReliefDrill();            // the Training Grounds' drill (CombatManager.ReliefDrill.cs)
         ArmTutorialSteps();          // C4: the trial's checklist (CombatManager.Tutorial.cs)
         ArmSundering();              // S1: the Sundering's sentence and volleys (CombatManager.Sundering.cs)
         _zoneRenderer?.ClearObjectiveZone();
@@ -426,6 +427,11 @@ public partial class CombatManager
 
     private void EvaluateObjectiveRoundBoundary()
     {
+        if (DrillArmed)
+        {
+            EvaluateReliefDrill();
+            return;
+        }
         if (_objective == null && !ObjectiveWavesPending)
             return;
 
@@ -727,6 +733,9 @@ public partial class CombatManager
             }
         }
 
+        if (DrillArmed)
+            ShowDrillMarks();
+
         if (combatUI == null)
             return;
         string text = ObjectiveBannerText();
@@ -758,6 +767,8 @@ public partial class CombatManager
 
     private string ObjectiveBannerText()
     {
+        if (DrillArmed)
+            return DrillBannerText();
         if (TutorialStepsArmed)
             return TutorialBannerText();   // C4: the checklist replaces the line
         if (SunderingArmed)

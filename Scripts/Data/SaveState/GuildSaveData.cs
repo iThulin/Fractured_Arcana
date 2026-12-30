@@ -404,6 +404,11 @@ public class BuildingSaveData
     public int MaxIntegrity = 20;
     public int CurrentIntegrity = 20;
 
+    /// <summary>The tier this building had when it was destroyed, 0 when it is not a ruin. A
+    /// ruined building does nothing, so <see cref="Tier"/> is 0 as for one never built, but its
+    /// earned rank is kept here and CampusConstruction rebuilds it to that rank. Additive.</summary>
+    public int RuinedAtTier = 0;
+
     /// <summary>Applies combat damage. Clamps at 0 and, on reaching 0, destroys the
     /// building: Tier resets to 0, IsPlaced to false (campus_siege_and_defense_v1 §4b:
     /// "destroyed" and "not built" are the same state on the building record; the
@@ -420,6 +425,7 @@ public class BuildingSaveData
         if (CurrentIntegrity > 0)
             return false;
 
+        RuinedAtTier = Tier;
         Tier = 0;
         IsPlaced = false;
         return true;

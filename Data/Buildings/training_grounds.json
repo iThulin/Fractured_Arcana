@@ -16,7 +16,9 @@
 		{
 			"tier": 2,
 			"displayName": "Drilling Yard",
-			"goldCost": 150,
+			"goldCost": 110,
+			"materialsCost": 90,
+			"projectId": "training_grounds_2",
 			"description": "A third stance slot.",
 			"requiredBuildings": []
 		},

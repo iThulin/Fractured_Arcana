@@ -208,6 +208,10 @@ public partial class TimelineEndScreen : Control
         AddLine(col, $"Regalia: {RegaliaService.Owned(save).Count}");
         AddLine(col, $"Shards: {RegaliaService.ShardsCollected(save)} of {ShardsInTheSeal}");
         AddLine(col, $"Campus buildings: {built}");
+        foreach (string line in CampusProjects.CarriedLines(save))
+        {
+            AddLine(col, line);
+        }
         AddLine(col, $"Lore entries: {save.Ledger.UnlockedLoreEntries?.Count ?? 0}");
         AddLine(col, $"Anchors next timeline: {TimelineAnchors.Max(save)}", UITheme.Gold);
     }
@@ -259,8 +263,8 @@ public partial class TimelineEndScreen : Control
     /// standing are offered: a new one needs a site, and that is the hub's work.</summary>
     private void BuildLastWorks(VBoxContainer col, GuildSaveData save)
     {
-        AddLine(col, "Gold and materials do not carry over. Building upgrades do. Upgrade a building here to keep the value.", UITheme.TextSecondary);
-        AddLine(col, $"You have {save.Gold} gold and {save.BuildMaterials} materials.", UITheme.Gold);
+        AddLine(col, "Gold and materials do not carry over. Building upgrades do, and so does what you pay into a project. Spend here to keep the value.", UITheme.TextSecondary);
+        AddLine(col, CampusFunds.Line(save), UITheme.Gold);
 
         var scroll = new ScrollContainer
         {
@@ -294,6 +298,22 @@ public partial class TimelineEndScreen : Control
             var tier = template.Tiers.Find(t => t.Tier == next);
             if (tier == null)
             {
+                continue;
+            }
+            var project = CampusProjects.NextFor(save, b.Id);
+            if (project != null)
+            {
+                var box = new VBoxContainer();
+                box.AddThemeConstantOverride("separation", 4);
+                list.AddChild(box);
+                CampusProjectCard.Fill(box, save, project, line => _notice = line, () =>
+                {
+                    if (!_transitioning)
+                    {
+                        Rebuild();
+                    }
+                }, onDrill: null);
+                offered++;
                 continue;
             }
             string reason = CampusConstruction.CannotBuildReason(save, b.Id);

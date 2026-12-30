@@ -48,6 +48,8 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     // Grand Hall's: the charters it holds), and for a door building its door as Enter.
     private const string GrandHallId = "grand_hall";
     private VBoxContainer _doctrineBox;
+    /// <summary>The campus project that raises the next tier, or in the Grand Hall the list of them.</summary>
+    private VBoxContainer _projectBox;
     private ToastManager _toasts;
     private Action _enter;
 
@@ -211,6 +213,10 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
             _doctrineBox.AddThemeConstantOverride("separation", 4);
             vbox.AddChild(_doctrineBox);
 
+            _projectBox = new VBoxContainer();
+            _projectBox.AddThemeConstantOverride("separation", 4);
+            vbox.AddChild(_projectBox);
+
             vbox.AddChild(new HSeparator());
             RefreshUpgradeStrip();
         }
@@ -229,6 +235,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         AddChild(toasts);
         _toasts = toasts;
         RefreshDoctrines();
+        RefreshProject();
 
         // The seam. Host routes scene changes / confirm dialogs. For a single floated panel,
         // "refresh all" means "redraw me" (panels call it from button handlers after a mutation).
@@ -299,6 +306,13 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
             return;
         }
 
+        // A project tier is paid and finished in its own block below.
+        if (CampusProjects.NextFor(save, _buildingId) != null)
+        {
+            _upgradeBtn.Visible = false;
+            return;
+        }
+
         string reason = CampusConstruction.CannotBuildReason(save, _buildingId);
         var next = template.Tiers.Find(t => t.Tier == bs.Tier + 1);
         if (bs.Tier >= template.MaxTier || next == null)
@@ -324,6 +338,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
             {
                 RefreshUpgradeStrip();
                 RefreshDoctrines();
+                RefreshProject();
                 _panel?.Refresh();
             }
             return;
@@ -332,6 +347,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         {
             RefreshUpgradeStrip();
             RefreshDoctrines();   // the third tier brings the doctrines
+            RefreshProject();
             _panel?.Refresh();   // tier-gated panel content (e.g. Workshop verbs) updates live
             _onBuildingChanged?.Invoke();   // tier-keyed mesh re-stamps (2026-08-13)
         }
@@ -343,6 +359,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         {
             RefreshUpgradeStrip();
             RefreshDoctrines();
+            RefreshProject();
             _panel?.Refresh();              // a relit doctrine changes the panel's verbs
             _onBuildingChanged?.Invoke();   // the stain on the map lifts
         }
@@ -365,6 +382,30 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
             RefreshDoctrines();
             _panel?.Refresh();   // a doctrine changes some panels' verbs
         });
+    }
+
+    /// <summary>The next tier's project under the doctrines, or the Grand Hall's list of projects.</summary>
+    private void RefreshProject()
+    {
+        if (_projectBox == null)
+            return;
+        var save = SaveManager.ActiveSave;
+        if (_buildingId == GrandHallId)
+        {
+            CampusProjectCard.FillList(_projectBox, save, RefreshProject);
+            return;
+        }
+        CampusProjectCard.Fill(_projectBox, save, CampusProjects.NextFor(save, _buildingId),
+            say: line => _toasts?.Push(line, QuestToastKind.Progress),
+            onChanged: () =>
+            {
+                RefreshUpgradeStrip();
+                RefreshDoctrines();
+                RefreshProject();
+                _panel?.Refresh();
+                _onBuildingChanged?.Invoke();
+            },
+            onDrill: () => ReliefDrill.Launch(GetTree(), SaveManager.ActiveSave));
     }
 
     /// <summary>Close the floated panel and hand control back to the city view via

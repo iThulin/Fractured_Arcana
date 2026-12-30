@@ -48,6 +48,8 @@ public static class SessionReset
         EncounterContextCarrier.Clear();
         NegotiationContext.Clear();
         RunResultData.Clear();
+        PlayerSession.ScriptedParty = null;
+        ReliefDrill.Forget();
         SiegeBlightReport.Clear();
         ConvergenceState.LastFightParty = null;
         ConvergenceState.UsedThisFight.Clear();

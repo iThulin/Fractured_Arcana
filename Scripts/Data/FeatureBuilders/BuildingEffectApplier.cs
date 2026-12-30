@@ -39,6 +39,11 @@ public static class BuildingEffectApplier
 
         if (save == null) return bonuses;
 
+        // Several screens call this in one visit. Counting from the base each time keeps a
+        // building's discount from being taken again on every one of them.
+        PlayerSession.CardSlotCost = PlayerSession.BaseCardSlotCost;
+        PlayerSession.DisenchantSplinterBonus = 0;
+
         foreach (var buildingSave in save.Buildings)
         {
             if (!buildingSave.IsFunctional) continue; // owned but unsited grants nothing

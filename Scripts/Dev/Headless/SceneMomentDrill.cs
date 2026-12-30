@@ -40,7 +40,7 @@ public partial class SceneMomentDrill : Node
     private int _failures;
     private string _copy;
 
-    internal static void Start(Node host)
+    internal static void Start(Node host, bool campus = false)
     {
         if (Directory.Exists(ProjectSettings.GlobalizePath("user://saves")))
         {
@@ -48,14 +48,14 @@ public partial class SceneMomentDrill : Node
             host.GetTree().Quit(1);
             return;
         }
-        host.GetTree().Root.CallDeferred(Node.MethodName.AddChild, new SceneMomentDrill { Name = "SceneMomentDrill" });
+        host.GetTree().Root.CallDeferred(Node.MethodName.AddChild, new SceneMomentDrill { Name = "SceneMomentDrill", Campus = campus });
     }
 
     public override async void _Ready()
     {
         try
         {
-            await Run();
+            await (Campus ? RunCampusProjects() : Run());
         }
         catch (Exception e)
         {

@@ -1,0 +1,37 @@
+{
+  "id": "training_grounds_2",
+  "buildingId": "training_grounds",
+  "targetTier": 2,
+  "name": "Drilling Yard",
+  "rewardSummary": "Every martial gains a third stance slot.",
+  "need": "the relief drill passed, or the drill manual brought home",
+  "site": {
+    "name": "the drill manual",
+    "title": "The Drill Manual",
+    "body": "A garrison left in a hurry and left its strongbox behind. The lock has been worked at. Through the split lid you can see the Academy's drill manual, the edition with the relief diagrams. The people working at the lock have stopped to watch you.",
+    "leave": "Leave the strongbox",
+    "leaveResult": "You leave the manual where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "drill",
+      "pattern": "demonstration",
+      "event": "relief_drill",
+      "credit": "T",
+      "drill": true,
+      "summary": "Pass the relief drill at the Training Grounds",
+      "label": "Run the relief drill"
+    },
+    {
+      "id": "manual",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the drill manual",
+      "summary": "Bring home the drill manual",
+      "label": "Take the manual (start a fight)",
+      "result": "You put a hand on the strongbox, and they put their hands on their weapons."
+    }
+  ]
+}

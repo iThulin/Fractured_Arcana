@@ -313,7 +313,8 @@ public partial class EncounterRouter : Node
         // C1: on_combat_end, won or lost, for every fight that comes back through the router
         // (the expedition's, the campus's and the strategic map's alike). Debug fights never
         // reach here, and the scheduler is silent through the prologue's.
-        ChronicleScheduler.RaiseCombatEnd(playerWon, AttributedArchmageId());
+        if (PlayerSession.ScriptedParty == null)   // a campus drill is practice, not a story beat
+            ChronicleScheduler.RaiseCombatEnd(playerWon, AttributedArchmageId());
         SavedWeather = WeatherType.Clear; // W3: don't leak weather into the next fight
         GoldReward = Mathf.RoundToInt(CalculateGoldRewardForTier(_currentTier) * SavedGoldMult);
         if (playerWon && LastOutcome != null)

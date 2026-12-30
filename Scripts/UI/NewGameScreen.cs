@@ -950,6 +950,7 @@ public partial class NewGameScreen : Control
         var scen = StartScenarioLoader.Load(_selectedScenarioId) ?? StartScenarioLoader.Default();
         save.Ledger.FoundingScenario = scen;
         save.Cycle.Gold = Mathf.Max(0, save.Cycle.Gold + scen.StartingGold);
+        save.Cycle.FoundingGoldLeft = save.Cycle.Gold;   // the scenario's stipend is part of the grant
 
         // Store wizard name on save
 

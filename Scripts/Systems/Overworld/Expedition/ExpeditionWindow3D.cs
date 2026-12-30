@@ -83,6 +83,8 @@ public partial class ExpeditionWindow3D : Node3D
     /// host supplies the signal its tooltip gives, so label and tooltip never
     /// disagree. When null, the label falls back to the POI kind.</summary>
     public System.Func<Vector2I, string> LureLabel;
+    /// <summary>Is this beacon the pinned campus project's site? It takes the objective's colour.</summary>
+    public System.Func<Vector2I, bool> LureIsProject;
 
     /// <summary>The field, P4 (world-offset coord in): 1 a guard stands here, 2 a guard holds
     /// this ground, 3 the edge of the outing's province, 0 nothing.</summary>
@@ -3365,7 +3367,7 @@ void fragment() {
     /// so the next rebuild frees them with the dabs.</summary>
     private void AddLureBeacon(Vector2I c, TileOverlay ov, Vector3 markerPos)
     {
-        Color tint = ov.Objective ? UITheme.POIObjective : PoiColor(ov.Poi);
+        Color tint = ov.Objective || LureIsProject?.Invoke(c) == true ? UITheme.POIObjective : PoiColor(ov.Poi);
         var column = new MeshInstance3D
         {
             Mesh = new CylinderMesh
