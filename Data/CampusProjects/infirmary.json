@@ -1,0 +1,13 @@
+{
+  "id": "infirmary",
+  "landmarkId": "infirmary",
+  "restoredFlag": "campus_infirmary_complete",
+  "evidenceFlag": "infirmary_reagents_recovered",
+  "encounterId": "recover_infirmary_reagents",
+  "name": "Hold the Mending",
+  "rewardSummary": "Once each moon, one injured companion recovers 1 moon sooner.",
+  "need": "heartleaf and stillwater moss",
+  "site": {
+    "name": "the planted stand"
+  }
+}

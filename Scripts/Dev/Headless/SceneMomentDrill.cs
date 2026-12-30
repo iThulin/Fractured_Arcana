@@ -68,7 +68,7 @@ public partial class SceneMomentDrill : Node
 
     private void Check(string what, bool pass, string detail = "")
     {
-        GD.Print($"[MomentDrill] [{(pass ? "PASS" : "FAIL")}] {what}{(pass || detail.Length == 0 ? "" : ": " + detail)}");
+        GD.Print($"[MomentDrill] [{(pass ? "PASS" : "FAIL")}] {what}{(pass || string.IsNullOrEmpty(detail) ? "" : ": " + detail)}");
         if (!pass)
         {
             _failures++;

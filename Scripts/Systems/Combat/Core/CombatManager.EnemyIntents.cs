@@ -378,6 +378,7 @@ public partial class CombatManager
             UpdateIntentDisplay(enemy);
         }
 
+        ReadStudiedFaction();   // the Observatory's reading (CombatManager.StudiedFaction.cs)
         LogMarkerLegend();
         RefreshThreatTiles();
 

@@ -160,8 +160,8 @@ half the price, and a second when it is paid in full.
   stand-in model, so a prop would be the first piece of real campus art.
 - From the document's section 4: refusing to deploy while the deck is under its minimum
   after Thin Deck ends, and temporary fillers for a small collection.
-- Work package 4: the other five restored landmarks, the celebration, ruin recovery
-  missions, emergency cleansing.
+- From section 14: finished art for the courtyard table and the restored landmarks. The
+  table is built from plain shapes.
 - Work package 5: school seats. Work package 6: appointments, grounds, links,
   keepsakes. Work package 7: art and tuning.
 
@@ -225,3 +225,79 @@ project. `CycleState.ProjectNotes` lists what each party has shown, as
 4. **A controlled breach is held for four rounds.** It uses the survive goal, which any
    battlefield can host.
 5. **The dispatch needs the pin.** It is something the party is given to carry.
+
+## 14. Restoration and recovery (work package 4)
+
+### The six services
+
+A restored landmark is a door. It reads only its permanent completion flag, so a guild
+that restored one before this version has its service at once. The restoration page is
+followed straight away by the service, so its first use is offered on the spot.
+
+| Landmark | Service | How often |
+|---|---|---|
+| Refectory | A meal for every party (section 7). | Every expedition. |
+| Belfry | Names the court closest to opening the Teleport Sigil: what it knows of the pattern, how much is needed, and what it gains each moon. Sends one alert when a court is a moon from knowing it. | Always. |
+| Infirmary | One injured companion recovers one moon sooner. Raises nobody. | Once a moon. |
+| Observatory | Opens the Hall of Records. Also names one faction the guild has beaten before: the first fight of each expedition with that faction in it shows its enemies' plans for round 1. | Every expedition. |
+| Gatehouse | Takes up to 10 off the first hit to a campus building's integrity. Breaking the Sigil's circle by choice does not use it. | Once a timeline. |
+| Library Wing | Brings one commission a moon closer, and delivers it at zero. Before commissions open it shows one card they could find, and pins the Library's project. | Once a timeline. |
+
+Knowing the pattern is not an attack. A court that knows it has a 40% chance each moon,
+and the Belfry says so.
+
+The five landmarks that need something from the field can be pinned like a project, so an
+expedition can always find it. The Library Wing needs nothing from outside.
+
+### The Academy Wakes
+
+When all six are restored, in any order:
+
+- One celebration page is shown in the home city, after any story page that is waiting.
+  It is shown once ever, and closing it costs nothing.
+- A table with twenty-seven places stands on open ground in the courtyard, and warm
+  lamps light the six landmarks. Both are permanent and change no rule.
+- The Grand Hall's card names the three empty chairs. A name is only a label.
+- The Grand Hall's card keeps three doctrine layouts. Using one shows first what changes,
+  which halls are missing, whether there is room, and the total cost. It is applied
+  whole or not at all.
+
+### Ruins and overrun halls
+
+**Recovery.** While a ruin costs more materials than the guild has, one recovery fight a
+moon can be fought at home. Winning takes 40 materials off that ruin's price, for good.
+Nothing is paid out, so it cannot be farmed.
+
+**Emergency cleansing.** While a hall is overrun and no overrun hall can be cleansed with
+what the guild has, one cleansing fight a moon can be fought at home. Winning lowers one
+chosen hall's ground by one step, which reopens it.
+
+Both are the same fight: keep one person alive for four rounds, or beat every enemy
+sooner. The home party fights it. Won or lost it is that moon's fight. It pays no
+gold, splinters, materials or card, and losing it spends no Anchor. A fight closed
+before it ends does not count. Both are offered in the Grand Hall's card, which always
+works. The ruin's own row and the overrun hall's own card offer them too.
+
+**Commissions** stand still while the Library is below tier 2, overrun or a ruin. They
+keep their gold and the moons they had left.
+
+### What is saved
+
+No new struct. Timeline: `InfirmaryMoon`, `RecoveryMoon`, `CleansingMoon`,
+`StudiedFaction`, `PartyStudies`, `GatehouseSpent`, `LibraryWingSpent`, `CampusFight`.
+Ledger: `CampusDevelopment.CelebrationSeen`, `.Chairs`, `.DoctrineLayouts`.
+Building: `RecoveryPaid`. The three moon stamps are cleared when the year turns.
+
+### Differences from the document, and why
+
+1. **An enemy type is a faction.** The Hall of Records keeps kills by faction, and no
+   record of single enemies exists. A new one would start empty on every save.
+2. **A lost fight uses the moon, and spends no Anchor.** Any other lost fight with the
+   wizard in it spends one. This is the way back for a guild that is already losing, so
+   its price is time.
+3. **A layout leaves out a hall that cannot hold its doctrine** and says so, rather than
+   refusing the rest. Room and cost still refuse the whole layout.
+4. **Recovery always takes off 40** (or what is left). The document says "up to 40" and
+   gives nothing to scale it by.
+5. **The umbrella quest shows after the first landmark visit.** It waited for the
+   Refectory, so restoring the Refectory last hid it.

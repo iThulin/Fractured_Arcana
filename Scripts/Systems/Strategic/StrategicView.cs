@@ -287,6 +287,7 @@ public partial class StrategicView : Node2D
         // Marginalia counts every fight won, and the fights launched from this scene
         // (defences, districts, portal strikes, the finale) all come back here.
         CommitMapFightKills();
+        ConsumeCampusRecovery();   // a fight for a ruin or an overrun hall (StrategicView.CampusServices.cs)
 
         // A returning Convergence combat resolves the finale before
         // anything renders, so the outcome beat lands on the map the
@@ -1828,20 +1829,11 @@ public partial class StrategicView : Node2D
         }
 
         var enc = lm.GetEncounter(save.HasFlag);
-        if (enc == null && landmarkId == "refectory" && CampusMeals.Open(save))
-        {
-            ShowMealPicker();
-            return;
-        }
         if (enc == null)
         {
-            // Restoration complete. If this landmark is now a door (restored Observatory →
-            // Hall of Records), open it in place like a building; otherwise acknowledge and stop.
-            var dest = CampusLocationRegistry.ForLandmark(landmarkId);
-            if (dest.Panel.HasValue && HomeBuildingPanelHost.CanFloat(dest.Panel.Value))
+            // Restoration complete: the landmark is a door (StrategicView.CampusServices.cs).
+            if (ShowLandmarkDoor(landmarkId, coord))
             {
-                ShowFloatingPanel(dest.Panel.Value, buildingId: "", titleOverride: lm.DisplayName);
-                _atlas3D?.FocusHomeBuilding(coord);
                 return;
             }
             EnsureCityExploreToasts();
@@ -1854,8 +1846,7 @@ public partial class StrategicView : Node2D
         ShowFloatedPanelNarrative(enc, onApplied: () =>
         {
             _atlas3D?.RefreshCityGrowth();
-            if (landmarkId == "refectory" && CampusMeals.Open(save))
-                ShowMealPicker();   // the ovens are lit: choose the first meal at once
+            ShowLandmarkDoor(landmarkId, coord);   // just restored: its service is offered at once
         });
     }
 
@@ -2148,6 +2139,7 @@ public partial class StrategicView : Node2D
                 AddLandRow(vbox, $"{name} is a ruin. Rebuilding returns it to tier {bs.RuinedAtTier} where it stood, and clears its rubble.",
                            $"Rebuild ({CampusConstruction.RebuildCost(bs)} materials)",
                            CampusConstruction.CannotRebuildReason(save, bs), () => OnRebuildPicked(id));
+                CampusRecoverySection.AddFight(vbox, save, CampusRecovery.Recover, id);
                 continue;
             }
             int cost = CampusBlight.RubbleCost(save, id);
@@ -3551,6 +3543,8 @@ public partial class StrategicView : Node2D
         var enc = ChronicleScheduler.DrainIfQuiet(screen);
         if (enc != null)
             ShowFloatedPanelNarrative(enc);
+        else
+            ShowCelebration();   // after any story page that is waiting
     }
 
     /// <summary>Nothing modal is up: no panel, card, dialog, overlay, march or menu.</summary>

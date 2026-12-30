@@ -185,6 +185,27 @@ public class CycleState
     /// <summary>The meal each party still carries, as "lunch:1" or "supper:2", by party id.</summary>
     public Dictionary<string, string> PartyMeals = new();
 
+    // ── Restored landmarks and recovery (docs/eternal_academy_v1.md section 14) ──
+    /// <summary>The moon the Infirmary, the recovery fight and the cleansing fight were last used in, 0
+    /// for not yet. Cleared when the year turns (YearTurn).</summary>
+    public int InfirmaryMoon = 0;
+    public int RecoveryMoon = 0;
+    public int CleansingMoon = 0;
+
+    /// <summary>The faction chosen at the Observatory, by its id, or "" for none.</summary>
+    public string StudiedFaction = "";
+
+    /// <summary>The faction each party in the field can still read once, by party id.</summary>
+    public Dictionary<string, string> PartyStudies = new();
+
+    /// <summary>True once the Gatehouse has taken its hit, or the Library Wing has hurried a
+    /// commission, this timeline.</summary>
+    public bool GatehouseSpent = false;
+    public bool LibraryWingSpent = false;
+
+    /// <summary>The recovery or cleansing fight now being fought, as "kind|building", or "".</summary>
+    public string CampusFight = "";
+
     // ── Charters (campus_building_upgrades_design_v1 §2b) ──────────────
     /// <summary>The doctrines this timeline has chartered at the Grand Hall, one
     /// entry per building. Per cycle on purpose: a new timeline starts with none,

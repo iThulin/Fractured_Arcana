@@ -383,6 +383,9 @@ public partial class CampusGridManager : HexGridManager
             if (stale.TileView?.GetNodeOrNull(BuildingMeshLibrary.InstanceName) is Node staleMesh)
                 staleMesh.QueueFree();
         }
+        foreach (var node in _wakeProps)
+            if (IsInstanceValid(node)) node.QueueFree();
+        _wakeProps.Clear();
         _landmarkAtHex.Clear();
         _landmarkStateAtHex.Clear();
 
@@ -466,6 +469,45 @@ public partial class CampusGridManager : HexGridManager
                     tile.TileView.AddChild(lmMesh);
             }
         }
+        DressWokenAcademy(hasFlag);
+    }
+
+    /// <summary>The table and lamps of the restored academy, to take away on the next restamp.</summary>
+    private readonly List<Node> _wakeProps = new();
+
+    /// <summary>All six landmarks restored (docs/eternal_academy_v1.md section 14): a lamp at each, and the
+    /// table on the open tile nearest the middle of the campus.</summary>
+    private void DressWokenAcademy(System.Func<string, bool> hasFlag)
+    {
+        foreach (string id in CampusLandmarkServices.Six)
+            if (!hasFlag(CampusLandmarkRegistry.Get(id).RestoredFlag))
+                return;
+
+        TileData best = null;
+        foreach (var (coord, tile) in Tiles)
+        {
+            if (tile.TileView == null) continue;
+            if (System.Array.IndexOf(CampusLandmarkServices.Six, _landmarkAtHex.GetValueOrDefault(coord, "")) >= 0)
+            {
+                CampusCourtyard.Light(tile.TileView);
+                _wakeProps.Add(tile.TileView.GetNode(CampusCourtyard.LampName));
+            }
+            bool open = _buildableMask.GetValueOrDefault(coord) && _buildingAtHex.GetValueOrDefault(coord, "") == ""
+                        && tile.IsWalkable;
+            if (open && (best == null || NearerMiddle(coord, best.Axial)))
+                best = tile;
+        }
+        if (best != null)
+        {
+            CampusCourtyard.SetTable(best.TileView, ShowNameLabels);
+            _wakeProps.Add(best.TileView.GetNode(CampusCourtyard.TableName));
+        }
+    }
+
+    private bool NearerMiddle(Vector2I a, Vector2I b)
+    {
+        int da = Distance(a, Vector2I.Zero), db = Distance(b, Vector2I.Zero);
+        return da != db ? da < db : a.X != b.X ? a.X < b.X : a.Y < b.Y;
     }
 
     private void ClearTiles()

@@ -409,6 +409,10 @@ public class BuildingSaveData
     /// earned rank is kept here and CampusConstruction rebuilds it to that rank. Additive.</summary>
     public int RuinedAtTier = 0;
 
+    /// <summary>Materials that recovery fights have already taken off this ruin's price
+    /// (CampusRecovery). Cleared when it is rebuilt. Additive.</summary>
+    public int RecoveryPaid = 0;
+
     /// <summary>Applies combat damage. Clamps at 0 and, on reaching 0, destroys the
     /// building: Tier resets to 0, IsPlaced to false (campus_siege_and_defense_v1 §4b:
     /// "destroyed" and "not built" are the same state on the building record; the
@@ -426,6 +430,7 @@ public class BuildingSaveData
             return false;
 
         RuinedAtTier = Tier;
+        RecoveryPaid = 0;
         Tier = 0;
         IsPlaced = false;
         return true;

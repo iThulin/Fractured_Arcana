@@ -316,6 +316,10 @@ public static class UITheme
     public static readonly Color LandmarkTintRestored = new Color(0.45f, 0.80f, 0.55f, 1f);
     public const float LandmarkTintStrength = 0.45f;
 
+    /// <summary>The restored academy's lamps and courtyard table (CampusCourtyard).</summary>
+    public static readonly Color CampusLampLight = new Color(1.00f, 0.78f, 0.45f, 1f);
+    public static readonly Color CampusTableWood = new Color(0.42f, 0.28f, 0.18f, 1f);
+
     // ── Campus building name labels ──────────────────────────────────────
     // A three-colour vocabulary on the campus map, readable before any building meshes
     // exist: GOLD (LandmarkTint* above) = quest site with a restoration arc;

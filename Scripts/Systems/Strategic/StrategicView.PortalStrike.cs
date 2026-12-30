@@ -48,6 +48,7 @@ public partial class StrategicView
                 "near the rift, and their ritualists will channel blight into the ground. Strike a ritualist to " +
                 "break the channel. Lose, and they loot the campus too: the Sigil and another building are damaged and " +
                 $"{TeleportSigil.GoldTakenPercent}% of the gold goes with them.\n\n" +
+                CampusLandmarkServices.WardLine(SaveManager.ActiveSave) +
                 "Break the circle: no fight. The Sigil takes the damage alone and their pattern is useless.",
         };
         dialog.Confirmed += () => { _portalOfferOpen = false; dialog.QueueFree(); LaunchPortalStrike(); };

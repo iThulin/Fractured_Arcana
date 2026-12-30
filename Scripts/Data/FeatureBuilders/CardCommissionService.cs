@@ -226,6 +226,7 @@ public static class CardCommissionService
     {
         var list = save?.Ledger?.CardCommissions;
         if (list == null || list.Count == 0) return 0;
+        if (!ArchivesAvailable(save)) return 0;   // paused: see Paused
 
         int unlocked = 0;
         // Iterate a copy so settlement can mutate the live list safely.
@@ -237,6 +238,22 @@ public static class CardCommissionService
                 unlocked += Settle(save, c);
         }
         return unlocked;
+    }
+
+    /// <summary>True while research stands still: the Library is a ruin, overrun or below the tier
+    /// that takes commissions. Each keeps its gold and its moons left
+    /// (docs/eternal_academy_v1.md section 14).</summary>
+    public static bool Paused(GuildSaveData save)
+        => save?.Ledger?.CardCommissions is { Count: > 0 } && !ArchivesAvailable(save);
+
+    /// <summary>The restored Library Wing: bring one commission a moon closer, and settle it at zero.
+    /// Returns true when it arrived.</summary>
+    public static bool Hurry(GuildSaveData save, CardCommission c)
+    {
+        c.LunationsRemaining--;
+        if (c.LunationsRemaining > 0) return false;
+        Settle(save, c);
+        return true;
     }
 
     /// <summary>

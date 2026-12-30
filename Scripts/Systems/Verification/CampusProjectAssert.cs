@@ -152,7 +152,7 @@ public static class CampusProjectAssert
 
     private static void AssertDefinitions()
     {
-        Check($"every project loads ({CampusProjects.All().Count})", CampusProjects.All().Count == 25);
+        Check($"every project loads ({CampusProjects.All().Count})", CampusProjects.All().Count == 29);
         foreach (var def in CampusProjects.All())
         {
             Check($"{def.Id} is sound", CampusProjects.Fault(def) == null);

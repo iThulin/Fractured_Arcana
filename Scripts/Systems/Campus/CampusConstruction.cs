@@ -172,9 +172,14 @@ public static class CampusConstruction
     public const int RebuildCeiling = 120;
     public const int RebuildPerExtraHex = 8;
 
+    /// <summary>Materials still to pay to raise a ruin: its price less what recovery fights have taken
+    /// off it.</summary>
+    public static int RebuildCost(BuildingSaveData bs)
+        => System.Math.Max(0, RebuildPrice(bs) - (bs?.RecoveryPaid ?? 0));
+
     /// <summary>Materials to raise a destroyed building again at the tier it had, 0 when it is not a
     /// ruin. Its rubble is cleared in the same step.</summary>
-    public static int RebuildCost(BuildingSaveData bs)
+    public static int RebuildPrice(BuildingSaveData bs)
     {
         var template = bs == null || bs.RuinedAtTier <= 0 ? null : BuildingDatabase.GetTemplate(bs.Id);
         if (template == null) return 0;
@@ -191,8 +196,8 @@ public static class CampusConstruction
     /// upkeep of what the guild already earned.</summary>
     public static string CannotRebuildReason(GuildSaveData save, BuildingSaveData bs)
     {
+        if (save == null || RebuildPrice(bs) <= 0) return "Not a ruin.";
         int cost = RebuildCost(bs);
-        if (save == null || cost <= 0) return "Not a ruin.";
         if (save.BuildMaterials < cost) return $"Rebuilding needs {cost} materials. You have {save.BuildMaterials}.";
         return null;
     }
@@ -208,6 +213,7 @@ public static class CampusConstruction
         CampusBlight.LiftRubble(save, buildingId);
         bs.Tier = bs.RuinedAtTier;
         bs.RuinedAtTier = 0;
+        bs.RecoveryPaid = 0;
         bs.CurrentIntegrity = bs.MaxIntegrity;
         bs.IsPlaced = true;
         CampusBlight.Recompute(save);

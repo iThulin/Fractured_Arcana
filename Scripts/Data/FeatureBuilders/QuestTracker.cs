@@ -198,6 +198,8 @@ public static class QuestTracker
                 if (sps != null) foreach (var sp in sps) if (sp.Source == "Secured") n++;
                 return n;
             }
+            case "landmarks_met":
+                return CampusLandmarkServices.Met(save);
             case "fragments_collected":
                 return RegaliaService.ShardsCollected(save);
             case "lore_count":

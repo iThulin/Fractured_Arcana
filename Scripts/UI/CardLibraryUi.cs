@@ -451,7 +451,9 @@ public partial class CardLibraryUi : Control
             var pending = new Label
             {
                 Text = $"Under research at the Library, {existing.LunationsRemaining} " +
-                       $"moon(s) remain. It enters the draft pool on completion.",
+                       $"moon(s) remain. It enters the draft pool on completion." +
+                       (CardCommissionService.Paused(save)
+                           ? " Paused until the Library works at tier 2 again." : ""),
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
             pending.AddThemeFontSizeOverride("font_size", UITheme.CampusTinyFontSize);

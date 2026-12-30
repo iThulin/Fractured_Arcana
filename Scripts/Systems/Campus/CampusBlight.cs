@@ -272,6 +272,14 @@ public static class CampusBlight
         var (mats, splinters) = CleanseCost(b);
         save.BuildMaterials -= mats;
         save.ArcaneSplinters -= splinters;
+        GD.Print($"[CampusBlight] {b.Name}: cleansing paid with {mats} materials and {splinters} splinters.");
+        return LiftOneStep(save, b);
+    }
+
+    /// <summary>Lower a building's ground one step at no cost of its own. A paid cleansing and a won
+    /// cleansing fight both end here. Returns the report line.</summary>
+    public static string LiftOneStep(GuildSaveData save, BuildingSaveData b)
+    {
         // A foundational building reads at most Blighted, so ground deeper than that
         // under it is first brought to the cap: one paid step always shows.
         var template = BuildingDatabase.GetTemplate(b.Id);
@@ -283,7 +291,7 @@ public static class CampusBlight
         Recompute(save);
         SaveManager.Save();
         RaiseChanged();
-        GD.Print($"[CampusBlight] {b.Name} cleansed to {LevelName(b.BlightLevel)} ({mats}m, {splinters} splinters).");
+        GD.Print($"[CampusBlight] {b.Name} cleansed to {LevelName(b.BlightLevel)}.");
         return b.BlightLevel == 0
             ? $"The ground under {b.Name} is clean again."
             : $"The ground under {b.Name} lifts to {LevelName(b.BlightLevel).ToLowerInvariant()}.";
@@ -341,6 +349,10 @@ public static class CampusBlight
         if (save == null || cost <= 0)
         {
             return "No rubble.";
+        }
+        if (CampusBuildings.Find(save, buildingId)?.RuinedAtTier > 0)
+        {
+            return "It is a ruin. Rebuilding it clears its rubble.";   // never charged for twice
         }
         if (save.BuildMaterials < cost)
         {
