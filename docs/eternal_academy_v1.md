@@ -154,6 +154,8 @@ half the price, and a second when it is paid in full.
 4. **Prices stay as they are. The starting purse was too large** (section 2).
 5. **Each site finished without a fight brings home about 5 building materials**
    (section 17).
+6. **Halls need no open path to the Gatehouse Yard.** Only landmarks are kept clear
+   (section 16).
 
 ## 12. Not built yet
 
@@ -413,9 +415,8 @@ Put to Magos 2026-12-30. Built as below unless ruled otherwise.
   of 60 degrees. It keeps its tiers, its damage and what was paid into its project.
 - It cannot move while its ground is corrupted, while an attack through the Sigil is waiting,
   or while a party's expedition is being played. The corruption stays in the ground.
-- No hall may be put where it would cut another off from the Gatehouse Yard, or where it
-  could not be reached itself. Buildings and ponds block the way and nothing else does. A
-  hall that is cut off already never blocks a move. This is asked of new buildings as well.
+- Halls may stand wall to wall, and none needs a way to the Gatehouse Yard. Only landmarks
+  are kept clear: nothing can be built on one. This goes for new buildings as well.
 - The card says which connections the move brings into range or takes out of it.
 
 ### Connections
@@ -467,7 +468,9 @@ Only new fields. `CampusDevelopment`: `Links`, `RemoteLinks`, `RefineMark`, `Hon
    document asks for new tags on each companion.
 2. **The Observatory's connection names a faction**, because the game keeps no record of
    single enemies.
-3. **The way in is the Gatehouse Yard.** The document's dock is not in the game.
+3. **No hall needs an open path.** The document asks for one, and it was first built that way,
+   from the Gatehouse Yard. Magos ruled on 2026-12-30 to keep only the landmarks clear: no
+   fight or system uses the path, and it left room for 6 more halls at the start at best. Now there are 10 free hexes.
 4. **An honor stands at a building** instead of on separate sockets, so there is one place to
    choose and nothing new to find on the map.
 5. **Every finished story gives a keepsake by itself**, a portrait until you choose another

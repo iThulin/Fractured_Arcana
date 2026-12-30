@@ -26,6 +26,7 @@ using System.Text.Json;
 public static class CampusLifeAssert
 {
     private const string Library = "arcane_library";
+    private const string GateId = "gatehouse_yard";
     private const string Project = "arcane_library_2";
 
     private static StringBuilder _sb;
@@ -71,7 +72,7 @@ public static class CampusLifeAssert
         save.Cycle.Gold = 1000;
         save.Cycle.BuildMaterials = 1000;
         Stand(save, Charters.GrandHallId, 1, 0, 0);
-        Stand(save, CampusGrounds.GateId, 1, -1, 0);
+        Stand(save, GateId, 1, -1, 0);
         return save;
     }
 
@@ -174,35 +175,8 @@ public static class CampusLifeAssert
     private static void AssertGrounds()
     {
         var save = Guild();
-        var map = save.Ledger.CampusMap;
         var one = Stand(save, Library, 2, 1, 0);
-        string Cuts(string id, int q, int r) => CampusGrounds.CutsOff(map, save.Buildings, id, new List<Vector2I> { new(q, r) });
-        Check("open ground cuts nothing off", Cuts("scriptorum", 2, 0) == null);
-
-        // Close a ring round one hex, all but a last gap, with buildings that stand elsewhere in play.
-        var ring = Enumerable.Range(0, 6).Select(i => new Vector2I(3, 0) + CampusGrounds.Way(i)).ToList();
-        var open = map.Tiles.Select(t => new Vector2I(t.Q, t.R)).ToHashSet();
-        Check("the test's ring is on the campus", ring.Count(open.Contains) >= 4 && open.Contains(new Vector2I(3, 0)));
-        one.Q = 3;
-        one.R = 0;
-        // The gap comes last, and has to have the rest of the campus beside it.
-        int Outside(Vector2I h) => Enumerable.Range(0, 6).Select(i => h + CampusGrounds.Way(i)).Count(n => open.Contains(n) && !ring.Contains(n) && n != new Vector2I(3, 0));
-        var walls = ring.Where(open.Contains).OrderBy(Outside).ToList();
-        string[] ids = { "scriptorum", "embassy", "undercroft", "training_grounds", "courier_station", "dissolution_chamber" };
-        for (int i = 0; i < walls.Count - 1; i++)
-        {
-            Stand(save, ids[i], 1, walls[i].X, walls[i].Y);
-        }
-        string last = ids[walls.Count - 1];
-        Vector2I gap = walls[^1];
-        Check("the last gap may not be closed", Cuts(last, gap.X, gap.Y) is { } cut && cut != BuildingDatabase.GetTemplate(last).Name, Cuts(last, gap.X, gap.Y));
-        Stand(save, last, 1, gap.X, gap.Y);
-        Vector2I far = open.Where(o => o != new Vector2I(3, 0) && !save.Buildings.Exists(b => b.Q == o.X && b.R == o.Y))
-            .OrderByDescending(o => Mathf.Abs(o.X - 3) + Mathf.Abs(o.Y)).First();
-        Check("a hall that is cut off already stops nothing", Cuts("scrying_chambers", far.X, far.Y) != BuildingDatabase.GetTemplate(Library).Name);
-        Check("nothing is put where nobody can reach it", Cuts("scribes_tower", 3, 0) == BuildingDatabase.GetTemplate("scribes_tower").Name);
-
-        Check("a hall can be moved, and the yard cannot", CampusGrounds.CannotMoveReason(save, Library) == null && CampusGrounds.CannotMoveReason(save, CampusGrounds.GateId) != null);
+        Check("a hall can be moved, and the yard cannot", CampusGrounds.CannotMoveReason(save, Library) == null && CampusGrounds.CannotMoveReason(save, GateId) != null);
         one.BlightLevel = 1;
         Check("not off fouled ground", CampusGrounds.CannotMoveReason(save, Library) != null);
         one.BlightLevel = 0;
