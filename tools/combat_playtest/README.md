@@ -165,6 +165,7 @@ machines. Keep the project and Debug build unchanged during a batch.
 | recovery | 4 | Two trips, crossing rest policy with waiting for injuries, skipping drafts |
 | campaign | 4 | Brannoc or Miro in two worlds for up to three trips, slotting drafts |
 | guild | 4 | Three trips in each of four worlds with all guild decisions enabled |
+| purse | 12 | Four long trips in each of six worlds, buying nothing, to measure what a guild earns |
 | equipment | 3 | Compare original gear, filling empty slots and upgrading over two trips |
 | recruitment | 8 | Two worlds, two hiring preferences and two replacement policies with no recovery wait |
 | relief | 2 | Fixed party versus an injury replacement at 3× difficulty without resting or waiting for recovery |

@@ -717,6 +717,10 @@ public static class UITheme
     /// the tile behind it.</summary>
     public const float Label3DPoiHeight = 1.55f;
 
+    /// <summary>How far under the middle of its tile a campus name is drawn, in the label's own
+    /// pixels: the foot of a building, at the city camera's tilt.</summary>
+    public const float Label3DBelowOffset = 40f;
+
     public const int OverworldUIFontSize = 18;
 
     public const int AttunementPanelWidth = 252;

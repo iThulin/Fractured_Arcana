@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 //                 user folder that holds no saves (set XDG_DATA_HOME to
 //                 an empty folder). Exit 0 when everything passed. With a
 //                 display, FA_SHOTS names a folder for pictures.
-//                 FA_PART=first, =protection, =services, =seats or =grounds runs one part,
+//                 FA_PART=first, =protection, =services, =seats, =grounds or =looks runs one part,
 //                 and =cards stops after the building cards.
 // Layer:          Debug tools
 // Collaborators:  SceneMomentDrill.cs (getting about),
@@ -100,6 +100,11 @@ public partial class SceneMomentDrill
         if (part == "seats")
         {
             await WalkSeats(grounds);   // SchoolSeatWalk.cs
+            return;
+        }
+        if (part == "looks")
+        {
+            await WalkLooks(grounds);   // CampusLooksWalk.cs
             return;
         }
         if (part == "grounds")

@@ -117,6 +117,21 @@
       }
     }
   ],
+  "purse": [
+    {
+      "seed": [1, 2, 3, 4, 5, 6],
+      "expedition": {
+        "trips": 4,
+        "fights": 3,
+        "sites": 4,
+        "maxSteps": 30,
+        "travel": ["loot", "battle"],
+        "draft": "slot",
+        "equipment": "best",
+        "quests": "progress"
+      }
+    }
+  ],
   "equipment": [
     {
       "seed": 9,
