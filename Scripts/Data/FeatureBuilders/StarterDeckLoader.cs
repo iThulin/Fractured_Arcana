@@ -78,6 +78,22 @@ public static class StarterDeckLoader
         return cards;
     }
 
+    /// <summary>Every card of a school's starter deck by blueprint id, a card with several copies listed
+    /// once for each. Ids the database does not know are left out.</summary>
+    public static List<string> StarterIds(CardSchool school)
+    {
+        var ids = new List<string>();
+        foreach (var entry in LoadEntries(school) ?? new List<StarterEntry>())
+        {
+            var bp = CardDatabase.Blueprints.Find(b => string.Equals(b.Id, entry.Id, StringComparison.OrdinalIgnoreCase));
+            for (int i = 0; bp != null && i < entry.Count; i++)
+            {
+                ids.Add(bp.Id);
+            }
+        }
+        return ids;
+    }
+
     /// <summary>
     /// Seeds <paramref name="save"/>.PlayerDeck with <see cref="OwnedCard"/>
     /// entries for each card in the starter deck, then sets all of them as

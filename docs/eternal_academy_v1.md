@@ -159,11 +159,8 @@ half the price, and a second when it is paid in full.
 
 ## 12. Not built yet
 
-- From the first version: the short campus introduction after the first return, and one
-  finished art prop per project. Every building has a simple model
+- From the first version: one finished art prop per project. Every building has a simple model
   now (section 17), and its crown is the place for that prop.
-- From the document's section 4: refusing to deploy while the deck is under its minimum
-  after Thin Deck ends, and temporary fillers for a small collection.
 - From section 14: finished art for the courtyard table and the restored landmarks. The
   table is built from plain shapes.
 - From work package 7: sound, which Magos has put off, and finished models (section 17).
@@ -580,3 +577,39 @@ home, like everything else it earns.
 
 A site's card says what it pays before the party goes there, and the result says it again.
 `--verify-moments` works each kind twice and checks that the second visit pays nothing.
+
+## 18. The deck minimum and the first return
+
+The last parts of the document's sections 1 and 4.
+
+### The deck minimum
+
+- A party that carries the wizard cannot take the field while the wizard's deck is under the
+  minimum: 10 cards, or 7 under Thin Deck. This happens when Thin Deck ends and seven cards
+  are left.
+- "Take the field" says how many cards to add, its Go button is off, and a button beside it
+  opens the deck. Adding a card is free while the deck is short.
+- **Lent cards.** When the whole collection is too small to reach the minimum, the wizard's
+  school lends starter cards for the difference. Cards the collection lacks are lent first. The
+  expedition is allowed once every card of the guild's own that is needed is in the deck.
+- A lent card is not upgraded. It is dealt into the fight and never saved, so it cannot be
+  upgraded, disenchanted, transmuted or sold. It is gone as soon as your own cards fill the deck.
+- A deck that has been emptied counts as 0 cards, so it is refused too.
+- Only setting out is refused. An expedition already under way, a defence, an exam and the
+  Convergence are still fought with the deck as it is, because some of them cannot wait.
+
+### The first return
+
+- Once, in a guild's first timeline, after its first expedition ends, one page introduces the
+  campus. It offers the Library, the Training Grounds and the Refectory, each with its price
+  and what it gives, then the whole build list, then "Not now".
+- Choosing a hall that is not built turns on Build, and a line says what to click. The Refectory
+  opens its own page. It needs no full purse: clearing the hall is free, the kitchen ledger is found
+  on an expedition, and the last step takes 15 gold or whatever there is. Nothing is bought by the
+  page.
+- A hall that already stands is offered as its next step instead: its next project, on its card.
+- It waits for the story pages, and for the home's door while the interval keeps it shut. A
+  guild that skipped the tutorial is not shown it. Its one saved mark is
+  `CampusDevelopment.WelcomeSeen`, so closing the game on the page shows it again.
+- Code: `CampusWelcome.cs` and `StrategicView.CampusWelcome.cs`. Rules for the deck are in
+  `CardHalls.cs`. Checks: `CampusReadyAssert.cs` (`--verify-saves`) and `FA_PART=welcome`.

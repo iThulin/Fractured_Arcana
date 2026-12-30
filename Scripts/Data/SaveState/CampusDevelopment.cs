@@ -24,6 +24,9 @@ public class CampusDevelopment
     /// <summary>Progress by project id. A project nobody has touched has no entry.</summary>
     public Dictionary<string, ProjectProgress> Projects = new();
 
+    /// <summary>True once the page that introduces the campus has been answered (section 18).</summary>
+    public bool WelcomeSeen = false;
+
     // ── The Academy Wakes (section 14) ───────────────────────────────────
     /// <summary>True once the celebration page for all six landmarks has been shown.</summary>
     public bool CelebrationSeen = false;

@@ -107,6 +107,12 @@ public partial class SceneMomentDrill
             await WalkLooks(grounds);   // CampusLooksWalk.cs
             return;
         }
+        if (part == "welcome")
+        {
+            grounds.QueueFree();
+            await WalkWelcome();   // CampusWelcomeWalk.cs
+            return;
+        }
         if (part == "grounds")
         {
             grounds.QueueFree();

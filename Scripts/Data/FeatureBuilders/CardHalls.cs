@@ -68,6 +68,66 @@ public static class CardHalls
         => ThinDeckActive(save)
            && (save?.PlayerDeck?.ActiveDeckInstanceIds?.Count ?? 0) == ThinDeckFloor;
 
+    // ── A deck under the floor (docs/eternal_academy_v1.md section 18) ───
+
+    /// <summary>The cards of the active deck that can be played: owned, and known to the database.</summary>
+    public static int CardsInDeck(GuildSaveData save)
+        => save?.PlayerDeck?.ActiveDeckInstanceIds?.Count(id =>
+               Known(save.PlayerDeck.Cards?.Find(c => c.InstanceId == id))) ?? 0;
+
+    /// <summary>The playable cards the guild owns that are not in the deck.</summary>
+    public static int CardsInStash(GuildSaveData save)
+        => save?.PlayerDeck?.Cards?.Count(c =>
+               Known(c) && !(save.PlayerDeck.ActiveDeckInstanceIds?.Contains(c.InstanceId) ?? false)) ?? 0;
+
+    private static bool Known(OwnedCard card)
+        => card != null && CardDatabase.Blueprints.Exists(b => string.Equals(b.Id, card.BlueprintId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>How many of the guild's own cards have to go into the deck before it can set out: up to the
+    /// floor, or all there are.</summary>
+    public static int CardsToAdd(GuildSaveData save)
+        => Math.Clamp(DeckFloor(save) - CardsInDeck(save), 0, CardsInStash(save));
+
+    /// <summary>The starter cards the wizard's school lends while the whole collection is too small to reach
+    /// the floor, by blueprint id. Those the collection lacks come first. They are dealt into a fight and
+    /// never saved. Empty for the debug deck, which has no floor.</summary>
+    public static List<string> LentCards(GuildSaveData save)
+    {
+        var lent = new List<string>();
+        int need = save?.PlayerDeck == null || PlayerDeckSave.UseDebugDeck
+            ? 0 : DeckFloor(save) - CardsInDeck(save) - CardsInStash(save);
+        if (need <= 0 || !Enum.TryParse<CardSchool>(save.SelectedSchool, true, out var school))
+        {
+            return lent;
+        }
+        List<string> starters = StarterDeckLoader.StarterIds(school);
+        List<string> missing = new(starters);
+        foreach (var owned in save.PlayerDeck.Cards ?? new List<OwnedCard>())
+        {
+            int at = missing.FindIndex(id => string.Equals(id, owned.BlueprintId, StringComparison.OrdinalIgnoreCase));
+            if (at >= 0)
+            {
+                missing.RemoveAt(at);
+            }
+        }
+        lent.AddRange(missing.Concat(starters).Take(need));
+        return lent;
+    }
+
+    /// <summary>Why this party cannot take the field with the wizard's deck as it is, or null. A party
+    /// without the wizard does not use that deck.</summary>
+    public static string CannotSetOutReason(GuildSaveData save, string partyId)
+    {
+        int add = PlayerDeckSave.UseDebugDeck || !Administrator.WizardWith(save?.Cycle, partyId) ? 0 : CardsToAdd(save);
+        if (add == 0)
+        {
+            return null;
+        }
+        int have = CardsInDeck(save);
+        return $"Your deck has {have} card{(have == 1 ? "" : "s")} and needs {DeckFloor(save)}. "
+               + $"Add {add} from your stash first. It costs nothing.";
+    }
+
     /// <summary>Splinters a transmutation costs: what disenchanting the card
     /// would have paid, before its upgrade refund.</summary>
     public static int TransmuteCost(OwnedCard card) => DisenchantValues.BaseYieldOf(card);

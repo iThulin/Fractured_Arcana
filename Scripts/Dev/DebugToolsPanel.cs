@@ -634,6 +634,7 @@ public partial class DebugToolsPanel : VBoxContainer
             CampusServicesAssert.AssertAll();  // restored landmarks, recovery and cleansing fights
             SchoolSeatAssert.AssertAll();      // the school seats, their choices and loans
             CampusLifeAssert.AssertAll();      // appointments, moving halls, connections, honors
+            CampusReadyAssert.AssertAll();     // the deck minimum, lent cards, the first return
             LeadsSaveAssert.AssertAll();    // knowledge ladder L1: leads, Known
             IntervalSaveAssert.AssertAll(); // Standing Orders O1: the interval
             ProvinceSaveAssert.AssertAll(); // provinces PV1 and PV2a: the partition, influence, their save

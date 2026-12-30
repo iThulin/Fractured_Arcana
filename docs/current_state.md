@@ -61,8 +61,9 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   `claude/session_log_2026-12-30_eternal_academy_catalogue.md`,
   `claude/session_log_2026-12-30_eternal_academy_restoration.md`,
   `claude/session_log_2026-12-30_eternal_academy_seats.md`,
-  `claude/session_log_2026-12-30_eternal_academy_people_and_grounds.md` and
-  `claude/session_log_2026-12-30_eternal_academy_looks.md` (open rulings).
+  `claude/session_log_2026-12-30_eternal_academy_people_and_grounds.md`,
+  `claude/session_log_2026-12-30_eternal_academy_looks.md` and
+  `claude/session_log_2026-12-30_eternal_academy_first_return.md` (open rulings).
 
 - The last four unfinished cards are in the draft pool, and every card text fits its
   card (2026-12-28). Not played by hand. Record and open rulings:

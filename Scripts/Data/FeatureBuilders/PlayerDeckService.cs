@@ -73,6 +73,12 @@ public static class PlayerDeckService
                 cards.Add(card);
         }
 
+        // A collection too small for the deck floor is topped up for the fight (CardHalls.LentCards).
+        foreach (string id in CardHalls.LentCards(save))
+        {
+            cards.Add(CardUpgradeApplier.Apply(id, 0, 0));
+        }
+
         if (cards.Count == 0)
         {
             GD.PrintErr("[PlayerDeckService] HydrateActiveDeck produced 0 cards. Falling back to random.");
