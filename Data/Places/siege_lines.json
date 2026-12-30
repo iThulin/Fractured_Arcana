@@ -116,7 +116,14 @@
     {"id": "camp_supply_road", "strip": {"points": [[4.33, 40.5], [-20.78, 45.0]], "width": 5}},
     {"id": "outer_tents", "circle": [-1.73, 42.0, 7]},
     {"id": "barracks_row", "strip": {"points": [[50.23, 39.0], [66.69, 67.5]], "width": 17}},
-    {"id": "fields", "strip": {"points": [[-11.25, 40.5], [4.33, 67.5]], "width": 18}}
+    {"id": "fields", "strip": {"points": [[-11.25, 40.5], [4.33, 67.5]], "width": 18}},
+    {"id": "camp_rear", "circle": [3.46, 40.5, 2.4]},
+    {"id": "wall_walk", "strip": {"points": [[19.92, 34.5], [28.58, 49.5]], "width": 2.8}},
+    {"id": "wall_lane", "strip": {"points": [[22.09, 38.25], [25.98, 36], [30, 36]], "width": 5.3}},
+    {"id": "garrison_yard", "rect": [31.4, 34, 40, 47.2]},
+    {"id": "causeway_west", "strip": {"points": [[7.8, 40.5], [10.4, 36], [15.59, 36], [16.6, 36.6]], "width": 4.7}},
+    {"id": "mill_path", "strip": {"points": [[25.2, 45.6], [30.3, 47]], "width": 4.4}},
+    {"id": "sluice_west", "strip": {"points": [[7.8, 40.5], [11.26, 46.5], [18.19, 49.5], [22.6, 47.6]], "width": 3.55}}
   ],
   "fights": [
     {
@@ -138,6 +145,21 @@
       "middle": [22.52, 39.0],
       "enemy": [34.64, 39.0],
       "breach": [26.85, 46.5]
+    },
+    {
+      "id": "seven_layers",
+      "defence": [[15.59, 36], [17.32, 48], [13.86, 39]],
+      "areas": ["camp", "camp_rear", "causeway_west", "earthworks", "sluice_west", "mill_island", "gate_head", "wall_walk", "mill_path", "wall_lane", "west_bastion", "east_bastion", "barracks_yard", "garrison_yard"],
+      "props": [{"kind": "stone_pillar", "at": [12.99, 37.5]}, {"kind": "stone_pillar", "at": [12.12, 40.5]}, {"kind": "stone_pillar", "at": [15.59, 48]}],
+      "suits": ["archmage"],
+      "party": [2.6, 40.5],
+      "middle": [13.86, 37.5],
+      "enemy": [36.37, 39],
+      "stages": [
+        {"areas": ["camp", "camp_rear", "earthworks", "causeway_west", "sluice_west", "mill_island"]},
+        {"areas": ["gate_head", "wall_walk", "mill_path", "wall_lane", "west_bastion", "east_bastion"], "gate": [[17.32, 36], [18.19, 37.5], [17.32, 39], [24.25, 45], [25.11, 46.5], [24.25, 48]], "winch": [15.59, 36], "post": [25.11, 37.5], "defence": [[24.25, 36], [22.52, 42], [29.44, 36]], "sites": [[29.44, 37.5], [23.38, 40.5], [28.58, 46.5]]},
+        {"areas": ["barracks_yard", "garrison_yard"], "gate": [[31.18, 36], [32.04, 37.5], [31.18, 46.5]], "post": [35.51, 40.5], "defence": [[34.64, 37.5], [33.77, 43.5], [37.24, 42]]}
+      ]
     }
   ]
 }

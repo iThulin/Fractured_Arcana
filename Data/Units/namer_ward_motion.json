@@ -1,0 +1,20 @@
+{
+  "id": "namer_ward_motion",
+  "threatLabel": "Ward of Motion",
+  "role": "line",
+  "factionId": "namer",
+  "intelDescription": "Each time one of your units moves, it takes 1 damage. Break the ward to end this.",
+  "maxHealth": 16,
+  "baseSpeed": 0,
+  "armor": 0,
+  "attackRange": 0,
+  "attackDamage": 0,
+  "preferredDistance": 1,
+  "behaviorKey": "inert",
+  "behaviorTags": [
+    "immobile"
+  ],
+  "colorR": 0.34,
+  "colorG": 0.52,
+  "colorB": 0.76
+}

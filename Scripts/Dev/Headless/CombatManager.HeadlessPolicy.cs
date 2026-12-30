@@ -37,7 +37,7 @@ public partial class CombatManager
             b += 80;
         if (!PlayClearing && PlayDefending && _objectiveZone.Contains(PlayPosition(v)))
             b += 25;
-        if (PlaySetPiece && SetPieceStage == 2 && GuestMarks().Any(m => m.At == PlayPosition(v)))
+        if (PlaySetPiece && SetPieceStage == 2 && SetPieceMarks().Any(m => m.At == PlayPosition(v)))
             b += 40;
         if (!PlayClearing && IsValidActor(_wardUnit))
             b += Math.Max(0, 20 - 4 * PlayDistance(_wardUnit, v));

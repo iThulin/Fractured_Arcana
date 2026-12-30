@@ -300,10 +300,25 @@
       "drill": "set_piece"
     },
     {
+      "map": ["bram_proving_ground", "cael_layers"],
+      "school": "Elementalist",
+      "companion": "brannoc_helm",
+      "drill": "set_piece"
+    },
+    {
       "map": "ondria_table",
       "seed": [1, 2],
       "school": ["Elementalist", "Arcanist", "Druid"],
       "companion": ["brannoc_helm", "kael_ashblade"],
+      "difficulty": [1, 1.3],
+      "roundLimit": 60
+    },
+    {
+      "map": ["bram_proving_ground", "cael_layers"],
+      "seed": 1,
+      "school": ["Elementalist", "Druid"],
+      "companion": ["brannoc_helm", "kael_ashblade"],
+      "approach": ["mission", "clear"],
       "difficulty": [1, 1.3],
       "roundLimit": 60
     }

@@ -1,0 +1,66 @@
+{
+  "id": "engineer",
+  "displayName": "The Proving Ground",
+  "recipe": "quarry_proving_ground",
+  "terrain": "Mountain",
+  "archmageUnit": "engineer_bram",
+  "archmageName": "Bram Korro",
+  "taskDone": "destroyed",
+  "tasks": [
+    {
+      "unit": "engineer_part_frame",
+      "name": "The frame",
+      "rule": "While it stands, the Grand Turret will have 3 armor.",
+      "broken": "The frame is destroyed. The Grand Turret will have no armor."
+    },
+    {
+      "unit": "engineer_part_barrel",
+      "name": "The barrel",
+      "rule": "While it stands, the Grand Turret will have 2 more range.",
+      "broken": "The barrel is destroyed. The Grand Turret will have 2 less range."
+    },
+    {
+      "unit": "engineer_part_boiler",
+      "name": "The boiler",
+      "rule": "While it stands, the Grand Turret will deal 3 more damage.",
+      "broken": "The boiler is destroyed. The Grand Turret will deal 3 less damage."
+    }
+  ],
+  "stages": [
+    {
+      "title": "The weighbridge",
+      "line": "Mind the road. They're calibrated, most of them. Write down which ones aren't.",
+      "rule": "Get past the turrets. Work the Gate Winch, break the gate, or defeat everyone here. Turrets cannot move, so break their line of sight or attack from beyond 4 tiles.",
+      "goal": "Open the gate: work its winch, break it, or defeat everyone here",
+      "units": [
+        "engineer_bench_turret",
+        "engineer_bench_turret",
+        "engineer_half_finished"
+      ]
+    },
+    {
+      "title": "The derrick",
+      "line": "Three parts and a crew. Five rounds and it's a turret. Not yet, but close.",
+      "rule": "The crew is building a Grand Turret from 3 marked parts. Destroy them. The frame gives it 3 armor, the barrel gives it 2 more range, and the boiler gives it 3 more damage. The gate opens when all 3 are destroyed, or after 5 rounds. With no part left there is no turret.",
+      "goal": "Destroy the 3 parts of the Grand Turret",
+      "rounds": 5,
+      "units": [
+        "engineer_half_finished",
+        "engineer_shop_frame"
+      ]
+    },
+    {
+      "title": "The test",
+      "line": "It runs. Half of it runs. Stand wherever you like, this is how I find out.",
+      "lineDone": "You took my turret apart before I could. I'd have liked to see it fail on its own. Write that down.",
+      "rule": "Defeat Bram Korro to win. {left} Every second round the turret nearest your party misfires: 4 damage to it and to everyone within 1 tile, on both sides. It is marked when that round starts. Destroy it first to stop that.",
+      "ruleDone": "Defeat Bram Korro to win. You destroyed all 3 parts, so there is no Grand Turret. Every second round the turret nearest your party misfires: 4 damage to it and to everyone within 1 tile, on both sides. It is marked when that round starts. Destroy it first to stop that.",
+      "goal": "Defeat Bram Korro",
+      "units": [
+        "engineer_bram",
+        "engineer_bench_turret",
+        "engineer_half_finished"
+      ]
+    }
+  ]
+}

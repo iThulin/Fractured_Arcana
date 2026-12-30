@@ -91,7 +91,7 @@ public partial class CombatManager
 
         var points = new List<Vector2I>();
         if (_setPiece != null && SetPieceStage == 2)
-            points.AddRange(GuestMarks().Select(m => m.At));
+            points.AddRange(SetPieceMarks().Select(m => m.At));
         else if ((ReachActive || _setPiece != null) && _placeStageNext <= _placeStageCount)
             points.Add(grid.PlaceStageWinch(_placeStageNext));
         else if (IsValidActor(_wardUnit))

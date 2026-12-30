@@ -23,19 +23,22 @@ using System.Linq;
 //                 CombatManager.cs (the round end, the round's turn,
 //                   the fallen, the defeat),
 //                 CombatManager.Moment.cs (records, and redraws),
-//                 CombatManager.SetPieces.LongTable.cs (Ondria)
+//                 CombatManager.SetPieces.LongTable.cs (Ondria),
+//                 CombatManager.SetPieces.Workshop.cs (Bram),
+//                 CombatManager.SetPieces.Layers.cs (Cael)
 // See:            docs/archmage_set_pieces_v1.md
 // ============================================================
 
-/// <summary>One of the archmage's guests: what stage two asks about, and stage three remembers.</summary>
-public sealed class SetPieceGuest
+/// <summary>One of stage two's three tasks, which stage three remembers: a guest to settle (Ondria), a part or
+/// a ward to destroy (Bram, Cael).</summary>
+public sealed class SetPieceTask
 {
     public string Name = "";
-    /// <summary>The grave: ending a round with a unit here settles the guest.</summary>
+    /// <summary>Where it stands. For a guest, the grave: ending a round with a unit here settles it.</summary>
     public Vector2I Site;
     /// <summary>The body on the board, or null.</summary>
     public Unit Unit;
-    public bool Settled;
+    public bool Done;
 }
 
 /// <summary>Where a set piece stands. Part of the fight's record like every other field.</summary>
@@ -53,11 +56,13 @@ public sealed class SetPieceState
     public List<Unit> Fallen = new();
     /// <summary>The archmage's own named dead. They are not written into the guild's honored dead.</summary>
     public List<Unit> Named = new();
-    public List<SetPieceGuest> Guests = new();
-    /// <summary>The guest who rises when this round ends, or -1.</summary>
+    public List<SetPieceTask> Tasks = new();
+    /// <summary>Ondria: the guest who rises when this round ends, or -1.</summary>
     public int Marked = -1;
     /// <summary>The guest to look at first for the next mark.</summary>
-    public int NextGuest;
+    public int NextTask;
+    /// <summary>Bram: the device that misfires when this round ends, or null.</summary>
+    public Unit MarkedDevice;
 }
 
 public partial class CombatManager
@@ -108,6 +113,7 @@ public partial class CombatManager
             return;
         }
         NameHonoredDead(enemyUnits);
+        ListTasks();
         TellFirstStage();
     }
 
@@ -134,7 +140,7 @@ public partial class CombatManager
     private bool HeldGateIsDue()
     {
         SetPieceStageDef stage = SetPieceStageNow;
-        return _setPiece.Guests.TrueForAll(g => g.Settled)
+        return _setPiece.Tasks.TrueForAll(g => g.Done)
             || stage.Rounds > 0 && _setPiece.StageRounds >= stage.Rounds;
     }
 
@@ -148,18 +154,29 @@ public partial class CombatManager
         _setPiece.CheckpointDue = true;
         RecoverAtGate();
 
-        if (stage == _placeStageCount)
+        bool last = stage == _placeStageCount;
+        if (last && LongTable)
         {
             DismissGuests();
         }
+        else if (last)
+        {
+            RemoveTasks();
+        }
         List<string> ids = def.Stages[stage].Units;
-        int guests = stage == 1 && def.GuestUnit.Length > 0 ? grid.PlaceStageSites(stage).Count : 0;
-        MakeRoomFor(ids.Count + guests);
+        int more = stage == 1 ? grid.PlaceStageSites(stage).Count
+            : Workshop && TurretWasBuilt ? 2   // the Grand Turret, and room for the second of the two it leaves behind
+            : 0;
+        MakeRoomFor(ids.Count + more);
 
         var arrived = new List<Unit>();
-        if (guests > 0)
+        if (stage == 1)
         {
-            arrived.AddRange(SeatGuests(stage));
+            arrived.AddRange(LongTable ? SeatGuests(stage) : SeatTasks());
+        }
+        else if (Workshop && TurretWasBuilt)
+        {
+            arrived.Add(StandGrandTurret());
         }
         List<TileData> tiles = PlanEnemyPositions(ids.ConvertAll(UnitRegistry.Get), stage: stage,
             leader: ids.IndexOf(def.ArchmageUnit)) ?? new List<TileData>();
@@ -183,9 +200,13 @@ public partial class CombatManager
         PlanArrivals(arrived);
         _placeStageSawEnemy = true;
 
-        if (stage == _placeStageCount)
+        if (last && LongTable)
         {
             MarkNextGuest();
+        }
+        else if (last && Workshop)
+        {
+            MarkNextDevice();
         }
         DrawSetPieceMarks();
         RefreshAllUI();
@@ -243,7 +264,7 @@ public partial class CombatManager
         _posts.Remove(unit);
         _guardedObjects.Remove(unit);
         _setPiece.Named.Remove(unit);
-        foreach (SetPieceGuest guest in _setPiece.Guests)
+        foreach (SetPieceTask guest in _setPiece.Tasks)
         {
             if (guest.Unit == unit)
             {
@@ -367,7 +388,7 @@ public partial class CombatManager
         }
         _setPieceTurning = true;
         _setPiece.StageRounds++;
-        if (SetPieceStage == 2)
+        if (SetPieceStage == 2 && LongTable)
         {
             SettleGuests();
         }
@@ -383,18 +404,131 @@ public partial class CombatManager
         CheckPlaceStages();
         if (_setPiece.StageRounds > 0)   // not a stage that has just opened
         {
-            if (SetPieceStage == 2)
+            if (SetPieceStage == 2 && LongTable)
             {
                 RaiseFallenGuests();
             }
-            else if (SetPieceLastStage)
+            else if (SetPieceLastStage && LongTable)
             {
                 RaiseMarkedGuest();
+            }
+            else if (SetPieceLastStage && Workshop)
+            {
+                TurnDevices();
             }
         }
         DrawSetPieceMarks();
         RefreshObjectiveBanner();
         _setPieceTurning = false;
+    }
+
+    // ── Tasks that are things to destroy (Bram's parts, Cael's wards) ─────
+
+    private bool LongTable => _setPiece?.Id == "conductor";
+    private bool Workshop => _setPiece?.Id == "engineer";
+    private bool Layers => _setPiece?.Id == "namer";
+
+    private void ListTasks()
+    {
+        foreach (SetPieceTaskDef task in SetPieceDefinition.Tasks)
+        {
+            _setPiece.Tasks.Add(new SetPieceTask { Name = task.Name });
+        }
+    }
+
+    private List<Unit> SeatTasks()
+    {
+        var seated = new List<Unit>();
+        IReadOnlyList<Vector2I> sites = grid.PlaceStageSites(1);
+        for (int i = 0; i < _setPiece.Tasks.Count; i++)
+        {
+            SetPieceTask task = _setPiece.Tasks[i];
+            TileData tile = grid.GetTile(sites[i]).IsOccupied ? FreeTileNear(sites[i]) : grid.GetTile(sites[i]);
+            task.Site = tile.Axial;
+            task.Unit = SpawnRegistryUnit(SetPieceDefinition.Tasks[i].Unit, tile, teamId: 1,
+                difficultyMult: EncounterContextCarrier.Current.DifficultyMult, isMidFightSummon: false);
+            seated.Add(task.Unit);
+        }
+        return seated;
+    }
+
+    /// <summary>A line about the set piece's own rule: for the player's log, and for a headless run's console.</summary>
+    private void SetPieceNews(string line)
+    {
+        combatUI?.AppendActionLog(line);
+        GD.Print($"[SetPiece] round {roundNumber}: {line}");
+    }
+
+    /// <summary>From CheckPlaceStages, which runs whenever the fight checks whether it is over. What was destroyed
+    /// since is noted, and a rule that hung on it ends.</summary>
+    private void NoteWhatFell()
+    {
+        if (_setPiece == null || LongTable)
+        {
+            return;
+        }
+        bool changed = false;
+        for (int i = 0; i < _setPiece.Tasks.Count; i++)
+        {
+            SetPieceTask task = _setPiece.Tasks[i];
+            if (task.Done || task.Unit == null || TaskStands(task))
+            {
+                continue;
+            }
+            task.Done = true;
+            task.Unit = null;
+            SetPieceNews(SetPieceDefinition.Tasks[i].Broken);
+            changed = true;
+        }
+        if (_setPiece.MarkedDevice != null && !IsValidActor(_setPiece.MarkedDevice))
+        {
+            _setPiece.MarkedDevice = null;
+            ClearTelegraph();
+            SetPieceNews("The marked device is destroyed, so nothing misfires this round.");
+            changed = true;
+        }
+        if (changed)
+        {
+            DrawSetPieceMarks();
+            RefreshObjectiveBanner();
+        }
+    }
+
+    /// <summary>The last gate opens: what still stands leaves the ground. Its effect stays with the archmage.</summary>
+    private void RemoveTasks()
+    {
+        foreach (SetPieceTask task in _setPiece.Tasks)
+        {
+            if (TaskStands(task))
+            {
+                EnemyLeaves(task.Unit);
+            }
+        }
+    }
+
+    private IEnumerable<(Vector2I At, string Label, string Note)> TaskMarks()
+    {
+        for (int i = 0; i < _setPiece.Tasks.Count; i++)
+        {
+            if (!_setPiece.Tasks[i].Done)
+            {
+                yield return (_setPiece.Tasks[i].Site, "", $"{_setPiece.Tasks[i].Name}. {SetPieceDefinition.Tasks[i].Rule}");
+            }
+        }
+    }
+
+    /// <summary>What "{left}" in a stage's rule becomes: the effect of every task left undone.</summary>
+    private string WhatWasLeft()
+    {
+        if (Workshop && SetPieceLastStage)
+        {
+            return GrandTurretStats();
+        }
+        if (LongTable)   // the guests carry no rule of their own
+        {
+            return "";
+        }
+        return string.Join(" ", _setPiece.Tasks.Select((t, i) => t.Done ? "" : SetPieceDefinition.Tasks[i].Rule).Where(t => t.Length > 0));
     }
 
     // ── What the player is told ──────────────────────────────────────────
@@ -406,7 +540,7 @@ public partial class CombatManager
         if (SetPieceStage == 2)
         {
             int left = stage.Rounds - Math.Max(0, _setPiece.StageRounds);
-            line += $" · {_setPiece.Guests.Count(g => g.Settled)} of {_setPiece.Guests.Count} settled · " +
+            line += $" · {_setPiece.Tasks.Count(g => g.Done)} of {_setPiece.Tasks.Count} {SetPieceDefinition.TaskDone} · " +
                 (left <= 1 ? "The gate opens when this round ends" : $"The gate opens in {left} rounds");
         }
         else if (SetPieceLastStage)
@@ -417,8 +551,16 @@ public partial class CombatManager
             }
             if (_setPiece.Marked >= 0)
             {
-                line += $" · Stand on the marked tile to stop {_setPiece.Guests[_setPiece.Marked].Name} from rising";
+                line += $" · Stand on the marked tile to stop {_setPiece.Tasks[_setPiece.Marked].Name} from rising";
             }
+            if (_setPiece.MarkedDevice != null)
+            {
+                line += $" · The marked {ShownName(_setPiece.MarkedDevice)} misfires when this round ends";
+            }
+        }
+        if (LayerHolds(LayerSpeech))
+        {
+            line += $" · Cards cast this turn: {State.SpellsCastThisTurn} of {SpeechLimit}";
         }
         return line;
     }
@@ -427,9 +569,10 @@ public partial class CombatManager
     {
         SetPieceDef def = SetPieceDefinition;
         SetPieceStageDef stage = SetPieceStageNow;
-        bool allDone = SetPieceLastStage && _setPiece.Guests.TrueForAll(g => g.Settled);
+        bool allDone = SetPieceLastStage && _setPiece.Tasks.TrueForAll(g => g.Done);
         string line = allDone && stage.LineDone.Length > 0 ? stage.LineDone : stage.Line;
         string rule = allDone && stage.RuleDone.Length > 0 ? stage.RuleDone : stage.Rule;
+        rule = rule.Replace("{left}", WhatWasLeft());
         string title = $"Stage {SetPieceStage} of 3: {stage.Title}";
         combatUI?.AppendActionLog($"── {title} ──");
         combatUI?.AppendActionLog($"{def.ArchmageName}: \"{line}\"");
@@ -511,6 +654,12 @@ public partial class CombatManager
         _stagePanel = null;
     }
 
+    /// <summary>Every tile the archmage's rule marks now: where, the label over it (may be empty), and the hover
+    /// text.</summary>
+    private IEnumerable<(Vector2I At, string Label, string Note)> SetPieceMarks() =>
+        LongTable ? GuestMarks() : SetPieceStage == 2 ? TaskMarks() : Workshop ? DeviceMarks()
+        : Enumerable.Empty<(Vector2I, string, string)>();
+
     /// <summary>Marks on the ground: the graves in stage two, the seat about to be filled in stage three.
     /// Drawn from the state, here and when a saved fight opens.</summary>
     private void DrawSetPieceMarks()
@@ -531,14 +680,14 @@ public partial class CombatManager
         _zoneRenderer?.ClearObjectiveZone();
 
         var marks = new HashSet<Vector2I>();
-        foreach (var (at, text, note) in GuestMarks())
+        foreach (var (at, text, note) in SetPieceMarks())
         {
             marks.Add(at);
             if (grid.GetTile(at) is TileData tile)
             {
                 HexGridManager.PlaceMarkNotes[tile] = note;
             }
-            if (grid.GetTileView(at) is HexTile view)
+            if (text.Length > 0 && grid.GetTileView(at) is HexTile view)
             {
                 var label = new Label3D
                 {

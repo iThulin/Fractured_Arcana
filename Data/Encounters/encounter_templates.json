@@ -431,6 +431,50 @@
       ]
     },
     {
+      "id": "bram_proving_ground",
+      "display_name": "Bram: The Proving Ground",
+      "set_piece": "engineer",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "quarry_proving_ground"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "Mountain"
+      ]
+    },
+    {
+      "id": "cael_layers",
+      "display_name": "Cael: Seven Layers",
+      "set_piece": "namer",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "river_wall_layers"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "Grassland"
+      ]
+    },
+    {
       "id": "abbey_relic",
       "display_name": "Defend the Abbey Relic",
       "tiers": [

@@ -4,8 +4,8 @@ Overthrowing an archmage is a staged battle on its own ground. It replaces the
 three generic units that `ResolutionEncounterBuilder.BuildOverthrowCombat` fields
 at 1.8 strength. Ruled by Magos on 2026-12-28 ("Approve all as recommended").
 
-Built so far: the shared parts and Ondria's fight. The other six seats keep the old
-fight until Magos has played Ondria's.
+Built so far: the shared parts, and Ondria's, Bram's and Cael's fights. The other four
+seats keep the old fight until theirs is built.
 
 ## 1. Rulings
 
@@ -46,7 +46,8 @@ objective line always says which stage it is, what to do, and how many rounds ar
 - A fallen party member stands up at half health beside the party, with its statuses
   gone. It can act on the player's next turn.
 - Every discard pile is shuffled back into its deck. Hands are kept.
-- A gate does not open while no party member is standing.
+- A gate does not open while no party member is standing. With the party down and the
+  ground clear the fight is lost, whatever summons are left.
 
 A fallen party member is therefore kept, not freed, for as long as a set piece runs.
 
@@ -92,7 +93,7 @@ does not: the ruling names one number, and the numbers in section 3 were measure
 
 This extends the advancing fights and the scene moments. There is no second stage
 system and no second save path. Two new saved types carry the state: `SetPieceState`
-and `SetPieceGuest`.
+and `SetPieceTask`.
 
 ## 3. The seven fights
 
@@ -117,16 +118,21 @@ and `SetPieceGuest`.
 
 This is her finale power, used against the player.
 
-### 3.2 Bram Korro, the Open Pit Quarry
+### 3.2 Bram Korro, the Open Pit Quarry (built)
 
 45 health, 3 damage at range 4. About 10 enemies.
 
 1. The weighbridge. Bench Turrets cover the road.
-2. The derrick. The crew assembles a Grand Turret from a frame, a barrel and a boiler.
-   Destroy the parts.
-3. The test. Bram fights beside whatever was built. Each part left gives the turret
-   more armor, range or damage. With none left it never stands. Every second round one
-   marked device misfires for 4 damage to everyone within 1 tile, his side included.
+2. The derrick. The crew assembles a Grand Turret from a frame, a barrel and a boiler,
+   16 health each. Destroy the parts within 5 rounds.
+3. The test. Bram fights beside whatever was built. The turret is the ordinary Grand
+   Turret, less what you destroyed: no frame, no armor; no barrel, 2 less range; no
+   boiler, 3 less damage. With no part left it never stands.
+
+Misfires. In the test, every second round one marked device misfires when the round
+ends: 4 damage to the device and to everyone within 1 tile, both sides. A device is the
+Grand Turret or a Bench Turret, and the one nearest your party is marked. The marked
+tiles show from the start of the round. Destroy the device first and nothing misfires.
 
 ### 3.3 Aurel, the Fractured Observatory
 
@@ -138,17 +144,26 @@ This is her finale power, used against the player.
 3. The high archive. Unbroken notes stay. Each turn Aurel marks the most expensive card
    in the wizard's hand, which costs 1 more mana until it is cast.
 
-### 3.4 Cael, the River Wall (`siege_lines`)
+### 3.4 Cael, the River Wall (`siege_lines`) (built)
 
 50 health, 4 damage at range 4. About 11 enemies. Six layers: two gates, three wards
-and Cael.
+and Cael. The fight stands on the mill side of the wall, not at the customs ford, because
+the ford reaches the square by a single tile.
 
-1. The outer gate, held by First Layers and Bound Servants. All three wards already work.
-2. The wards. Moving costs a unit 1 damage. Casting 3 or more cards in a turn lets the
-   strongest enemy act twice. Attacking from an adjacent tile costs 2 damage. Break a
-   ward to end its rule.
+1. The outer gate, held by a First Layer and two Bound Servants. All three wards already
+   work.
+2. The wards, 16 health each. Break a ward to end its rule. The gate opens when all three
+   are broken, or after 5 rounds.
 3. The square. Cael carries every rule left. With none left Cael still punishes
    adjacent attacks.
+
+The rules, exactly:
+
+- Motion: each move action costs the unit that moves 1 damage, however far it goes.
+- Speech: cast 3 or more cards in a turn and the strongest enemy (most damage, then most
+  health) acts twice in the enemy turn that follows.
+- Touch: an attack from an adjacent tile costs the attacker 2 damage, once for each action
+  however many enemies it hits.
 
 ### 3.5 Hess, the Oldgrowth Forest
 
@@ -185,7 +200,7 @@ and Cael.
    well under 30, the 450 tile limit comes down.
 2. Ondria complete. Done 2026-12-28.
 3. Stop and play.
-4. Bram and Cael, then Wenna and Joren.
+4. Bram and Cael (done 2026-12-30), then Wenna and Joren.
 5. Aurel and Hess.
 
 Frame rate risk: Ondria, Aurel and Bram low; Cael and Wenna medium; Joren and Hess high.
@@ -193,7 +208,7 @@ Not included: new models or music, corrupted versions of ordinary units.
 
 ## 5. Checking it
 
-- Debug launcher: template `ondria_table`.
+- Debug launcher: templates `ondria_table`, `bram_proving_ground` and `cael_layers`.
 - Headless: `tools/combat_playtest/run.py set_piece`, and again with
   `--moments reload` for saving and reloading after every action.
 - `godot --headless -- --verify-saves` holds the round trip of the saved types and of

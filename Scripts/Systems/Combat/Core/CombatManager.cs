@@ -1695,7 +1695,8 @@ public partial class CombatManager : Node3D
 
     private void ShowMoveTilesWithCost(Unit unit)
     {
-        if (_zoneRenderer == null)
+        // A unit can fall to its own attack (Cael's Ward of Touch), which clears the selection.
+        if (_zoneRenderer == null || !IsValidActor(unit))
             return;
         if (!unit.CanMove())
             return;
@@ -1747,6 +1748,7 @@ public partial class CombatManager : Node3D
             RefreshSelectedUnitUI();
             RefreshPlayerUnitBar();
             MaybeAdvanceToReadyUnit();   // that step may have been this unit's last AP
+            NoteLayerMove(mover);        // archmage set pieces: Cael's Ward of Motion
         }
     }
 
@@ -3364,6 +3366,7 @@ public partial class CombatManager : Node3D
     /// at most once per activation id. Riposte answers here too (ResolveRetaliation).</summary>
     private void HandleUnitAttacked(Unit target, Unit source, int amount)
     {
+        NoteLayerAttack(target, source);   // archmage set pieces: Cael's Ward of Touch
         if (target == null || !IsInstanceValid(target) || !target.IsPlayerControlled)
             return;
         if (source == null || !IsInstanceValid(source) || source.TeamId == target.TeamId)
@@ -3512,6 +3515,7 @@ public partial class CombatManager : Node3D
         RefreshPhaseUI();
         RefreshSelectedUnitUI();
 
+        WakeStrongestEnemy();   // archmage set pieces: Cael's Ward of Speech
         await RunEnemyTurn();
 
         PruneDeadUnits();
@@ -4144,6 +4148,10 @@ public partial class CombatManager : Node3D
             { allPlayersDead = false; break; }   // a standing door is not a survivor,
                                                  // and neither is the ward (O-ruling 5)
                                                  // or an enemy risen for you
+
+        // Summons cannot go through a set piece's gate, so with the party down and the ground clear it is lost.
+        if (_setPiece != null && !SetPieceLastStage && allEnemiesDead && !playerUnits.Exists(IsPartyUnit))
+            allPlayersDead = true;
 
         // O-track ruling 4: an empty board is only a victory once every
         // authored wave has actually arrived. Inert on every encounter that
@@ -7272,6 +7280,7 @@ public partial class CombatManager : Node3D
 
             State.SpellsCastThisTurn++;
             State.SchoolsPlayedThisTurn.Add(resolvedHalf.School);
+            NoteLayerCast();   // archmage set pieces: Cael's Ward of Speech
             schoolAttunementUI?.Refresh();
 
             if (State.ActiveEffects != null && selectedUnit != null)

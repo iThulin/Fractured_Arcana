@@ -1,0 +1,19 @@
+{
+  "id": "namer_cael",
+  "threatLabel": "Cael Morn",
+  "role": "boss",
+  "factionId": "namer",
+  "intelDescription": "Shoots from up to 4 tiles away and backs off when you come close. Attack Cael from an adjacent tile and your unit takes 2 damage. Cael keeps the rule of every ward you left standing.",
+  "maxHealth": 50,
+  "baseSpeed": 2,
+  "armor": 0,
+  "attackRange": 4,
+  "attackDamage": 4,
+  "preferredDistance": 3,
+  "behaviorKey": "ranged_kite",
+  "behaviorTags": [],
+  "readiness": 5,
+  "colorR": 0.16,
+  "colorG": 0.28,
+  "colorB": 0.48
+}

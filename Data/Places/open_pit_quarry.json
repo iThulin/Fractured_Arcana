@@ -81,7 +81,10 @@
     {"id": "service_ramp", "strip": {"points": [[15, 2], [15, 16]], "width": 4.4}, "height": 0, "end_height": 4},
     {"id": "drain", "strip": {"points": [[2, 8], [8, 13], [4, 20]], "width": 4.3}, "height": 0, "end_height": 2},
     {"id": "spur", "strip": {"points": [[8, 13], [13, 17]], "width": 4}, "height": 1, "end_height": 4},
-    {"id": "effluent", "strip": {"points": [[0, 8], [-7, 14], [-10, 19]], "width": 4.5}, "height": 0, "end_height": 1}
+    {"id": "effluent", "strip": {"points": [[0, 8], [-7, 14], [-10, 19]], "width": 4.5}, "height": 0, "end_height": 1},
+    {"id": "scale_road", "rect": [-26.5, -2.5, -15, 2.5]},
+    {"id": "pit_track", "strip": {"points": [[-14, 0], [-10, 6], [0, 8], [4, 8]], "width": 5.6}},
+    {"id": "proving_yard", "rect": [-20, 12.5, -6.5, 25], "height": 1}
   ],
   "fights": [
     {
@@ -120,6 +123,20 @@
       "party": [15, 0],
       "middle": [8, 13],
       "enemy": [-12, 19]
+    },
+    {
+      "id": "proving_ground",
+      "defence": [[-8, 6], [-13, 4], [-3, 9]],
+      "areas": ["scale_road", "weighbridge", "pit_track", "pump", "drain", "spur", "freight", "cart_ramp", "derrick", "cart_road", "proving_yard"],
+      "suits": ["archmage"],
+      "party": [-20.78, 0],
+      "middle": [-9.5, 6],
+      "enemy": [-16, 18],
+      "stages": [
+        {"areas": ["weighbridge", "scale_road", "pit_track", "pump"]},
+        {"areas": ["drain", "spur", "freight", "cart_ramp", "derrick"], "gate": [[5.2, 9], [6.06, 10.5], [7.79, 10.5]], "winch": [4.33, 7.5], "post": [7.8, 19.5], "defence": [[7.79, 18], [14.72, 16.5], [4.33, 19.5]], "sites": [[6.93, 15], [1.73, 21], [16.45, 19.5]]},
+        {"areas": ["cart_road", "proving_yard"], "gate": [[-6.06, 18], [-6.93, 19.5], [-6.06, 21]], "post": [-14.7, 19.5], "defence": [[-9.5, 16.5], [-10.4, 21], [-16.45, 16.5]], "sites": [[-13, 16.5]]}
+      ]
     }
   ]
 }

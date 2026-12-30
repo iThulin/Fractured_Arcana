@@ -1,0 +1,20 @@
+{
+  "id": "namer_ward_speech",
+  "threatLabel": "Ward of Speech",
+  "role": "line",
+  "factionId": "namer",
+  "intelDescription": "If you cast 3 or more cards in a turn, the strongest enemy acts twice. Break the ward to end this.",
+  "maxHealth": 16,
+  "baseSpeed": 0,
+  "armor": 0,
+  "attackRange": 0,
+  "attackDamage": 0,
+  "preferredDistance": 1,
+  "behaviorKey": "inert",
+  "behaviorTags": [
+    "immobile"
+  ],
+  "colorR": 0.34,
+  "colorG": 0.52,
+  "colorB": 0.76
+}

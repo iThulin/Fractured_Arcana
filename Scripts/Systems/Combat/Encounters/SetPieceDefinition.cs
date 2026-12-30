@@ -35,6 +35,18 @@ public sealed class SetPieceStageDef
     public List<string> Units = new();
 }
 
+/// <summary>One of stage two's three tasks, when the task is a thing to destroy.</summary>
+public sealed class SetPieceTaskDef
+{
+    /// <summary>The unit that stands on the task's site.</summary>
+    public string Unit = "";
+    public string Name = "";
+    /// <summary>What it does for the archmage while it stands, in plain words.</summary>
+    public string Rule = "";
+    /// <summary>The log's line when it is destroyed.</summary>
+    public string Broken = "";
+}
+
 public sealed class SetPieceDef
 {
     /// <summary>The archmage's id.</summary>
@@ -48,6 +60,11 @@ public sealed class SetPieceDef
     public string GuestUnit = "";
     /// <summary>Names for the archmage's people, used in order once the player's own dead run out.</summary>
     public List<string> Names = new();
+    /// <summary>What to destroy in stage two (Bram's parts, Cael's wards), in the order of the stage's sites.
+    /// Empty when the stage asks for something else (Ondria).</summary>
+    public List<SetPieceTaskDef> Tasks = new();
+    /// <summary>The word for a finished task: "settled", "destroyed".</summary>
+    public string TaskDone = "";
     public List<SetPieceStageDef> Stages = new();
 }
 
@@ -77,9 +94,10 @@ public static class SetPieceRegistry
                     continue;
                 }
                 if (def.Id.Length == 0 || def.Stages.Count != 3 || def.Stages.Exists(s => s.Units.Count == 0)
-                    || !def.Stages[2].Units.Contains(def.ArchmageUnit))
+                    || !def.Stages[2].Units.Contains(def.ArchmageUnit)
+                    || def.GuestUnit.Length == 0 && def.Tasks.Count != 3)
                 {
-                    GD.PushError($"[SetPiece] {file} needs an id, three stages with units, and its archmage in the last one.");
+                    GD.PushError($"[SetPiece] {file} needs an id, three stages with units, its archmage in the last one, and three tasks.");
                     continue;
                 }
                 _all[def.Id] = def;

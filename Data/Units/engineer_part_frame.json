@@ -1,0 +1,20 @@
+{
+  "id": "engineer_part_frame",
+  "threatLabel": "Turret Frame",
+  "role": "line",
+  "factionId": "engineer",
+  "intelDescription": "A part of the Grand Turret. It does nothing by itself. Destroy it and the Grand Turret has no armor.",
+  "maxHealth": 16,
+  "baseSpeed": 0,
+  "armor": 0,
+  "attackRange": 0,
+  "attackDamage": 0,
+  "preferredDistance": 1,
+  "behaviorKey": "inert",
+  "behaviorTags": [
+    "immobile"
+  ],
+  "colorR": 0.6,
+  "colorG": 0.46,
+  "colorB": 0.12
+}

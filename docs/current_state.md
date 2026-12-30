@@ -47,15 +47,16 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   `claude/session_log_2026-12-28_tinker_redesign.md`.
 
 - Archmage set pieces (`docs/archmage_set_pieces_v1.md`, ruled 2026-12-28): the
-  shared parts and Ondria's fight are built, not played by hand. The other six
-  wait until Magos has played it. Record and open rulings:
-  `claude/session_log_2026-12-28_archmage_set_pieces.md`.
+  shared parts and Ondria's, Bram's and Cael's fights are built, not played by hand.
+  Next: Wenna and Joren, then Aurel and Hess. Records and open rulings:
+  `claude/session_log_2026-12-28_archmage_set_pieces.md`,
+  `claude/session_log_2026-12-30_archmage_set_pieces_bram_cael.md`.
 - The Eternal Academy (`docs/eternal_academy_v1.md`): campus projects paid for across
   timelines. All seven work packages are built, not played by hand: every shared building's
   tiers 2 and 3, all six landmarks with their services, the home fights that bring back a
   ruin or an overrun hall, a school seat for every school, and (package 6) companion
   appointments, moving halls, connections, plinths and honors, and (package 7) a simple model
-  for every building, landmark and tier. Sound is put off. The archmage fights are paused for it. A new guild starts
+  for every building, landmark and tier. Sound is put off. A new guild starts
   with 60 materials, so no building can be bought before an expedition. Records:
   `claude/session_log_2026-12-29_eternal_academy.md`,
   `claude/session_log_2026-12-30_eternal_academy_catalogue.md`,
