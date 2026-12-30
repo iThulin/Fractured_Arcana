@@ -706,6 +706,7 @@ public partial class CombatManager : Node3D
         {
             _pendingSkipDeployTurnStart = false;
             EvaluateMapEvents();   // map_pressure_v1: round-1 events on the skip-deploy path too
+            BeginStorm();          // archmage set pieces: Joren's first mark, after the telegraphs are cleared
 
             // Fix v4 (2026-07-09): the round-1 StartPlayerTurn THROWS in the
             // skip-deploy context (round 2+ runs the same code clean); the
@@ -3515,6 +3516,7 @@ public partial class CombatManager : Node3D
         RefreshPhaseUI();
         RefreshSelectedUnitUI();
 
+        NotePaperGround();      // archmage set pieces: Wenna's second paper
         WakeStrongestEnemy();   // archmage set pieces: Cael's Ward of Speech
         await RunEnemyTurn();
 
@@ -4163,7 +4165,7 @@ public partial class CombatManager : Node3D
             && _objective.Kind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindProtect
             && !string.IsNullOrEmpty(EncounterDirector.ActiveId) && NextArrival() != null;
         if (allEnemiesDead && !incomingDefenders && !ObjectiveWavesPending && !SunderingEndsOnSentence && !DrillArmed && !CaptureActive && !RitualActive
-            && _setPiece == null)   // a set piece is won by its archmage's fall
+            && (_setPiece == null || HostIsGone))   // a set piece is won by its archmage's fall. After Joren's, by an empty board
             return DeclareVictory();
 
         if (allPlayersDead)
@@ -4308,6 +4310,7 @@ public partial class CombatManager : Node3D
         // the first telegraphs resolve here, since the round boundary only runs
         // from round 2 onward.
         EvaluateMapEvents();
+        BeginStorm();
 
         RefreshPhaseUI();
         RefreshSelectedUnitUI();
@@ -7281,6 +7284,7 @@ public partial class CombatManager : Node3D
             State.SpellsCastThisTurn++;
             State.SchoolsPlayedThisTurn.Add(resolvedHalf.School);
             NoteLayerCast();   // archmage set pieces: Cael's Ward of Speech
+            NotePaperCast(cardUi.CardInstance?.BlueprintId ?? resolvedHalf.Name);   // Wenna's third paper
             schoolAttunementUI?.Refresh();
 
             if (State.ActiveEffects != null && selectedUnit != null)
@@ -7731,6 +7735,7 @@ public partial class CombatManager : Node3D
         if (ge.Type == "AbilityCast")
         {
             ApplySchoolGrudge(item);
+            NoteVivaCast(item);   // archmage set pieces: Wenna's viva
             return;
         }
 

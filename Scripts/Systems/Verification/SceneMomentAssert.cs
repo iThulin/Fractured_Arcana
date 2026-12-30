@@ -233,7 +233,11 @@ public static class SceneMomentAssert
     /// <summary>docs/archmage_set_pieces_v1.md: the state of a set piece, and the record it starts again from.</summary>
     private static bool AssertSetPiece(StringBuilder sb)
     {
-        var src = new SetPieceState { Id = "conductor", StageRounds = 3, CheckpointDue = false, Marked = 1, NextTask = 2 };
+        var src = new SetPieceState { Id = "conductor", StageRounds = 3, CheckpointDue = false, Marked = 1, NextTask = 2,
+            Raised = 3, Voice = 5, VoicesDue = true, FellAt = new Vector2I(-3, 7) };
+        src.CardsCast.Add("spark");
+        src.Storm.Add(new Vector2I(1, 2));
+        src.Ground.AddRange(new[] { new Vector2I(3, 0), new Vector2I(-6, 3) });
         src.Names.AddRange(new[] { "Pell", "Vane" });
         src.Tasks.Add(new SetPieceTask { Name = "Tam", Site = new Vector2I(4, -2), Done = true });
         src.Tasks.Add(new SetPieceTask { Name = "Kate", Site = new Vector2I(5, 1) });
@@ -244,6 +248,8 @@ public static class SceneMomentAssert
             && back.Marked == 1 && back.NextTask == 2 && back.Names.SequenceEqual(src.Names) && back.Tasks.Count == 2
             && back.Tasks[0].Name == "Tam" && back.Tasks[0].Done && back.Tasks[0].Site == new Vector2I(4, -2)
             && back.Tasks[1].Name == "Kate" && !back.Tasks[1].Done && back.Tasks[1].Unit == null
+            && back.Raised == 3 && back.Voice == 5 && back.VoicesDue && back.FellAt == new Vector2I(-3, 7)
+            && back.CardsCast.SequenceEqual(src.CardsCast) && back.Storm.SequenceEqual(src.Storm) && back.Ground.SequenceEqual(src.Ground)
             && StateGraph.Write(new Names(null), new object[] { back }, Array.Empty<StaticRoot>()).Json == json);
 
         Wipe();

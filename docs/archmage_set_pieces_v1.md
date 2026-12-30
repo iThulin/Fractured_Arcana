@@ -4,8 +4,8 @@ Overthrowing an archmage is a staged battle on its own ground. It replaces the
 three generic units that `ResolutionEncounterBuilder.BuildOverthrowCombat` fields
 at 1.8 strength. Ruled by Magos on 2026-12-28 ("Approve all as recommended").
 
-Built so far: the shared parts, and Ondria's, Bram's and Cael's fights. The other four
-seats keep the old fight until theirs is built.
+Built so far: the shared parts, and the fights of Ondria, Bram, Cael, Joren and Wenna.
+Aurel and Hess keep the old fight until theirs is built.
 
 ## 1. Rulings
 
@@ -174,7 +174,7 @@ The rules, exactly:
    on it heal 2 a round. Destroy the roots. Fire burns living ground away.
 3. The hollow. Hess does nothing until damaged. Each root left heals her 2 a round.
 
-### 3.6 Joren, the Flooded Marsh
+### 3.6 Joren, the Flooded Marsh (built)
 
 45 health, 4 damage at range 4. About 11 enemies.
 
@@ -184,7 +184,22 @@ The rules, exactly:
 3. The landing. The ground keeps changing. When Joren falls each voice not quieted rises
    where he stood. Defeat everyone.
 
-### 3.7 Wenna, the Old Wall (`pass_ruins`)
+The rules, exactly:
+
+- Lightning: one party member's tile and the tiles around it are marked, a different
+  member each round. When the round ends everyone on them takes 4 damage, on both sides.
+- The ground: one open tile in three, always the same ones, so there is always a way
+  between them. A tile with a unit on it does not change, nor does one that already
+  carries an element or a reaction. Last round's tiles go back to normal first. The
+  objective line names this round's element and the next. The tiles then behave as any
+  tile of that element does.
+- A stone: stand beside it and Interact, for the price of working a winch. It cannot be
+  broken. A quiet voice's round leaves the ground calm. Frost has no stone. Stones can
+  no longer be worked once the last gate opens.
+- The voices: the Fire's, the Storm's and the Earth's Argument, at full health, on the
+  nearest free tiles. The limit of 8 applies. The fight is won when nobody is left.
+
+### 3.7 Wenna, the Old Wall (`pass_ruins`) (built)
 
 50 health, 5 damage at range 4. About 9 enemies.
 
@@ -194,13 +209,28 @@ The rules, exactly:
 3. The viva. Wenna repeats three attacks in a fixed order. Each own-school card cast raises
    her damage by 1, at most 2 more. Each failed paper raises that limit by 1.
 
+The rules, exactly:
+
+- Paper 1: an enemy dies while a card of yours is resolving. Burning, terrain and martial
+  strikes do not count. If this is the only paper left and no enemy stands, the gate
+  opens at once and the paper is failed.
+- Paper 2: when your turn ends, two of your units stand on two of the 3 marked tiles.
+  Summons count.
+- Paper 3: two cards with different names in the same turn. Two halves of one card are
+  one card.
+- The viva: an ordinary shot, then a split shot at up to 2 units for 2 less damage, then
+  a stone over cover at range 2 to 4 for 1 less damage. With nobody in reach she moves
+  and shoots as usual, and the order goes on.
+- Her damage rises as a card is cast, whichever unit casts it, when the card's school is
+  that unit's own. An attack she has already planned keeps its damage.
+
 ## 4. Order of work
 
 1. Magos checks the frame rate on the MacBook with the staged village fight. If it is
    well under 30, the 450 tile limit comes down.
 2. Ondria complete. Done 2026-12-28.
 3. Stop and play.
-4. Bram and Cael (done 2026-12-30), then Wenna and Joren.
+4. Bram and Cael (done 2026-12-30), then Wenna and Joren (done 2026-12-30).
 5. Aurel and Hess.
 
 Frame rate risk: Ondria, Aurel and Bram low; Cael and Wenna medium; Joren and Hess high.
@@ -208,7 +238,8 @@ Not included: new models or music, corrupted versions of ordinary units.
 
 ## 5. Checking it
 
-- Debug launcher: templates `ondria_table`, `bram_proving_ground` and `cael_layers`.
+- Debug launcher: templates `ondria_table`, `bram_proving_ground`, `cael_layers`,
+  `wenna_practical` and `joren_argument`.
 - Headless: `tools/combat_playtest/run.py set_piece`, and again with
   `--moments reload` for saving and reloading after every action.
 - `godot --headless -- --verify-saves` holds the round trip of the saved types and of

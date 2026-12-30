@@ -25,12 +25,14 @@ using System.Linq;
 //                 CombatManager.Moment.cs (records, and redraws),
 //                 CombatManager.SetPieces.LongTable.cs (Ondria),
 //                 CombatManager.SetPieces.Workshop.cs (Bram),
-//                 CombatManager.SetPieces.Layers.cs (Cael)
+//                 CombatManager.SetPieces.Layers.cs (Cael),
+//                 CombatManager.SetPieces.Practical.cs (Wenna),
+//                 CombatManager.SetPieces.Argument.cs (Joren)
 // See:            docs/archmage_set_pieces_v1.md
 // ============================================================
 
 /// <summary>One of stage two's three tasks, which stage three remembers: a guest to settle (Ondria), a part or
-/// a ward to destroy (Bram, Cael).</summary>
+/// a ward to destroy (Bram, Cael), a paper to pass (Wenna), a stone to quiet (Joren).</summary>
 public sealed class SetPieceTask
 {
     public string Name = "";
@@ -63,6 +65,19 @@ public sealed class SetPieceState
     public int NextTask;
     /// <summary>Bram: the device that misfires when this round ends, or null.</summary>
     public Unit MarkedDevice;
+    /// <summary>Wenna: the different cards cast this turn, while that paper is open.</summary>
+    public List<string> CardsCast = new();
+    /// <summary>Wenna: how much her damage has risen in the viva.</summary>
+    public int Raised;
+    /// <summary>Joren: the tiles lightning strikes when this round ends. The first is the middle one.</summary>
+    public List<Vector2I> Storm = new();
+    /// <summary>Joren: the tiles the voices changed this round.</summary>
+    public List<Vector2I> Ground = new();
+    /// <summary>Joren: how many voices have had their round. The next one's place in the order follows from it.</summary>
+    public int Voice;
+    /// <summary>Joren has fallen, and the voices still speaking have not risen yet.</summary>
+    public bool VoicesDue;
+    public Vector2I FellAt;
 }
 
 public partial class CombatManager
@@ -140,7 +155,7 @@ public partial class CombatManager
     private bool HeldGateIsDue()
     {
         SetPieceStageDef stage = SetPieceStageNow;
-        return _setPiece.Tasks.TrueForAll(g => g.Done)
+        return _setPiece.Tasks.TrueForAll(g => g.Done) || PapersAreOver()
             || stage.Rounds > 0 && _setPiece.StageRounds >= stage.Rounds;
     }
 
@@ -152,6 +167,7 @@ public partial class CombatManager
         // A stage that opens during the enemy's turn does not count what is left of that turn as a round.
         _setPiece.StageRounds = currentPhase == CombatPhase.EnemyTurn && !_setPieceTurning ? -1 : 0;
         _setPiece.CheckpointDue = true;
+        EndStorm();
         RecoverAtGate();
 
         bool last = stage == _placeStageCount;
@@ -164,13 +180,17 @@ public partial class CombatManager
             RemoveTasks();
         }
         List<string> ids = def.Stages[stage].Units;
-        int more = stage == 1 ? grid.PlaceStageSites(stage).Count
+        int more = stage == 1 && !Examiner && !Argument ? grid.PlaceStageSites(stage).Count
             : Workshop && TurretWasBuilt ? 2   // the Grand Turret, and room for the second of the two it leaves behind
             : 0;
         MakeRoomFor(ids.Count + more);
 
         var arrived = new List<Unit>();
-        if (stage == 1)
+        if (stage == 1 && Argument)
+        {
+            RaiseStones();
+        }
+        else if (stage == 1 && !Examiner)
         {
             arrived.AddRange(LongTable ? SeatGuests(stage) : SeatTasks());
         }
@@ -402,7 +422,11 @@ public partial class CombatManager
             return;
         }
         CheckPlaceStages();
-        if (_setPiece.StageRounds > 0)   // not a stage that has just opened
+        if (Argument && SetPieceStage > 1 && (_setPiece.StageRounds > 0 || SetPieceLastStage))
+        {
+            ChangeGround();   // the landing opens as the round turns, and the ground does not wait for it
+        }
+        else if (_setPiece.StageRounds > 0)   // not a stage that has just opened
         {
             if (SetPieceStage == 2 && LongTable)
             {
@@ -416,7 +440,16 @@ public partial class CombatManager
             {
                 TurnDevices();
             }
+            else if (SetPieceStage == 1 && Argument)
+            {
+                StrikeStorm();
+                if (SetPieceStage == 1)   // the strike may have cleared the ground and opened the gate
+                {
+                    MarkStorm();
+                }
+            }
         }
+        _setPiece.CardsCast.Clear();
         DrawSetPieceMarks();
         RefreshObjectiveBanner();
         _setPieceTurning = false;
@@ -427,6 +460,8 @@ public partial class CombatManager
     private bool LongTable => _setPiece?.Id == "conductor";
     private bool Workshop => _setPiece?.Id == "engineer";
     private bool Layers => _setPiece?.Id == "namer";
+    private bool Examiner => _setPiece?.Id == "wenna";
+    private bool Argument => _setPiece?.Id == "joren";
 
     private void ListTasks()
     {
@@ -467,6 +502,15 @@ public partial class CombatManager
         {
             return;
         }
+        if (_setPiece.VoicesDue)
+        {
+            RaiseVoices();
+            return;
+        }
+        if (Argument)   // a stone is worked, never destroyed
+        {
+            return;
+        }
         bool changed = false;
         for (int i = 0; i < _setPiece.Tasks.Count; i++)
         {
@@ -499,7 +543,7 @@ public partial class CombatManager
     {
         foreach (SetPieceTask task in _setPiece.Tasks)
         {
-            if (TaskStands(task))
+            if (TaskStands(task) && !task.Unit.IsMapObject)
             {
                 EnemyLeaves(task.Unit);
             }
@@ -524,6 +568,14 @@ public partial class CombatManager
         {
             return GrandTurretStats();
         }
+        if (Examiner && SetPieceLastStage)
+        {
+            return VivaRule();
+        }
+        if (Argument)
+        {
+            return VoicesLeft();
+        }
         if (LongTable)   // the guests carry no rule of their own
         {
             return "";
@@ -545,7 +597,11 @@ public partial class CombatManager
         }
         else if (SetPieceLastStage)
         {
-            if (IsInstanceValid(_slayTarget) && _slayTarget.Stats != null)
+            if (HostIsGone)
+            {
+                line += $" · Joren has fallen, {enemyUnits.Count(IsValidActor)} left";
+            }
+            else if (IsInstanceValid(_slayTarget) && _slayTarget.Stats != null)
             {
                 line += $" · {Mathf.Max(0, _slayTarget.Stats.Health)} of {_slayTarget.Stats.MaxHealth} health";
             }
@@ -557,6 +613,18 @@ public partial class CombatManager
             {
                 line += $" · The marked {ShownName(_setPiece.MarkedDevice)} misfires when this round ends";
             }
+        }
+        if (Examiner && SetPieceLastStage)
+        {
+            line += $" · Her damage has risen by {_setPiece.Raised} of {VivaLimit}";
+        }
+        if (Argument && _setPiece.Storm.Count > 0)
+        {
+            line += " · Lightning strikes the marked tiles when this round ends";
+        }
+        if (Argument && SetPieceStage > 1)
+        {
+            line += $" · {GroundLine()}";
         }
         if (LayerHolds(LayerSpeech))
         {
@@ -657,7 +725,8 @@ public partial class CombatManager
     /// <summary>Every tile the archmage's rule marks now: where, the label over it (may be empty), and the hover
     /// text.</summary>
     private IEnumerable<(Vector2I At, string Label, string Note)> SetPieceMarks() =>
-        LongTable ? GuestMarks() : SetPieceStage == 2 ? TaskMarks() : Workshop ? DeviceMarks()
+        LongTable ? GuestMarks() : Examiner ? PaperMarks()
+        : Argument && SetPieceStage == 1 ? StormMarks() : SetPieceStage == 2 ? TaskMarks() : Workshop ? DeviceMarks()
         : Enumerable.Empty<(Vector2I, string, string)>();
 
     /// <summary>Marks on the ground: the graves in stage two, the seat about to be filled in stage three.

@@ -15,6 +15,7 @@ using System.Collections.Generic;
 //                   gate_winch    opens or closes the gate within 4 tiles of it
 //                   supply_crate  the unit that opens it regains health
 //                   signal_fire   put out before an enemy lights it (C9)
+//                   voice_stone   quieted in Joren's set piece (CombatManager.SetPieces.Argument.cs)
 //
 //                 To add a kind: a spec in MapObjectCatalog, a line in
 //                 IsWorkObject and WorkText, a case in TryWorkObject.
@@ -98,6 +99,7 @@ public partial class CombatManager
         if (obj.Stats == null || !obj.Stats.IsAlive || obj.IsDeathQueued)
             return false;
         return obj.MapObjectKind == WinchKind || obj.MapObjectKind == SupplyKind
+            || obj.MapObjectKind == VoiceStoneKind
             || obj.MapObjectKind == SignalKind    // C9: lit or not; a lit one says so when worked
             || obj.MapObjectKind == CacheKind;    // C11: picked up (CombatManager.Missions.cs)
     }
@@ -126,6 +128,8 @@ public partial class CombatManager
             }
             case CacheKind:
                 return CacheWorkText(worker);
+            case VoiceStoneKind:
+                return StoneWorkText(obj);
             case SignalKind:
                 return _signalLit
                     ? "the Signal Fire is already lit: putting it out now changes nothing"
@@ -248,6 +252,19 @@ public partial class CombatManager
                     return;
                 }
                 FinishPickUpCache(unit, obj, who);
+                break;
+            }
+            case VoiceStoneKind:
+            {
+                if (!StoneCanBeWorked(obj))
+                    return;
+                if (!unit.TrySpendAP(cost))
+                {
+                    combatUI?.AppendActionLog($"{who} needs {cost} AP to quiet {obj.DisplayName}.");
+                    return;
+                }
+                combatUI?.AppendActionLog($"{who} quiets {obj.DisplayName}.");
+                QuietStone(obj);
                 break;
             }
             case SignalKind:

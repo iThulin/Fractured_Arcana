@@ -35,15 +35,15 @@ public sealed class SetPieceStageDef
     public List<string> Units = new();
 }
 
-/// <summary>One of stage two's three tasks, when the task is a thing to destroy.</summary>
+/// <summary>One of stage two's three tasks: a thing to destroy, a paper to pass, or a stone to quiet.</summary>
 public sealed class SetPieceTaskDef
 {
-    /// <summary>The unit that stands on the task's site.</summary>
+    /// <summary>The unit that stands on the task's site. Empty for a paper or a stone.</summary>
     public string Unit = "";
     public string Name = "";
-    /// <summary>What it does for the archmage while it stands, in plain words.</summary>
+    /// <summary>What it does for the archmage while it is not done, in plain words. For a paper, how to pass it.</summary>
     public string Rule = "";
-    /// <summary>The log's line when it is destroyed.</summary>
+    /// <summary>The log's line when it is done.</summary>
     public string Broken = "";
 }
 
@@ -60,7 +60,8 @@ public sealed class SetPieceDef
     public string GuestUnit = "";
     /// <summary>Names for the archmage's people, used in order once the player's own dead run out.</summary>
     public List<string> Names = new();
-    /// <summary>What to destroy in stage two (Bram's parts, Cael's wards), in the order of the stage's sites.
+    /// <summary>What to do in stage two (Bram's parts, Cael's wards, Wenna's papers, Joren's stones). Where each
+    /// has a place of its own, in the order of the stage's sites.
     /// Empty when the stage asks for something else (Ondria).</summary>
     public List<SetPieceTaskDef> Tasks = new();
     /// <summary>The word for a finished task: "settled", "destroyed".</summary>

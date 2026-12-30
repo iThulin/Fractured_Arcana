@@ -565,7 +565,8 @@ public partial class CombatManager
         if (id is not ("cinder_charger" or "frost_tusk" or "beast_direboar" or "joren_fires_argument"
             or "dust_raider" or "crag_ambusher" or "archive_ward" or "bolt_sentry" or "basalt_spitter"
             or "aurel_second_verse" or "engineer_grand_turret" or "joren_storms_argument"
-            or "hess_old_growth" or "aurel_marginalia" or "namer_first_layer" or "engineer_bench_turret"))
+            or "hess_old_growth" or "aurel_marginalia" or "namer_first_layer" or "engineer_bench_turret"
+            or "wenna_aldric"))
             return null;
         Unit near = FindNearestPlayerUnit(u);
         if (!IsValidActor(near))
@@ -592,6 +593,29 @@ public partial class CombatManager
                 return Mark(FieldAction.Watch, "No visible target in range.", from);
             return Mark(FieldAction.CloseShot, $"Fires at this tile for {u.AttackDamage} damage.",
                 mark.CurrentTile.Axial, mark, u.AttackDamage);
+        }
+        if (id == "wenna_aldric")
+        {
+            // Three attacks in order. The first is the ordinary shot, planned like anyone's.
+            int question = u.FieldActions % 3;
+            if (question == 1)
+            {
+                List<Vector2I> shots = options.Where(p => RangedShotAvailable(u, p.CurrentTile.Axial))
+                    .Take(2).Select(p => p.CurrentTile.Axial).ToList();
+                if (shots.Count == 0)
+                    return null;
+                int each = Math.Max(1, u.AttackDamage - 2);
+                EnemyIntent split = Mark(FieldAction.SplitFire, $"{each} damage on each marked tile.", shots[0], null, each);
+                split.ThreatTiles = shots;
+                return split;
+            }
+            Unit under = question != 2 ? null
+                : options.FirstOrDefault(x => grid.Distance(u.CurrentTile, x.CurrentTile) is >= 2 and <= 4);
+            if (under == null)
+                return null;
+            int stone = Math.Max(1, u.AttackDamage - 1);
+            return Mark(FieldAction.Stonefall, $"{stone} damage over cover. Rubble costs 1 extra movement for one turn.",
+                under.CurrentTile.Axial, under, stone);
         }
         if (id == "basalt_spitter")
         {

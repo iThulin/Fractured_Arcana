@@ -67,7 +67,13 @@
     {"id": "ramp", "strip": {"points": [[41.37, -4], [38.37, -2], [36.37, 3]], "width": 4.1}},
     {"id": "store", "circle": [40.37, -5, 4]},
     {"id": "upper_camp", "circle": [48.37, 3, 5.1]},
-    {"id": "summit_road", "strip": {"points": [[49.37, 3], [53.37, 5], [67.37, 0], [97.37, 1]], "width": 4.3}}
+    {"id": "summit_road", "strip": {"points": [[49.37, 3], [53.37, 5], [67.37, 0], [97.37, 1]], "width": 4.3}},
+    {"id": "west_end", "circle": [-19.6, 0, 4]},
+    {"id": "west_road", "strip": {"points": [[-14, 0], [-8, 2], [-6.5, 1.8]], "width": 5.3}},
+    {"id": "west_trail", "strip": {"points": [[-12, -1], [-9, -6], [-7.5, -6.6]], "width": 3.7}},
+    {"id": "east_road", "strip": {"points": [[0, 0], [7, 2.5], [13, 0]], "width": 5.3}},
+    {"id": "east_trail", "strip": {"points": [[-6.5, -7], [-3, -8], [3, -8], [8, -4], [12, 0]], "width": 3.7}},
+    {"id": "wall_gap", "strip": {"points": [[13, -3.8], [18.3, -5.1]], "width": 3.3}}
   ],
   "fights": [
     {
@@ -87,6 +93,20 @@
       "party": [24.37, -4.5],
       "middle": [36.37, 3],
       "enemy": [48.37, 3]
+    },
+    {
+      "id": "the_practical",
+      "defence": [[-6.93, 3], [-9.53, -4.5], [-10.39, 0]],
+      "areas": ["west_end", "mule_yard", "west_road", "west_trail", "saddle", "watch", "steps", "east_road", "east_trail", "east_bend", "wall_gap", "cut", "switchback", "turn", "quarry", "ramp"],
+      "props": [{"kind": "standing_stone", "at": [-14.72, -1.5]}, {"kind": "standing_stone", "at": [-13.86, 0]}, {"kind": "standing_stone", "at": [-14.72, 1.5]}],
+      "party": [-20.78, 0],
+      "middle": [-9.53, 1.5],
+      "enemy": [31.18, 0],
+      "stages": [
+        {"areas": ["mule_yard", "west_road", "west_trail", "west_end"]},
+        {"areas": ["saddle", "watch", "steps", "east_road", "east_trail", "east_bend", "wall_gap"], "gate": [[-5.2, 3], [-4.33, 1.5], [-5.2, 0], [-6.93, -6], [-6.06, -7.5]], "winch": [-7.79, -4.5], "post": [2.6, 1.5], "defence": [[0.87, -4.5], [5.2, 3], [9.53, 1.5]], "sites": [[-1.73, 0], [2.6, -6], [6.93, 3]]},
+        {"areas": ["cut", "switchback", "turn", "quarry", "ramp"], "gate": [[18.19, -4.5], [19.05, -6]], "post": [29.44, 0], "defence": [[26.85, -1.5], [25.11, -4.5], [31.18, 1.5]]}
+      ]
     }
   ]
 }

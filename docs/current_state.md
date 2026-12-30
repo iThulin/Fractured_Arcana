@@ -47,10 +47,11 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   `claude/session_log_2026-12-28_tinker_redesign.md`.
 
 - Archmage set pieces (`docs/archmage_set_pieces_v1.md`, ruled 2026-12-28): the
-  shared parts and Ondria's, Bram's and Cael's fights are built, not played by hand.
-  Next: Wenna and Joren, then Aurel and Hess. Records and open rulings:
+  shared parts and the fights of Ondria, Bram, Cael, Wenna and Joren are built, not
+  played by hand. Next: Aurel and Hess. Records and open rulings:
   `claude/session_log_2026-12-28_archmage_set_pieces.md`,
-  `claude/session_log_2026-12-30_archmage_set_pieces_bram_cael.md`.
+  `claude/session_log_2026-12-30_archmage_set_pieces_bram_cael.md`,
+  `claude/session_log_2026-12-30_archmage_set_pieces_wenna_joren.md`.
 - The Eternal Academy (`docs/eternal_academy_v1.md`): campus projects paid for across
   timelines. All seven work packages are built, not played by hand: every shared building's
   tiers 2 and 3, all six landmarks with their services, the home fights that bring back a

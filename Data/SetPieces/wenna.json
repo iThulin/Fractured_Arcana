@@ -1,0 +1,64 @@
+{
+  "id": "wenna",
+  "displayName": "The Practical",
+  "recipe": "old_wall_practical",
+  "terrain": "Mountain",
+  "archmageUnit": "wenna_aldric",
+  "archmageName": "Wenna Aldric",
+  "taskDone": "passed",
+  "tasks": [
+    {
+      "name": "Paper 1",
+      "rule": "Paper 1: defeat an enemy with a card.",
+      "broken": "Paper 1 is passed: you defeated an enemy with a card."
+    },
+    {
+      "name": "Paper 2",
+      "rule": "Paper 2: end your turn with 2 of your units on marked tiles.",
+      "broken": "Paper 2 is passed: you ended your turn with 2 units on marked tiles."
+    },
+    {
+      "name": "Paper 3",
+      "rule": "Paper 3: cast 2 different cards in one turn.",
+      "broken": "Paper 3 is passed: you cast 2 different cards in one turn."
+    }
+  ],
+  "stages": [
+    {
+      "title": "The entrance paper",
+      "line": "You may begin. My invigilators will attend to whoever is struggling. It is a kindness, and you will not enjoy it.",
+      "rule": "Invigilators attack your most wounded unit. Get through: work the Gate Winch, break the gate, or defeat everyone here.",
+      "goal": "Open the gate: work its winch, break it, or defeat everyone here",
+      "units": [
+        "wenna_invigilator",
+        "wenna_invigilator",
+        "wenna_invigilator",
+        "wenna_proctor"
+      ]
+    },
+    {
+      "title": "The practical",
+      "line": "Three papers. I have marked the ground, which is more help than I gave the last candidate.",
+      "rule": "Pass the 3 papers. {left} The gate opens when all 3 are passed, or after 5 rounds. Each paper you fail lets Wenna hit harder in the next stage.",
+      "goal": "Pass the 3 papers",
+      "rounds": 5,
+      "units": [
+        "wenna_proctor",
+        "wenna_invigilator",
+        "wenna_invigilator"
+      ]
+    },
+    {
+      "title": "The viva",
+      "line": "We will discuss the papers you did not finish. Show me what you know, and I will show you where it stops.",
+      "lineDone": "Full marks on the written work. Then all that is left is to see whether you understood any of it.",
+      "rule": "Defeat Wenna Aldric to win. She repeats three attacks in order: a shot, a split shot at up to 2 of your units, then a stone thrown over cover. {left}",
+      "goal": "Defeat Wenna Aldric",
+      "units": [
+        "wenna_aldric",
+        "wenna_proctor",
+        "wenna_invigilator"
+      ]
+    }
+  ]
+}

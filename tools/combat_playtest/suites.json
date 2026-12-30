@@ -300,7 +300,7 @@
       "drill": "set_piece"
     },
     {
-      "map": ["bram_proving_ground", "cael_layers"],
+      "map": ["bram_proving_ground", "cael_layers", "wenna_practical", "joren_argument"],
       "school": "Elementalist",
       "companion": "brannoc_helm",
       "drill": "set_piece"
@@ -314,7 +314,7 @@
       "roundLimit": 60
     },
     {
-      "map": ["bram_proving_ground", "cael_layers"],
+      "map": ["bram_proving_ground", "cael_layers", "wenna_practical", "joren_argument"],
       "seed": 1,
       "school": ["Elementalist", "Druid"],
       "companion": ["brannoc_helm", "kael_ashblade"],
