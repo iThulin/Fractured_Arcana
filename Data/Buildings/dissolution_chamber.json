@@ -9,7 +9,8 @@
 		{
 			"tier": 1,
 			"description": "Basic deconstruction. Unlocks card disenchanting. Slotting cards costs 30 gold.",
-			"goldCost": 150,
+			"goldCost": 120,
+			"materialsCost": 90,
 			"requiredBuildings": [],
 			"unlocksFeatures": [
 				"card_disenchant"
@@ -18,7 +19,9 @@
 		{
 			"tier": 2,
 			"description": "Refined formulae. +5 splinters per disenchant. Slotting cards costs 20 gold.",
-			"goldCost": 250,
+			"goldCost": 160,
+			"materialsCost": 110,
+			"projectId": "dissolution_chamber_2",
 			"requiredBuildings": [],
 			"unlocksFeatures": [
 				"card_disenchant"
@@ -29,7 +32,9 @@
 		{
 			"tier": 3,
 			"description": "Master deconstruction. +10 splinters per disenchant. Slotting cards costs 10 gold. And you choose one of two doctrines. Thin Deck: a deck may run on 7 cards, and a deck of exactly 7 draws an extra card on the first turn. Or Transmutation: turn a card into another of its school and rarity.",
-			"goldCost": 400,
+			"goldCost": 255,
+			"materialsCost": 170,
+			"projectId": "dissolution_chamber_3",
 			"requiredBuildings": [],
 			"unlocksFeatures": [
 				"card_disenchant"

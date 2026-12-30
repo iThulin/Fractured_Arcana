@@ -10,20 +10,25 @@
       "tier": 1,
       "displayName": "Enchanter's Bench",
       "goldCost": 100,
+      "materialsCost": 90,
       "description": "Stat-line enchants: keener edges, harder plate, deeper wells.",
       "requiredBuildings": []
     },
     {
       "tier": 2,
       "displayName": "Scripting Chamber",
-      "goldCost": 220,
+      "goldCost": 150,
+      "materialsCost": 120,
+      "projectId": "enchanters_workshop_2",
       "description": "Scripted enchants: wards, waymarks, mending verses. Living effects written onto worn things.",
       "requiredBuildings": []
     },
     {
       "tier": 3,
       "displayName": "The Master's Floor",
-      "goldCost": 400,
+      "goldCost": 265,
+      "materialsCost": 190,
+      "projectId": "enchanters_workshop_3",
       "description": "You choose one of two doctrines. The Unbinding Floor: Cleanse blighted items, and a cleansed item keeps twice what the corruption gave it. Or the Attunement Forge: rebind a staff's opening card to any card in your deck.",
       "requiredBuildings": [],
       "doctrines": [

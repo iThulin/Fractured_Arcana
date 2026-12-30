@@ -1,0 +1,35 @@
+{
+  "id": "arcane_library_3",
+  "buildingId": "arcane_library",
+  "targetTier": 3,
+  "name": "The Deep Stacks",
+  "rewardSummary": "Three commissions at once, 2 Insight cards in every parley, and a choice of two doctrines.",
+  "need": "a finished commission, or the sealed manuscript",
+  "site": {
+    "name": "the sealed manuscript",
+    "title": "The Sealed Manuscript",
+    "body": "One shelf of the archive is still standing, and one manuscript on it is still sealed. The people guarding it cannot read. They were told not to let anyone else try.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "commission",
+      "pattern": "demonstration",
+      "event": "commission_completed",
+      "credit": "T",
+      "summary": "Finish one research commission at the Library"
+    },
+    {
+      "id": "manuscript",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the sealed manuscript",
+      "summary": "Bring home the sealed manuscript from a guarded archive",
+      "label": "Take the manuscript (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    }
+  ]
+}

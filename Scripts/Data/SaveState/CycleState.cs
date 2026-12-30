@@ -174,6 +174,10 @@ public class CycleState
     /// "party|project|route|state". Settled once, when that party comes home or is lost.</summary>
     public List<string> ProjectClaims = new();
 
+    /// <summary>What a party has done that an open project asks for, as "party|event|detail|state"
+    /// (CampusMilestones). Settled once, when that party comes home or is lost.</summary>
+    public List<string> ProjectNotes = new();
+
     /// <summary>The Refectory's standing order, "lunch", "supper" or "" for none.</summary>
     public string MealPlan = "";
 

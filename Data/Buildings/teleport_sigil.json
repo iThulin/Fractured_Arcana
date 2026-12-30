@@ -39,21 +39,26 @@
         {
             "tier": 1,
             "displayName": "The Waygate",
-            "goldCost": 200,
+            "goldCost": 160,
+            "materialsCost": 150,
             "requiredBuildings": [],
             "description": "Parties may also step to the guild's own outposts, secured sites, claimed shard zones and held supply caches. The circle can be opened from the far side too: a kingdom hostile to the guild can learn its pattern and strike the campus through it."
         },
         {
             "tier": 2,
             "displayName": "The Recall",
-            "goldCost": 350,
+            "goldCost": 230,
+            "materialsCost": 175,
+            "projectId": "teleport_sigil_2",
             "requiredBuildings": [],
             "description": "A detachment can be recalled to its party from anywhere, and a marching party can abandon the road and step home to the dock."
         },
         {
             "tier": 3,
             "displayName": "The Open Circle",
-            "goldCost": 600,
+            "goldCost": 360,
+            "materialsCost": 250,
+            "projectId": "teleport_sigil_3",
             "requiredBuildings": [],
             "description": "You choose one of two doctrines. The Gate Network: every settlement of an Allied kingdom is a waystone. Or the Sally Port: when the castle is attacked, the wizard steps through the Sigil at once.",
             "doctrines": [

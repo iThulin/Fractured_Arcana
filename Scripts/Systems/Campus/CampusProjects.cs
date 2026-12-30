@@ -25,6 +25,7 @@ using System.Collections.Generic;
 //                 CampusFunds.cs (which money may pay),
 //                 CampusConstruction.cs (raises the tier),
 //                 ExpeditionManager.CampusProjects.cs (sites, claims),
+//                 CampusMilestones.cs (proof from ordinary play),
 //                 ReliefDrill.cs, CampusProjectCard.cs
 // See:            docs/eternal_academy_v1.md
 // ============================================================
@@ -35,6 +36,7 @@ public static class CampusProjects
     public const string Folder = "res://Data/CampusProjects";
 
     public const string PatternRecovery = "recovery";
+    public const string PatternProtection = "protection";
     public const string PatternAccord = "accord";
     public const string PatternDemonstration = "demonstration";
 
@@ -107,9 +109,11 @@ public static class CampusProjects
             string fault = r.Pattern switch
             {
                 PatternRecovery when string.IsNullOrEmpty(r.Label) || string.IsNullOrEmpty(def.Site.Body) => "needs a label and a site page.",
+                PatternProtection when string.IsNullOrEmpty(r.Label) || string.IsNullOrEmpty(def.Site.Body) || r.Rounds <= 0 => "needs a label, a site page and a number of rounds.",
+                PatternProtection when r.Ward != "" && !UnitRegistry.TryResolveId(r.Ward, out _) => $"protects the unknown unit '{r.Ward}'.",
                 PatternAccord when string.IsNullOrEmpty(r.Negotiation) || string.IsNullOrEmpty(def.Accord.Body) => "needs a negotiation and a contact page.",
-                PatternDemonstration when !r.Drill => "names nothing to demonstrate.",
-                PatternRecovery or PatternAccord or PatternDemonstration => null,
+                PatternDemonstration when !r.Drill && !CampusMilestones.IsKnown(r.Event) => "names nothing to demonstrate.",
+                PatternRecovery or PatternProtection or PatternAccord or PatternDemonstration => null,
                 _ => $"has the unknown pattern '{r.Pattern}'.",
             };
             if (fault == null && CreditCap(r.Credit, def.TargetTier) == (0, 0))
@@ -390,6 +394,36 @@ public static class CampusProjects
         return $"{def.Name}: you have what you needed.{worth} {(blocker == null ? "You can finish it now at the campus." : blocker)}";
     }
 
+    /// <summary>A court agrees to a route that may need several. Returns what to say. The last one needed
+    /// settles the route, and any that was bought leaves it worth no credit.</summary>
+    public static string Endorse(GuildSaveData save, string projectId, string routeId, string kingdomId, string evidence, bool paidFor)
+    {
+        var def = Get(projectId);
+        var route = def?.Route(routeId);
+        if (route == null || route.Courts <= 1)
+        {
+            return SettleRoute(save, projectId, routeId, evidence, paidFor);
+        }
+        if (!IsOpen(save, def) || IsQualified(save, def) || HasEndorsed(save, def, kingdomId))
+        {
+            return null;
+        }
+        var courts = Touch(save, def).Endorsements ??= new List<string>();
+        courts.Add(paidFor ? kingdomId + BoughtMark : kingdomId);
+        SaveManager.MarkDirty();
+        if (courts.Count < route.Courts)
+        {
+            return $"{def.Name}: {courts.Count} of {route.Courts} courts have agreed. Find another court that is friendly to you. This one still counts in later timelines.";
+        }
+        return SettleRoute(save, projectId, routeId, evidence, courts.Exists(c => c.EndsWith(BoughtMark, StringComparison.Ordinal)));
+    }
+
+    private const string BoughtMark = ":paid";
+
+    /// <summary>This court has already agreed, in this timeline or an earlier one.</summary>
+    public static bool HasEndorsed(GuildSaveData save, CampusProjectDefinition def, string kingdomId)
+        => Progress(save, def.Id).Endorsements?.Exists(c => c == kingdomId || c == kingdomId + BoughtMark) == true;
+
     // ── Claims in the field ──────────────────────────────────────────────
 
     /// <summary>One claim's parts. State is ClaimHeld, or the world tile of a fight
@@ -511,7 +545,8 @@ public static class CampusProjects
         foreach (var def in All())
         {
             var p = Progress(save, def.Id);
-            if (def.IsLandmark || IsComplete(save, def) || p.GoldPaid + p.MaterialsPaid + p.CreditGold + p.CreditMaterials == 0 && p.RouteId == "")
+            if (def.IsLandmark || IsComplete(save, def) || p.GoldPaid + p.MaterialsPaid + p.CreditGold + p.CreditMaterials == 0 && p.RouteId == ""
+                && (p.Endorsements?.Count ?? 0) == 0)
             {
                 continue;
             }

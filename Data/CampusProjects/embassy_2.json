@@ -1,0 +1,35 @@
+{
+  "id": "embassy_2",
+  "buildingId": "embassy",
+  "targetTier": 2,
+  "name": "Diplomatic Corps",
+  "rewardSummary": "Three envoys may be afield, you may keep a second Patron, and every parley opens with 5 cards.",
+  "need": "a sworn Patron, or a courier's credentials",
+  "site": {
+    "name": "the courier's credentials",
+    "title": "The Courier's Credentials",
+    "body": "The horse got home and the courier did not. The satchel is by the road, with the credentials in it, and so are the people who stopped the courier.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "patron",
+      "pattern": "demonstration",
+      "event": "patron_sworn",
+      "credit": "D",
+      "summary": "Swear a Patron at any court"
+    },
+    {
+      "id": "credentials",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the courier's credentials",
+      "summary": "Bring home a lost courier's credentials",
+      "label": "Take the credentials (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    }
+  ]
+}

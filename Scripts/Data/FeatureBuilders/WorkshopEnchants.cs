@@ -187,6 +187,10 @@ public static class WorkshopEnchants
     /// <summary>The Workshop stands on overrun ground and has stopped working.</summary>
     public static bool IsOverrun(GuildSaveData save) => CampusBlight.Level(save, BuildingId) >= CampusBlight.MaxLevel;
 
+    /// <summary>The item wears one of the Bench's stat enchants.</summary>
+    public static bool IsStatEnchant(ItemInstance item)
+        => (item?.EnchantKey ?? "").StartsWith("stat_", System.StringComparison.OrdinalIgnoreCase);
+
     /// <summary>What an enchant costs this guild now: half on blighted ground.</summary>
     public static int EnchantCost(GuildSaveData save, EnchantDef e)
         => e == null ? 0 : IsTainting(save) ? e.GoldCost / 2 : e.GoldCost;

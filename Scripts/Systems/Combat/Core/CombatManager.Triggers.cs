@@ -456,7 +456,15 @@ public partial class CombatManager
             };
             var eff = BuildTriggeredEffect(t);
             eff?.Resolve(State, unit.IsPlayerControlled ? Me : Opp, null, new EffectSnapshot());
+            NoteEnchantFired(unit, ab);
         }
+    }
+
+    /// <summary>A scripted enchant took effect on the player's side: proof for the Master's Floor.</summary>
+    private static void NoteEnchantFired(Unit wearer, ItemAbility ab)
+    {
+        if (wearer.IsPlayerControlled && ab.FromEnchant)
+            CampusMilestones.InBattle(CampusMilestones.ScriptedEnchant);
     }
 
     /// <summary>Queues a unit's onAttack item abilities onto the trigger stack
@@ -893,6 +901,7 @@ public partial class CombatManager
                 }
                 if (healed > 0)
                 {
+                    NoteEnchantFired(granter, ab);
                     string msg = UIContent.FormatLogLine(ab.SourceName, "Aura",
                         $"+{ab.Value} HP to {healed} ally(ies)");
                     GD.Print(msg);

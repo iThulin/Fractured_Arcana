@@ -1,0 +1,35 @@
+{
+  "id": "scriptorum_2",
+  "buildingId": "scriptorum",
+  "targetTier": 2,
+  "name": "Divided Folio",
+  "rewardSummary": "You can refine cards to Stage 2.",
+  "need": "both halves of a refined card cast, or the split folio",
+  "site": {
+    "name": "the split folio",
+    "title": "The Split Folio",
+    "body": "A copyist cut this folio down the spine so that each half could be studied alone. Two scavengers hold one half each, and neither trusts the other with it.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "halves",
+      "pattern": "demonstration",
+      "event": "folio_halves",
+      "credit": "T",
+      "summary": "Cast the top and the bottom half of one refined card, in fights you win on one expedition"
+    },
+    {
+      "id": "folio",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the split folio",
+      "summary": "Bring home the split folio",
+      "label": "Take the folio (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    }
+  ]
+}

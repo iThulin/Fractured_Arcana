@@ -1,0 +1,45 @@
+{
+  "id": "scrying_chambers_2",
+  "buildingId": "scrying_chambers",
+  "targetTier": 2,
+  "name": "The Far Sight",
+  "rewardSummary": "Each expedition charts one more site (3 in all) and the ground within 2 tiles of its objective.",
+  "need": "a field lens, or an astronomer's survey notes",
+  "site": {
+    "name": "the field lens",
+    "title": "The Field Lens",
+    "body": "A surveyor's tripod stands on the rise with the lens still in it. Whoever is camped below has been using it to watch the road. They have been watching you.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "accord": {
+    "title": "A Court Astronomer",
+    "body": "The astronomer has good notes on everything above the horizon and none on anything below it. You have the opposite problem.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "lens",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the field lens",
+      "summary": "Bring home a field lens",
+      "label": "Take the lens (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    },
+    {
+      "id": "astronomer",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 60,
+      "negotiation": "generic_scholar",
+      "summary": "Exchange survey notes with an astronomer in a settlement",
+      "label": "Negotiate an exchange of notes",
+      "feeLabel": "Pay for the notes (60 gold)",
+      "result": "You trade a chart of the ground for a chart of the sky."
+    }
+  ]
+}

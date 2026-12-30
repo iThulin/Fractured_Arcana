@@ -162,7 +162,6 @@ public partial class StrategicView : Node2D
     private QuestToastKind _reenterToastKind = QuestToastKind.Progress;
     private System.Collections.Generic.List<string> _reenterContractToasts;  // contract completions from the fight
     private bool _suppressServicesOnce;       // skip the services auto-open for one city entry (fight return)
-    private const int DistrictAnnexCost = 250;   // placeholder gold cost to annex a district; tune in playtest
 
     public override void _Ready()
     {
@@ -3079,8 +3078,7 @@ public partial class StrategicView : Node2D
     // (2026-08-19): the three city-chrome buttons are built with the HUD's right-docked
     // stack in BuildHud, so they layout WITH the calendar instead of over it.
 
-    /// <summary>An annexable district was clicked in annex mode. Confirm the placeholder gold
-    /// spend, then unlock the district, persist, and rebuild the city around the new tile.</summary>
+    /// <summary>An annexable district was clicked in annex mode. Confirm the price, then unlock the district, persist, and rebuild the city around the new tile.</summary>
     private void OnHomeDistrictPicked(Vector2I district)
     {
         var save = SaveManager.ActiveSave;
@@ -3088,19 +3086,21 @@ public partial class StrategicView : Node2D
         if (save == null || map == null) return;
 
         // A district is permanent, so it is paid for as construction is.
-        string refusal = CampusFunds.CannotSpendReason(save, DistrictAnnexCost, 0);
+        int cost = map.NextDistrictCost();
+        string refusal = !map.CanAnnex(district.X, district.Y) ? "It has to touch a district you already have."
+                                                               : CampusFunds.CannotSpendReason(save, cost, 0);
         var dialog = new ConfirmationDialog
         {
             Title = "Annex district",
             DialogText = refusal == null
-                ? $"Annex this district for {DistrictAnnexCost} gold?\n{CampusFunds.Line(save)}"
-                : $"You cannot annex this district yet. {refusal}",
+                ? $"Annex this district for {cost} gold?\nIt adds {map.TilesGained(district.X, district.Y)} building tiles, with room for one building of any size.\n{CampusFunds.Line(save)}"
+                : $"This district costs {cost} gold. You cannot annex it yet. {refusal}",
         };
         // Only allow the buy when affordable; otherwise the dialog is informational.
         dialog.GetOkButton().Disabled = refusal != null;
         dialog.Confirmed += () =>
         {
-            if (!CampusFunds.SpendCapital(save, DistrictAnnexCost, 0)) return;
+            if (!map.CanAnnex(district.X, district.Y) || !CampusFunds.SpendCapital(save, cost, 0)) return;
             map.UnlockDistrict(district.X, district.Y);
             SaveManager.Save();
             _atlas3D?.RefreshCityGrowth();          // rebuild + snap back into city (clears annex mode)
@@ -5579,6 +5579,8 @@ public partial class StrategicView : Node2D
         // unlocks its named card into the permanent draft pool. This is the ONE
         // per-lunation call site; calling it twice would double the countdown.
         CardCommissionService.TickLunation(SaveManager.ActiveSave);
+        // Campus projects that a sworn Patron or a supply cache held through the moon proves.
+        CampusMilestones.NewMoon(SaveManager.ActiveSave);
 
         // C5: the seat arcs' new moon (on_lunation_turn), at the end of the tick.
         ChronicleScheduler.RaiseQueued("on_lunation_turn");

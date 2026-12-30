@@ -7207,7 +7207,11 @@ public partial class CombatManager : Node3D
             // Record mastery cast against the original half's blueprint
             // C4 (P-1): a scripted fight counts no casts toward mastery.
             if (!string.IsNullOrEmpty(cardUi.CardInstance?.BlueprintId) && !ScriptedFight)
+            {
                 CastMasteryTracker.RecordCast(cardUi.CardInstance.BlueprintId);
+                CampusMilestones.CastInBattle(cardUi.CardInstance.BlueprintId, isTop,
+                                              cardUi.CardInstance.TopTier, cardUi.CardInstance.BottomTier);
+            }
 
             CombatTelemetry.RecordCardCast(
                 cardUi.CardInstance?.BlueprintId ?? resolvedHalf.Name,

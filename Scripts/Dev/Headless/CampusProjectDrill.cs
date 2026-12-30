@@ -19,6 +19,8 @@ using System.Threading.Tasks;
 //                 user folder that holds no saves (set XDG_DATA_HOME to
 //                 an empty folder). Exit 0 when everything passed. With a
 //                 display, FA_SHOTS names a folder for pictures.
+//                 FA_PART=first or =protection runs half of it,
+//                 and =cards stops after the building cards.
 // Layer:          Debug tools
 // Collaborators:  SceneMomentDrill.cs (getting about),
 //                 ExpeditionManager.CampusProjects.cs, ReliefDrill.cs,
@@ -95,6 +97,17 @@ public partial class SceneMomentDrill
             Check($"{id} stands at tier 1", CampusBuildings.WorkingTier(save, id) == 1);
         }
         grounds.QueueFree();
+        // The two halves of the walk need nothing from each other, so they can run side by side.
+        string part = OS.GetEnvironment("FA_PART");
+        if (part is not ("first" or "cards"))
+        {
+            await ProtectAtSite("embassy", CombatObjectiveDef.KindProtect, "14_delegation");
+            await ProtectAtSite("teleport_sigil", CombatObjectiveDef.KindSurvive, "15_breach");
+        }
+        if (part == "protection")
+        {
+            return;
+        }
         Check("the Library's project can be pinned", CampusProjects.Pin(save, "arcane_library_2"));
         SaveManager.Save();
 
@@ -108,6 +121,14 @@ public partial class SceneMomentDrill
         city.OpenTestCard("grand_hall");
         await Frames(5);
         await Shot("3_grand_hall");
+        CampusProjectDefinition hall = CampusProjects.NextFor(SaveManager.ActiveSave, "grand_hall");
+        city.PressTestCard("Pay in");
+        Check("the Grand Hall's card takes payment for its own next tier", hall != null
+            && CampusProjects.Progress(SaveManager.ActiveSave, hall.Id) is { } paid && paid.GoldPaid + paid.MaterialsPaid > 0, hall?.Id ?? "no project");
+        if (part == "cards")
+        {
+            return;
+        }
 
         await RecoverOriginal(lose: true);
         await RecoverOriginal(lose: false);
@@ -115,6 +136,102 @@ public partial class SceneMomentDrill
         CampusProjects.TryContribute(SaveManager.ActiveSave, "training_grounds_2", 60, 50);
         await RunReliefDrills();
         await RestoreRefectory();
+    }
+
+    /// <summary>A tier 3 project proved by a protection fight at its site.</summary>
+    private async Task ProtectAtSite(string building, string goal, string picture)
+    {
+        GuildSaveData save = SaveManager.ActiveSave;
+        BuildingSaveData entry = CampusBuildings.Find(save, building);
+        entry.Tier = 2;
+        entry.IsPlaced = true;
+        entry.CurrentIntegrity = entry.MaxIntegrity;
+        CampusProjectDefinition def = CampusProjects.Get($"{building}_3");
+        Check($"{def.Id} can be pinned", CampusProjects.Pin(save, def.Id));
+        if (goal == CombatObjectiveDef.KindSurvive)
+        {
+            ReadyDeeds(save);
+        }
+        SaveManager.Save();
+        ExpeditionManager field = await WalkToSite(await SetOut());
+        field.ChooseTestPage(0);
+        CombatManager fight = await Arrive<CombatManager>();
+        await Frames(30);
+        string banner = fight.TestGoal(out string kind, out int ward);
+        Check($"{def.Id}'s fight has its goal", kind == goal && (ward > 0) == (goal == CombatObjectiveDef.KindProtect), $"{kind}, ward {ward}, '{banner}'");
+        GD.Print($"[MomentDrill] {banner}");
+        await Shot(picture);
+        bool deeds = goal == CombatObjectiveDef.KindSurvive;
+        CampusMilestones.InBattle(CampusMilestones.RemoteLens);
+        Check("a deed no open project wants is not noted", !SaveManager.ActiveSave.Cycle.ProjectNotes.Exists(n => n.Contains(CampusMilestones.RemoteLens)));
+        if (deeds)
+        {
+            await DoDeeds(fight);
+        }
+        field = await WinFight();
+        Check("the party's own list still names companions only", SaveManager.ActiveSave.Cycle.FieldParties
+            .All(p => p.MemberCompanionIds.All(id => SaveManager.ActiveSave.Companions.Exists(c => c.Id == id))));
+        if (deeds)
+        {
+            var shown = CampusMilestones.Shown(SaveManager.ActiveSave, field.TestPartyId).Select(s => s.def.Id).ToList();
+            Check("the won fight shows the deeds done in it", _deedProjects.All(shown.Contains), string.Join(", ", shown));
+        }
+        Check($"{def.Id}'s proof is carried", CampusProjects.Claims(SaveManager.ActiveSave.Cycle, field.TestPartyId).Exists(c => c.State == CampusProjects.ClaimHeld));
+        field.EndTestExpedition(lose: false);
+        await Frames(10);
+        Check($"{def.Id} is proved at home", CampusProjects.IsQualified(SaveManager.ActiveSave, def));
+        if (deeds)
+        {
+            PostBrannoc(SaveManager.ActiveSave, CompanionPosting.Campus);
+            Check("and so is every deed's project", _deedProjects.All(id => CampusProjects.IsQualified(SaveManager.ActiveSave, CampusProjects.Get(id))));
+        }
+    }
+
+    private static readonly string[] _deedProjects = { "scriptorum_3", "scribes_tower_3", "enchanters_workshop_3", "training_grounds_3", "dissolution_chamber_3" };
+
+    /// <summary>Stand the buildings the deeds belong to at tier 2, and dress the wizard in a scripted enchant.</summary>
+    private void ReadyDeeds(GuildSaveData save)
+    {
+        foreach (string id in _deedProjects)
+        {
+            BuildingSaveData entry = CampusBuildings.Find(save, CampusProjects.Get(id).BuildingId);
+            entry.Tier = 2;
+            entry.IsPlaced = true;
+            entry.CurrentIntegrity = entry.MaxIntegrity;
+        }
+        ItemInstance armor = ItemInstance.FromDefinition(ItemDatabase.GetAll().First(d => d.Slot == "Armor"));
+        save.Armory.AddItem(armor);
+        save.Gold += 400;
+        Check("the Workshop writes an Aegis Script", WorkshopEnchants.TryEnchant(armor, "aegis_script", 2) != null);
+        Check("the wizard wears it", save.Armory.Equip("wizard", armor.InstanceId));
+        PostBrannoc(save, CompanionPosting.Field);
+        while (save.PlayerDeck.ActiveDeckInstanceIds.Count > CampusMilestones.TenCards)
+        {
+            save.PlayerDeck.ActiveDeckInstanceIds.RemoveAt(0);
+        }
+    }
+
+    private static void PostBrannoc(GuildSaveData save, CompanionPosting posting)
+    {
+        Companion martial = save.Companions.Single(c => c.Id == "brannoc_helm");
+        martial.IsRecruited = true;
+        martial.Posting = posting;
+        martial.FieldPartyId = posting == CompanionPosting.Field ? ExpeditionAnchors.PrimaryFieldPartyId : "";
+        ExpeditionAnchors.ReconcilePostings(save.Cycle);
+    }
+
+    /// <summary>The deeds a fight can hold, done with the fight's own casts, glass and maneuvers.</summary>
+    private async Task DoDeeds(CombatManager fight)
+    {
+        List<string> notes = SaveManager.ActiveSave.Cycle.ProjectNotes;
+        bool Noted(string deed, int count = 1) => notes.Count(n => n.Contains($"|{deed}|")) >= count;
+        Check("an enchant that fires at the start is noted", Noted(CampusMilestones.ScriptedEnchant), string.Join(" ", notes));
+        await fight.WalkDeeds(Frames, tier => CampusBuildings.Find(SaveManager.ActiveSave, "scriptorum").Tier = tier);
+        string all = string.Join(" ", notes);
+        Check("casting both halves of one upgraded card is noted", Noted(CampusMilestones.FolioHalves, 2), all);
+        Check("so is a tier 2 half", Noted(CampusMilestones.StageTwoHalf), all);
+        Check("and two different spells from glass", Noted(CampusMilestones.TwoGlassSpells, 2), all);
+        Check("and two different maneuvers", Noted(CampusMilestones.TwoManeuvers, 2), all);
     }
 
     private async Task<ExpeditionManager> SetOut()
@@ -274,6 +391,8 @@ public partial class SceneMomentDrill
         await Shot("13_after_meal");
         Check("a won fight serves it", CampusMeals.Carried(SaveManager.ActiveSave.Cycle, field.TestPartyId).left == 0);
         Check("the timeline's end lists what it keeps", CampusProjects.CarriedLines(SaveManager.ActiveSave) != null);
+        field.EndTestExpedition(lose: false);
+        await Frames(10);
     }
 }
 
@@ -352,6 +471,120 @@ public partial class StrategicView
 
 public partial class CombatManager
 {
+    internal string TestGoal(out string kind, out int wardHealth)
+    {
+        kind = _objective?.Kind ?? CombatObjectiveDef.KindAnnihilate;
+        wardHealth = IsInstanceValid(_wardUnit) ? _wardUnit.Stats.Health : 0;
+        return ObjectiveBannerText();
+    }
+
+    /// <summary>Do the deeds campus projects ask of a fight, through the calls a player's clicks make.</summary>
+    internal async Task WalkDeeds(Func<int, Task> frames, Action<int> scriptorium)
+    {
+        if (isInDeploymentPhase)
+        {
+            OnConfirmDeploymentPressed();
+        }
+        await SettleDrill(frames);
+        foreach (Unit foe in PlayFoes())
+        {
+            foe.Stats.MaxHealth = foe.Stats.Health = 500;   // the fight has to outlast the deeds
+        }
+        Unit wizard = playerUnits.First(u => u.CompanionId == "wizard");
+        SelectUnit(wizard);
+
+        async Task<bool> Cast(Card card, bool top)
+        {
+            foreach (Unit target in PlayFoes().Prepend(wizard).ToList())
+            {
+                wizard.Stats.MaxMana = wizard.Stats.Mana = 30;
+                wizard.DeckData.Hand.Add(card);
+                bool cast = PlayHalf(wizard, card, top, target, target.CurrentTile.Axial, "cast");
+                await SettleDrill(frames);
+                wizard.DeckData.Hand.Remove(card);
+                if (cast)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        List<CardBlueprint> cards = CardDatabase.Blueprints.Where(b => b.School == wizard.School).ToList();
+        scriptorium(1);
+        foreach (CardBlueprint card in cards)
+        {
+            if (await Cast(CardUpgradeApplier.Apply(card.Id, 1, 1), true) && await Cast(CardUpgradeApplier.Apply(card.Id, 1, 1), false))
+            {
+                break;
+            }
+        }
+        scriptorium(2);
+        foreach (CardBlueprint card in cards)
+        {
+            if (await Cast(CardUpgradeApplier.Apply(card.Id, 2, 1), true))
+            {
+                break;
+            }
+        }
+
+        ItemDefinition glass = ItemDatabase.Get("spellglass");
+        int broken = 0;
+        foreach (CardBlueprint card in cards.Where(c => ItemCanAim(c.Prebuilt.TopHalf.Targeting)))
+        {
+            ItemInstance inst = ItemInstance.FromDefinition(glass);
+            inst.BoundCardId = card.Id;
+            SaveManager.ActiveSave.Armory.AddItem(inst);
+            CardHalf half = BoundHalf(card.Id);
+            wizard.CurrentActionPoints = 5;
+            BuildItemLegalTiles(wizard, half);
+            object aim = half.Targeting is SelectUnitTarget ? grid.GetTile(_maneuverLegalTiles.FirstOrDefault())?.Occupant
+                       : half.Targeting is SelectTileTarget ? grid.GetTile(_maneuverLegalTiles.FirstOrDefault()) : Me;
+            _maneuverLegalTiles.Clear();
+            if (aim == null)
+            {
+                continue;
+            }
+            var targets = new TargetSet { Delivery = half.Targeting is SelectUnitTarget pick ? pick.delivery : default };
+            targets.Items.Add(aim);
+            ResolveItemCast(wizard, inst, glass, half, targets);
+            await SettleDrill(frames);
+            broken += SaveManager.ActiveSave.Armory.GetInstance(inst.InstanceId) == null ? 1 : 0;
+            if (broken == 2)
+            {
+                break;
+            }
+        }
+
+        foreach (Unit martial in playerUnits.Where(u => IsValidActor(u) && u.WeaponClass != WeaponClass.None && u != wizard).ToList())
+        {
+            SelectUnit(martial);
+            foreach (ManeuverDefinition move in TrainingGrounds.ManeuversFor(SaveManager.ActiveSave, martial.WeaponClass).ToList())
+            {
+                martial.CurrentActionPoints = 5;
+                martial.Edge = martial.MaxEdge;
+                Unit foe = PlayFoes().OrderBy(f => PlayDistance(martial, f)).First();
+                TileData beside = grid.Tiles.Values.FirstOrDefault(t => grid.Distance(t.Axial, PlayPosition(martial)) == 1
+                    && t.IsWalkable && !t.IsBlocked && !t.IsOccupied);
+                if (PlayDistance(martial, foe) > 1 && beside != null)
+                {
+                    foe.CurrentTile.ClearOccupant(foe);
+                    foe.PlaceOnTile(beside);
+                }
+                OnTechniquePressed(move.Id);
+                if (_armedManeuver == move)
+                {
+                    TryHandleManeuverClick(foe, null);
+                }
+                if (_armedManeuver != null)
+                {
+                    DisarmManeuver();
+                }
+                await SettleDrill(frames);
+            }
+        }
+    }
+
     /// <summary>Play the relief drill on its own board: the handoff, or two rounds of standing still.</summary>
     internal async Task WalkReliefDrill(bool pass, Func<int, Task> frames, Func<string, Task> shot)
     {

@@ -43,6 +43,10 @@ public class ProjectProgress
     /// <summary>What proved the route: timeline, party and event. Kept so it can be told later.</summary>
     public string EvidenceId = "";
 
+    /// <summary>The courts that have endorsed it, for a route that needs more than one, by kingdom id. A
+    /// bought one ends in ":paid". Kept from timeline to timeline.</summary>
+    public List<string> Endorsements = new();
+
     /// <summary>The timelines it was started and finished in, 0 for neither yet.</summary>
     public int StartedTimeline = 0;
     public int CompletedTimeline = 0;

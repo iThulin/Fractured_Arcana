@@ -1,0 +1,34 @@
+{
+  "id": "courier_station_3",
+  "buildingId": "courier_station",
+  "targetTier": 3,
+  "name": "The Long Roads",
+  "rewardSummary": "You get 2 Connections cards in every parley deck, and you choose one of two doctrines.",
+  "need": "a supply cache held through a new moon, or a mail agreement",
+  "accord": {
+    "title": "A Post House Keeper",
+    "body": "The keeper has riders going out full and coming back empty. They would like to talk about that.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "supply",
+      "pattern": "demonstration",
+      "event": "supply_held",
+      "credit": "T",
+      "summary": "Hold a supply cache, with a companion overseeing it, through a new moon"
+    },
+    {
+      "id": "mail",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 90,
+      "negotiation": "generic_merchant",
+      "summary": "Agree to carry each other's mail with a post house in a settlement",
+      "label": "Negotiate a mail agreement",
+      "feeLabel": "Pay for a mail agreement (90 gold)",
+      "result": "From today their riders carry your letters, and yours carry theirs."
+    }
+  ]
+}

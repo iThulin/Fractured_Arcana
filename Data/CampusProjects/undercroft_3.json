@@ -1,0 +1,34 @@
+{
+  "id": "undercroft_3",
+  "buildingId": "undercroft",
+  "targetTier": 3,
+  "name": "The Silent Floor",
+  "rewardSummary": "You can run 6 informants and 3 contracts at once, and you choose one of two doctrines.",
+  "need": "a contract finished without a killing, or safe passage for a defector",
+  "accord": {
+    "title": "A Quiet Smuggler",
+    "body": "Someone who knows a great deal would like to stop working for the people who told them it. The smuggler can move them. The terms are open.",
+    "leave": "Not today"
+  },
+  "routes": [
+    {
+      "id": "contract",
+      "pattern": "demonstration",
+      "event": "covert_contract",
+      "credit": "T",
+      "summary": "Finish a Veiled Concord contract of any kind except an assassination"
+    },
+    {
+      "id": "defector",
+      "pattern": "accord",
+      "event": "accord_signed",
+      "credit": "D",
+      "fee": 90,
+      "negotiation": "generic_opportunist",
+      "summary": "Agree safe passage for a defector with a smuggler in a settlement",
+      "label": "Negotiate safe passage",
+      "feeLabel": "Pay for safe passage (90 gold)",
+      "result": "Nobody saw anyone leave. You are told so twice."
+    }
+  ]
+}

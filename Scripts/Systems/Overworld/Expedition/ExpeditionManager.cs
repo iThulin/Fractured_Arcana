@@ -2743,6 +2743,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             WorldTile? fromTile = TryTileAt(oldCoord, out var ft) ? ft : (WorldTile?)null;
             stepCost = OverworldMovementCost.StepCost(destTerrain, fromTile, oldCoord, newCoord,
                 EquipmentLoadout.PartyPathfinder(destTerrain.ToString()));
+            if (EquipmentLoadout.PartyPathfinder(destTerrain.ToString()) > 0
+                && stepCost < OverworldMovementCost.StepCost(destTerrain, fromTile, oldCoord, newCoord, 0))
+                NoteScriptedEnchant("pathfinder", destTerrain.ToString());
 
             // S4.2 (user ruling 2026-07-16): a step traveled ALONG A ROAD is
             // safe going (see the drain sites below). Edge roads are the real
@@ -2857,6 +2860,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 // deep stacking is pointless past the tier you're actually walking.
                 int tier = CorruptionTierAt(newCoord);
                 int ward = Mathf.Min(EquipmentLoadout.PartyCorruptionWard(), tier * 2);
+                if (ward > 0 && corruptionDrain > 1)
+                    NoteScriptedEnchant("corruption_ward");
                 corruptionDrain = Mathf.Max(1, corruptionDrain - ward);
                 Hull -= corruptionDrain;
                 LogRun("corruption_drain", $"tier {tier}",
@@ -3491,6 +3496,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 // Knowledge ladder L4b1 (D213): a party that walks into a settlement hears its talk.
                 HearTalkOnFoot(coord);
 
+                DeliverProjectDispatch();
                 // A contact for the pinned campus project comes before the city's own services.
                 if (OfferProjectAccord(coord, () => OpenCityServices(coord)))
                     break;
@@ -3645,6 +3651,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                (string.IsNullOrEmpty(guardianKey) ? "" : $" [guardian:{guardianKey}]"),
                at: hexCoord);
 
+        CampusMilestones.FightStarts(SaveManager.ActiveSave?.Cycle, _fieldPartyId);
         // Before anything the fight uses up is spent: a game closed during it comes back to this.
         LeaveForEncounter(router, hexCoord, pendingKind, pendingId);
         // Vista world-adjacency (combat_environments §5): capture what surrounds
@@ -4108,6 +4115,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         bool projectFight = ResolveProjectStake(resultHex,
             NegotiationContext.HasResult ? NegotiationContext.DealAccepted : router.CombatWon, spoils);
 
+        if (!NegotiationContext.HasResult)
+            NoteFightOver(router.CombatWon, spoils);
+
         if (NegotiationContext.HasResult)
         {
             OnNegotiationReturned(resultHex);
@@ -4263,6 +4273,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                 {
                     wfCycle.WarfrontStrongholdCleared = true;
                     SaveManager.MarkDirty();
+                    NoteMarkedObjective();
                     _toasts?.Push("The stronghold falls. The siege breaks. Extract to secure the front.",
                                   QuestToastKind.Progress);
                 }
@@ -5429,6 +5440,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                     // packet's refresh).
                     RefreshWindowSilhouettes();
                 }
+            }
+            if (kingdomAligned && CouncilQueries.StanceFor(cycle, kingdom) == KingdomStance.Allied)
+            {
+                foreach (string line in CampusMilestones.Achieved(SaveManager.ActiveSave, CampusMilestones.TrustedParley))
+                    _toasts?.Push(line, QuestToastKind.Complete);
             }
             if (kingdomAligned)
             {

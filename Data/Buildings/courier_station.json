@@ -10,13 +10,16 @@
     {
       "tier": 1,
       "description": "Local contacts. Establishes the guild's mission board. Quests and companion errands are dispatched from here.",
-      "goldCost": 120,
+      "goldCost": 100,
+      "materialsCost": 75,
       "requiredBuildings": []
     },
     {
       "tier": 2,
       "description": "Regional network. The guild's reach earns it standing at court: a Connections card in every parley deck.",
-      "goldCost": 240,
+      "goldCost": 155,
+      "materialsCost": 100,
+      "projectId": "courier_station_2",
       "requiredBuildings": [],
       "bonusNegotiationTokens": 1,
       "bonusTokenType": "Connections"
@@ -25,7 +28,9 @@
       "tier": 3,
       "displayName": "The Long Roads",
       "description": "Couriers on every road: 2 Connections cards in every parley deck. And you choose one of two doctrines. The Spy Network: two more informants may run, and every informant charts the ground around its court. Or Trade Routes: caravans run from home to every outpost and cache the guild holds, and pay each moon they are not raided.",
-      "goldCost": 450,
+      "goldCost": 270,
+      "materialsCost": 160,
+      "projectId": "courier_station_3",
       "requiredBuildings": [],
       "bonusNegotiationTokens": 2,
       "bonusTokenType": "Connections",

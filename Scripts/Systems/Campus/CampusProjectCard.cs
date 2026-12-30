@@ -67,17 +67,21 @@ public static class CampusProjectCard
         }
     }
 
-    /// <summary>The Grand Hall's list: every open project with where it stands and its pin.</summary>
+    /// <summary>The Grand Hall's list: every other open project with where it stands and its pin. The
+    /// hall's own is drawn in full above it.</summary>
     public static void FillList(VBoxContainer box, GuildSaveData save, Action onChanged)
     {
         Clear(box);
         var open = CampusProjects.Open(save);
+        open.RemoveAll(d => d.BuildingId == Charters.GrandHallId);
+        string pinned = CampusProjects.Pinned(save)?.Id ?? "";
+        open.Sort((a, b) => a.Id == b.Id ? 0 : a.Id == pinned ? -1 : b.Id == pinned ? 1 : string.CompareOrdinal(a.Id, b.Id));
         if (open.Count == 0)
         {
             return;
         }
-        AddLine(box, "Campus projects", UITheme.Gold, UITheme.CampusBodyFontSize);
-        AddLine(box, "Pin one project. Each expedition then marks a place that can help it.", UITheme.TextSecondary);
+        AddLine(box, "Other campus projects", UITheme.Gold, UITheme.CampusBodyFontSize);
+        AddLine(box, "Pin one project. If something it needs can be found in the field, each expedition marks where.", UITheme.TextSecondary);
         foreach (var def in open)
         {
             string where = def.IsLandmark ? CampusProjects.LandmarkName(def)

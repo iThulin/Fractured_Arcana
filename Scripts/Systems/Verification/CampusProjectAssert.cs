@@ -40,6 +40,9 @@ public static class CampusProjectAssert
         AssertDeposits();
         AssertProof();
         AssertClaims();
+        AssertDeeds();
+        AssertCourts();
+        AssertDistricts();
         AssertRuins();
         AssertMeals();
         AssertDrill();
@@ -85,13 +88,15 @@ public static class CampusProjectAssert
         {
             GoldPaid = 11, MaterialsPaid = 12, QuotedGold = 140, QuotedMaterials = 100, RouteId = "original",
             CreditGold = 13, CreditMaterials = 14, EvidenceId = "3:p1:cargo", StartedTimeline = 2, CompletedTimeline = 4,
+            Endorsements = new List<string> { "north", "south:paid" },
         };
         ledger.Buildings.Add(new BuildingSaveData { Id = "arcane_library", RuinedAtTier = 2 });
         var back = RoundTrip(ledger);
         Check("ledger.PinnedProjectId", back.Campus.PinnedProjectId == Library);
         Check("ledger.Projects", back.Campus.Projects.TryGetValue(Library, out var p) && p.GoldPaid == 11 && p.MaterialsPaid == 12
               && p.QuotedGold == 140 && p.QuotedMaterials == 100 && p.RouteId == "original" && p.CreditGold == 13
-              && p.CreditMaterials == 14 && p.EvidenceId == "3:p1:cargo" && p.StartedTimeline == 2 && p.CompletedTimeline == 4);
+              && p.CreditMaterials == 14 && p.EvidenceId == "3:p1:cargo" && p.StartedTimeline == 2 && p.CompletedTimeline == 4
+              && p.Endorsements.Count == 2 && p.Endorsements[1] == "south:paid");
         Check("building.RuinedAtTier", back.Buildings[0].RuinedAtTier == 2);
 
         var cycle = new CycleState { Gold = 90, BuildMaterials = 80 };
@@ -101,17 +106,20 @@ public static class CampusProjectAssert
         cycle.FoundingMaterialsLeft = 10;
         cycle.ProjectLeads[Party] = "arcane_library_2|4|5";
         cycle.ProjectClaims.Add("p1|arcane_library_2|copy|held");
+        cycle.ProjectNotes.Add("p1|two_glass_spells|spark|held");
         cycle.MealPlan = CampusMeals.Supper;
         cycle.PartyMeals[Party] = "supper:1";
         var c = RoundTrip(cycle);
         Check("cycle wallet", c.Gold == 90 && c.BuildMaterials == 80 && c.RestrictedGold == 40 && c.RestrictedMaterials == 30
               && c.FoundingGoldLeft == 20 && c.FoundingMaterialsLeft == 10);
         Check("cycle project fields", c.ProjectLeads[Party] == "arcane_library_2|4|5" && c.ProjectClaims.Count == 1
+              && c.ProjectNotes.Count == 1 && c.ProjectNotes[0] == "p1|two_glass_spells|spark|held"
               && c.MealPlan == CampusMeals.Supper && c.PartyMeals[Party] == "supper:1");
 
         var old = JsonSerializer.Deserialize<CycleState>("{\"gold\":50,\"buildMaterials\":60}", SaveManager.JsonOptions);
         Check("an older timeline keeps its wallet, all of it good for building",
-              old.Gold == 50 && old.BuildMaterials == 60 && old.RestrictedGold == 0 && old.RestrictedMaterials == 0 && old.ProjectClaims.Count == 0);
+              old.Gold == 50 && old.BuildMaterials == 60 && old.RestrictedGold == 0 && old.RestrictedMaterials == 0 && old.ProjectClaims.Count == 0
+              && old.ProjectNotes.Count == 0);
         var oldLedger = JsonSerializer.Deserialize<EternalLedger>("{}", SaveManager.JsonOptions);
         Check("an older ledger has no projects", oldLedger.Campus != null && oldLedger.Campus.Projects.Count == 0);
     }
@@ -144,7 +152,7 @@ public static class CampusProjectAssert
 
     private static void AssertDefinitions()
     {
-        Check("three projects load", CampusProjects.All().Count == 3);
+        Check($"every project loads ({CampusProjects.All().Count})", CampusProjects.All().Count == 25);
         foreach (var def in CampusProjects.All())
         {
             Check($"{def.Id} is sound", CampusProjects.Fault(def) == null);
@@ -159,6 +167,8 @@ public static class CampusProjectAssert
             foreach (var tier in building.Tiers)
             {
                 Check($"{building.Id} tier {tier.Tier}: its project exists", tier.ProjectId == "" || CampusProjects.Get(tier.ProjectId) != null);
+                bool seat = building.Id == "crucible_of_storms";
+                Check($"{building.Id} tier {tier.Tier}: a shared tier 2 or 3 is a project", tier.Tier == 1 || seat || tier.ProjectId != "");
             }
         }
     }
@@ -226,6 +236,86 @@ public static class CampusProjectAssert
         Check("coming home settles it", CampusProjects.SettleClaims(save, "p2", true, out int days).Count == 1 && days == 2
               && CampusProjects.IsQualified(save, CampusProjects.Get(Library)));
         Check("and only once", CampusProjects.SettleClaims(save, "p2", true, out _).Count == 0);
+    }
+
+    private static void AssertDeeds()
+    {
+        // No tier may depend on a friendly court: each has a route that asks nothing of one.
+        foreach (var def in CampusProjects.All())
+        {
+            Check($"{def.Id} can be proved with every court hostile", def.IsLandmark || def.Routes.Exists(r =>
+                r.Pattern != CampusProjects.PatternAccord
+                && r.Event != CampusMilestones.PatronSworn && r.Event != CampusMilestones.TrustedParley));
+        }
+
+        var save = Guild(0, 0);
+        save.Buildings.Add(new BuildingSaveData { Id = "scriptorum", Name = "s", Tier = 1, IsPlaced = true, MaxIntegrity = 20, CurrentIntegrity = 20 });
+        CampusBuildings.Find(save, "training_grounds").Tier = 2;
+        const string Yard = "training_grounds_3";
+        CampusMilestones.NoteFight(save, Party, CampusMilestones.TwoGlassSpells, "spark");
+        Check("a deed nobody asked for is not noted", save.Cycle.ProjectNotes.Count == 0);
+
+        CampusMilestones.NoteFight(save, Party, CampusMilestones.TwoManeuvers, "brace");
+        CampusMilestones.NoteFight(save, Party, CampusMilestones.TwoManeuvers, "brace");
+        Check("one maneuver twice is not two", CampusMilestones.FightOver(save, Party, true).Count == 0 && save.Cycle.ProjectNotes.Count == 0);
+        CampusMilestones.NoteFight(save, Party, CampusMilestones.TwoManeuvers, "lunge");
+        Check("nor are two in two battles", CampusMilestones.FightOver(save, Party, true).Count == 0);
+        CampusMilestones.NoteFight(save, Party, CampusMilestones.TwoManeuvers, "brace");
+        CampusMilestones.NoteFight(save, Party, CampusMilestones.TwoManeuvers, "lunge");
+        Check("a fight not won shows nothing", CampusMilestones.FightOver(save, Party, false).Count == 0 && save.Cycle.ProjectNotes.Count == 0);
+        CampusMilestones.NoteFight(save, Party, CampusMilestones.TwoManeuvers, "brace");
+        CampusMilestones.NoteFight(save, Party, CampusMilestones.TwoManeuvers, "lunge");
+        Check("two in one won battle do", CampusMilestones.FightOver(save, Party, true).Exists(d => d.Id == Yard));
+
+        CampusMilestones.OnTheRoad(save, Party, CampusMilestones.FolioHalves, "spark:top");
+        CampusMilestones.OnTheRoad(save, Party, CampusMilestones.FolioHalves, "ember:bottom");
+        Check("halves of two cards are not one folio", !CampusMilestones.Shown(save, Party).Exists(s => s.def.Id == "scriptorum_2"));
+        CampusMilestones.OnTheRoad(save, Party, CampusMilestones.FolioHalves, "spark:bottom");
+        Check("both halves of one card are", CampusMilestones.Shown(save, Party).Exists(s => s.def.Id == "scriptorum_2"));
+
+        var lost = RoundTrip(save.Cycle);
+        Check("a failed expedition proves nothing", CampusMilestones.Settle(save, Party, false).Count == 2
+              && !CampusProjects.IsQualified(save, CampusProjects.Get(Yard)) && save.Cycle.ProjectNotes.Count == 0);
+        save.Cycle = lost;
+        Check("coming home proves both", CampusMilestones.Settle(save, Party, true).Count == 2
+              && CampusProjects.Progress(save, Yard).CreditMaterials == 40 && CampusProjects.Progress(save, "scriptorum_2").CreditMaterials == 25);
+
+        save.Buildings.Add(new BuildingSaveData { Id = "dissolution_chamber", Name = "d", Tier = 1, IsPlaced = true, MaxIntegrity = 20, CurrentIntegrity = 20 });
+        Check("a deed at the campus counts at once, and once", CampusMilestones.Achieved(save, CampusMilestones.CardDisenchanted).Count == 1
+              && CampusMilestones.Achieved(save, CampusMilestones.CardDisenchanted).Count == 0);
+    }
+
+    private static void AssertCourts()
+    {
+        const string Seat = "grand_hall_3";
+        foreach (bool bought in new[] { false, true })
+        {
+            var save = Guild(0, 0);
+            save.Buildings.Add(new BuildingSaveData { Id = "grand_hall", Name = "g", Tier = 2, IsPlaced = true, MaxIntegrity = 20, CurrentIntegrity = 20 });
+            var def = CampusProjects.Get(Seat);
+            Check("one court is not enough", CampusProjects.Endorse(save, Seat, "endorsements", "north", "a", bought) != null && !CampusProjects.IsQualified(save, def));
+            Check("the same court does not count twice", CampusProjects.Endorse(save, Seat, "endorsements", "north", "a", false) == null);
+            save.Cycle = new CycleState { CycleNumber = 5 };
+            Check("a second court in a later timeline settles it", CampusProjects.Endorse(save, Seat, "endorsements", "south", "b", false) != null
+                  && CampusProjects.IsQualified(save, def) && CampusProjects.Progress(save, Seat).CreditGold == (bought ? 0 : 60));
+        }
+    }
+
+    private static void AssertDistricts()
+    {
+        var map = CampusMapSaveData.GenerateDefault();
+        Check("the first district costs 120", map.NextDistrictCost() == 120);
+        Check("a district has to touch the campus", map.CanAnnex(1, 1) && !map.CanAnnex(-2, -2) && !map.CanAnnex(0, 0));
+        int tiles = map.Tiles.Count;
+        int gain = map.TilesGained(1, 1);
+        Check("looking at a district changes nothing", map.Tiles.Count == tiles && map.NextDistrictCost() == 120);
+        map.UnlockDistrict(1, 1);
+        Check($"it adds what it said ({gain})", map.Tiles.Count == tiles + gain && gain >= 7);
+        Check("the second costs 180", map.NextDistrictCost() == 180);
+        map.UnlockDistrict(-1, 0);
+        Check("the rest cost 250", map.NextDistrictCost() == 250);
+        map.UnlockDistrict(0, -1);
+        Check("and stay there", map.NextDistrictCost() == 250);
     }
 
     private static void AssertRuins()

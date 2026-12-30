@@ -50,6 +50,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     private VBoxContainer _doctrineBox;
     /// <summary>The campus project that raises the next tier, or in the Grand Hall the list of them.</summary>
     private VBoxContainer _projectBox;
+    private VBoxContainer _projectListBox;   // the Grand Hall's list of every open project
     private ToastManager _toasts;
     private Action _enter;
 
@@ -215,7 +216,28 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
 
             _projectBox = new VBoxContainer();
             _projectBox.AddThemeConstantOverride("separation", 4);
-            vbox.AddChild(_projectBox);
+            if (_buildingId == GrandHallId)
+            {
+                // The hall's own project and the list of all of them can outgrow the card.
+                var projectScroll = new ScrollContainer
+                {
+                    SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                    SizeFlagsStretchRatio = 2,
+                    HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                };
+                vbox.AddChild(projectScroll);
+                var both = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                both.AddThemeConstantOverride("separation", 12);
+                projectScroll.AddChild(both);
+                _projectListBox = new VBoxContainer();
+                _projectListBox.AddThemeConstantOverride("separation", 4);
+                both.AddChild(_projectBox);
+                both.AddChild(_projectListBox);
+            }
+            else
+            {
+                vbox.AddChild(_projectBox);
+            }
 
             vbox.AddChild(new HSeparator());
             RefreshUpgradeStrip();
@@ -384,17 +406,14 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         });
     }
 
-    /// <summary>The next tier's project under the doctrines, or the Grand Hall's list of projects.</summary>
+    /// <summary>The next tier's project under the doctrines. The Grand Hall lists every open one below its own.</summary>
     private void RefreshProject()
     {
         if (_projectBox == null)
             return;
         var save = SaveManager.ActiveSave;
-        if (_buildingId == GrandHallId)
-        {
-            CampusProjectCard.FillList(_projectBox, save, RefreshProject);
-            return;
-        }
+        if (_projectListBox != null)
+            CampusProjectCard.FillList(_projectListBox, save, RefreshProject);
         CampusProjectCard.Fill(_projectBox, save, CampusProjects.NextFor(save, _buildingId),
             say: line => _toasts?.Push(line, QuestToastKind.Progress),
             onChanged: () =>

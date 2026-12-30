@@ -613,6 +613,8 @@ public partial class CombatManager
         _armedManeuver = null;
         ClearManeuverHighlight();
         combatUI?.SetHintText("Select a unit, move, cast, then end turn.");
+        if (u.IsPlayerControlled)
+            CampusMilestones.InBattle(CampusMilestones.TwoManeuvers, m.Id);
 
         // ── Reactions arm; they resolve in the enemy phase (spec §7, M4) ──
         if (m.IsReaction)

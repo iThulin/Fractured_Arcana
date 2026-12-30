@@ -201,6 +201,7 @@ public class ItemAbility
     public string Trigger = "";   // "onSpawn" | "onAttack" | "aura"
     public int Value = 0;         // magnitude (from ItemDefinition.PassiveValue)
     public string SourceName = ""; // item name, for log grammar ([Item] Key: effect)
+    public bool FromEnchant = false;   // written at the Workshop, not the item's own passive
 }
 
 /// <summary>

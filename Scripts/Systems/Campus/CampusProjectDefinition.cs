@@ -50,20 +50,32 @@ public class CampusProjectDefinition
 public class CampusProjectRoute
 {
     public string Id = "";
-    /// <summary>One of the patterns CampusProjects knows: recovery, accord, demonstration.</summary>
+    /// <summary>One of the patterns CampusProjects knows: recovery, protection, accord,
+    /// demonstration.</summary>
     public string Pattern = "";
+    /// <summary>What proves it. One that CampusMilestones knows is also proved by ordinary play.</summary>
     public string Event = "";
     /// <summary>What it is worth: C cargo, D sponsorship, T a practical trial.</summary>
     public string Credit = "";
 
     /// <summary>Recovery: taking it starts a fight, and only a win puts it in the party's hands.</summary>
     public bool Guarded = false;
+    /// <summary>Protection: the unit to keep alive (Data/Units), or "" for the party to hold out.</summary>
+    public string Ward = "";
+    /// <summary>Protection: how many rounds.</summary>
+    public int Rounds = 0;
+    /// <summary>Recovery: only a party with a companion in it may take it.</summary>
+    public bool NeedsCompanion = false;
     /// <summary>Recovery: extra days the party is away once it is home.</summary>
     public int Days = 0;
     /// <summary>Accord: gold that buys the same access, with no credit.</summary>
     public int Fee = 0;
     /// <summary>Accord: the negotiation that decides it.</summary>
     public string Negotiation = "";
+    /// <summary>Accord: only a Friendly or Allied kingdom's settlement offers it.</summary>
+    public bool FriendlyOnly = false;
+    /// <summary>Accord: how many different courts have to agree.</summary>
+    public int Courts = 1;
     /// <summary>Demonstration: the relief drill (ReliefDrill).</summary>
     public bool Drill = false;
 
@@ -72,6 +84,9 @@ public class CampusProjectRoute
     public string FeeLabel = "";
     public string Carrying = "";
     public string Result = "";
+
+    /// <summary>Taken at the project's marked site.</summary>
+    public bool AtSite => Pattern is CampusProjects.PatternRecovery or CampusProjects.PatternProtection;
 }
 
 /// <summary>The page a site or a contact opens.</summary>

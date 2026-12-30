@@ -288,6 +288,9 @@ public static class SaveManager
         // one. Idempotent, a no-op on the common case.
         CardCommissionService.Reconcile(data);
 
+        // A campus project the guild's own records already prove (a sworn Patron).
+        CampusMilestones.ReadRecords(data);
+
         SceneMoments.Find();   // the fight or the table the game was closed in, if it was
 
         GD.Print($"SaveManager: Loaded slot {slot} " +

@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // ExpeditionManager.CampusProjects.cs  (partial of ExpeditionManager)
@@ -49,6 +50,7 @@ public partial class ExpeditionManager
         save.Cycle.ProjectLeads ??= new Dictionary<string, string>();
         save.Cycle.ProjectLeads.Remove(_fieldPartyId);
         CampusProjects.ForgetClaims(save.Cycle, _fieldPartyId);
+        CampusMilestones.SetOut(save.Cycle, _fieldPartyId);
         if (Interval.Walking(save.Cycle))
         {
             return;   // the opening errand is the only thing in the field
@@ -57,7 +59,7 @@ public partial class ExpeditionManager
 
         var def = CampusProjects.Pinned(save);
         if (def == null || CampusProjects.IsQualified(save, def)
-            || !def.IsLandmark && !def.Routes.Exists(r => r.Pattern == CampusProjects.PatternRecovery))
+            || !def.IsLandmark && !def.Routes.Exists(r => r.AtSite))
         {
             return;
         }
@@ -212,9 +214,18 @@ public partial class ExpeditionManager
                 lines.Add($"{def.Name}: you carry {route.Carrying}. Bring it home. If the expedition fails, it is lost.");
             }
         }
+        foreach (var (def, _) in CampusMilestones.Shown(SaveManager.ActiveSave, _fieldPartyId ?? ""))
+        {
+            lines.Add($"{def.Name}: your proof is ready. Bring the party home to keep it.");
+        }
         if (lines.Count == 0 && TryProjectLead(out var wanted, out Vector2I local, out _, out _))
         {
             lines.Add($"{wanted.Name}: {wanted.Site.Name}, {StepsText(local)}.");
+        }
+        else if (lines.Count == 0 && CampusProjects.Pinned(SaveManager.ActiveSave) is { IsLandmark: false } pinned
+                 && !CampusProjects.IsQualified(SaveManager.ActiveSave, pinned))
+        {
+            lines.Add($"{pinned.Name}: you need {pinned.Need}.");
         }
         var (plan, left) = CampusMeals.Carried(cycle, _fieldPartyId);
         if (left > 0)
@@ -276,8 +287,13 @@ public partial class ExpeditionManager
         var page = new NarrativeEncounterData { Id = $"project_site_{def.Id}", Title = def.Site.Title, Body = def.Site.Body };
         foreach (var route in def.Routes)
         {
-            if (route.Pattern != CampusProjects.PatternRecovery)
+            if (!route.AtSite)
             {
+                continue;
+            }
+            if (route.NeedsCompanion && ActiveRunCompanionIds().Count == 0)
+            {
+                page.Body += "\n\nYou need a companion in the party to take this. Come back with one.";
                 continue;
             }
             string worth = CampusProjects.CreditText(CampusProjects.CreditFor(save, def, route));
@@ -300,13 +316,18 @@ public partial class ExpeditionManager
     private void TakeProjectRoute(CampusProjectDefinition def, CampusProjectRoute route, Vector2I coord, int x, int y)
     {
         var cycle = SaveManager.ActiveSave.Cycle;
-        if (route.Guarded)
+        if (route.Guarded || route.Pattern == CampusProjects.PatternProtection)
         {
             // The mark stays until the fight is won, so a withdrawal can come back to it.
             string terrain = TerrainAt(coord).ToString();
             var foes = EncounterPoolLoader.Pick(StagingTemplateRegion(), EncounterTier.Skirmish, terrain, DifficultyMultAt(coord));
             if (foes != null && foes.Enemies.Count > 0 && EncounterRouter.Instance != null)
             {
+                if (route.Pattern == CampusProjects.PatternProtection)
+                {
+                    foes.Objective = ProtectionGoal(def, route);
+                    foes.Waves.Clear();
+                }
                 CampusProjects.StakeClaim(cycle, _fieldPartyId, def.Id, route.Id, x, y);
                 CommitCombat(coord, foes, terrain);
                 return;
@@ -315,10 +336,21 @@ public partial class ExpeditionManager
         }
         CampusProjects.HoldClaim(cycle, _fieldPartyId, def.Id, route.Id);
         DropProjectLead();
+        NoteMarkedObjective();
         LogRun("project_claim", $"{def.Id}: {route.Id}", at: coord);
         _toasts?.Push($"You carry {route.Carrying}. Bring it home to finish this part of {def.Name}.", QuestToastKind.Progress);
         AfterProjectPage(coord);
     }
+
+    /// <summary>The goal of a protection fight, on whatever ground the site stands.</summary>
+    private static CombatObjectiveDef ProtectionGoal(CampusProjectDefinition def, CampusProjectRoute route)
+        => new()
+        {
+            Kind = route.Ward != "" ? CombatObjectiveDef.KindProtect : CombatObjectiveDef.KindSurvive,
+            WardUnitId = route.Ward,
+            Rounds = route.Rounds,
+            Description = route.Ward != "" ? $"Keep {def.Site.Name} alive" : $"Hold out at {def.Site.Name}",
+        };
 
     /// <summary>The page is closed: open the place the site stood on, as if the party had just come.</summary>
     private void AfterProjectPage(Vector2I coord)
@@ -350,6 +382,12 @@ public partial class ExpeditionManager
         {
             return false;
         }
+        string kingdom = KingdomIdAt(coord);
+        if (route.FriendlyOnly && CouncilQueries.StanceFor(save.Cycle, kingdom) < KingdomStance.Friendly
+            || CampusProjects.HasEndorsed(save, def, kingdom))
+        {
+            return false;
+        }
 
         int purse = GoldEarned + save.Gold;
         var acts = new Dictionary<EncounterChoice, Action>();
@@ -367,7 +405,7 @@ public partial class ExpeditionManager
             AddProjectChoice(page, acts, $"{route.Label}. A deal covers {worth} of the cost. No deal gives nothing.", "", () =>
             {
                 CampusProjects.StakeClaim(save.Cycle, _fieldPartyId, def.Id, route.Id, x, y);
-                LaunchNegotiationAt(table, coord, KingdomIdAt(coord));
+                LaunchNegotiationAt(table, coord, kingdom);
             });
         }
         if (purse >= route.Fee)
@@ -378,7 +416,7 @@ public partial class ExpeditionManager
                 GoldEarned -= carried;
                 save.Gold -= route.Fee - carried;
                 LogRun("project_fee", $"{def.Id}: {route.Id}", goldDelta: -carried, at: coord);
-                FinishAccord(def, route, paidFor: true);
+                FinishAccord(def, route, kingdom, paidFor: true);
                 then?.Invoke();
             });
         }
@@ -388,11 +426,14 @@ public partial class ExpeditionManager
     }
 
     /// <summary>An agreement holds the moment it is made: there is nothing to carry home.</summary>
-    private void FinishAccord(CampusProjectDefinition def, CampusProjectRoute route, bool paidFor)
+    private void FinishAccord(CampusProjectDefinition def, CampusProjectRoute route, string kingdom, bool paidFor)
     {
         CampusProjects.ForgetClaims(SaveManager.ActiveSave.Cycle, _fieldPartyId, def.Id);
-        DropProjectLead();
-        string line = CampusProjects.SettleRoute(SaveManager.ActiveSave, def.Id, route.Id, $"{_fieldPartyId}:{route.Event}", paidFor);
+        string line = CampusProjects.Endorse(SaveManager.ActiveSave, def.Id, route.Id, kingdom, $"{_fieldPartyId}:{route.Event}", paidFor);
+        if (CampusProjects.IsQualified(SaveManager.ActiveSave, def))
+        {
+            DropProjectLead();
+        }
         if (line != null)
         {
             _toasts?.Push(line, QuestToastKind.Complete);
@@ -417,10 +458,11 @@ public partial class ExpeditionManager
         var route = def.Route(claim.RouteId);
         if (route.Pattern == CampusProjects.PatternAccord)
         {
-            FinishAccord(def, route, paidFor: false);
+            FinishAccord(def, route, KingdomIdAt(resultHex), paidFor: false);
             return false;
         }
         DropProjectLead();
+        NoteMarkedObjective();
         LogRun("project_claim", $"{def.Id}: {route.Id}", at: resultHex);
         spoils.Add(($"You carry {route.Carrying}. Bring it home to finish this part of {def.Name}.", UITheme.Gold));
         return true;
@@ -477,6 +519,111 @@ public partial class ExpeditionManager
         spoils.Add(($"{CampusMeals.NameOf(plan)}: {(healed > 0 ? $"your party heals {healed} health in all." : "nobody was hurt.")}", UITheme.TextPrimary));
     }
 
+    // ── Proof from ordinary play ─────────────────────────────────────────
+
+    /// <summary>A marked objective was reached: a project's site, or a siege's stronghold. It counts for a
+    /// party with a companion in it.</summary>
+    private void NoteMarkedObjective()
+    {
+        if (ActiveRunCompanionIds().Count > 0)
+        {
+            SayShown(CampusMilestones.OnTheRoad(SaveManager.ActiveSave, _fieldPartyId, CampusMilestones.MarkedObjective),
+                     CampusMilestones.MarkedObjective);
+        }
+    }
+
+    /// <summary>The pinned project gave the party a dispatch, and this settlement can take it.</summary>
+    private void DeliverProjectDispatch()
+    {
+        var save = SaveManager.ActiveSave;
+        if (CampusProjects.Pinned(save)?.Routes.Exists(r => r.Event == CampusMilestones.DispatchDelivered) == true)
+        {
+            SayShown(CampusMilestones.OnTheRoad(save, _fieldPartyId, CampusMilestones.DispatchDelivered),
+                     CampusMilestones.DispatchDelivered);
+        }
+    }
+
+    /// <summary>A travel enchant (a corruption ward or a waymark) has just helped the party. An item's own
+    /// passive of the same kind does not count, so the enchant is looked for.</summary>
+    private void NoteScriptedEnchant(string key, string param = "")
+    {
+        var save = SaveManager.ActiveSave;
+        if (!CampusMilestones.IsWanted(save, CampusMilestones.ScriptedEnchant))
+        {
+            return;
+        }
+        var wearers = new List<string>(ActiveRunCompanionIds());   // a copy: that list is the party's own
+        wearers.Add("wizard");
+        if (wearers.Exists(id => save.Armory.GetEquipped(id).Any(e => e.Item2.EnchantKey == key && (param == "" || e.Item2.EnchantParam == param))))
+        {
+            SayShown(CampusMilestones.OnTheRoad(save, _fieldPartyId, CampusMilestones.ScriptedEnchant), CampusMilestones.ScriptedEnchant);
+        }
+    }
+
+    /// <summary>From the spell manager: a scribed scroll was read in the field.</summary>
+    internal void NoteScrollUsed()
+        => SayShown(CampusMilestones.OnTheRoad(SaveManager.ActiveSave, _fieldPartyId, CampusMilestones.ScribedConsumable),
+                    CampusMilestones.ScribedConsumable);
+
+    /// <summary>Tell the player about a deed just noted, when it completes a project's proof.</summary>
+    private void SayShown(bool noted, string deed)
+    {
+        if (!noted)
+        {
+            return;
+        }
+        foreach (var (def, route) in CampusMilestones.Shown(SaveManager.ActiveSave, _fieldPartyId))
+        {
+            if (route.Event == deed)
+            {
+                _toasts?.Push($"{def.Name}: your proof is ready. Bring the party home to keep it.", QuestToastKind.Progress);
+            }
+        }
+        UpdateUI();
+    }
+
+    /// <summary>From RestoreFromCombat, after a fight: keep what the party showed in it, or forget it.</summary>
+    private void NoteFightOver(bool won, List<(string, Color)> spoils)
+    {
+        var save = SaveManager.ActiveSave;
+        if (save?.Cycle == null || string.IsNullOrEmpty(_fieldPartyId))
+        {
+            return;
+        }
+        if (won)
+        {
+            NoteWhatWasWorn(save);
+        }
+        foreach (var def in CampusMilestones.FightOver(save, _fieldPartyId, won))
+        {
+            spoils.Add(($"{def.Name}: your proof is ready. Bring the party home to keep it.", UITheme.Gold));
+        }
+    }
+
+    /// <summary>What a won fight shows without anyone doing it: the deck's size and the enchants worn.</summary>
+    private void NoteWhatWasWorn(GuildSaveData save)
+    {
+        var fighters = new List<string>(ActiveRunCompanionIds());   // a copy: that list is the party's own
+        if (WizardWithThisForce)
+        {
+            fighters.Add("wizard");
+            if ((save.PlayerDeck?.ActiveDeckInstanceIds?.Count ?? 0) == CampusMilestones.TenCards)
+            {
+                CampusMilestones.InBattle(CampusMilestones.TenCardWin);
+            }
+        }
+        foreach (string id in fighters)
+        {
+            foreach (var (_, item) in save.Armory.GetEquipped(id))
+            {
+                if (WorkshopEnchants.IsStatEnchant(item))
+                {
+                    CampusMilestones.InBattle(CampusMilestones.BenchEnchant);
+                }
+            }
+        }
+    }
+
     // ── Home ─────────────────────────────────────────────────────────────
 
     /// <summary>From BankResources, before its save: what the party carried for a project is settled in
@@ -488,6 +635,7 @@ public partial class ExpeditionManager
             return;
         }
         var lines = CampusProjects.SettleClaims(save, _fieldPartyId, extracted, out int extraDays);
+        lines.AddRange(CampusMilestones.Settle(save, _fieldPartyId, extracted));
         foreach (string line in lines)
         {
             _toasts?.Push(line, extracted ? QuestToastKind.Complete : QuestToastKind.Progress);

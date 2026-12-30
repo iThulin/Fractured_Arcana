@@ -207,6 +207,9 @@ public partial class CombatManager
 
     // ── protect (O3): ward spawn + death ─────────────────────────────────
 
+    /// <summary>The ward the places' own protect fights name. It takes the name of the place.</summary>
+    private const string PlaceWardUnitId = "anchor_moment";
+
     /// <summary>Spawns the protect objective's ward player-side, after the
     /// party (SpawnTestUnits tail). Stats from UnitRegistry; 0 speed, 0 AP.
     /// It takes damage and benefits from shields/heals/auras normally, but
@@ -250,7 +253,7 @@ public partial class CombatManager
         ward.IsMartial = false;
         ward.DisplayName = string.IsNullOrEmpty(def.ThreatLabel)
             ? "The Ward" : def.ThreatLabel;
-        if (grid?.PlaceWardSite != null)
+        if (grid?.PlaceWardSite != null && _objective.WardUnitId == PlaceWardUnitId)
         {
             ward.DisplayName = grid.ActivePlaceId == "ruined_abbey" ? "Abbey Relic" : "Observatory Anchor";
             ward.Name = ward.DisplayName;

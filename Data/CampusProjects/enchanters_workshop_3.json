@@ -1,0 +1,35 @@
+{
+  "id": "enchanters_workshop_3",
+  "buildingId": "enchanters_workshop",
+  "targetTier": 3,
+  "name": "The Master's Floor",
+  "rewardSummary": "You choose one of two doctrines: cleanse blighted items, or rebind a staff.",
+  "need": "a scripted enchant put to use, or the cursed implement",
+  "site": {
+    "name": "the cursed implement",
+    "title": "The Cursed Implement",
+    "body": "It is an engraving tool, and it has been engraving. The marks go round the stone it lies on and out across the ground. The people sitting inside the marks do not seem to want to leave.",
+    "leave": "Leave it for now",
+    "leaveResult": "You leave it where it is. Your party can come back to it on this expedition."
+  },
+  "routes": [
+    {
+      "id": "scripted",
+      "pattern": "demonstration",
+      "event": "scripted_enchant",
+      "credit": "T",
+      "summary": "Have a scripted enchant take effect on an expedition: in a fight you win, or on the road"
+    },
+    {
+      "id": "implement",
+      "pattern": "recovery",
+      "event": "cargo_extracted",
+      "credit": "C",
+      "guarded": true,
+      "carrying": "the cursed implement",
+      "summary": "Bring home the cursed implement",
+      "label": "Take the implement (start a fight)",
+      "result": "They reach for their weapons before you reach for it."
+    }
+  ]
+}
