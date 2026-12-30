@@ -152,6 +152,8 @@ half the price, and a second when it is paid in full.
    locks a guild out.
 3. **Districts cannot be bought from the restricted grant.**
 4. **Prices stay as they are. The starting purse was too large** (section 2).
+5. **Each site finished without a fight brings home about 5 building materials**
+   (section 17).
 
 ## 12. Not built yet
 
@@ -534,10 +536,13 @@ sites, so read these as rough.
 
 | Fights won on the trip | Trips | Gold, average | Materials, average |
 |---|---|---|---|
-| None | 9 | 8 | 0 |
-| 1 | 15 | 24 | 10 |
-| 2 | 6 | 50 | 22 |
-| 3 or more | 13 | 108 | 36 |
+| None | 9 | 8 | 2 |
+| 1 | 15 | 24 | 14 |
+| 2 | 6 | 50 | 28 |
+| 3 or more | 13 | 108 | 50 |
+
+These include the materials from peaceful sites (below). Before that ruling the last column
+read 0, 10, 22 and 36 on the same trips.
 
 | Price in the middle of its tier | Gold | Materials |
 |---|---|---|
@@ -545,14 +550,30 @@ sites, so read these as rough.
 | Tier 2 | 180 | 120 |
 | Tier 3 | 300 | 190 |
 
-- **Materials set the pace.** A good trip earns three times as much gold as materials, and a
+- **Materials set the pace.** A good trip earns twice as much gold as materials, and a
   building asks for about one and a half times as much.
 - **The first building** needs 20 to 40 materials on top of the 60 a guild starts with, for
   most buildings. That is one trip with three fights, which is what the document aims for.
-- **A tier 2** with its proof (worth 25 to 40) needs two or three such trips. The document
-  aims for two to four.
-- **A guild that avoids fights** brought home no materials at all, so its campus stands still
-  until it has trade routes or a companion's help. The document asks to check the peaceful
-  ways before raising what battles pay.
-- No price or reward was changed, because Magos ruled on 2026-12-30 that prices suit the
-  current rewards.
+- **A tier 2** with its proof (worth 25 to 40) needs about two such trips. The document
+  aims for two to four, so this is the quick end.
+- **A guild that avoids fights** used to bring home no materials at all. It now earns them from
+  the sites it works. The test player shows this badly: only one of its nine trips without a
+  fight worked any site, and that one brought home 20.
+- No price was changed, because Magos ruled on 2026-12-30 that prices suit the rewards.
+
+### Materials from peaceful sites
+
+Ruled by Magos on 2026-12-30: each site finished without a fight brings home about 5 building
+materials, half of what a won fight paid in the playtests. The number is `SiteMaterials` in
+`ExpeditionManager.SiteMaterials.cs`. The party carries them, and they are banked when it comes
+home, like everything else it earns.
+
+| Pays 5, once | Pays none, and why |
+|---|---|
+| Stash and shrine, on foot or by the Clockwork Skimmer | Settlement, city, supply depot: they are not used up, so they could be milked |
+| Rest site and outpost | A fight site: the fight pays |
+| Story encounter, unless the choice starts a guardian's fight | A caravan met on the road, or a campus project's site: no site is used up, and a project pays toward its building |
+| Parley, when a deal is signed | A parley without a deal; a patrol talked down; an audience at court |
+
+A site's card says what it pays before the party goes there, and the result says it again.
+`--verify-moments` works each kind twice and checks that the second visit pays nothing.

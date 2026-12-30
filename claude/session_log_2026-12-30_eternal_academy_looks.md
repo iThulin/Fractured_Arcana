@@ -45,8 +45,19 @@ Compiled, and run headless. The screens were photographed. Not played by hand.
 
 ## Rulings needed
 
-1. **Materials without fighting.** A guild that avoids fights brought home none, so it cannot
-   build. Nothing was changed. Magos has been asked.
+1. **Materials without fighting.** RULED by Magos on 2026-12-30: a few from each site. Each
+   site finished without a fight now pays 5 building materials. Built, compiled, and checked
+   with `--verify-moments`. The rules and the new earnings are in section 17 of the spec. Not
+   played by hand. Watch whether tier 2 now comes too fast for a guild that also fights: the
+   best trips bring home 50 materials where they brought 36.
 2. **Roof colours by kind of building**: red for the guild's own halls, blue for study, green
    for the outside world, school colours for the seats. Chosen because the city camera looks
    down on roofs more than walls.
+
+## Added after PR 43 merged: materials from peaceful sites
+
+- Built `ExpeditionManager.SiteMaterials.cs` and the calls where each site is used up.
+- The build compiled (exit code 0). The full set of checks ran once after the last code change:
+  20 of 22 passed. The `guild` playtest stopped at its known 40 round limit. One `expedition`
+  case crashed in the engine while closing; the suite then passed four times in a row. The cause is not known.
+- The `purse` playtest was run again, and section 17 has the new numbers.
