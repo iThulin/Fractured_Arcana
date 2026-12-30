@@ -38,6 +38,7 @@ internal static class CombatMapVerifier
                 foreach (int seed in new[] { 1, 2, 23, 24 })
                     fights.Add(Check(host, scene, seed, recipe, false));
                 Require(fights.Count == 2, $"Missing fight for {recipe}");
+                CheckSetPiece(host, scene, recipe);
             }
             CheckFieldPlaces(host, scene);
             CheckComparisons(host, scene);
@@ -119,15 +120,32 @@ internal static class CombatMapVerifier
                 foreach (int seed in seeds)
                     tested.Add(Check(host, scene, seed, recipe, kind == CombatObjectiveDef.KindReach, template));
             }
-            if (recipe == "ruined_abbey")
-            {
-                EncounterTemplate table = EncounterDirector.DebugTemplate("ondria_table");
-                Require(table != null, "Missing Ondria's fight");
-                foreach (int seed in new[] { 1, 2 })
-                    tested.Add(Check(host, scene, seed, "abbey_long_table", false, table));
-            }
+            tested.UnionWith(CheckSetPiece(host, scene, recipe));
             Require(tested.SetEquals(place.Fights.Select(f => f.Id)), $"Untested fight in {recipe}");
         }
+    }
+
+    /// <summary>The archmages' own fights: debug template, its recipe, and the place it stands on.</summary>
+    private static readonly (string Template, string Recipe, string Place)[] SetPieces =
+    {
+        ("ondria_table", "abbey_long_table", "ruined_abbey"),
+        ("bram_proving_ground", "quarry_proving_ground", "open_pit_quarry"),
+        ("cael_layers", "river_wall_layers", "siege_lines"),
+    };
+
+    private static HashSet<string> CheckSetPiece(Node host, PackedScene scene, string place)
+    {
+        var tested = new HashSet<string>();
+        foreach (var (id, recipe, at) in SetPieces)
+        {
+            if (at != place)
+                continue;
+            EncounterTemplate template = EncounterDirector.DebugTemplate(id);
+            Require(template != null, $"Missing the archmage fight {id}");
+            foreach (int seed in new[] { 1, 2 })
+                tested.Add(Check(host, scene, seed, recipe, false, template));
+        }
+        return tested;
     }
 
     private static string Check(Node host, PackedScene scene, int seed, string recipe, bool reach,
@@ -185,7 +203,8 @@ internal static class CombatMapVerifier
             inspect?.Invoke(grid);
 
             bool village = recipe.StartsWith("village", StringComparison.Ordinal);
-            bool push = recipe == "village_push" || template?.Id is "abbey_procession" or "observatory_crossing" or "ondria_table";
+            bool push = recipe == "village_push" || template?.Id is "abbey_procession" or "observatory_crossing"
+                || template?.SetPiece.Length > 0;
             Require(grid.PlaceGatedStages == (push ? 2 : 0), "Wrong number of gates");
             Require(grid.SpawnSlots.Count == grid.PlayerSpawnCount + grid.EnemySpawnCount, "Missing spawn");
             Require(grid.SpawnSlots.Select(s => s.Coord).Distinct().Count() == grid.SpawnSlots.Count, "Duplicate spawn");
@@ -230,7 +249,8 @@ internal static class CombatMapVerifier
                 }
                 Require(grid.OpenPlaceStage(i) > 0, "Stage had no ground");
                 open = Walk(grid, i);
-                Require(grid.PlaceStageSites(i).Count == (template?.SetPiece.Length > 0 ? 3 : 0)
+                // Stage two has three tasks. The duel's rule may need no marked ground.
+                Require((template?.SetPiece.Length > 0 ? i > 1 || grid.PlaceStageSites(i).Count == 3 : grid.PlaceStageSites(i).Count == 0)
                     && grid.PlaceStageSites(i).Distinct().Count() == grid.PlaceStageSites(i).Count
                     && grid.PlaceStageSites(i).All(s => open.Contains(s) && grid.InPlaceStage(s, i)), "Marked site cut off");
                 Require(open.Contains(grid.PlaceStagePost(i)), "New defenders cut off");
@@ -241,7 +261,7 @@ internal static class CombatMapVerifier
                 Require(open.Contains(grid.EnemyLayoutAnchor), "Far end cut off");
             if (template != null && !village)
             {
-                Require(grid.ActivePlaceId == (template.SetPiece.Length > 0 ? "ruined_abbey" : recipe), "Unexpected fallback");
+                Require(grid.ActivePlaceId == (template.SetPiece.Length > 0 ? SetPieces.First(s => s.Template == template.Id).Place : recipe), "Unexpected fallback");
                 CheckFieldGround(grid, open);
                 return grid.ActiveFightId;
             }
@@ -334,7 +354,8 @@ internal static class CombatMapVerifier
         }
         Require(grid.PlaceMissionSites.All(c => grid.GetNeighbors(c).Any(open.Contains)), "Object inaccessible");
         Require(open.Count + sites + (protect ? 1 : 0) == grid.Tiles.Values.Count(t => t.IsWalkable && !t.IsBlocked),
-            "Unreachable ground after opening all gates");
+            "Unreachable ground after opening all gates: " + string.Join(" ", grid.Tiles.Values
+                .Where(t => t.IsWalkable && !t.IsBlocked && !open.Contains(t.Axial) && !grid.PlaceMissionSites.Contains(t.Axial)).Select(t => t.Axial)));
         if (grid.PlaceGatedStages == 0)
             Require(Walk(grid, avoidMain: true).Contains(grid.EnemyLayoutAnchor), "No second approach");
         if (grid.PlaceObjectiveKind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindCapture)

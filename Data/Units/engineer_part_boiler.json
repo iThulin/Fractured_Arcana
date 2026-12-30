@@ -1,0 +1,20 @@
+{
+  "id": "engineer_part_boiler",
+  "threatLabel": "Turret Boiler",
+  "role": "line",
+  "factionId": "engineer",
+  "intelDescription": "A part of the Grand Turret. It does nothing by itself. Destroy it and the Grand Turret deals 3 less damage.",
+  "maxHealth": 16,
+  "baseSpeed": 0,
+  "armor": 0,
+  "attackRange": 0,
+  "attackDamage": 0,
+  "preferredDistance": 1,
+  "behaviorKey": "inert",
+  "behaviorTags": [
+    "immobile"
+  ],
+  "colorR": 0.68,
+  "colorG": 0.36,
+  "colorB": 0.16
+}

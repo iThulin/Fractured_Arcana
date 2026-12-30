@@ -1739,6 +1739,7 @@ public partial class CombatManager
             // from the turn that earned it, which is the one thing a telegraphed
             // mechanic must never do.
             bool actsTwice = enemy.ExtraActivationPending;
+            string twiceWhy = LayerHolds(LayerSpeech) ? LayerName(LayerSpeech) : "Overdraw Ward";
             enemy.ExtraActivationPending = false;
 
             // ── Negate (Adept Counterspell): the action is cancelled outright ──
@@ -1859,7 +1860,7 @@ public partial class CombatManager
                     // below closes it exactly once. Closing it in both places would
                     // advance IntentCycleIndex twice for a ward that only ever took
                     // one action, silently desynchronising its script.
-                    string denied = UIContent.FormatLogLine(enemy.Name, "Overdraw Ward",
+                    string denied = UIContent.FormatLogLine(enemy.Name, twiceWhy,
                         "cannot take its second action", "disabled");
                     GD.Print(denied);
                     combatUI?.AppendActionLog(denied);
@@ -1886,7 +1887,7 @@ public partial class CombatManager
                     UpdateIntentDisplay(enemy);
                     RefreshThreatTiles();
 
-                    string again = UIContent.FormatLogLine(enemy.Name, "Overdraw Ward",
+                    string again = UIContent.FormatLogLine(enemy.Name, twiceWhy,
                         "acts a second time", $"round {roundNumber}");
                     GD.Print(again);
                     combatUI?.AppendActionLog(again);

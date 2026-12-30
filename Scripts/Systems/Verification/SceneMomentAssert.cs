@@ -233,17 +233,17 @@ public static class SceneMomentAssert
     /// <summary>docs/archmage_set_pieces_v1.md: the state of a set piece, and the record it starts again from.</summary>
     private static bool AssertSetPiece(StringBuilder sb)
     {
-        var src = new SetPieceState { Id = "conductor", StageRounds = 3, CheckpointDue = false, Marked = 1, NextGuest = 2 };
+        var src = new SetPieceState { Id = "conductor", StageRounds = 3, CheckpointDue = false, Marked = 1, NextTask = 2 };
         src.Names.AddRange(new[] { "Pell", "Vane" });
-        src.Guests.Add(new SetPieceGuest { Name = "Tam", Site = new Vector2I(4, -2), Settled = true });
-        src.Guests.Add(new SetPieceGuest { Name = "Kate", Site = new Vector2I(5, 1) });
+        src.Tasks.Add(new SetPieceTask { Name = "Tam", Site = new Vector2I(4, -2), Done = true });
+        src.Tasks.Add(new SetPieceTask { Name = "Kate", Site = new Vector2I(5, 1) });
         string json = StateGraph.Write(new Names(null), new object[] { src }, Array.Empty<StaticRoot>()).Json;
         var back = new SetPieceState();
         StateGraph.Read(json, new Names(null), new object[] { back }, 1);
         bool ok = Check(sb, "a set piece's state comes back", back.Id == "conductor" && back.StageRounds == 3 && !back.CheckpointDue
-            && back.Marked == 1 && back.NextGuest == 2 && back.Names.SequenceEqual(src.Names) && back.Guests.Count == 2
-            && back.Guests[0].Name == "Tam" && back.Guests[0].Settled && back.Guests[0].Site == new Vector2I(4, -2)
-            && back.Guests[1].Name == "Kate" && !back.Guests[1].Settled && back.Guests[1].Unit == null
+            && back.Marked == 1 && back.NextTask == 2 && back.Names.SequenceEqual(src.Names) && back.Tasks.Count == 2
+            && back.Tasks[0].Name == "Tam" && back.Tasks[0].Done && back.Tasks[0].Site == new Vector2I(4, -2)
+            && back.Tasks[1].Name == "Kate" && !back.Tasks[1].Done && back.Tasks[1].Unit == null
             && StateGraph.Write(new Names(null), new object[] { back }, Array.Empty<StaticRoot>()).Json == json);
 
         Wipe();

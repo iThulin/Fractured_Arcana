@@ -97,8 +97,8 @@ public partial class CombatManager
         var seated = new List<Unit>();
         foreach (Vector2I site in grid.PlaceStageSites(stage))
         {
-            var guest = new SetPieceGuest { Name = TakeName(), Site = site };
-            _setPiece.Guests.Add(guest);
+            var guest = new SetPieceTask { Name = TakeName(), Site = site };
+            _setPiece.Tasks.Add(guest);
             TileData tile = grid.GetTile(site);
             if (tile == null || tile.IsOccupied)
             {
@@ -109,7 +109,7 @@ public partial class CombatManager
         return seated;
     }
 
-    private Unit RaiseGuest(SetPieceGuest guest, TileData tile, bool again)
+    private Unit RaiseGuest(SetPieceTask guest, TileData tile, bool again)
     {
         if (guest.Unit != null && IsInstanceValid(guest.Unit))
         {
@@ -123,21 +123,21 @@ public partial class CombatManager
         return unit;
     }
 
-    private bool GuestStands(SetPieceGuest guest) => guest.Unit != null && IsValidActor(guest.Unit);
+    private bool TaskStands(SetPieceTask guest) => guest.Unit != null && IsValidActor(guest.Unit);
 
     /// <summary>A round has ended. A guest whose grave one of your units stands on is settled for good.</summary>
     private void SettleGuests()
     {
-        foreach (SetPieceGuest guest in _setPiece.Guests)
+        foreach (SetPieceTask guest in _setPiece.Tasks)
         {
             Unit by = grid.GetTile(guest.Site)?.Occupant;
-            if (guest.Settled || by == null || !playerUnits.Contains(by) || !IsValidActor(by))
+            if (guest.Done || by == null || !playerUnits.Contains(by) || !IsValidActor(by))
             {
                 continue;
             }
-            guest.Settled = true;
+            guest.Done = true;
             combatUI?.AppendActionLog($"{ShownName(by)} ends the round on {guest.Name}'s grave. {guest.Name} is settled and will not rise again.");
-            if (GuestStands(guest))
+            if (TaskStands(guest))
             {
                 EnemyLeaves(guest.Unit);
             }
@@ -147,9 +147,9 @@ public partial class CombatManager
     private void RaiseFallenGuests()
     {
         var risen = new List<Unit>();
-        foreach (SetPieceGuest guest in _setPiece.Guests)
+        foreach (SetPieceTask guest in _setPiece.Tasks)
         {
-            if (guest.Settled || GuestStands(guest))
+            if (guest.Done || TaskStands(guest))
             {
                 continue;
             }
@@ -169,14 +169,14 @@ public partial class CombatManager
     private void DismissGuests()
     {
         var waiting = new List<string>();
-        foreach (SetPieceGuest guest in _setPiece.Guests)
+        foreach (SetPieceTask guest in _setPiece.Tasks)
         {
-            if (guest.Settled)
+            if (guest.Done)
             {
                 continue;
             }
             waiting.Add(guest.Name);
-            if (GuestStands(guest))
+            if (TaskStands(guest))
             {
                 EnemyLeaves(guest.Unit);
             }
@@ -205,17 +205,17 @@ public partial class CombatManager
         {
             return;
         }
-        int count = _setPiece.Guests.Count;
+        int count = _setPiece.Tasks.Count;
         for (int i = 0; i < count; i++)
         {
-            int next = (_setPiece.NextGuest + i) % count;
-            SetPieceGuest guest = _setPiece.Guests[next];
-            if (guest.Settled || GuestStands(guest))
+            int next = (_setPiece.NextTask + i) % count;
+            SetPieceTask guest = _setPiece.Tasks[next];
+            if (guest.Done || TaskStands(guest))
             {
                 continue;
             }
             _setPiece.Marked = next;
-            _setPiece.NextGuest = (next + 1) % count;
+            _setPiece.NextTask = (next + 1) % count;
             combatUI?.AppendActionLog($"Ondria calls {guest.Name}, who rises on the marked tile when this round ends. Stand on it to stop that.");
             MarkSeat();
             return;
@@ -237,7 +237,7 @@ public partial class CombatManager
             MarkNextGuest();
             return;
         }
-        SetPieceGuest guest = _setPiece.Guests[_setPiece.Marked];
+        SetPieceTask guest = _setPiece.Tasks[_setPiece.Marked];
         TileData seat = grid.GetTile(SeatOf(_setPiece.Marked));
         if (!IsValidActor(_slayTarget))
         {
@@ -269,9 +269,9 @@ public partial class CombatManager
     {
         if (SetPieceStage == 2)
         {
-            foreach (SetPieceGuest guest in _setPiece.Guests)
+            foreach (SetPieceTask guest in _setPiece.Tasks)
             {
-                if (!guest.Settled)
+                if (!guest.Done)
                 {
                     yield return (guest.Site, "Grave",
                         $"{guest.Name}'s grave. End a round with one of your units here and {guest.Name} is settled for good.");
@@ -280,7 +280,7 @@ public partial class CombatManager
         }
         else if (SetPieceLastStage && _setPiece.Marked >= 0)
         {
-            string name = _setPiece.Guests[_setPiece.Marked].Name;
+            string name = _setPiece.Tasks[_setPiece.Marked].Name;
             yield return (SeatOf(_setPiece.Marked), "Rises here",
                 $"{name} rises here when this round ends. If anyone stands on this tile, nobody rises.");
         }

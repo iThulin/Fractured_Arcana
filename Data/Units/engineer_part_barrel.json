@@ -1,0 +1,20 @@
+{
+  "id": "engineer_part_barrel",
+  "threatLabel": "Turret Barrel",
+  "role": "line",
+  "factionId": "engineer",
+  "intelDescription": "A part of the Grand Turret. It does nothing by itself. Destroy it and the Grand Turret has 2 less range.",
+  "maxHealth": 16,
+  "baseSpeed": 0,
+  "armor": 0,
+  "attackRange": 0,
+  "attackDamage": 0,
+  "preferredDistance": 1,
+  "behaviorKey": "inert",
+  "behaviorTags": [
+    "immobile"
+  ],
+  "colorR": 0.42,
+  "colorG": 0.31,
+  "colorB": 0.06
+}

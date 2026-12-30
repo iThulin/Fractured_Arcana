@@ -140,6 +140,8 @@ public partial class CombatManager
     /// field actions off (SetEnemyAbilities), so units described by one say what is left.</summary>
     private string EnemyIntel(UnitDefinition def)
     {
+        if (Workshop && def.Id == GrandTurretUnit)   // its numbers depend on the parts it was built with
+            return "Alternates one shot at full damage with up to 2 lighter shots. When you destroy it, up to 2 Bench Turrets appear on the tiles marked +.";
         if (!SunderingArmed && ConvergenceFightState() == null)
             return def.IntelDescription;
         return def.Id switch

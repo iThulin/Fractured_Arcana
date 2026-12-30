@@ -6,6 +6,7 @@
   "archmageUnit": "conductor_ondria",
   "archmageName": "Ondria Vell",
   "guestUnit": "conductor_honored_dead",
+  "taskDone": "settled",
   "names": [
     "Old Tam",
     "Marrow Kate",

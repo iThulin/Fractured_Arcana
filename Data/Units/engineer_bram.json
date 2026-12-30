@@ -1,0 +1,19 @@
+{
+  "id": "engineer_bram",
+  "threatLabel": "Bram Korro",
+  "role": "boss",
+  "factionId": "engineer",
+  "intelDescription": "Shoots from up to 4 tiles away and backs off when you come close. Every second round his turret nearest your party misfires on everyone within 1 tile, himself included.",
+  "maxHealth": 45,
+  "baseSpeed": 2,
+  "armor": 0,
+  "attackRange": 4,
+  "attackDamage": 3,
+  "preferredDistance": 3,
+  "behaviorKey": "ranged_kite",
+  "behaviorTags": [],
+  "readiness": 5,
+  "colorR": 0.55,
+  "colorG": 0.41,
+  "colorB": 0.08
+}

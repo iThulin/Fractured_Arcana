@@ -134,6 +134,8 @@ public partial class CombatManager
         if (currentPhase == CombatPhase.Victory || currentPhase == CombatPhase.Defeat)
             return;
 
+        NoteWhatFell();   // an archmage's parts, wards and devices
+
         if (!_placeStageExplained && combatUI != null)
         {
             _placeStageExplained = true;

@@ -1,0 +1,66 @@
+{
+  "id": "namer",
+  "displayName": "Seven Layers",
+  "recipe": "river_wall_layers",
+  "terrain": "Grassland",
+  "archmageUnit": "namer_cael",
+  "archmageName": "Cael Morn",
+  "taskDone": "broken",
+  "tasks": [
+    {
+      "unit": "namer_ward_motion",
+      "name": "The Ward of Motion",
+      "rule": "Each time one of your units moves, it takes 1 damage.",
+      "broken": "The Ward of Motion is broken. Moving no longer costs your units damage."
+    },
+    {
+      "unit": "namer_ward_speech",
+      "name": "The Ward of Speech",
+      "rule": "If you cast 3 or more cards in a turn, the strongest enemy acts twice.",
+      "broken": "The Ward of Speech is broken. You can cast 3 or more cards in a turn without a penalty."
+    },
+    {
+      "unit": "namer_ward_touch",
+      "name": "The Ward of Touch",
+      "rule": "When one of your units attacks an enemy from an adjacent tile, it takes 2 damage.",
+      "broken": "The Ward of Touch is broken. Adjacent attacks no longer cost your units damage until you face Cael."
+    }
+  ],
+  "stages": [
+    {
+      "title": "The outer gate",
+      "line": "You count six layers from out there. That is the first thing I wanted you to say.",
+      "rule": "Three wards behind the gate are already at work. {left} Get through: work the Gate Winch, break the gate, or defeat everyone here.",
+      "goal": "Open the gate: work its winch, break it, or defeat everyone here",
+      "units": [
+        "namer_first_layer",
+        "namer_bound_servant",
+        "namer_bound_servant"
+      ]
+    },
+    {
+      "title": "The wards",
+      "line": "Motion, speech, touch. I named them so that you would know what you were breaking.",
+      "rule": "Break the 3 marked wards. Breaking a ward ends its rule at once. {left} The gate opens when all 3 are broken, or after 5 rounds. Cael keeps every rule you leave.",
+      "goal": "Break the 3 wards",
+      "rounds": 5,
+      "units": [
+        "namer_first_layer",
+        "namer_bound_servant"
+      ]
+    },
+    {
+      "title": "The square",
+      "line": "That was five. I am the sixth. What you left standing out there, I have picked up.",
+      "lineDone": "Three wards, three names, and you unsaid all of them. Then we will do this in a single layer.",
+      "rule": "Defeat Cael Morn to win. Cael keeps the rules of the wards you left. {left}",
+      "ruleDone": "Defeat Cael Morn to win. You broke all 3 wards, so Cael keeps only one rule: when one of your units attacks an enemy from an adjacent tile, it takes 2 damage.",
+      "goal": "Defeat Cael Morn",
+      "units": [
+        "namer_cael",
+        "namer_first_layer",
+        "namer_bound_servant"
+      ]
+    }
+  ]
+}
