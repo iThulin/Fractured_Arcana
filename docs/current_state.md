@@ -52,8 +52,9 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
   `claude/session_log_2026-12-28_archmage_set_pieces.md`.
 - The Eternal Academy (`docs/eternal_academy_v1.md`): campus projects paid for across
   timelines. Work packages 1 to 3 are built, not played by hand: every shared building's
-  tiers 2 and 3, and the Refectory. The archmage fights are paused for it. Records and
-  open rulings: `claude/session_log_2026-12-29_eternal_academy.md` and
+  tiers 2 and 3, and the Refectory. The archmage fights are paused for it. A new guild
+  starts with 60 materials, so no building can be bought before an expedition. Records:
+  `claude/session_log_2026-12-29_eternal_academy.md` and
   `claude/session_log_2026-12-30_eternal_academy_catalogue.md`.
 
 - The last four unfinished cards are in the draft pool, and every card text fits its

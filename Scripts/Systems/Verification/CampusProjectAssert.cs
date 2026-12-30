@@ -167,6 +167,8 @@ public static class CampusProjectAssert
             foreach (var tier in building.Tiers)
             {
                 Check($"{building.Id} tier {tier.Tier}: its project exists", tier.ProjectId == "" || CampusProjects.Get(tier.ProjectId) != null);
+                Check($"{building.Id} tier {tier.Tier}: a new guild cannot buy it before an expedition",
+                      tier.GoldCost + tier.EffectiveMaterialsCost == 0 || tier.EffectiveMaterialsCost > SaveManager.FoundingMaterials);
                 bool seat = building.Id == "crucible_of_storms";
                 Check($"{building.Id} tier {tier.Tier}: a shared tier 2 or 3 is a project", tier.Tier == 1 || seat || tier.ProjectId != "");
             }

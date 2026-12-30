@@ -55,7 +55,24 @@ See the spec, section 12. No balance pass.
 2. Are four rounds right for the delegate (24 health, 1 armor) and for the breach?
 3. Do the deeds land too easily? Several can be proved by one won fight.
 
+## After Magos played it
+
+Magos found the prices right for what expeditions pay, but the starting materials bought
+any large building before the first expedition. A new guild now starts with 60 materials
+instead of 150. Later timelines keep 150, which cannot build. Magos also ruled on the
+three open questions as built (the spec, section 11).
+
+- An assert now holds every building's price above the starting materials.
+- All checks were run again and pass, except one of the four `guild` playtests: on its
+  third expedition the test player's wizard and an enemy wizard stood out of each
+  other's reach until the 40 round limit. The combat code is unchanged. The run got
+  there because the guild no longer owns the Training Grounds by then.
+- In the `guild` playtests, which win about one fight per expedition, one run of four
+  bought its first building after one expedition, one after two, and two had none after
+  three trips (one of those is the run that stopped early).
+- Not played by hand with the new amount. To verify: does the first building come after
+  one good expedition, and does that feel right?
+
 ## Rulings needed
 
-The spec, section 11, and none new. The five differences in section 13 are choices made
-here with their reasons, and each can be changed.
+None.
