@@ -79,6 +79,9 @@ public sealed class Card
     /// shuffled pile), then it shuffles and discards like any other card. Set per
     /// instance by CombatManager.InitializeUnitDecks; never on a blueprint.</summary>
     public bool Innate = false;
+
+    /// <summary>Lent by the Collegium for one expedition. Casting it earns no mastery.</summary>
+    public bool OnLoan = false;
 }
 
 /// <summary>

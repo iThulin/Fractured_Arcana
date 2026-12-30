@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // RulesManager.cs
@@ -411,6 +412,9 @@ public static class Rules
         // unaffordable spell castable. The per-card discount deliberately does the
         // opposite: "this card costs 1 less" must make the card castable at the
         // lower price, which is why it prices the cost instead of refunding it.
+        // "Paid" is a cast that took mana or Foresight. The school seats ask.
+        s.LastCastPaid = !freeResponse
+            && a.Costs.OfType<ManaCost>().Sum(m => ManaCost.EffectiveAmount(s, m.Amount)) > 0;
         if (!freeResponse)
             foreach (var c in a.Costs)
                 c.Pay(s, caster);

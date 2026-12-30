@@ -1,0 +1,9 @@
+{
+  "id": "resonance_house_2",
+  "buildingId": "resonance_house",
+  "targetTier": 2,
+  "name": "The Humming Floor",
+  "rewardSummary": "Once each fight, an Enchanter's Weave holds at the end of a turn that would undo it.",
+  "need": "3 Enchanter facets",
+  "routes": []
+}

@@ -1,0 +1,9 @@
+{
+  "id": "theorem_hall_2",
+  "buildingId": "theorem_hall",
+  "targetTier": 2,
+  "name": "The Long Archive",
+  "rewardSummary": "The first time each fight that an Arcanist goes over the Charge limit, 1 Charge is also kept. It comes back after they next pay Charge.",
+  "need": "3 Arcanist facets",
+  "routes": []
+}

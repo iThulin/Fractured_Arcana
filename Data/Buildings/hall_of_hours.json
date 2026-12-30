@@ -1,0 +1,50 @@
+{
+  "id": "hall_of_hours",
+  "name": "The Hall of Hours",
+  "category": "School",
+  "schoolAffinity": "Chronomancer",
+  "isSchoolSeat": true,
+  "hostsSystem": "seats",
+  "description": "A fire sanctuary whose flame keeps better time than the clocks. The Chronomancer seat. It helps every Chronomancer you field.",
+  "maxTier": 3,
+  "tiers": [
+    {
+      "tier": 1,
+      "displayName": "The Steady Flame",
+      "goldCost": 120,
+      "materialsCost": 90,
+      "description": "Choose one at the School Seats room. Vigil: The first spell each Chronomancer pays for on the enemy's turn gives 1 Foresight, once each fight. Sequence: The first time each Chronomancer pays for a second spell in one turn gives 1 Foresight, once each fight. You can build it once you have unlocked the Chronomancer discipline.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 2,
+      "displayName": "The Sighting Terrace",
+      "goldCost": 180,
+      "materialsCost": 120,
+      "projectId": "hall_of_hours_2",
+      "description": "Once each fight, a free Reflex that a Chronomancer did not use is kept for the next enemy turn. Needs 3 Chronomancer facets.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 3,
+      "displayName": "The Great Instrument",
+      "goldCost": 300,
+      "materialsCost": 190,
+      "projectId": "hall_of_hours_3",
+      "description": "One of two doctrines (your first is free while you play Chronomancer). Watchfire: The unused free Reflex can be kept twice each fight, instead of once. Phase Echo: Once each fight, when a Chronomancer ends a turn with 4 Foresight, they can go back to the hex where that turn began. Needs 5 Chronomancer facets.",
+      "requiredBuildings": [],
+      "doctrines": [
+        {
+          "id": "watchfire",
+          "name": "Watchfire",
+          "description": "The unused free Reflex can be kept twice each fight, instead of once."
+        },
+        {
+          "id": "phase_echo",
+          "name": "Phase Echo",
+          "description": "Once each fight, when a Chronomancer ends a turn with 4 Foresight, they can go back to the hex where that turn began."
+        }
+      ]
+    }
+  ]
+}

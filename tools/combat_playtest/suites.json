@@ -271,6 +271,12 @@
       "school": "Tinker"
     }
   ],
+  "seats": [
+    {
+      "school": ["Tinker", "Enchanter", "Druid", "Necromancer", "Chronomancer", "Arcanist"],
+      "drill": "seats"
+    }
+  ],
   "set_piece": [
     {
       "map": "ondria_table",

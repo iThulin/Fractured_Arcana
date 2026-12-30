@@ -32,6 +32,7 @@ public partial class CombatManager
         Unit.AttackShift = AttackShiftFor;
         InstallDruidHooks();   // CombatManager.Druid.cs
         State.RaiseFallen = RaiseFallen;
+        State.SpiritRaised = SeatSpiritRaised;   // CombatManager.SchoolSeats.cs
         Unit.LethalStandIn = unit => (State != null && StandInEffect.TrySave(State, unit)) || ConvergenceSaves(unit);
         Unit.OnUnitEnteredTile += EnterHallowedGround;
         Unit.DamageResolved += NoteConvergenceDamage;   // CombatManager.ConvergencePowers.cs

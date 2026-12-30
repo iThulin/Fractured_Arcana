@@ -1,0 +1,9 @@
+{
+  "id": "collegium_2",
+  "buildingId": "collegium",
+  "targetTier": 2,
+  "name": "The Lecture Benches",
+  "rewardSummary": "The Collegium offers three cards instead of two, and one of them is Uncommon.",
+  "need": "3 facets of any school",
+  "routes": []
+}

@@ -80,6 +80,8 @@ public sealed class GameState
         return off;
     }
     public int SpellsCastThisTurn = 0;
+    /// <summary>The cast just accepted cost mana or Foresight (Rules.TryCastWithTargets).</summary>
+    public bool LastCastPaid;
 
     /// <summary>Once-per-fight halves already cast this fight (CardHalf.OncePerFight),
     /// keyed by card and half so every copy of the card shares the lock.</summary>
@@ -221,6 +223,8 @@ public sealed class GameState
     /// <summary>Raises a fallen enemy for the player: its record, its HP (0 is half its own) and
     /// its turns (0 is the rest of the fight). Null when it cannot rise.</summary>
     public Func<FallenRecord, int, int, Unit> RaiseFallen;
+    /// <summary>A card raised a spirit for this team. Structures that count as spirits are not told.</summary>
+    public Action<Unit, int> SpiritRaised;
     /// <summary>One attack by a construct at this enemy, with bonus damage. False when it cannot
     /// attack or cannot reach. Set by CombatManager.</summary>
     public Func<Unit, Unit, int, bool> ConstructFire;

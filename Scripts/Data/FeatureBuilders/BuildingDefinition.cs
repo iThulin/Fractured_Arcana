@@ -172,11 +172,6 @@ public class BuildingTier
     /// built tiers by Charters.Slots, so author per-tier increments.</summary>
     public int CharterSlots = 0;
 
-    /// <summary>School seats (design §8c): facets of the building's school the
-    /// guild must hold before this tier can be raised. 0 = no facet gate. A
-    /// seat's first tier is gated by declaration instead (CampusConstruction).</summary>
-    public int RequiredFacets = 0;
-
     // ── Effects ──────────────────────────────────────────────────────────
     // These are read by BuildingEffectApplier at run start / campus load.
     public int BonusStartingHP = 0;

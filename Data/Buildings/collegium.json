@@ -1,0 +1,50 @@
+{
+  "id": "collegium",
+  "name": "The Collegium",
+  "category": "School",
+  "schoolAffinity": "Adept",
+  "isSchoolSeat": true,
+  "hostsSystem": "seats",
+  "description": "A desk, two chairs, and a queue out of the door. The Adept seat. It lends cards for one expedition.",
+  "maxTier": 3,
+  "tiers": [
+    {
+      "tier": 1,
+      "displayName": "The Faculty Desk",
+      "goldCost": 120,
+      "materialsCost": 90,
+      "description": "Before an expedition, swap one starter card for one of two Common Adept cards. Every Adept in the party who has that starter makes the swap. The starter comes back when the expedition ends.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 2,
+      "displayName": "The Lecture Benches",
+      "goldCost": 180,
+      "materialsCost": 120,
+      "projectId": "collegium_2",
+      "description": "The Collegium offers three cards instead of two, and one of them is Uncommon. Needs 3 facets of any school.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 3,
+      "displayName": "The Demonstration Floor",
+      "goldCost": 300,
+      "materialsCost": 190,
+      "projectId": "collegium_3",
+      "description": "One of two doctrines (your first is free while you play Adept). Visiting Faculty: The Collegium also offers one Common card from a school in your party, or from a school whose mastery you have earned. Practicum: For one expedition, one martial companion can swap a stance they use for another stance of their class. Needs 8 facets, from at least 3 different schools.",
+      "requiredBuildings": [],
+      "doctrines": [
+        {
+          "id": "visiting_faculty",
+          "name": "Visiting Faculty",
+          "description": "The Collegium also offers one Common card from a school in your party, or from a school whose mastery you have earned."
+        },
+        {
+          "id": "practicum",
+          "name": "Practicum",
+          "description": "For one expedition, one martial companion can swap a stance they use for another stance of their class."
+        }
+      ]
+    }
+  ]
+}

@@ -93,6 +93,10 @@ public sealed class GlyphManager
         // Ownerless glyphs (map events) and cascade copies are not the resolving spell's.
         if (stampFromCast && owner != null)
             StampFromCast(g);
+        // The Resonance House (docs/eternal_academy_v1.md section 15).
+        if (stampFromCast && g.DurationTurns > 0 && owner?.Seat is { } seat && seat.Is(SchoolSeats.ResonanceId)
+            && seat.Spend("glyph", seat.Has(SchoolSeats.LongThread) ? 3 : 1))
+            g.DurationTurns++;
 
         // A standing network ("link all glyphs for the rest of the fight") takes in
         // every glyph its team prepares afterwards.

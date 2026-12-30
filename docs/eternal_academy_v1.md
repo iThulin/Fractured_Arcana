@@ -162,8 +162,8 @@ half the price, and a second when it is paid in full.
   after Thin Deck ends, and temporary fillers for a small collection.
 - From section 14: finished art for the courtyard table and the restored landmarks. The
   table is built from plain shapes.
-- Work package 5: school seats. Work package 6: appointments, grounds, links,
-  keepsakes. Work package 7: art and tuning.
+- Work package 6: appointments, grounds, links, keepsakes. Work package 7: art and
+  tuning. The seven new school seats use the shared stand-in model.
 
 ## 13. The shared catalogue (work package 3)
 
@@ -301,3 +301,82 @@ Building: `RecoveryPaid`. The three moon stamps are cleared when the year turns.
    gives nothing to scale it by.
 5. **The umbrella quest shows after the first landmark visit.** It waited for the
    Refectory, so restoring the Refectory last hid it.
+
+## 15. School seats (work package 5)
+
+Checked 2026-12-30 against the class redesigns in the code. The seats of
+`campus_building_upgrades_design_v1.md` section 8d that were never built are replaced by
+these.
+
+### Rules every seat shares
+
+- One hex. Tiers cost 120/90, 180/120 and 300/190 gold and materials. Tier 1 needs the
+  discipline unlocked. The Adept's is unlocked from the start.
+- Tiers 2 and 3 need 3 and 5 of the school's facets. Exceptions:
+  - **Druid.** Tier 2: the Infirmary restored, and an expedition extracted with a Druid in
+    the party. Tier 3: Hess's facet, and a Riot in an extracted expedition.
+  - **Adept.** Tier 2: 3 facets of any schools. Tier 3: 8 facets from at least 3 schools.
+- A seat helps every guild wizard of its school in the fight, companions included.
+  Summons never count as casters.
+- A limit is per wizard per fight unless the seat says otherwise.
+- The printed effect happens first, then the seat. What a seat gives never sets off the
+  same seat again.
+- Blighted ground darkens a seat's doctrine and leaves tiers 1 and 2. Overrun ground stops
+  the seat. The Crucible keeps its own blighted form.
+- A choice made at home is made in the School Seats room, under any seat's building card.
+  It lasts for the timeline and is kept in `CycleState.SeatChoices`. The Collegium's swap
+  is kept in `CycleState.SeatLoans` while the party is out.
+- A choice made in a fight is a button on the wizard's action bar. It is free, and it says
+  what is used up.
+
+### The seats
+
+| Seat | Tier 1 | Tier 2 | Doctrines |
+|---|---|---|---|
+| Grand Manufactory, Tinker | Choose at home: the first construct of a fight gets +2 HP, or +1 damage. | The first construct deployed after you lose one gets the same bonus, once. | **Assembly Line:** the first two constructs you lose each give 1 more Schematics. **Precision Engine:** nominate a construct. While it is your only one, it has +2 HP and +1 damage. |
+| Resonance House, Enchanter | Your first timed glyph lasts 1 more round. | The first time your Weave would come undone, it holds. | **Long Thread:** your first three timed glyphs, instead of one. **Chosen Name:** mark an enemy. Your first Seventh Layer names it instead of the nearest. |
+| Sacred Grove, Druid | In round 1, plant a Sapling on open fertile ground next to you. It gives no Wilding. | Your first Wilding decay is prevented while you have living ground. | **Husbandry:** your first harvest of 2 or more stages takes 1 stage less and leaves a Sapling. **Wild Hunt:** your first Riot calls 1 more beast. |
+| House of Communion, Necromancer | The first spirit you raise has 1 more HP. | Your first Grief decay is prevented while you command a spirit. | **Procession:** see below. **Vigil for One:** choose a spirit. At your next Flood it also heals to full and gains 2 shield. Unchosen, the most wounded spirit is taken. |
+| Hall of Hours, Chronomancer | Choose at home. Vigil: your first spell on the enemy's turn gives 1 Foresight. Sequence: your first second spell in a turn does. | A free Reflex you did not use is kept for a later enemy turn, once. | **Watchfire:** twice instead of once. **Phase Echo:** see below. |
+| Theorem Hall, Arcanist | Choose a card from the wizard's deck. Its first paid cast gives 1 Charge. A companion uses its first signature spell, or its first paid spell. | See below. | **Precedent:** see below. **Corollary:** the third different spell you pay for in a turn gives 2 Charge, once. |
+| Collegium, Adept | Before an expedition, swap one starter for one of two Common cards. | Three choices, one Uncommon among them. | **Visiting Faculty:** one more choice, a Common from an open school. **Practicum:** one martial swaps an equipped stance for another legal one. Both go back when the expedition ends. |
+
+### Where a redesign changed what the document meant
+
+Put to Magos 2026-12-30. Built as below unless ruled otherwise.
+
+1. **Procession.** Every raised spirit can already act at once, so "act immediately" gives
+   nothing. The first two spirits you raise act twice on the turn they rise.
+2. **Phase Echo.** Foresight no longer bursts and resets. The first time you end a turn
+   with a full bank, you may return to the hex where the turn began.
+3. **Precedent.** Only two cards still copy the last spell. Once per fight, the first spell
+   you cast in a turn goes to an open page of the Register's leaf instead of the discard.
+4. **Theorem Hall, tier 2.** Charge over the limit draws cards and is not wasted. The first
+   overflow still draws, and 1 of it comes back after your next Charge payment.
+
+### Differences from the document, and why
+
+1. **Choices are marked ahead** (Chosen Name, Vigil for One, Precision Engine). The Seventh
+   Layer and the Flood happen in the middle of other effects, where the game cannot stop
+   to ask. The document already marks ahead for Vigil for One.
+2. **"One primary stat" is damage.** Constructs have no other.
+3. **The Resonance House's tier 2 matters less often.** The Weave now also holds while
+   anyone is Named. It is kept as written.
+4. **The Theorem Hall's card** is the first in the deck by name until you choose one.
+5. **Phase Echo, Precedent and Husbandry are switches** on the action bar. Each waits until
+   it is used, so leaving it off spends nothing.
+6. **A kept Reflex** lasts for one enemy turn. Watchfire can keep one twice in a fight.
+7. **The Collegium's swap** reaches every Adept in the party who has that starter. A lent
+   card earns no mastery.
+8. **A Riot skips an Old Growth with no open tile beside it**, so the next one answers.
+   Before, the boxed-in one used up a beast. This applies with or without the Grove.
+
+### In the code
+
+- `SchoolSeats.StateFor` gives each wizard a `SeatState` when a fight begins. It counts the
+  limits, is part of a mid-fight save, and spends nothing in a damage preview.
+- `CombatManager.SchoolSeats.cs` holds the effects and the action bar button.
+  `SchoolSeatGates.cs` holds the proofs, and `Collegium.cs` the swaps.
+- Checks: `tools/combat_playtest/run.py seats` stages every new seat's combat effects.
+  `--verify-saves` holds the assertions (`SchoolSeatAssert.cs`).
+  `--verify-campus-projects` with `FA_PART=seats` walks the room, an expedition and a fight.

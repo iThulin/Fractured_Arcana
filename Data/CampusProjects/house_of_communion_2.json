@@ -1,0 +1,9 @@
+{
+  "id": "house_of_communion_2",
+  "buildingId": "house_of_communion",
+  "targetTier": 2,
+  "name": "The Listening Room",
+  "rewardSummary": "Once each fight, a Necromancer who commands a spirit does not lose the Grief that would decay at the start of a turn.",
+  "need": "3 Necromancer facets",
+  "routes": []
+}

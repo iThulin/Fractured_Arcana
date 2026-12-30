@@ -1,0 +1,50 @@
+{
+  "id": "theorem_hall",
+  "name": "The Theorem Hall",
+  "category": "School",
+  "schoolAffinity": "Arcanist",
+  "isSchoolSeat": true,
+  "hostsSystem": "seats",
+  "description": "A scroll rack that has begun to file itself. The Arcanist seat. It helps every Arcanist you field.",
+  "maxTier": 3,
+  "tiers": [
+    {
+      "tier": 1,
+      "displayName": "The Scroll Rack",
+      "goldCost": 120,
+      "materialsCost": 90,
+      "description": "Mark one card of your deck at the School Seats room. The first time you pay for it in a fight, you gain 1 Charge. A companion Arcanist uses their first signature spell, or the first spell they pay for if they have none. You can build it once you have unlocked the Arcanist discipline.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 2,
+      "displayName": "The Long Archive",
+      "goldCost": 180,
+      "materialsCost": 120,
+      "projectId": "theorem_hall_2",
+      "description": "The first time each fight that an Arcanist goes over the Charge limit, 1 Charge is also kept. It comes back after they next pay Charge. Needs 3 Arcanist facets.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 3,
+      "displayName": "The Suspended Folio",
+      "goldCost": 300,
+      "materialsCost": 190,
+      "projectId": "theorem_hall_3",
+      "description": "One of two doctrines (your first is free while you play Arcanist). Precedent: Once each fight, the first spell an Arcanist casts in a turn goes to an open page of their leaf instead of the discard pile. Corollary: The third different spell an Arcanist pays for in one turn gives 2 Charge, once each fight. Needs 5 Arcanist facets.",
+      "requiredBuildings": [],
+      "doctrines": [
+        {
+          "id": "precedent",
+          "name": "Precedent",
+          "description": "Once each fight, the first spell an Arcanist casts in a turn goes to an open page of their leaf instead of the discard pile."
+        },
+        {
+          "id": "corollary",
+          "name": "Corollary",
+          "description": "The third different spell an Arcanist pays for in one turn gives 2 Charge, once each fight."
+        }
+      ]
+    }
+  ]
+}

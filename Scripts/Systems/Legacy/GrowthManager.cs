@@ -363,11 +363,19 @@ public class GrowthManager
                 return a.Axial.Y.CompareTo(b.Axial.Y);
             });
 
-            int cap = Math.Min(_config.RiotWildlifeCap, oldGrowth.Count);
-            for (int i = 0; i < cap; i++)
-                RequestWildlife(oldGrowth[i], "auto");
+            bool hunt = owner?.Seat is { } seat && seat.Has(SchoolSeats.WildHunt) && seat.Spend("hunt");
+            int cap = _config.RiotWildlifeCap + (hunt ? 1 : 0), called = 0;
+            foreach (TileData den in oldGrowth)
+            {
+                if (called >= cap)
+                    break;
+                if (FindSpawnTile(den) == null)
+                    continue;   // boxed in: the next one answers in its place
+                RequestWildlife(den, "auto");
+                called++;
+            }
 
-            _state?.Log($"[Wilding] Riot: {advanced.Count} tiles surged, {falling.Count} fell, {cap} wildlife answered.");
+            _state?.Log($"[Wilding] Riot: {advanced.Count} tiles surged, {falling.Count} fell, {called} wildlife answered.");
             if (!CombatSim.Active)
                 RegisterManager.Fire("druid.first_riot");
         }
@@ -419,6 +427,10 @@ public class GrowthManager
             Seed(t, StageSapling, o, raiseWilding: false);
     }
 
+    /// <summary>Fertile ground with nothing growing on it.</summary>
+    public bool IsOpenFertile(TileData tile)
+        => tile != null && tile.GrowthStage <= StageNone && !tile.IsDeadwood && GetProfile(tile).Affinity == "Fertile";
+
     /// <summary>Living ground, or Deadwood: what a harvest can take.</summary>
     public static bool CanHarvest(TileData tile) => tile != null && (tile.GrowthStage > StageNone || tile.IsDeadwood);
 
@@ -430,6 +442,14 @@ public class GrowthManager
 
         int stages = tile.IsDeadwood ? 1 : tile.GrowthStage;
         Unit owner = tile.GrowthOwner;
+
+        // The Sacred Grove's Husbandry: a Sapling stays where the harvest was.
+        if (stages >= StageThicket && owner?.Seat is { Husbandry: true } seat && seat.Has(SchoolSeats.Husbandry) && seat.Spend("harvest"))
+        {
+            ClearGrowth(tile);
+            Seed(tile, StageSapling, owner);
+            return stages - 1;
+        }
 
         ClearGrowth(tile);
         LeaveCarcass(tile, owner);   // spent ground stays rich -- circle of life

@@ -1,0 +1,50 @@
+{
+  "id": "sacred_grove",
+  "name": "The Sacred Grove",
+  "category": "School",
+  "schoolAffinity": "Druid",
+  "isSchoolSeat": true,
+  "hostsSystem": "seats",
+  "description": "Standing stones under one old canopy. The Druid seat. It helps every Druid you field.",
+  "maxTier": 3,
+  "tiers": [
+    {
+      "tier": 1,
+      "displayName": "The Planted Stones",
+      "goldCost": 120,
+      "materialsCost": 90,
+      "description": "In round 1, each Druid may plant one Sapling on open fertile ground next to them. It is free and gives no Wilding. You can build it once you have unlocked the Druid discipline.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 2,
+      "displayName": "The Woad Ring",
+      "goldCost": 180,
+      "materialsCost": 120,
+      "projectId": "sacred_grove_2",
+      "description": "Once each fight, a Druid with living ground does not lose the Wilding that would decay at the start of a turn. Needs the Infirmary restored, and an expedition brought home with a Druid in the party.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 3,
+      "displayName": "The Canopy",
+      "goldCost": 300,
+      "materialsCost": 190,
+      "projectId": "sacred_grove_3",
+      "description": "One of two doctrines (your first is free while you play Druid). Husbandry: Once each fight, harvesting growth of 2 or more stages takes 1 stage less and leaves a Sapling. You can turn this off in the fight. Wild Hunt: A Druid's first Riot each fight calls 1 more beast, if there is Old Growth for it. Needs the Druid facet, and a Riot in a fight you win on an expedition.",
+      "requiredBuildings": [],
+      "doctrines": [
+        {
+          "id": "husbandry",
+          "name": "Husbandry",
+          "description": "Once each fight, harvesting growth of 2 or more stages takes 1 stage less and leaves a Sapling. You can turn this off in the fight."
+        },
+        {
+          "id": "wild_hunt",
+          "name": "Wild Hunt",
+          "description": "A Druid's first Riot each fight calls 1 more beast, if there is Old Growth for it."
+        }
+      ]
+    }
+  ]
+}

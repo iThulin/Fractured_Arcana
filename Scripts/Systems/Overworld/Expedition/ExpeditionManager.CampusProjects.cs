@@ -57,6 +57,7 @@ public partial class ExpeditionManager
         }
         CampusMeals.Pack(save, _fieldPartyId);
         CampusLandmarkServices.PackStudy(save, _fieldPartyId);
+        Collegium.Pack(save, _fieldPartyId);
 
         var def = CampusProjects.Pinned(save);
         if (def == null || CampusProjects.IsQualified(save, def)
@@ -631,6 +632,17 @@ public partial class ExpeditionManager
 
     // ── Home ─────────────────────────────────────────────────────────────
 
+    /// <summary>A Druid walked with this party and is still alive. The wizard counts when they lead it.</summary>
+    private bool DruidInParty(GuildSaveData save)
+    {
+        string druid = CardSchool.Druid.ToString();
+        var roster = CompanionRoster.RunRosterIds(save);
+        bool wizard = save.Cycle.FieldParties?.Find(p => p != null && p.Id == _fieldPartyId)?.CarriesWizard == true;
+        return wizard && string.Equals(save.Cycle.SelectedSchool, druid, System.StringComparison.OrdinalIgnoreCase)
+            || save.Companions.Exists(c => roster.Contains(c.Id) && !c.IsPermadead
+                && string.Equals(c.School, druid, System.StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>From BankResources, before its save: what the party carried for a project is settled in
     /// the same write as the spoils.</summary>
     private void SettleCampusProjects(GuildSaveData save, bool extracted)
@@ -640,6 +652,10 @@ public partial class ExpeditionManager
             return;
         }
         var lines = CampusProjects.SettleClaims(save, _fieldPartyId, extracted, out int extraDays);
+        if (extracted && DruidInParty(save))
+        {
+            CampusMilestones.OnTheRoad(save, _fieldPartyId, CampusMilestones.DruidHome);
+        }
         lines.AddRange(CampusMilestones.Settle(save, _fieldPartyId, extracted));
         foreach (string line in lines)
         {
@@ -652,5 +668,6 @@ public partial class ExpeditionManager
         save.Cycle.ProjectLeads?.Remove(_fieldPartyId);
         save.Cycle.PartyMeals?.Remove(_fieldPartyId);
         save.Cycle.PartyStudies?.Remove(_fieldPartyId);
+        save.Cycle.SeatLoans?.Remove(_fieldPartyId);
     }
 }

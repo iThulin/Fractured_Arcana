@@ -1,0 +1,9 @@
+{
+  "id": "house_of_communion_3",
+  "buildingId": "house_of_communion",
+  "targetTier": 3,
+  "name": "The Long Table",
+  "rewardSummary": "You choose one of two doctrines.",
+  "need": "5 Necromancer facets",
+  "routes": []
+}

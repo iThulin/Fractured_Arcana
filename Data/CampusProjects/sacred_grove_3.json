@@ -1,0 +1,17 @@
+{
+  "id": "sacred_grove_3",
+  "buildingId": "sacred_grove",
+  "targetTier": 3,
+  "name": "The Canopy",
+  "rewardSummary": "You choose one of two doctrines.",
+  "need": "the Druid facet, and a Riot in a fight you win on an expedition",
+  "routes": [
+    {
+      "id": "riot",
+      "pattern": "demonstration",
+      "event": "witnessed_riot",
+      "credit": "T",
+      "summary": "Have a Druid reach a Riot in a fight you win on an expedition"
+    }
+  ]
+}

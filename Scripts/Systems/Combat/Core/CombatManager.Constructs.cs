@@ -166,6 +166,7 @@ public partial class CombatManager
         if (construct.DeathNova)
             ConstructDeathNova(construct);
 
+        SeatConstructLost(construct);
         int times = ConstructParts.Times(construct);
         State.LastLostConstruct = construct.TeamId != 0 || construct.ConstructKind.Length == 0 ? State.LastLostConstruct
             : new LostConstruct

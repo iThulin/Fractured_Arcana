@@ -1,0 +1,9 @@
+{
+  "id": "grand_manufactory_3",
+  "buildingId": "grand_manufactory",
+  "targetTier": 3,
+  "name": "The Overhead Crane",
+  "rewardSummary": "You choose one of two doctrines.",
+  "need": "5 Tinker facets",
+  "routes": []
+}

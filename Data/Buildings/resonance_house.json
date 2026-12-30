@@ -1,0 +1,50 @@
+{
+  "id": "resonance_house",
+  "name": "The Resonance House",
+  "category": "School",
+  "schoolAffinity": "Enchanter",
+  "isSchoolSeat": true,
+  "hostsSystem": "seats",
+  "description": "A workshop where the tools move by themselves. The Enchanter seat. It helps every Enchanter you field.",
+  "maxTier": 3,
+  "tiers": [
+    {
+      "tier": 1,
+      "displayName": "The Quiet Workshop",
+      "goldCost": 120,
+      "materialsCost": 90,
+      "description": "The first timed glyph each Enchanter prepares in a fight lasts 1 more round. You can build it once you have unlocked the Enchanter discipline.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 2,
+      "displayName": "The Humming Floor",
+      "goldCost": 180,
+      "materialsCost": 120,
+      "projectId": "resonance_house_2",
+      "description": "Once each fight, an Enchanter's Weave holds at the end of a turn that would undo it. Needs 3 Enchanter facets.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 3,
+      "displayName": "The Aligned Mirrors",
+      "goldCost": 300,
+      "materialsCost": 190,
+      "projectId": "resonance_house_3",
+      "description": "One of two doctrines (your first is free while you play Enchanter). Long Thread: The first three timed glyphs each fight last 1 more round, instead of only the first. Chosen Name: Mark one enemy in a fight. An Enchanter's first Seventh Layer names that enemy instead of the nearest one. Needs 5 Enchanter facets.",
+      "requiredBuildings": [],
+      "doctrines": [
+        {
+          "id": "long_thread",
+          "name": "Long Thread",
+          "description": "The first three timed glyphs each fight last 1 more round, instead of only the first."
+        },
+        {
+          "id": "chosen_name",
+          "name": "Chosen Name",
+          "description": "Mark one enemy in a fight. An Enchanter's first Seventh Layer names that enemy instead of the nearest one."
+        }
+      ]
+    }
+  ]
+}
