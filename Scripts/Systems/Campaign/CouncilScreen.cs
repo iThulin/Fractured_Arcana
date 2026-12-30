@@ -1072,12 +1072,14 @@ public partial class CouncilScreen : CanvasLayer
             {
                 continue;
             }
+            bool helping = CampusAppointments.IsAppointed(save, c.Id);
             bool inParty = save.ActivePartyCompanionIds.Contains(c.Id);
             bool inField = c.Posting == CompanionPosting.Field;
-            bool blocked = (onExpedition && inParty) || inField;
+            bool blocked = (onExpedition && inParty) || inField || helping;
             anyCompanion = anyCompanion || !blocked;
 
             string label = c.Name + (inField ? " (in a field party: bring them back to the campus first)"
+                                     : helping ? " (helping with a campus project)"
                                      : blocked ? " (in the field with you)"
                                      : inParty ? " (castle crew)" : "");
             AddSelectButton(label, _selCompanionId == c.Id,
@@ -1252,6 +1254,7 @@ public partial class CouncilScreen : CanvasLayer
             || CouncilQueries.IsOnMission(_selCompanionId)
             || CouncilQueries.IsImprisoned(_selCompanionId)
             || SupplyCacheSystem.IsOverseer(_selCompanionId)
+            || CampusAppointments.IsAppointed(save, _selCompanionId)
             || (PlayerSession.IsOnExpedition && save.ActivePartyCompanionIds.Contains(_selCompanionId)))
         {
             return "that companion is no longer free to go";

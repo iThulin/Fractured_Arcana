@@ -296,6 +296,7 @@ public static class SaveManager
 
         // A campus project the guild's own records already prove (a sworn Patron).
         CampusMilestones.ReadRecords(data);
+        CampusHonors.Sweep(data, loading: true);
 
         SceneMoments.Find();   // the fight or the table the game was closed in, if it was
 
@@ -567,6 +568,8 @@ public static class SaveManager
                 $"cycle {old.CycleNumber} completed ({outcome})");
             ActiveSave.Ledger.MetaNarrativeFlags.Add(paidCycleFlag);
         }
+
+        CampusHonors.Sweep(ActiveSave);   // a court won over since the last moon still gives its pennant
 
         // ── Archive the ended timeline into the loom ────────────────────
         var record = new LoopRecord

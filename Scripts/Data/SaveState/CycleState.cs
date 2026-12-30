@@ -206,6 +206,21 @@ public class CycleState
     /// <summary>The recovery or cleansing fight now being fought, as "kind|building", or "".</summary>
     public string CampusFight = "";
 
+    // ── People and connections (docs/eternal_academy_v1.md section 16) ──
+    /// <summary>The companion helping a campus project until the next new moon, as
+    /// "companion|project|gold" or "companion|project|materials", or "" (CampusAppointments).</summary>
+    public string Appointment = "";
+
+    /// <summary>The campus connections in use this timeline, and the moon each was last used in. The moons
+    /// are cleared when the year turns (YearTurn).</summary>
+    public List<string> ActiveLinks = new();
+    public Dictionary<string, int> LinkMoons = new();
+
+    /// <summary>The moon in which the next spellglass costs less, 0 for none, and the fighter or ranger the
+    /// Infirmary treated last, "" for none.</summary>
+    public int GlassMoon = 0;
+    public string TreatedMartial = "";
+
     // ── Charters (campus_building_upgrades_design_v1 §2b) ──────────────
     /// <summary>The doctrines this timeline has chartered at the Grand Hall, one
     /// entry per building. Per cycle on purpose: a new timeline starts with none,

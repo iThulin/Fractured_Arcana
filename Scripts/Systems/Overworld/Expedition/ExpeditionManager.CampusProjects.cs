@@ -657,6 +657,11 @@ public partial class ExpeditionManager
             CampusMilestones.OnTheRoad(save, _fieldPartyId, CampusMilestones.DruidHome);
         }
         lines.AddRange(CampusMilestones.Settle(save, _fieldPartyId, extracted));
+        if (extracted)
+        {
+            CampusHonors.CameHome(save);
+        }
+        CampusHonors.Sweep(save);
         foreach (string line in lines)
         {
             _toasts?.Push(line, extracted ? QuestToastKind.Complete : QuestToastKind.Progress);

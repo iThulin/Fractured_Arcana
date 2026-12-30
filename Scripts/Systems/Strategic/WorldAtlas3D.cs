@@ -142,10 +142,26 @@ public partial class WorldAtlas3D : Node3D
     /// <summary>Would this building's footprint fit at this hex, turned this many
     /// 60 degree steps? Asked before any gold is spent.</summary>
     public bool CanPlaceHomeBuilding(string buildingId, Vector2I coord, int rotation)
+        => HomePlacementRefusal(buildingId, coord, rotation) == null;
+
+    /// <summary>Why this building cannot stand at a grounds hex, or null.</summary>
+    public string HomePlacementRefusal(string buildingId, Vector2I coord, int rotation)
     {
         var template = BuildingDatabase.GetTemplate(buildingId);
-        return template != null && _homeGrounds != null
-               && _homeGrounds.CanPlaceBuilding(template, coord, rotation);
+        return template == null || _homeGrounds == null ? "The campus is not on the map."
+             : _homeGrounds.PlacementRefusal(template, coord, rotation);
+    }
+
+    /// <summary>Move a standing building to a grounds hex, and rebuild the grounds in place.</summary>
+    public bool TryMoveHomeBuilding(string buildingId, Vector2I coord, int rotation)
+    {
+        if (_homeGrounds == null || !_homeGrounds.MoveBuilding(SaveManager.ActiveSave, buildingId, coord, rotation))
+        {
+            return false;
+        }
+        SaveManager.Save();
+        RefreshCityGrowth();
+        return true;
     }
 
     /// <summary>Place a building's anchor at a grounds hex, turned this many 60 degree

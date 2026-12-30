@@ -436,6 +436,10 @@ public static class TeleportSigil
                 CampusBlight.Recompute(save);
                 BuildingEffectApplier.ApplyCampusEffects(save);
             }
+            else if (warded)
+            {
+                CampusHonors.Survived(save, b.Id);   // an attack, not the circle you broke yourself
+            }
             string hit = destroyed
                 ? $"{b.Name} is destroyed."
                 : $"{b.Name} is damaged ({b.CurrentIntegrity}/{b.MaxIntegrity}).";

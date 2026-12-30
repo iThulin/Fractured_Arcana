@@ -470,6 +470,7 @@ public partial class CampusGridManager : HexGridManager
             }
         }
         DressWokenAcademy(hasFlag);
+        DressHonors(SaveManager.ActiveSave);
     }
 
     /// <summary>The table and lamps of the restored academy, to take away on the next restamp.</summary>
@@ -504,6 +505,56 @@ public partial class CampusGridManager : HexGridManager
         }
     }
 
+    /// <summary>The plinths outside the tiles, the honors at the halls, the last tablets and the strips
+    /// between connected places (docs/eternal_academy_v1.md section 16). Taken away with the lamps.</summary>
+    private void DressHonors(GuildSaveData save)
+    {
+        if (save?.Cycle == null || !Tiles.TryGetValue(Vector2I.Zero, out _))
+            return;
+        for (int i = 0; i < CampusHonors.Shards.Length; i++)
+        {
+            Vector2I way = CampusGrounds.Way(i);
+            int last = 0;
+            for (int step = 1; step <= 40; step++)
+                if (Tiles.ContainsKey(way * step)) last = step;
+            var plinth = CampusMonuments.Plinth(CampusHonors.Shards[i], Pinnacles.Has(save, CampusHonors.Shards[i]), ShowNameLabels);
+            Vector3 at = AxialToWorld(way * (last + 1));
+            at.Y = Tiles[way * last].TileView?.Position.Y ?? 0f;
+            plinth.Position = at;
+            AddChild(plinth);
+            _wakeProps.Add(plinth);
+        }
+        foreach (var h in CampusHonors.All(save))
+            if (h.Building != "" && CampusBuildings.Find(save, h.Building) is { IsPlaced: true, Tier: > 0 } home)
+                Dress(new Vector2I(home.Q, home.R), CampusMonuments.Honor(h));
+        int ended = save.Ledger.LoopHistory?.Count ?? 0;
+        if (ended > 0 && CampusBuildings.Find(save, Charters.GrandHallId) is { IsPlaced: true, Tier: > 0 } hall)
+            Dress(new Vector2I(hall.Q, hall.R), CampusMonuments.Tablets(ended));
+        foreach (var d in CampusLinks.All)
+        {
+            if (!CampusLinks.IsActive(save, d.Id))
+                continue;
+            var a = CampusLinks.Ground(save, d.A);
+            var b = CampusLinks.Ground(save, d.B);
+            if (a.Count == 0 || b.Count == 0 || Tiles.GetValueOrDefault(a[0])?.TileView is not { } from || Tiles.GetValueOrDefault(b[0])?.TileView is not { } to)
+                continue;
+            var strip = CampusMonuments.Strip(from.Position, to.Position, CampusLinks.AsleepReason(save, d) == null);
+            AddChild(strip);
+            _wakeProps.Add(strip);
+        }
+    }
+
+    private void Dress(Vector2I coord, Node3D prop)
+    {
+        if (Tiles.GetValueOrDefault(coord)?.TileView is not { } tile)
+        {
+            prop.Free();
+            return;
+        }
+        tile.AddChild(prop);
+        _wakeProps.Add(prop);
+    }
+
     private bool NearerMiddle(Vector2I a, Vector2I b)
     {
         int da = Distance(a, Vector2I.Zero), db = Distance(b, Vector2I.Zero);
@@ -520,6 +571,7 @@ public partial class CampusGridManager : HexGridManager
         _corruptionAt.Clear();
         _groundColorAt.Clear();
         _stainedAt.Clear();
+        _tintedOver.Clear();
         _landmarkAtHex.Clear();
         _landmarkStateAtHex.Clear();
     }
@@ -644,19 +696,45 @@ public partial class CampusGridManager : HexGridManager
 
     // ── Placement (drag-and-drop target) ─────────────────────────────
 
-    /// <summary>True if every hex in the given footprint exists, is marked buildable,
-    /// and is currently unoccupied. Read-only, no side effects.</summary>
+    /// <summary>True when the building may stand there (PlacementRefusal has nothing to say).
+    /// Read-only, no side effects.</summary>
     public bool CanPlaceBuilding(Building template, Vector2I anchor, int rotation)
+        => PlacementRefusal(template, anchor, rotation) == null;
+
+    private const string DoesNotFitText = "It does not fit there. Turn the footprint, or pick more open ground.";
+
+    /// <summary>Why this building cannot stand there, or null: every hex of the footprint has to exist, be
+    /// buildable and hold nothing but the building itself, and no hall may lose its way to the Gatehouse
+    /// Yard (CampusGrounds).</summary>
+    public string PlacementRefusal(Building template, Vector2I anchor, int rotation)
     {
-        foreach (var coord in GetFootprintHexes(template, anchor, rotation))
+        var hexes = GetFootprintHexes(template, anchor, rotation);
+        foreach (var coord in hexes)
         {
-            if (!Tiles.ContainsKey(coord))
-                return false;
-            if (!_buildableMask.TryGetValue(coord, out bool buildable) || !buildable)
-                return false;
-            if (!string.IsNullOrEmpty(_buildingAtHex.GetValueOrDefault(coord, "")))
-                return false;
+            string here = _buildingAtHex.GetValueOrDefault(coord, "");
+            if (!Tiles.ContainsKey(coord) || !_buildableMask.GetValueOrDefault(coord) || here != "" && here != template?.Id)
+                return DoesNotFitText;
         }
+        string cut = template == null ? null : CampusGrounds.CutsOff(_loadedMap, _loadedBuildings, template.Id, hexes);
+        return cut == null ? null
+             : cut == template.Name ? "Nobody could reach it there from the Gatehouse Yard. Pick ground with an open hex beside it, or annex a district."
+             : $"It would block the way from the Gatehouse Yard to {cut}. Pick other ground, or annex a district.";
+    }
+
+    /// <summary>Move a standing building, with its tiers, damage and project. The corruption of the ground
+    /// stays where it is. The caller saves and loads the grid again. Returns false, with nothing changed,
+    /// when it may not move or may not stand there.</summary>
+    public bool MoveBuilding(GuildSaveData save, string buildingId, Vector2I anchor, int rotation)
+    {
+        var template = BuildingDatabase.GetTemplate(buildingId);
+        if (CampusGrounds.CannotMoveReason(save, buildingId) != null || PlacementRefusal(template, anchor, rotation) != null)
+            return false;
+        var b = CampusBuildings.Find(save, buildingId);
+        b.Q = anchor.X;
+        b.R = anchor.Y;
+        b.Rotation = rotation;
+        CampusBlight.Recompute(save);   // the ground it now stands on decides its blight
+        SaveManager.MarkDirty();
         return true;
     }
 
@@ -843,17 +921,23 @@ public partial class CampusGridManager : HexGridManager
         if (hexes == null) return;
         foreach (var h in hexes)
             if (Tiles.TryGetValue(h, out var tile) && tile.TileView != null)
+            {
+                _tintedOver.TryAdd(h, tile.TileView.BaseColor);
                 tile.TileView.SetBaseColor(color);
+            }
     }
 
-    /// <summary>Undo <see cref="TintHexes"/>: restores each hex's real
-    /// terrain/building visual.</summary>
+    /// <summary>What each previewed hex looked like, so a building's or a landmark's ground gets its own
+    /// colour back.</summary>
+    private readonly Dictionary<Vector2I, Color> _tintedOver = new();
+
+    /// <summary>Undo <see cref="TintHexes"/>: gives each hex back the colour it had.</summary>
     public void RestoreHexVisuals(List<Vector2I> hexes)
     {
         if (hexes == null) return;
         foreach (var h in hexes)
-            if (Tiles.TryGetValue(h, out var tile))
-                ApplyVisualToTile(tile);
+            if (_tintedOver.Remove(h, out Color was) && Tiles.TryGetValue(h, out var tile))
+                tile.TileView?.SetBaseColor(was);
     }
 
     public void ApplyDistrictFog(System.Func<Vector2I, bool> isRevealed, Color fogColor)

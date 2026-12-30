@@ -328,6 +328,7 @@ public static class CardCommissionService
     {
         save.Ledger.CardCommissions.Remove(c);
         if (string.IsNullOrWhiteSpace(c.BlueprintId)) return 0;
+        string wanted = c.BlueprintId;
 
         // Whispering Stacks (blighted Library, §21): the stacks whisper back the
         // wrong book. A random undiscovered card of the same school and rarity.
@@ -350,6 +351,7 @@ public static class CardCommissionService
             }
         }
 
+        CampusLinks.CommissionArrived(save, wanted, c.BlueprintId);
         CampusMilestones.Achieved(save, CampusMilestones.CommissionCompleted);
 
         save.Ledger.UnlockedCardBlueprintIds ??= new List<string>();

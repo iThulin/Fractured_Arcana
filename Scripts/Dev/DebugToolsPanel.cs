@@ -633,6 +633,7 @@ public partial class DebugToolsPanel : VBoxContainer
             CampusProjectAssert.AssertAll();   // campus projects, the founding purse, ruins
             CampusServicesAssert.AssertAll();  // restored landmarks, recovery and cleansing fights
             SchoolSeatAssert.AssertAll();      // the school seats, their choices and loans
+            CampusLifeAssert.AssertAll();      // appointments, moving halls, connections, honors
             LeadsSaveAssert.AssertAll();    // knowledge ladder L1: leads, Known
             IntervalSaveAssert.AssertAll(); // Standing Orders O1: the interval
             ProvinceSaveAssert.AssertAll(); // provinces PV1 and PV2a: the partition, influence, their save

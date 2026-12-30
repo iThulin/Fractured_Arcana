@@ -33,6 +33,9 @@ public sealed class CampusRecordsPanel : CampusPanel
     private VBoxContainer _marginaliaContainer;
     private Label _marginaliaSummary;
 
+    /// <summary>One line for each ended timeline (docs/eternal_academy_v1.md section 16).</summary>
+    private VBoxContainer _tabletContainer;
+
     protected override void OnBuild(ScrollContainer scroll)
     {
         var margins = MakeMargins(32, 20);
@@ -54,6 +57,12 @@ public sealed class CampusRecordsPanel : CampusPanel
 
         _marginaliaContainer = MakeVBox(6);
         layout.AddChild(_marginaliaContainer);
+
+        layout.AddChild(new HSeparator());
+
+        AddSectionHeader(layout, "Hall of Records: Ended Timelines");
+        _tabletContainer = MakeVBox(4);
+        layout.AddChild(_tabletContainer);
 
         layout.AddChild(new HSeparator());
 
@@ -80,6 +89,7 @@ public sealed class CampusRecordsPanel : CampusPanel
             child.QueueFree();
 
         RefreshMarginalia();
+        CampusHonorSection.FillTablets(_tabletContainer, Ctx?.Save);
 
         var records = Ctx?.Save?.Ledger?.DealRecords;
         if (records == null || records.Count == 0)

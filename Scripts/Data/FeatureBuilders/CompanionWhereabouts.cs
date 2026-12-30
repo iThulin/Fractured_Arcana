@@ -27,6 +27,7 @@ public enum Station
     Envoy = 4,
     Overseer = 5,
     Imprisoned = 6,
+    Appointed = 7,   // helping a campus project until the new moon (CampusAppointments)
 }
 
 public sealed class Whereabout
@@ -188,6 +189,12 @@ public static class CompanionWhereabouts
                     w.Place = "Castle crew";
                     w.Detail = w.Injured ? "no station while hurt" : "no station";
                 }
+            }
+            else if (SaveManager.ActiveSave?.Cycle == cycle && CampusAppointments.IsAppointed(SaveManager.ActiveSave, c.Id))
+            {
+                w.Station = Station.Appointed;
+                w.Place = "Campus";
+                w.Detail = CampusAppointments.Describe(SaveManager.ActiveSave);
             }
             else
             {

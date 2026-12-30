@@ -194,8 +194,8 @@ public static class CampusProjects
     {
         var (gold, materials) = Price(save, def);
         var p = def == null ? _untouched : Progress(save, def.Id);
-        return (Math.Max(0, gold - p.GoldPaid - p.CreditGold),
-                Math.Max(0, materials - p.MaterialsPaid - p.CreditMaterials));
+        return (Math.Max(0, gold - p.GoldPaid - p.CreditGold - p.HelpGold),
+                Math.Max(0, materials - p.MaterialsPaid - p.CreditMaterials - p.HelpMaterials));
     }
 
     /// <summary>Paid and credited, out of the whole price, 0 to 1. The scaffolding on the map reads it.</summary>
@@ -380,6 +380,17 @@ public static class CampusProjects
         return $"You put {gold} gold and {materials} materials into {def.Name}.";
     }
 
+    /// <summary>A companion's help comes off the price (CampusAppointments, which has checked it). Does not
+    /// save: the caller's own save carries it.</summary>
+    public static void AddHelp(GuildSaveData save, CampusProjectDefinition def, int gold, int materials, string helper)
+    {
+        var p = Touch(save, def);
+        p.HelpGold += gold;
+        p.HelpMaterials += materials;
+        (p.Helpers ??= new List<string>()).Add(helper);
+        SaveManager.MarkDirty();
+    }
+
     // ── Proof ────────────────────────────────────────────────────────────
 
     /// <summary>Settle a route, once for the life of the project. Pays its credit unless
@@ -558,7 +569,7 @@ public static class CampusProjects
         foreach (var def in All())
         {
             var p = Progress(save, def.Id);
-            if (def.IsLandmark || IsComplete(save, def) || p.GoldPaid + p.MaterialsPaid + p.CreditGold + p.CreditMaterials == 0 && p.RouteId == ""
+            if (def.IsLandmark || IsComplete(save, def) || p.GoldPaid + p.MaterialsPaid + p.CreditGold + p.CreditMaterials + p.HelpGold + p.HelpMaterials == 0 && p.RouteId == ""
                 && (p.Endorsements?.Count ?? 0) == 0)
             {
                 continue;

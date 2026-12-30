@@ -1695,6 +1695,7 @@ public partial class StrategicView : Node2D
     /// overlay, so they fall back to it until that machinery is generalized (Phase 3).</para></summary>
     private void OnHomeBuildingPicked(string buildingId, Vector2I coord)
     {
+        if (PickMoveGround(coord)) return;
         var dest = CampusLocationRegistry.ForBuilding(buildingId);
         if (!dest.IsValid)
         {
@@ -1789,7 +1790,8 @@ public partial class StrategicView : Node2D
         _floatingPanel = HomeBuildingPanelHost.Create(this, panel, title, HideFloatingPanel,
             buildingId, enc => ShowFloatedPanelNarrative(enc),
             onBuildingChanged: () => _atlas3D?.RefreshCityGrowth(),
-            enter: enter);
+            enter: enter,
+            onMove: BeginMove);
         AddChild(_floatingPanel);
     }
 
@@ -1816,6 +1818,7 @@ public partial class StrategicView : Node2D
     /// landmark toasts instead of opening nothing.</summary>
     private void OnHomeLandmarkPicked(string landmarkId, Vector2I coord)
     {
+        if (PickMoveGround(coord)) return;
         var lm = CampusLandmarkRegistry.Get(landmarkId);
         var save = SaveManager.ActiveSave;
         if (lm == null || save == null) return;
@@ -1867,6 +1870,7 @@ public partial class StrategicView : Node2D
         _buildMode = pressed;
         if (pressed)
         {
+            EndMove();
             RegisterManager.Fire("campus.first_build");   // S5: taught when first met
             if (_annexButton != null) _annexButton.ButtonPressed = false;
             EnsureCityExploreToasts();
@@ -1885,6 +1889,7 @@ public partial class StrategicView : Node2D
     /// through the full-screen campus overlay.</summary>
     private void OnHomeGroundPicked(Vector2I coord)
     {
+        if (PickMoveGround(coord)) return;   // a hall is being moved (StrategicView.CampusMoves.cs)
         if (!_buildMode) return;   // construction is armed via the Build toggle, like annex
         if (_constructCard != null) return;
         // Swap symmetry: clicking bare ground while a building panel floats
@@ -2040,16 +2045,15 @@ public partial class StrategicView : Node2D
         }
     }
 
-    private const string DoesNotFitText = "It does not fit there. Turn the footprint, or pick more open ground.";
-
     /// <summary>Site a building the guild already owns but that stands nowhere: one whose
     /// ground was lost, or whose district was laid out again. No cost.</summary>
     private void OnPlaceOwnedPicked(string buildingId, Vector2I coord)
     {
         EnsureCityExploreToasts();
+        string refusal = _atlas3D?.HomePlacementRefusal(buildingId, coord, _constructRotation);
         if (_atlas3D == null || !_atlas3D.TryPlaceHomeBuilding(buildingId, coord, _constructRotation))
         {
-            _cityExploreToasts?.Push(DoesNotFitText, QuestToastKind.Progress);
+            _cityExploreToasts?.Push(refusal ?? "It could not be placed there.", QuestToastKind.Progress);
             return;
         }
         BuildingEffectApplier.ApplyCampusEffects(SaveManager.ActiveSave);
@@ -2087,9 +2091,11 @@ public partial class StrategicView : Node2D
         if (save == null) return;
 
         EnsureCityExploreToasts();
-        if (_atlas3D == null || !_atlas3D.CanPlaceHomeBuilding(buildingId, coord, _constructRotation))
+        if (_atlas3D == null)
+            return;
+        if (_atlas3D.HomePlacementRefusal(buildingId, coord, _constructRotation) is { } refusal)
         {
-            _cityExploreToasts?.Push(DoesNotFitText, QuestToastKind.Progress);
+            _cityExploreToasts?.Push(refusal, QuestToastKind.Progress);
             return;
         }
 
@@ -2108,7 +2114,7 @@ public partial class StrategicView : Node2D
         if (!_atlas3D.TryPlaceHomeBuilding(buildingId, coord, _constructRotation))
         {
             CampusConstruction.RefundTier(save, buildingId, allowance);
-            _cityExploreToasts?.Push(DoesNotFitText, QuestToastKind.Progress);
+            _cityExploreToasts?.Push("It could not be placed there. You were paid back.", QuestToastKind.Progress);
             return;
         }
 
@@ -2198,6 +2204,8 @@ public partial class StrategicView : Node2D
     /// Return-to-Campus button can hide itself while we're already home.</summary>
     private void OnCityModeChanged(bool on)
     {
+        if (!on)
+            EndMove();
         if (!on)
             FirstLunation.Tick(FirstLunation.World);   // S5: out to the world map
         if (on)
@@ -3177,6 +3185,7 @@ public partial class StrategicView : Node2D
         _annexButton.Visible = cityNow && homeNow;
         _annexButton.Toggled += pressed =>
         {
+            if (pressed) EndMove();
             if (pressed)
                 RegisterManager.Fire("campus.first_build");   // S5: taught when first met
             _atlas3D?.SetAnnexMode(pressed);
@@ -4347,6 +4356,10 @@ public partial class StrategicView : Node2D
         if (SupplyCacheSystem.IsOverseer(c.Id))
         {
             return "overseeing a depot";
+        }
+        if (CampusAppointments.IsAppointed(SaveManager.ActiveSave, c.Id))
+        {
+            return "helping with a campus project";
         }
         if (c.Posting == CompanionPosting.Field && !string.IsNullOrEmpty(c.FieldPartyId)
             && c.FieldPartyId != targetPartyId)
@@ -5575,6 +5588,12 @@ public partial class StrategicView : Node2D
         CardCommissionService.TickLunation(SaveManager.ActiveSave);
         // Campus projects that a sworn Patron or a supply cache held through the moon proves.
         CampusMilestones.NewMoon(SaveManager.ActiveSave);
+        // The companion helping a campus project brings what they promised.
+        if (CampusAppointments.NewMoon(SaveManager.ActiveSave) is { } helped)
+        {
+            cycle.AddNews(helped);
+        }
+        CampusHonors.Sweep(SaveManager.ActiveSave);
 
         // C5: the seat arcs' new moon (on_lunation_turn), at the end of the tick.
         ChronicleScheduler.RaiseQueued("on_lunation_turn");
