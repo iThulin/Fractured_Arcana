@@ -52,14 +52,21 @@ Each is built as described. They stand unless Magos says otherwise.
 1. **The path rule uses up ground.** The document asks for an open path from every hall to the
    Gatehouse Yard. With that rule the three founding districts fit 6 more halls at best, and
    the walk's careless placing fitted 4. Without it, keeping only the landmarks clear, there
-   are 11 free hexes. Nothing in the game uses the path yet. Built as the document asks, and
-   Magos has been asked.
+   are 10 free hexes (the first count said 11: it missed the Ceremony Hall). Nothing in the game uses the path yet. RULED by Magos on 2026-12-30:
+   only keep landmarks clear. The path rule and its messages are gone.
 2. **The Observatory's connection names a faction**, because the game keeps no record of
    single enemies.
 3. **Backgrounds come from class, school and vocation**, because companions already have
    those. The document asks for new tags.
-4. **Halls must stay reachable from the Gatehouse Yard**, because the document's dock is not
-   in the game.
+4. **Halls must stay reachable from the Gatehouse Yard**: no longer so, see 1.
 5. **An honor stands at a building**, one for each, instead of on separate sockets.
 6. **A finished companion story gives a portrait at once**, and the player may change its
    kind later, so ending a timeline cannot lose it.
+
+## Added later: only landmarks are kept clear
+
+- Removed the path rule from `CampusGrounds.cs` and `CampusGridManager.PlacementRefusal`, with
+  its two messages and its assertions.
+- The `grounds` walk now fills every free hex wall to wall and checks that no hall stands on a
+  landmark. The `seats` walk no longer annexes a district first.
+- Compiled (exit code 0) and checked headless. Not played by hand.

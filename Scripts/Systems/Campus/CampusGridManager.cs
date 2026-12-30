@@ -725,8 +725,8 @@ public partial class CampusGridManager : HexGridManager
     private const string DoesNotFitText = "It does not fit there. Turn the footprint, or pick more open ground.";
 
     /// <summary>Why this building cannot stand there, or null: every hex of the footprint has to exist, be
-    /// buildable and hold nothing but the building itself, and no hall may lose its way to the Gatehouse
-    /// Yard (CampusGrounds).</summary>
+    /// buildable and hold nothing but the building itself. Landmarks stand on ground that is not
+    /// buildable. Halls may stand wall to wall (ruled 2026-12-30).</summary>
     public string PlacementRefusal(Building template, Vector2I anchor, int rotation)
     {
         var hexes = GetFootprintHexes(template, anchor, rotation);
@@ -736,10 +736,7 @@ public partial class CampusGridManager : HexGridManager
             if (!Tiles.ContainsKey(coord) || !_buildableMask.GetValueOrDefault(coord) || here != "" && here != template?.Id)
                 return DoesNotFitText;
         }
-        string cut = template == null ? null : CampusGrounds.CutsOff(_loadedMap, _loadedBuildings, template.Id, hexes);
-        return cut == null ? null
-             : cut == template.Name ? "Nobody could reach it there from the Gatehouse Yard. Pick ground with an open hex beside it, or annex a district."
-             : $"It would block the way from the Gatehouse Yard to {cut}. Pick other ground, or annex a district.";
+        return null;
     }
 
     /// <summary>Move a standing building, with its tiers, damage and project. The corruption of the ground

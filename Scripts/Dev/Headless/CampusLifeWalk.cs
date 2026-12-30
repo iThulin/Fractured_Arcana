@@ -3,6 +3,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 // ============================================================
@@ -11,8 +12,9 @@ using System.Threading.Tasks;
 // Purpose:        Walk the people and the grounds of the campus through
 //                 the buttons a player presses: ask a companion to help
 //                 and let a new moon pay it, move a hall and be refused
-//                 where it would close the way, connect two places, use
-//                 the connection, and stand an honor at a building. Run
+//                 on another, fill the campus wall to wall with only the
+//                 landmarks left clear, connect two places, use the
+//                 connection, and stand an honor at a building. Run
 //                 as a part of the campus walk (--verify-campus-projects,
 //                 FA_PART=grounds).
 // Layer:          Debug tools
@@ -105,6 +107,8 @@ public partial class SceneMomentDrill
         hall = CampusBuildings.Find(SaveManager.ActiveSave, "training_grounds");
         Check("and it is still there after leaving the city", new Vector2I(hall.Q, hall.R) == to);
 
+        await FillGrounds();
+
         // The Grand Hall: a connection, then the honors.
         save = SaveManager.ActiveSave;
         city.OpenTestCard(Charters.GrandHallId);
@@ -142,6 +146,43 @@ public partial class SceneMomentDrill
         city.OpenTestCard("arcane_library");
         await Frames(5);
         await Shot("59_on_show");
+    }
+}
+
+public partial class SceneMomentDrill
+{
+    /// <summary>Halls may stand wall to wall on every open hex, and never on a landmark (ruled
+    /// 2026-12-30). Works on a copy of the buildings, so the walk's campus stays as it is.</summary>
+    private async Task FillGrounds()
+    {
+        GuildSaveData save = SaveManager.ActiveSave;
+        CampusMapSaveData map = save.Ledger.CampusMap;
+        var copy = JsonSerializer.Deserialize<List<BuildingSaveData>>(JsonSerializer.Serialize(save.Buildings, SaveManager.JsonOptions), SaveManager.JsonOptions);
+        var grounds = new CampusGridManager { HexTileScene3D = GD.Load<PackedScene>("res://Scenes/Combat/HexTile.tscn"), Visible = false };
+        AddChild(grounds);
+        grounds.LoadFromSave(map, copy);
+        grounds.LoadLandmarks(save.HasFlag);
+
+        List<Vector2I> hexes = map.Tiles.Select(t => new Vector2I(t.Q, t.R)).ToList();
+        var landmarks = CampusLandmarkRegistry.All.Select(l => new Vector2I(l.Q, l.R)).Where(hexes.Contains).ToHashSet();
+        Building small = BuildingDatabase.GetTemplate("scribes_tower");
+        int room = hexes.Count(h => grounds.CanPlaceBuilding(small, h, 0));
+        var halls = new Queue<BuildingSaveData>(copy.Where(b => !b.IsPlaced
+            && CampusGridManager.GetFootprintHexes(BuildingDatabase.GetTemplate(b.Id), Vector2I.Zero, 0).Count == 1));
+        int waiting = halls.Count;
+        int stood = 0;
+        while (stood < Math.Min(room, waiting))
+        {
+            BuildingSaveData next = halls.Dequeue();
+            next.Tier = 1;
+            grounds.PlaceBuilding(next.Id, hexes.First(h => grounds.CanPlaceBuilding(BuildingDatabase.GetTemplate(next.Id), h, 0)), 0, copy);
+            stood++;
+        }
+        Check($"halls fill the open ground wall to wall ({stood} on {room} free hexes)", stood > 6 && copy.Count(b => b.IsPlaced) == save.Buildings.Count(b => b.IsPlaced) + stood, $"{waiting} waiting");
+        Check($"none stands on a landmark ({landmarks.Count} on the campus)", landmarks.Count > 0
+            && !copy.Exists(b => b.IsPlaced && CampusGridManager.GetFootprintHexes(BuildingDatabase.GetTemplate(b.Id), new Vector2I(b.Q, b.R), b.Rotation).Exists(landmarks.Contains)));
+        grounds.QueueFree();
+        await Frames(2);
     }
 }
 
