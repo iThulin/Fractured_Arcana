@@ -26,6 +26,11 @@ public partial class SceneMomentDrill
     private async Task WalkSeats(CampusGridManager grounds)
     {
         GuildSaveData save = SaveManager.ActiveSave;
+        // Three seats are more than the founding districts hold, so annex one, as a player would.
+        CampusMapSaveData map = save.Ledger.CampusMap;
+        CampusDistrict next = map.Districts.First(d => map.CanAnnex(d.Q, d.R));
+        map.UnlockDistrict(next.Q, next.R);
+        grounds.LoadFromSave(map, save.Buildings);
         foreach (var (id, doctrine) in new[] { (SchoolSeats.HoursId, SchoolSeats.PhaseEcho), (SchoolSeats.CollegiumId, SchoolSeats.Practicum) })
         {
             BuildingSaveData entry = CampusBuildings.Find(save, id);

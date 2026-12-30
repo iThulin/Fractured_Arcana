@@ -34,6 +34,20 @@ public class CampusDevelopment
     /// <summary>The saved doctrine layouts, each from building id to doctrine id. An empty one is
     /// free to save in.</summary>
     public List<Dictionary<string, string>> DoctrineLayouts = new();
+
+    // ── Connections and honors (section 16) ──────────────────────────────
+    /// <summary>The connections that are built, by id (CampusLinks), and those of them whose fee for
+    /// standing out of range is paid.</summary>
+    public List<string> Links = new();
+    public List<string> RemoteLinks = new();
+
+    /// <summary>The card whose first upgrade will cost less, as "wait|blueprint" while its commission is
+    /// on the way and "ready|blueprint" once it has arrived, or "".</summary>
+    public string RefineMark = "";
+
+    /// <summary>What the guild has earned to show: honor key to "timeline|building|kind|detail". The building
+    /// is where it stands, "" for the collection (CampusHonors).</summary>
+    public Dictionary<string, string> Honors = new();
 }
 
 /// <summary>One project's progress. Every amount is zero or more. The price is the frozen quote
@@ -58,6 +72,12 @@ public class ProjectProgress
     /// <summary>The courts that have endorsed it, for a route that needs more than one, by kingdom id. A
     /// bought one ends in ":paid". Kept from timeline to timeline.</summary>
     public List<string> Endorsements = new();
+
+    /// <summary>What companions have paid in by helping, and who they were, each as
+    /// "companion|name|school|timeline|gold|materials" (CampusAppointments). At most one for a tier.</summary>
+    public int HelpGold = 0;
+    public int HelpMaterials = 0;
+    public List<string> Helpers = new();
 
     /// <summary>The timelines it was started and finished in, 0 for neither yet.</summary>
     public int StartedTimeline = 0;

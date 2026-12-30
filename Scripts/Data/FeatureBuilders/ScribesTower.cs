@@ -82,9 +82,10 @@ public static class ScribesTower
     /// <summary>The Tower stands on blighted ground: its glass comes out cracked.</summary>
     public static bool IsCracking(GuildSaveData save) => CampusBlight.IsBlighted(save, Id);
 
-    /// <summary>What sealing costs this guild now: half, in cracked glass.</summary>
+    /// <summary>What sealing costs this guild now: half, in cracked glass, and less while the Workshop's
+    /// connection lowers it (CampusLinks).</summary>
     public static int SealCost(GuildSaveData save, CardRarity rarity)
-        => IsCracking(save) ? SealGold(rarity) / 2 : SealGold(rarity);
+        => CampusLinks.GlassPrice(save, IsCracking(save) ? SealGold(rarity) / 2 : SealGold(rarity));
 
     /// <summary>Gold to seal one glass, by the card's rarity.</summary>
     public static int SealGold(CardRarity rarity) => rarity switch
@@ -216,6 +217,7 @@ public static class ScribesTower
 
         int cost = SealCost(save, bp.Rarity);
         save.Gold -= cost;
+        CampusLinks.GlassSealed(save);
         var inst = ItemInstance.FromDefinition(glassDef);
         inst.BoundCardId = bp.Id;
         inst.Cracked = IsCracking(save);

@@ -44,12 +44,13 @@ public static class CampusProjectCard
         var (owedGold, owedMaterials) = CampusProjects.Remaining(save, def);
         string credit = p.CreditGold + p.CreditMaterials > 0
             ? $" Your proof covered {CampusProjects.CreditText((p.CreditGold, p.CreditMaterials))}." : "";
-        AddLine(box, $"Cost: {gold} gold and {materials} materials. Paid: {p.GoldPaid} gold and {p.MaterialsPaid} materials.{credit}", UITheme.TextPrimary);
+        AddLine(box, $"Cost: {gold} gold and {materials} materials. Paid: {p.GoldPaid} gold and {p.MaterialsPaid} materials.{credit}{Help(p)}", UITheme.TextPrimary);
         AddLine(box, owedGold + owedMaterials == 0 ? "Nothing is left to pay." : $"Left to pay: {owedGold} gold and {owedMaterials} materials.", UITheme.TextPrimary);
 
         if (owedGold + owedMaterials > 0)
         {
             AddFunding(box, save, def, owedGold, owedMaterials, say, onChanged);
+            CampusAppointmentSection.Add(box, save, def, say, onChanged);
         }
         AddProof(box, save, def, onChanged, onDrill);
 
@@ -57,7 +58,7 @@ public static class CampusProjectCard
         var finish = AddButton(box, $"Finish {def.Name} (no further cost)", blocker == null, () =>
         {
             bool done = CampusConstruction.TryBuildOrUpgrade(SaveManager.ActiveSave, def.BuildingId);
-            say?.Invoke(done ? $"{def.Name} is finished. {def.RewardSummary}" : $"{def.Name} could not be finished.");
+            say?.Invoke(done ? $"{def.Name} is finished. {def.RewardSummary}{HelpedBy(def)}" : $"{def.Name} could not be finished.");
             onChanged?.Invoke();
         });
         finish.Disabled = blocker != null;
@@ -93,6 +94,12 @@ public static class CampusProjectCard
     }
 
     // ── Parts ────────────────────────────────────────────────────────────
+
+    private static string HelpedBy(CampusProjectDefinition def)
+        => CampusAppointments.Helpers(SaveManager.ActiveSave, def.Id) is { Count: > 0 } helpers ? $" {helpers[0].Name} helped raise it." : "";
+
+    private static string Help(ProjectProgress p)
+        => p.HelpGold + p.HelpMaterials > 0 ? $" A companion covered {CampusProjects.CreditText((p.HelpGold, p.HelpMaterials))}." : "";
 
     /// <summary>Two amounts and a button. They start at what can be paid now less what a proof may still
     /// cover, so nobody pays for what the field would have given them.</summary>

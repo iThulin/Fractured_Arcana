@@ -162,8 +162,7 @@ half the price, and a second when it is paid in full.
   after Thin Deck ends, and temporary fillers for a small collection.
 - From section 14: finished art for the courtyard table and the restored landmarks. The
   table is built from plain shapes.
-- Work package 6: appointments, grounds, links, keepsakes. Work package 7: art and
-  tuning. The seven new school seats use the shared stand-in model.
+- Work package 7: art and tuning. The seven new school seats use the shared stand-in model.
 
 ## 13. The shared catalogue (work package 3)
 
@@ -380,3 +379,94 @@ Put to Magos 2026-12-30. Built as below unless ruled otherwise.
 - Checks: `tools/combat_playtest/run.py seats` stages every new seat's combat effects.
   `--verify-saves` holds the assertions (`SchoolSeatAssert.cs`).
   `--verify-campus-projects` with `FA_PART=seats` walks the room, an expedition and a fight.
+
+## 16. People and grounds (work package 6)
+
+### Appointments
+
+- One companion at a time can help one building project, until the next new moon. They must
+  be recruited, uninjured and at the campus with no other job.
+- They bring 20 gold or 15 materials, chosen when they start. A companion whose background
+  fits brings 25 or 20. It is capped at what is still owed, and it needs no proof.
+- One contribution for each tier, in any timeline.
+- While they help they cannot join the castle crew or a field party, or go to a court.
+- They are let go with nothing paid, and no penalty, when you cancel, when they are hurt,
+  lost or leave, when the project is finished or its building stops working, and when the
+  timeline ends.
+- What they did stays on the project: who, which timeline and how much. The building's card
+  tells it from then on.
+
+| Background | Fits |
+|---|---|
+| Wizard | Arcane Library, Scriptorum, Scribe's Tower |
+| Sapper or Quartermaster | Enchanter's Workshop, Teleport Sigil, Dissolution Chamber |
+| Fighter or Ranger | Training Grounds, Grand Hall |
+| Courtier | Embassy, Courier Station |
+| Scout | Scrying Chambers, Undercroft |
+| Wizard of the seat's school | That school seat |
+
+### Moving a hall
+
+- Any hall that is not foundational can be moved for free from its own card, turned in steps
+  of 60 degrees. It keeps its tiers, its damage and what was paid into its project.
+- It cannot move while its ground is corrupted, while an attack through the Sigil is waiting,
+  or while a party's expedition is being played. The corruption stays in the ground.
+- No hall may be put where it would cut another off from the Gatehouse Yard, or where it
+  could not be reached itself. Buildings and ponds block the way and nothing else does. A
+  hall that is cut off already never blocks a move. This is asked of new buildings as well.
+- The card says which connections the move brings into range or takes out of it.
+
+### Connections
+
+- Six pairs can be connected once for 40 gold and 25 materials that can pay for construction.
+  Each building needs tier 2, and each landmark has to be restored.
+- A pair is in range when any of their hexes touch, or when both stand in the same district.
+  Out of range, it needs 30 more gold, once for each pair.
+- Two connections can be active at once. They are chosen at the Grand Hall in each timeline.
+  One that was used stays active until the next new moon.
+- Each is used once a moon, at the Grand Hall. It sleeps while either end is blighted, ruined
+  or overrun.
+
+| Pair | What it does |
+|---|---|
+| Library and Scriptorum | Mark a commission. Once it arrives, that card's first upgrade costs 5 fewer splinters. A mark counts for one card, and choosing another commission replaces it. |
+| Scribe's Tower and Workshop | With an item that has a scripted enchant, the next spellglass sealed this moon costs 25% less gold. |
+| Embassy and Courier Station | With a contact at a friendly court, trade 60 gold for 35 materials. Both sides are money that can pay for construction. |
+| Training Grounds and Infirmary | After the Infirmary treats a fighter or ranger, another injured companion recovers 1 moon sooner. |
+| Scrying Chambers and Observatory | Name a faction on record. The nearest place where you would fight it, and do not know yet, is put on your map. |
+| Gatehouse and Teleport Sigil | One court forgets 1 part of the Sigil's pattern. |
+
+### Monuments and honors
+
+- Six plinths stand outside the campus wall, one for each shard. A plinth is bare until the
+  guild holds its shard, read from the flag the shard already sets. The Grand Hall lists the
+  shards you hold with what they do. For a shard won before this package, it says that the
+  timeline was not recorded.
+- Honors are kept from timeline to timeline: a banner for the first expedition brought home,
+  a pennant for each court first allied, a trim for each school that finished a tier 3
+  building, a seam on each building that an attack
+  damaged and left standing, and a keepsake for each companion
+  whose own story was finished.
+- An honor stands at one building, and a building holds one. You choose at the Grand Hall.
+  What it replaces goes back to the collection.
+- Every ended timeline leaves a tablet. The last three stand by the Grand Hall and the Hall
+  of Records lists all of them.
+- None of these change a rule, block the way or take up ground.
+
+### Saved
+
+Only new fields. `CampusDevelopment`: `Links`, `RemoteLinks`, `RefineMark`, `Honors`.
+`ProjectProgress`: `HelpGold`, `HelpMaterials`, `Helpers`. `CycleState`: `Appointment`,
+`ActiveLinks`, `LinkMoons`, `GlassMoon`, `TreatedMartial`.
+
+### Differences from the document, and why
+
+1. **Backgrounds come from what companions already have**: class, school and vocation. The
+   document asks for new tags on each companion.
+2. **The Observatory's connection names a faction**, because the game keeps no record of
+   single enemies.
+3. **The way in is the Gatehouse Yard.** The document's dock is not in the game.
+4. **An honor stands at a building** instead of on separate sockets, so there is one place to
+   choose and nothing new to find on the map.
+5. **Every finished story gives a keepsake by itself**, a portrait until you choose another
+   kind, so ending a timeline cannot lose it.

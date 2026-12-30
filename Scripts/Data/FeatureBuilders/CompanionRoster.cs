@@ -335,6 +335,9 @@ public static class CompanionRoster
         // WorldPoi.OverseerCompanionId (SupplyCacheSystem), never a flag.
         if (SupplyCacheSystem.IsOverseer(companionId)) return false;
 
+        // Helping a campus project until the new moon (CampusAppointments).
+        if (CampusAppointments.IsAppointed(save, companionId)) return false;
+
         if (save.ActivePartyCompanionIds.Contains(companionId)) return false;
         if (save.ActivePartyCompanionIds.Count >= save.MaxPartySize) return false;
 

@@ -288,7 +288,7 @@ public partial class ForcesScreen : Control
                 }
             }
         }
-        int bench = all.FindAll(w => w.Station == Station.Campus).Count;
+        int bench = all.FindAll(w => w.Station is Station.Campus or Station.Appointed).Count;
         list.Add((CampusKey, "Campus", $"{bench} at the guild", UITheme.Violet));
         int away = all.FindAll(w => w.Station == Station.Envoy || w.Station == Station.Overseer || w.Station == Station.Imprisoned).Count;
         if (away > 0)
@@ -378,7 +378,7 @@ public partial class ForcesScreen : Control
             bool match = key switch
             {
                 CastleKey => w.Station == Station.Crew,
-                CampusKey => w.Station == Station.Campus,
+                CampusKey => w.Station is Station.Campus or Station.Appointed,
                 ElsewhereKey => w.Station == Station.Envoy || w.Station == Station.Overseer || w.Station == Station.Imprisoned,
                 _ => w.Station != Station.Imprisoned && w.PieceId == key
                      && (w.Station == Station.FieldParty || w.Station == Station.Detachment
@@ -1100,6 +1100,7 @@ public partial class ForcesScreen : Control
             case Station.Imprisoned: return "Held in a gaol. Walk a party to the prison to free them.";
             case Station.Envoy: return "On a mission at court. Recall them through the council, or stop the posting.";
             case Station.Overseer: return "Overseeing a depot with a garrison. Stop the garrison to release them.";
+            case Station.Appointed: return $"They are {w.Detail}. Let them go on that building's own card first.";
             case Station.Detachment: return "Posted with a detachment. Collect the detachment first.";
         }
         if (w.Station == Station.FieldParty)

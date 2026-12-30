@@ -53,6 +53,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     private VBoxContainer _projectListBox;   // the Grand Hall's list of every open project
     private ToastManager _toasts;
     private Action _enter;
+    private Action<string> _onMove;   // arms the city for moving this hall (StrategicView.CampusMoves)
 
     // Upgrade strip widgets (relabeled after a purchase)
     private Label _tierLabel;
@@ -65,6 +66,8 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     /// (docs/eternal_academy_v1.md section 14).</summary>
     private VBoxContainer _recoveryBox;
     private VBoxContainer _honorsBox;
+    private VBoxContainer _showBox;   // the monuments and honors there (CampusHonorSection)
+    private VBoxContainer _linkBox;   // the connections, in the Grand Hall (CampusLinkSection)
 
     /// <summary>True when <paramref name="id"/> is a panel this host can float today, i.e. one
     /// whose <see cref="CampusContext"/> needs no shell cycle/narrative lifecycle. Guard every
@@ -91,7 +94,8 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         Action onClosed, string buildingId = "",
         Action<NarrativeEncounterData> showNarrative = null,
         Action onBuildingChanged = null,
-        Action enter = null)
+        Action enter = null,
+        Action<string> onMove = null)
     {
         if (id.HasValue && !CanFloat(id.Value))
             throw new ArgumentOutOfRangeException(nameof(id), id, "panel is not floatable; guard with CanFloat");
@@ -107,6 +111,7 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
             _showNarrative = showNarrative,
             _onBuildingChanged = onBuildingChanged,
             _enter = enter,
+            _onMove = onMove,
         };
     }
 
@@ -243,7 +248,11 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
                 both.AddChild(_recoveryBox);   // damage first: it is what cannot wait
                 both.AddChild(_projectBox);
                 both.AddChild(_projectListBox);
+                _linkBox = CampusUi.MakeVBox(4);
+                both.AddChild(_linkBox);
                 both.AddChild(_honorsBox);
+                _showBox = CampusUi.MakeVBox(4);
+                both.AddChild(_showBox);
             }
             else
             {
@@ -439,6 +448,45 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
                 _onBuildingChanged?.Invoke();
             },
             onDrill: () => ReliefDrill.Launch(GetTree(), SaveManager.ActiveSave));
+        CampusAppointmentSection.AddRemembered(_projectBox, save, _buildingId);
+        CampusHonorSection.AddShown(_projectBox, save, _buildingId);
+        AddMoveButton(save);
+        if (_linkBox != null)
+        {
+            CampusLinkSection.Fill(_linkBox, save, line => _toasts?.Push(line, QuestToastKind.Progress), () =>
+            {
+                RefreshProject();
+                _onBuildingChanged?.Invoke();
+            });
+        }
+        RefreshShown(save);
+    }
+
+    private void RefreshShown(GuildSaveData save)
+    {
+        if (_showBox == null)
+        {
+            return;
+        }
+        CampusHonors.Sweep(save);
+        CampusHonorSection.Fill(_showBox, save, line => _toasts?.Push(line, QuestToastKind.Progress), () =>
+        {
+            RefreshProject();
+            _onBuildingChanged?.Invoke();
+        });
+    }
+
+    /// <summary>"Move this hall", on every hall that may ever be moved.</summary>
+    private void AddMoveButton(GuildSaveData save)
+    {
+        if (_onMove == null || BuildingDatabase.GetTemplate(_buildingId) is not { IsFoundational: false } || CampusBuildings.Find(save, _buildingId)?.IsPlaced != true)
+        {
+            return;
+        }
+        var button = CampusUi.MakeButton("Move this hall (free)", 0, 32, UITheme.CampusSmallFontSize, isPrimary: false);
+        button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        button.Pressed += () => _onMove(_buildingId);
+        _projectBox.AddChild(ButtonReason.Wrap(button, CampusGrounds.CannotMoveReason(save, _buildingId)));
     }
 
     /// <summary>Ruins and fouled ground: all of them in the Grand Hall, a hall's own fight on its own card.</summary>

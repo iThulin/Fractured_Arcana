@@ -34,8 +34,10 @@ public partial class CardUpgradeScreen : Control
         public static readonly int[] HalfTierCost = { 0, 15, 20, 30, 45 };
         public const int SharedUpgradeCost = 15;
 
-        /// <summary>The shared 1/1 step's price now (half under Fevered Copying).</summary>
-        public static int Shared(GuildSaveData save) => Scale(save, SharedUpgradeCost);
+        /// <summary>The shared 1/1 step's price for this card now: half under Fevered Copying, less what the
+        /// Library's connection takes off (CampusLinks).</summary>
+        public static int Shared(GuildSaveData save, string blueprintId)
+            => Math.Max(1, Scale(save, SharedUpgradeCost) - CampusLinks.UpgradeDiscount(save, blueprintId));
 
         /// <summary>A half step's price now (half under Fevered Copying).</summary>
         public static int Half(GuildSaveData save, int nextTier)
@@ -577,7 +579,7 @@ public partial class CardUpgradeScreen : Control
                 CardMasteryThresholds.CanSpendNextPoint(lifetimeCasts, pointsSpent);
             int castsNeeded = CardMasteryThresholds.CastsUntilNextPoint(
                 lifetimeCasts, pointsSpent);
-            bool canAfford = splinters >= CardUpgradeCosts.Shared(save);
+            bool canAfford = splinters >= CardUpgradeCosts.Shared(save, _selectedOwned.BlueprintId);
 
             // NOTE: display must use lifetimeCasts too. Showing the per-copy count
             // here while the gate above uses the permanent one produced a visible
@@ -591,7 +593,7 @@ public partial class CardUpgradeScreen : Control
                 : desc));
 
             AddDynamic(MakeCostLabel(
-                CardUpgradeCosts.Shared(save), castOk,
+                CardUpgradeCosts.Shared(save, _selectedOwned.BlueprintId), castOk,
                 castsNeeded, canAfford, _bypassCastRequirement,
                 lifetimeCasts));
 
@@ -852,10 +854,11 @@ public partial class CardUpgradeScreen : Control
         if (_selectedOwned.IsBaseUpgraded) return;
 
         if (FeverLocked(save, _selectedOwned)) return;
-        int cost = CardUpgradeCosts.Shared(save);
+        int cost = CardUpgradeCosts.Shared(save, _selectedOwned.BlueprintId);
         if (save.ArcaneSplinters < cost) return;
 
         save.ArcaneSplinters -= cost;
+        CampusLinks.UpgradeBought(save, _selectedOwned.BlueprintId);
         StampUpgrade(save, _selectedOwned);
         _selectedOwned.TopTier = 1;
         _selectedOwned.BotTier = 1;

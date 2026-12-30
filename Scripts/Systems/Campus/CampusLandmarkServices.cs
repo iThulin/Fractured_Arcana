@@ -183,6 +183,7 @@ public static class CampusLandmarkServices
         }
         patient.InjuredLunationsRemaining--;
         save.Cycle.InfirmaryMoon = Moon(save);
+        save.Cycle.TreatedMartial = patient.UnitClass is "Fighter" or "Ranger" ? patient.Id : "";   // CampusLinks.Ward
         SaveManager.MarkDirty();
         return patient.InjuredLunationsRemaining == 0
             ? $"{patient.Name} has recovered and can fight again."
