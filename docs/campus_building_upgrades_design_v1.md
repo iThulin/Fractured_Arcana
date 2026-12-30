@@ -437,7 +437,7 @@ The design doc said to gate the Chamber on the Arcanist school. Disenchanting is
 
 ### 13d. Known gaps
 
-- There is no run-start deck-size gate; the editor enforces the floor. If Thin Deck is unseated mid-cycle, a 7-card deck still runs without the bonus draw, and the editor asks for 3 more.
+- Closed 2026-12-30: a party that carries the wizard cannot take the field under the floor, so a 7-card deck left when Thin Deck ends is filled first (`docs/eternal_academy_v1.md` section 18).
 - `DeckManager.InitializeFromSave` (currently uncalled) would swap an under-floor deck for a starter deck; fix it if that path is ever wired.
 
 

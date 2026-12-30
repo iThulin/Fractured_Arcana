@@ -446,8 +446,7 @@ public partial class DeckEditorUi : Control
         Clear(_activeList);
         var activeIds = save.PlayerDeck.ActiveDeckInstanceIds ?? new List<string>();
         int count = activeIds.Count;
-        int floor = CardHalls.DeckFloor(save);   // one floor: 10, or 7 under Thin Deck
-        bool tooFew = count < floor;
+        bool tooFew = BelowFloor(save);   // one floor: 10, or 7 under Thin Deck
 
         if (_activeDeckCountLabel != null)
         {
@@ -458,10 +457,18 @@ public partial class DeckEditorUi : Control
                                                       UITheme.Success);
         }
 
-        if (tooFew)
+        int toAdd = CardHalls.CardsToAdd(save);
+        if (tooFew && toAdd > 0)
             _activeList.AddChild(MakeInfoLabel(
-                $"Need {floor - count} more card(s) to run.",
+                $"Add {toAdd} more card{(toAdd == 1 ? "" : "s")} from your stash before you take the field. It costs nothing.",
                 UITheme.Danger));
+        List<string> lent = CardHalls.LentCards(save);
+        if (lent.Count > 0)
+            _activeList.AddChild(MakeInfoLabel(
+                $"You own too few cards, so your school lends you {lent.Count} in every fight: "
+                + string.Join(", ", lent.Select(id => SignatureService.Name(CardDatabase.Blueprints.Find(b => b.Id == id))))
+                + ". They cannot be upgraded, and they go back when you have enough of your own.",
+                UITheme.Warning));
 
         var cards = activeIds
             .Select(id => save.PlayerDeck.Cards?.Find(c => c.InstanceId == id))
@@ -935,7 +942,7 @@ public partial class DeckEditorUi : Control
         => PlayerDeckSave.UseDebugDeck || BelowFloor(SaveManager.ActiveSave) ? 0 : PlayerSession.CardSlotCost;
 
     private static bool BelowFloor(GuildSaveData save)
-        => save?.PlayerDeck != null && (save.PlayerDeck.ActiveDeckInstanceIds?.Count ?? 0) < CardHalls.DeckFloor(save);
+        => save?.PlayerDeck != null && CardHalls.CardsInDeck(save) < CardHalls.DeckFloor(save);
 
     private void ShowRefusal(string why)
     {

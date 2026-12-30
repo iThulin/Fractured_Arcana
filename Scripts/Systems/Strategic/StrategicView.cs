@@ -3552,8 +3552,8 @@ public partial class StrategicView : Node2D
         var enc = ChronicleScheduler.DrainIfQuiet(screen);
         if (enc != null)
             ShowFloatedPanelNarrative(enc);
-        else
-            ShowCelebration();   // after any story page that is waiting
+        else if (!ShowCampusWelcome())
+            ShowCelebration();   // both after any story page that is waiting
     }
 
     /// <summary>Nothing modal is up: no panel, card, dialog, overlay, march or menu.</summary>
@@ -4103,6 +4103,8 @@ public partial class StrategicView : Node2D
         }
     }
 
+    private const string OpenDeckAction = "open_deck";
+
     /// <summary>Choose who goes, then send them.
     ///
     /// <para>The picker is the half of the force split that the data layer could
@@ -4249,6 +4251,26 @@ public partial class StrategicView : Node2D
         warn.AddThemeColorOverride("font_color", UITheme.Warning);
         box.AddChild(warn);
         box.AddChild(refusal);
+
+        // A deck left short when Thin Deck ends is filled first (docs/eternal_academy_v1.md section 18).
+        if (CardHalls.CannotSetOutReason(save, targetPartyId) is { } deckShort)
+        {
+            refusal.Text = deckShort;
+            refusal.Visible = true;
+            dlg.GetOkButton().Disabled = true;
+            dlg.AddButton("Open the deck", true, OpenDeckAction);
+            dlg.CustomAction += action =>
+            {
+                if (action != OpenDeckAction)
+                {
+                    return;
+                }
+                PlayerSession.AudienceEncounterId = "";
+                PlayerSession.AudienceKingdomId = "";
+                dlg.QueueFree();
+                FirstLunationGo(FirstLunation.Deck);
+            };
+        }
 
         dlg.Confirmed += () =>
         {
@@ -5418,6 +5440,12 @@ public partial class StrategicView : Node2D
             {
                 ShowStrategicNotice("The party is still out",
                     $"{divingParty.Name} are {divingParty.BusyUntilDay - WorldClock.Now(cycle)} day(s) from being free. Pass time.");
+                return;
+            }
+
+            if (CardHalls.CannotSetOutReason(SaveManager.ActiveSave, divingParty?.Id) is { } deckShort)
+            {
+                ShowStrategicNotice("Your deck is too small", deckShort);
                 return;
             }
 

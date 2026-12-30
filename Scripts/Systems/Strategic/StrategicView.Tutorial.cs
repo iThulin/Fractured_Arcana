@@ -193,14 +193,25 @@ public partial class StrategicView
     /// a click on the building opens it (OnHomeBuildingPicked), with the camera on the building.</summary>
     private void OpenHomeRoom(string buildingId, CampusPanelId panel)
     {
-        if (!HomeBuildingPanelHost.CanFloat(panel))
+        if (!HomeBuildingPanelHost.CanFloat(panel) || !EnterHomeCity())
         {
             return;
         }
+        ShowFloatingPanel(panel, buildingId);
+        var entry = CampusBuildings.Find(SaveManager.ActiveSave, buildingId);
+        if (entry != null && entry.IsPlaced)
+        {
+            _atlas3D.FocusHomeBuilding(new Vector2I(entry.Q, entry.R));
+        }
+    }
+
+    /// <summary>Down into the home city, if the map is not there. False when it cannot be entered.</summary>
+    private bool EnterHomeCity()
+    {
         if (Interval.DoorShut(SaveManager.ActiveSave?.Cycle))
         {
             SayInterval(Interval.DoorLine);   // Standing Orders O1: the rooms are behind the door
-            return;
+            return false;
         }
         if (_atlas3D.CityMode && !_atlas3D.ActiveCityIsHome)
         {
@@ -210,17 +221,12 @@ public partial class StrategicView
         {
             if (!_atlas3D.HasCityGrounds || !_world.InBounds(_world.HomeX, _world.HomeY))
             {
-                return;
+                return false;
             }
             _atlas3D.FlyToTile(_world.HomeX, _world.HomeY, 30f, 0f);
             _atlas3D.EnterCityMode();
         }
-        ShowFloatingPanel(panel, buildingId);
-        var entry = CampusBuildings.Find(SaveManager.ActiveSave, buildingId);
-        if (entry != null && entry.IsPlaced)
-        {
-            _atlas3D.FocusHomeBuilding(new Vector2I(entry.Q, entry.R));
-        }
+        return true;
     }
 
     /// <summary>Up to the world, with the field party picked and where its verb is (tutorial v2,
