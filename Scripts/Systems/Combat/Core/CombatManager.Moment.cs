@@ -108,7 +108,7 @@ public partial class CombatManager
         new(typeof(HonoredDeadService), "_claimedThisCombat", "_currentRegionName"),
         new(typeof(HexGridManager), "PlaceSealedTiles"),
         new(typeof(CombatManager), "_troopsHost", "_momentListener"),
-        new(typeof(Unit), "AmbientDamageSource"),
+        new(typeof(Unit), "AmbientDamageSource", "CardDamageCut"),
         new(typeof(GlyphManager), "ResolvingHalf"),
     };
 

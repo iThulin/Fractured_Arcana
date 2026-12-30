@@ -73,6 +73,11 @@ public class GrowthManager
     public const int StageThicket = 2;   // blocks line of sight; a spread source
     public const int StageOldGrowth = 3; // living wall; wildlife-eligible
 
+    /// <summary>Hess's heart-roots (archmage_set_pieces_v1 section 3.5). Their ground stays Saplings and spreads
+    /// only when the fight says so. Fire still destroys it.</summary>
+    private const string HeartRootUnit = "hess_heart_root";
+    private static bool KeepsSaplings(Unit owner) => owner?.DefinitionId == HeartRootUnit;
+
     // -- Standard axial neighbour offsets (q, r). If your grid uses a
     //    different axial convention, this is the one line to adjust. --
     private static readonly Vector2I[] AxialNeighbors =
@@ -159,6 +164,8 @@ public class GrowthManager
                 }
 
                 GrowthProfile p = GetProfile(tile);
+                if (KeepsSaplings(tile.GrowthOwner) && !p.DestroysOutright)
+                    continue;
                 bool held = IsHeld(tile.GrowthOwner);
 
                 switch (p.Affinity)
@@ -257,7 +264,7 @@ public class GrowthManager
         var claimed = new List<(TileData, Unit)>();
         foreach (TileData tile in _grid.Tiles.Values)
         {
-            if (tile.GrowthStage <= StageNone)
+            if (tile.GrowthStage <= StageNone || KeepsSaplings(tile.GrowthOwner))
                 continue;
 
             GrowthProfile p = GetProfile(tile);
@@ -466,6 +473,16 @@ public class GrowthManager
         _state?.Log($"[Growth] Fire destroys the {StageName(tile.GrowthStage)} at {tile.Axial}.");
         ClearGrowth(tile);
         RegisterManager.Fire("druid.first_burn");
+    }
+
+    /// <summary>Everything this unit's roots hold dies with them. It leaves no Deadwood and no carcass ground.</summary>
+    public void Wither(Unit owner)
+    {
+        if (owner == null)
+            return;
+        foreach (TileData tile in _grid.Tiles.Values)
+            if (tile != null && tile.GrowthOwner == owner)
+                ClearGrowth(tile);
     }
 
     private static string StageName(int stage) => stage switch

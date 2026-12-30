@@ -1,0 +1,20 @@
+{
+  "id": "aurel_lens_reach",
+  "threatLabel": "The Lens of Reach",
+  "role": "line",
+  "factionId": "aurel",
+  "intelDescription": "Your cards reach 1 tile less far, but at least 1 tile. Break the lens to end this.",
+  "maxHealth": 16,
+  "baseSpeed": 0,
+  "armor": 0,
+  "attackRange": 0,
+  "attackDamage": 0,
+  "preferredDistance": 1,
+  "behaviorKey": "inert",
+  "behaviorTags": [
+    "immobile"
+  ],
+  "colorR": 0.72,
+  "colorG": 0.5,
+  "colorB": 0.9
+}

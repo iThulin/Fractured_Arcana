@@ -77,7 +77,14 @@
     {"id": "riverbed", "strip": {"points": [[-11, 18], [-3, 17], [4, 14], [8, 7], [2, 1]], "width": 5.5}},
     {"id": "stepping_stones", "strip": {"points": [[-11, 18], [-13, 10], [-8, 6], [0, 0]], "width": 4.6}},
     {"id": "thicket", "circle": [-11, 10, 3.6]},
-    {"id": "ridge_path", "strip": {"points": [[-11, 10], [-4, 9], [3, 14]], "width": 3.4}}
+    {"id": "ridge_path", "strip": {"points": [[-11, 10], [-4, 9], [3, 14]], "width": 3.4}},
+    {"id": "mill_track", "strip": {"points": [[-25.5, 0.8], [-20, -1], [-14, 0], [-7.5, 1.5]], "width": 6.5}},
+    {"id": "mill_wood", "strip": {"points": [[-20, -2], [-14, -5], [-9.5, -6.5]], "width": 4.4}},
+    {"id": "valley_road", "strip": {"points": [[-3.5, 1], [0, 0], [8, -1], [14, -1]], "width": 6.5}},
+    {"id": "valley_wood", "strip": {"points": [[-5.5, -7], [-3, -9], [4, -9], [9, -7], [11, -4]], "width": 4.6}},
+    {"id": "valley_glade", "strip": {"points": [[0, 4], [8, 5], [13, 2]], "width": 4.6}},
+    {"id": "kiln_track", "strip": {"points": [[14, -1], [14.7, -7.5]], "width": 4.4}},
+    {"id": "hollow_track", "strip": {"points": [[17, -13], [28, -13]], "width": 6}}
   ],
   "fights": [
     {
@@ -115,6 +122,20 @@
       "party": [-11, 18],
       "middle": [3, 14],
       "enemy": [0, 0]
+    },
+    {
+      "id": "heart_roots",
+      "defence": [[-11.26, -1.5], [-10.39, 3], [-11.26, -4.5]],
+      "areas": ["mill_track", "mill_wood", "mill", "shrine", "hollow", "shrine_steps", "valley_road", "valley_wood", "valley_glade", "fork", "kiln_track", "kiln", "hollow_track", "camp", "den", "cut"],
+      "props": [{"kind": "old_trunk", "at": [-19.92, -1.5]}, {"kind": "old_trunk", "at": [-17.32, 0]}, {"kind": "old_trunk", "at": [-19.92, 1.5]}, {"kind": "old_trunk", "at": [-14.72, -4.5]}],
+      "party": [-25.98, 0],
+      "middle": [-12.99, 1.5],
+      "enemy": [30.31, -13.5],
+      "stages": [
+        {"areas": ["mill_track", "mill_wood", "mill"]},
+        {"areas": ["shrine", "hollow", "shrine_steps", "valley_road", "valley_wood", "valley_glade", "fork", "kiln_track"], "gate": [[-4.33, -1.5], [-3.46, 0], [-2.6, 1.5], [-3.46, 3], [-6.06, -7.5], [-6.93, -6]], "winch": [-7.79, 4.5], "post": [5.2, -1.5], "defence": [[2.6, -1.5], [6.06, 1.5], [8.66, 0]], "sites": [[0, -9], [6.93, 4.5], [11.26, -4.5]]},
+        {"areas": ["kiln", "hollow_track", "camp", "den", "cut"], "gate": [[12.12, -9], [12.99, -10.5], [17.32, -9]], "post": [27.71, -12], "defence": [[25.11, -13.5], [27.71, -9], [25.98, -15]]}
+      ]
     }
   ]
 }

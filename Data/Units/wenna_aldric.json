@@ -1,0 +1,19 @@
+{
+  "id": "wenna_aldric",
+  "threatLabel": "Wenna Aldric",
+  "role": "boss",
+  "factionId": "wenna",
+  "intelDescription": "Repeats three attacks in order: a shot, a split shot at up to 2 of your units for 2 less damage, then a stone thrown over cover for 1 less damage. Each card you cast from the caster's own school raises her damage by 1, up to a limit.",
+  "maxHealth": 50,
+  "baseSpeed": 2,
+  "armor": 0,
+  "attackRange": 4,
+  "attackDamage": 5,
+  "preferredDistance": 3,
+  "behaviorKey": "ranged_kite",
+  "behaviorTags": [],
+  "readiness": 5,
+  "colorR": 0.93,
+  "colorG": 0.86,
+  "colorB": 0.62
+}

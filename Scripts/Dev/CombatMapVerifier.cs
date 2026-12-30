@@ -131,6 +131,10 @@ internal static class CombatMapVerifier
         ("ondria_table", "abbey_long_table", "ruined_abbey"),
         ("bram_proving_ground", "quarry_proving_ground", "open_pit_quarry"),
         ("cael_layers", "river_wall_layers", "siege_lines"),
+        ("wenna_practical", "old_wall_practical", "pass_ruins"),
+        ("joren_argument", "marsh_argument", "flooded_marsh"),
+        ("aurel_lenses", "observatory_lenses", "fractured_observatory"),
+        ("hess_heart_roots", "oldgrowth_heart_roots", "oldgrowth_forest"),
     };
 
     private static HashSet<string> CheckSetPiece(Node host, PackedScene scene, string place)
@@ -331,7 +335,7 @@ internal static class CombatMapVerifier
 
     private static void CheckFieldGround(HexGridManager grid, HashSet<Vector2I> open)
     {
-        Require(grid.TacticalVisibility is >= 0f and <= 0.5f, "Opening too exposed");
+        Require(grid.TacticalVisibility is >= 0f and <= 0.5f, $"Opening too exposed ({grid.TacticalVisibility:0.00})");
         int sites = grid.PlaceObjectiveKind is CombatObjectiveDef.KindSeize or CombatObjectiveDef.KindDestroy
             or CombatObjectiveDef.KindRitual ? 3 : 0;
         bool protect = grid.PlaceObjectiveKind == CombatObjectiveDef.KindProtect;
@@ -378,7 +382,7 @@ internal static class CombatMapVerifier
         Vector2I end = grid.EnemyLayoutAnchor;
         Vector2I mid = grid.RecipeMidpoint;
         Require(open.Contains(end) && open.Contains(mid), "Approach cut off");
-        Require(grid.TacticalVisibility >= 0f && grid.TacticalVisibility <= 0.5f, "Opening too exposed");
+        Require(grid.TacticalVisibility >= 0f && grid.TacticalVisibility <= 0.5f, $"Opening too exposed ({grid.TacticalVisibility:0.00})");
         Require(Walk(grid, avoidMain: true).Contains(end), "No route around the centre");
         Require(open.Count + grid.PendingMapObjects.Count ==
             grid.Tiles.Values.Count(t => t.IsWalkable && !t.IsBlocked), "Isolated ground or misplaced object");

@@ -171,6 +171,7 @@ public partial class CombatManager
     {
         if (unit == null)
             return;
+        NotePaperDeath(unit);          // archmage set pieces: Wenna's first paper
         NoteSeizeCarrierDeath(unit);   // C11: a fallen carrier drops its cache (CombatManager.Missions.cs)
 
         if (unit.TeamId != 0 && !unit.IsPlayerControlled)
@@ -190,6 +191,11 @@ public partial class CombatManager
 
         if (SlayActive && _slayTarget != null && unit == _slayTarget && !_slayTargetDown)
         {
+            if (Argument)
+            {
+                NoteHostFell(unit);   // the voices still speaking rise, and the fight goes on
+                return;
+            }
             _slayTargetDown = true;
             _objectiveVictory = true;
             GD.Print("[Objective] The leader has fallen. Objective met.");

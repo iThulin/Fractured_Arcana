@@ -977,6 +977,10 @@ public partial class Unit : Node3D
     /// wins over this; the enemy strike path passes its attacker directly.</summary>
     public static Unit AmbientDamageSource = null;
 
+    /// <summary>Archmage set pieces (Aurel's second lens): how much less each hit from the player's cards deals.
+    /// Set by CombatManager.ApplyNotes. A card's hit is one with an AmbientDamageSource.</summary>
+    public static int CardDamageCut = 0;
+
     public event Action<Unit> OnDied;
     /// <summary>U3b: raised after damage lands on a unit that LOST HP and SURVIVED.
     /// Carries HP actually lost, not the raw amount: an ability that reacts to being
@@ -1538,6 +1542,10 @@ public partial class Unit : Node3D
         // Vulnerable (Duelist, Killing Feint): every hit from the other side bites deeper.
         if (source != null && source.TeamId != TeamId && HasStatus("vulnerable"))
             amount += VulnerableBonus;
+
+        // Aurel's note. Before the sim gate, so the preview prices it.
+        if (CardDamageCut > 0 && TeamId != 0 && AmbientDamageSource is { TeamId: 0, IsMartial: false })
+            amount = Math.Max(1, amount - CardDamageCut);
 
         // DamageReductionPerHit (implemented 2026-08-13; the tag existed
         // since Q1 with no consumer). Flat per-hit reduction from equipment,

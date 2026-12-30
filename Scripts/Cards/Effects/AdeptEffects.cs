@@ -323,7 +323,7 @@ public sealed class CardDiscountThisTurn : PersistentEffect
 	{
 		if (_used || !s.CardCostDeltas.TryGetValue(_card.InstanceId, out int off))
 			return;
-		if (off > _amount)
+		if (off != _amount)   // below it when an enemy has made the card cost more
 			s.CardCostDeltas[_card.InstanceId] = off - _amount;
 		else
 			s.CardCostDeltas.Remove(_card.InstanceId);

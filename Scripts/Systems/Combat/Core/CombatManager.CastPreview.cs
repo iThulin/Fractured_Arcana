@@ -151,7 +151,7 @@ public partial class CombatManager
                 bool bolt = u.delivery == Delivery.Bolt;
                 var blocker = grid.FirstLosBlocker(center, aim);
                 _trace.Show(grid, center, aim, bolt ? TrajectoryTrace.Style.Straight : TrajectoryTrace.Style.Lob,
-                            blocker?.Axial, u.BlockedAt(grid, center, aim, ExtendRange, ExtendIgnoresLos) != TargetBlock.None);
+                            blocker?.Axial, u.BlockedAt(grid, center, aim, ReachBonus(u.range), ExtendIgnoresLos) != TargetBlock.None);
                 ShowCompelPathPreview(_draggedHalf, aim);   // Enchanter: where a Compel walks it
                 break;
             }
@@ -161,7 +161,7 @@ public partial class CombatManager
                 if (victim == null || !victim.Stats.IsAlive)
                     return;
                 _trace.Show(grid, center, aim, TrajectoryTrace.Style.Lob, null,
-                            grid.Distance(center, aim) > tsx.range + ExtendRange);
+                            grid.Distance(center, aim) > tsx.range + ReachBonus(tsx.range));
                 break;
             }
             case SelectAreaTarget a:
@@ -414,12 +414,12 @@ public partial class CombatManager
             case SelectUnitTarget u:
                 foreach (var kv in grid.Tiles)
                     if (kv.Key != center
-                        && u.BlockedAt(grid, center, kv.Key, ExtendRange, ExtendIgnoresLos) == TargetBlock.None)
+                        && u.BlockedAt(grid, center, kv.Key, ReachBonus(u.range), ExtendIgnoresLos) == TargetBlock.None)
                         set.Add(kv.Key);
                 break;
 
             case SelectTwoStepTarget ts:
-                int firstPick = ts.range + (ts is SelectTileThenTileTarget ? 0 : ExtendRange);
+                int firstPick = ts.range + (ts is SelectTileThenTileTarget ? 0 : ReachBonus(ts.range));
                 foreach (var kv in grid.Tiles)
                     if (grid.Distance(center, kv.Key) <= firstPick && kv.Key != center)
                         set.Add(kv.Key);
@@ -427,13 +427,13 @@ public partial class CombatManager
 
             case SelectTileTarget tt:
                 foreach (var kv in grid.Tiles)
-                    if (grid.Distance(center, kv.Key) <= tt.range + ExtendRange)
+                    if (grid.Distance(center, kv.Key) <= tt.range + ReachBonus(tt.range))
                         set.Add(kv.Key);
                 break;
 
             case SelectEmptyTileTarget et:
                 foreach (var kv in grid.Tiles)
-                    if (grid.Distance(center, kv.Key) <= et.Range + ExtendRange && kv.Value.CanEnter(selectedUnit))
+                    if (grid.Distance(center, kv.Key) <= et.Range + ReachBonus(et.Range) && kv.Value.CanEnter(selectedUnit))
                         set.Add(kv.Key);
                 break;
 
@@ -442,7 +442,7 @@ public partial class CombatManager
                 if (a.AimRange > 0)
                 {
                     foreach (var kv in grid.Tiles)
-                        if (grid.Distance(center, kv.Key) <= a.AimRange + ExtendRange)
+                        if (grid.Distance(center, kv.Key) <= a.AimRange + ReachBonus(a.AimRange))
                             set.Add(kv.Key);
                 }
                 else
@@ -521,9 +521,9 @@ public partial class CombatManager
             string reason = null;
             if (t is SelectUnitTarget aimed)
             {
-                reason = aimed.BlockedAt(grid, center, at, ExtendRange, ExtendIgnoresLos) switch
+                reason = aimed.BlockedAt(grid, center, at, ReachBonus(aimed.range), ExtendIgnoresLos) switch
                 {
-                    TargetBlock.Range => dist <= range + ExtendRange + 2 ? OutOfRange : null,
+                    TargetBlock.Range => dist <= range + ReachBonus(range) + 2 ? OutOfRange : null,
                     TargetBlock.Sight => NoSight,
                     TargetBlock.Cover => FullCover,
                     _ => null,

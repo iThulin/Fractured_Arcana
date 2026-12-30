@@ -341,7 +341,15 @@ public sealed class GameState
         CardCostDeltas[card.InstanceId] = cur + amount;
     }
 
-    /// <summary>The discount currently attached to a card instance (0 when none).</summary>
+    /// <summary>Makes one specific card instance cost more until it is cast. It meets any discount on the same
+    /// card, and the price stays within the caster's full mana (ManaCost.EffectiveAmount).</summary>
+    public void AddCardSurcharge(Card card, int amount)
+    {
+        if (card != null && amount > 0)
+            CardCostDeltas[card.InstanceId] = GetCardDiscount(card) - amount;
+    }
+
+    /// <summary>The discount currently attached to a card instance (0 when none, below 0 for a surcharge).</summary>
     public int GetCardDiscount(Card card)
         => card != null && CardCostDeltas.TryGetValue(card.InstanceId, out int v) ? v : 0;
 

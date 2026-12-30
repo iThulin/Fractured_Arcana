@@ -57,7 +57,8 @@ public sealed class ManaCost : ICost
         int amount = baseAmount;
         var u = s.ActiveCasterUnit;
 
-        int tax = s.PlayerSpellCostIncrease;
+        int discount = s.GetCardDiscount(s.CostContextCard);
+        int tax = s.PlayerSpellCostIncrease + Math.Max(0, -discount);   // a card marked by Aurel
         if (tax > 0 && u != null && u.IsPlayerControlled)
         {
             int ceiling = Math.Max(baseAmount, u.Stats.MaxMana);
@@ -69,7 +70,6 @@ public sealed class ManaCost : ICost
         // one-formula-for-CanPay-Pay-and-pips discipline the tithe established.
         // Applied AFTER the tithe (a taxed, discounted card nets out), floored at 0.
         // Free halves stay free and cannot go negative: a discount is not a refund.
-        int discount = s.GetCardDiscount(s.CostContextCard);
         if (discount > 0)
             amount = Math.Max(0, amount - discount);
 

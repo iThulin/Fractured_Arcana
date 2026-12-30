@@ -1,0 +1,19 @@
+{
+  "id": "joren_kall",
+  "threatLabel": "Joren Kall",
+  "role": "boss",
+  "factionId": "joren",
+  "intelDescription": "Shoots from up to 4 tiles away and backs off when you come close. When Joren falls, every voice you did not quiet rises there and fights on.",
+  "maxHealth": 45,
+  "baseSpeed": 2,
+  "armor": 0,
+  "attackRange": 4,
+  "attackDamage": 4,
+  "preferredDistance": 3,
+  "behaviorKey": "ranged_kite",
+  "behaviorTags": [],
+  "readiness": 5,
+  "colorR": 0.36,
+  "colorG": 0.52,
+  "colorB": 0.62
+}

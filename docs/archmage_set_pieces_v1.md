@@ -4,8 +4,8 @@ Overthrowing an archmage is a staged battle on its own ground. It replaces the
 three generic units that `ResolutionEncounterBuilder.BuildOverthrowCombat` fields
 at 1.8 strength. Ruled by Magos on 2026-12-28 ("Approve all as recommended").
 
-Built so far: the shared parts, and Ondria's, Bram's and Cael's fights. The other four
-seats keep the old fight until theirs is built.
+Built: the shared parts and all seven fights. The old three generic units remain in the
+code only for an archmage without a file in `Data/SetPieces`.
 
 ## 1. Rulings
 
@@ -134,7 +134,7 @@ ends: 4 damage to the device and to everyone within 1 tile, both sides. A device
 Grand Turret or a Bench Turret, and the one nearest your party is marked. The marked
 tiles show from the start of the round. Destroy the device first and nothing misfires.
 
-### 3.3 Aurel, the Fractured Observatory
+### 3.3 Aurel, the Fractured Observatory (built)
 
 50 health, 4 damage at range 4. About 10 enemies.
 
@@ -143,6 +143,23 @@ tiles show from the start of the round. Destroy the device first and nothing mis
    range. Break a lens to end its note.
 3. The high archive. Unbroken notes stay. Each turn Aurel marks the most expensive card
    in the wizard's hand, which costs 1 more mana until it is cast.
+
+The rules, exactly:
+
+- The notes begin when stage two opens. Breaking a lens ends its note at once.
+- Cost: every card of yours that costs mana costs 1 more, never above the caster's full
+  mana. Free cards stay free.
+- Force: each hit dealt while a card of yours resolves is 2 less, but at least 1. Basic
+  attacks, techniques of martials and burning ground are not cards. The damage preview
+  shows the lower number.
+- Reach: a card's range is 1 less, but at least 1. Shapes around the caster keep their
+  size.
+- The mark: at the start of your turn, once the hand is drawn, Aurel marks the dearest
+  card in the wizard's hand whose price can still rise. A card that already costs the
+  wizard's full mana is passed over, and so is one he has marked. A mark stays with the
+  card, in the discard pile too, until the card is cast. The objective line names the
+  marked cards in hand.
+- The lenses have 16 health and stand 6 to 11 tiles behind the gate.
 
 ### 3.4 Cael, the River Wall (`siege_lines`) (built)
 
@@ -165,7 +182,7 @@ The rules, exactly:
 - Touch: an attack from an adjacent tile costs the attacker 2 damage, once for each action
   however many enemies it hits.
 
-### 3.5 Hess, the Oldgrowth Forest
+### 3.5 Hess, the Oldgrowth Forest (built)
 
 55 health, 6 damage in melee. About 12 enemies.
 
@@ -174,7 +191,21 @@ The rules, exactly:
    on it heal 2 a round. Destroy the roots. Fire burns living ground away.
 3. The hollow. Hess does nothing until damaged. Each root left heals her 2 a round.
 
-### 3.6 Joren, the Flooded Marsh
+The rules, exactly:
+
+- The ground is the Druid's own growth (`GrowthManager`), owned by the root. So fire
+  destroys it, a harvest takes it, and it is low cover for both sides. It never grows
+  past a Sapling and does not spread by the Druid's rules.
+- It starts as the root's tile and those around it. When a round ends enemies on it heal
+  2, the roots included, and then it takes the tiles 1 further from each root. A tile
+  that fire has cleared is not taken again. Water and burning tiles are never taken.
+- A destroyed root's ground dies with it. What is left dies when the last gate opens.
+- Living ground is outlined on the board, and hovering a tile says what it does.
+- Hess: her plan says that she does nothing until she is damaged. The first hit changes
+  her plan at once. The 2 units with her fight as usual.
+- The roots left heal her together at the end of each round, up to full health.
+
+### 3.6 Joren, the Flooded Marsh (built)
 
 45 health, 4 damage at range 4. About 11 enemies.
 
@@ -184,7 +215,22 @@ The rules, exactly:
 3. The landing. The ground keeps changing. When Joren falls each voice not quieted rises
    where he stood. Defeat everyone.
 
-### 3.7 Wenna, the Old Wall (`pass_ruins`)
+The rules, exactly:
+
+- Lightning: one party member's tile and the tiles around it are marked, a different
+  member each round. When the round ends everyone on them takes 4 damage, on both sides.
+- The ground: one open tile in three, always the same ones, so there is always a way
+  between them. A tile with a unit on it does not change, nor does one that already
+  carries an element or a reaction. Last round's tiles go back to normal first. The
+  objective line names this round's element and the next. The tiles then behave as any
+  tile of that element does.
+- A stone: stand beside it and Interact, for the price of working a winch. It cannot be
+  broken. A quiet voice's round leaves the ground calm. Frost has no stone. Stones can
+  no longer be worked once the last gate opens.
+- The voices: the Fire's, the Storm's and the Earth's Argument, at full health, on the
+  nearest free tiles. The limit of 8 applies. The fight is won when nobody is left.
+
+### 3.7 Wenna, the Old Wall (`pass_ruins`) (built)
 
 50 health, 5 damage at range 4. About 9 enemies.
 
@@ -194,21 +240,37 @@ The rules, exactly:
 3. The viva. Wenna repeats three attacks in a fixed order. Each own-school card cast raises
    her damage by 1, at most 2 more. Each failed paper raises that limit by 1.
 
+The rules, exactly:
+
+- Paper 1: an enemy dies while a card of yours is resolving. Burning, terrain and martial
+  strikes do not count. If this is the only paper left and no enemy stands, the gate
+  opens at once and the paper is failed.
+- Paper 2: when your turn ends, two of your units stand on two of the 3 marked tiles.
+  Summons count.
+- Paper 3: two cards with different names in the same turn. Two halves of one card are
+  one card.
+- The viva: an ordinary shot, then a split shot at up to 2 units for 2 less damage, then
+  a stone over cover at range 2 to 4 for 1 less damage. With nobody in reach she moves
+  and shoots as usual, and the order goes on.
+- Her damage rises as a card is cast, whichever unit casts it, when the card's school is
+  that unit's own. An attack she has already planned keeps its damage.
+
 ## 4. Order of work
 
 1. Magos checks the frame rate on the MacBook with the staged village fight. If it is
    well under 30, the 450 tile limit comes down.
 2. Ondria complete. Done 2026-12-28.
 3. Stop and play.
-4. Bram and Cael (done 2026-12-30), then Wenna and Joren.
-5. Aurel and Hess.
+4. Bram and Cael (done 2026-12-30), then Wenna and Joren (done 2026-12-30).
+5. Aurel and Hess. Done 2026-12-30.
 
 Frame rate risk: Ondria, Aurel and Bram low; Cael and Wenna medium; Joren and Hess high.
 Not included: new models or music, corrupted versions of ordinary units.
 
 ## 5. Checking it
 
-- Debug launcher: templates `ondria_table`, `bram_proving_ground` and `cael_layers`.
+- Debug launcher: templates `ondria_table`, `bram_proving_ground`, `cael_layers`,
+  `wenna_practical`, `joren_argument`, `aurel_lenses` and `hess_heart_roots`.
 - Headless: `tools/combat_playtest/run.py set_piece`, and again with
   `--moments reload` for saving and reloading after every action.
 - `godot --headless -- --verify-saves` holds the round trip of the saved types and of

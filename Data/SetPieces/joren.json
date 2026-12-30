@@ -1,0 +1,64 @@
+{
+  "id": "joren",
+  "displayName": "The Argument",
+  "recipe": "marsh_argument",
+  "terrain": "Swamp",
+  "archmageUnit": "joren_kall",
+  "archmageName": "Joren Kall",
+  "taskDone": "quiet",
+  "tasks": [
+    {
+      "name": "The Stone of Fire",
+      "rule": "The Voice of Fire rises when Joren falls.",
+      "broken": "The Stone of Fire is quiet. The ground no longer turns to fire, and the Voice of Fire will not rise."
+    },
+    {
+      "name": "The Stone of Storm",
+      "rule": "The Voice of Storm rises when Joren falls.",
+      "broken": "The Stone of Storm is quiet. The ground no longer turns to lightning, and the Voice of Storm will not rise."
+    },
+    {
+      "name": "The Stone of Earth",
+      "rule": "The Voice of Earth rises when Joren falls.",
+      "broken": "The Stone of Earth is quiet. The ground no longer turns to earth, and the Voice of Earth will not rise."
+    }
+  ],
+  "stages": [
+    {
+      "title": "The levee",
+      "line": "It has been raining for three days. I asked it to stop, and it asked me who was asking.",
+      "rule": "Lightning strikes the marked tiles when each round ends: 4 damage to everyone on them, on both sides. Get through: work the Gate Winch, break the gate, or defeat everyone here.",
+      "goal": "Open the gate: work its winch, break it, or defeat everyone here",
+      "units": [
+        "joren_fires_argument",
+        "joren_fires_argument",
+        "joren_earths_argument"
+      ]
+    },
+    {
+      "title": "The argument",
+      "line": "Fire has the floor. Then frost, then the storm, then earth. Nobody has ever yielded, but you are welcome to ask.",
+      "rule": "Each round part of the ground changes, in this order: fire, frost, lightning, earth. Tiles with a unit on them do not change. Stand beside a marked stone and use Interact to quiet it. {left} The gate opens when all 3 stones are quiet, or after 5 rounds.",
+      "goal": "Quiet the 3 stones",
+      "rounds": 5,
+      "units": [
+        "joren_storms_argument",
+        "joren_earths_argument",
+        "joren_fires_argument"
+      ]
+    },
+    {
+      "title": "The landing",
+      "line": "I only host them. If you put me down, they will still want the floor.",
+      "lineDone": "It is quiet. I had forgotten what that was like. I am sorry that this is what we use it for.",
+      "rule": "Defeat Joren Kall and everyone with him to win. The ground keeps changing. {left}",
+      "ruleDone": "Defeat Joren Kall and everyone with him to win. You quieted all 3 stones, so nobody rises when Joren falls. Only frost still changes the ground.",
+      "goal": "Defeat Joren Kall and everyone with him",
+      "units": [
+        "joren_kall",
+        "joren_storms_argument",
+        "joren_fires_argument"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "aurel_pendry",
+  "threatLabel": "Aurel Pendry",
+  "role": "boss",
+  "factionId": "aurel",
+  "intelDescription": "Shoots from up to 4 tiles away and backs off when you come close. Each turn he marks a card in your wizard's hand, which costs 1 more mana until you cast it. He keeps the note of every lens you left standing.",
+  "maxHealth": 50,
+  "baseSpeed": 2,
+  "armor": 0,
+  "attackRange": 4,
+  "attackDamage": 4,
+  "preferredDistance": 3,
+  "behaviorKey": "ranged_kite",
+  "behaviorTags": [],
+  "readiness": 5,
+  "colorR": 0.5,
+  "colorG": 0.2,
+  "colorB": 0.66
+}

@@ -475,6 +475,94 @@
       ]
     },
     {
+      "id": "wenna_practical",
+      "display_name": "Wenna: The Practical",
+      "set_piece": "wenna",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "old_wall_practical"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "Mountain"
+      ]
+    },
+    {
+      "id": "joren_argument",
+      "display_name": "Joren: The Argument",
+      "set_piece": "joren",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "marsh_argument"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "Swamp"
+      ]
+    },
+    {
+      "id": "aurel_lenses",
+      "display_name": "Aurel: The Three Lenses",
+      "set_piece": "aurel",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "observatory_lenses"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "ArcaneGround"
+      ]
+    },
+    {
+      "id": "hess_heart_roots",
+      "display_name": "Hess: The Heart-Roots",
+      "set_piece": "hess",
+      "tiers": [
+        "boss"
+      ],
+      "objective": {
+        "kind": "annihilate"
+      },
+      "recipes": [
+        "oldgrowth_heart_roots"
+      ],
+      "obstruction": "none",
+      "pressure": {
+        "kind": "none"
+      },
+      "weight": 0,
+      "terrains": [
+        "Forest"
+      ]
+    },
+    {
       "id": "abbey_relic",
       "display_name": "Defend the Abbey Relic",
       "tiers": [

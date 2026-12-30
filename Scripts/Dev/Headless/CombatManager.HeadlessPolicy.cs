@@ -20,6 +20,8 @@ public partial class CombatManager
     private bool PlayClearing => PlayStyle == "clear" && PlayFoes().Any();
     private Unit PlayWinch() => _placeStageNext <= _placeStageCount && _placeStageNext < _placeGateWinches.Count ? _placeGateWinches[_placeStageNext] : null;
     private Unit PlayLoot(Unit u) => !SeizeActive || IsCarrying(u) ? null : PlayObjects(CacheKind).OrderBy(o => PlayDistance(u, o)).FirstOrDefault();
+    private Unit PlayStone(Unit u) => !Argument || SetPieceStage != 2 ? null
+        : _setPiece.Tasks.Where(t => !t.Done).Select(t => t.Unit).OrderBy(s => PlayDistance(u, s)).FirstOrDefault();
     private List<Unit> PlayMarks() => PlayObjects(RitualActive ? RitualAnchorKind : StoresKind);
     private List<Unit> PlayTargets(Unit u)
     {
@@ -317,7 +319,7 @@ public partial class CombatManager
                     await PlayFrame();
                     break;
                 }
-                Unit obj = IsPartyUnit(u) ? (PlayWinch() ?? PlayLoot(u)) : null;
+                Unit obj = IsPartyUnit(u) ? (PlayWinch() ?? PlayStone(u) ?? PlayLoot(u)) : null;
                 bool did = false;
                 if (!PlayClearing && IsValidActor(obj) && PlayDistance(u, obj) == 1 && u.CurrentActionPoints > 0)
                 {

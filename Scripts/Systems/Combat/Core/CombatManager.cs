@@ -706,6 +706,7 @@ public partial class CombatManager : Node3D
         {
             _pendingSkipDeployTurnStart = false;
             EvaluateMapEvents();   // map_pressure_v1: round-1 events on the skip-deploy path too
+            BeginStorm();          // archmage set pieces: Joren's first mark, after the telegraphs are cleared
 
             // Fix v4 (2026-07-09): the round-1 StartPlayerTurn THROWS in the
             // skip-deploy context (round 2+ runs the same code clean); the
@@ -2768,6 +2769,8 @@ public partial class CombatManager : Node3D
             ConvergencePowersTurnStart();   // the finale's posted archmages, before the auras they may switch off
         ApplyItemAuras();
         ApplyEnemyAuras();   // U3d radius auras (bodyguard, tithe_aura); idempotent
+        if (!extraTurn)
+            MarkDearestCard();   // archmage set pieces: Aurel, once the hand is drawn
 
         State.Growth?.RotUnder(playerUnits);
         ProcessStatusEffects(playerUnits);
@@ -3367,6 +3370,7 @@ public partial class CombatManager : Node3D
     private void HandleUnitAttacked(Unit target, Unit source, int amount)
     {
         NoteLayerAttack(target, source);   // archmage set pieces: Cael's Ward of Touch
+        NoteHessStruck(target);            // and Hess, who waits until she is damaged
         if (target == null || !IsInstanceValid(target) || !target.IsPlayerControlled)
             return;
         if (source == null || !IsInstanceValid(source) || source.TeamId == target.TeamId)
@@ -3515,6 +3519,7 @@ public partial class CombatManager : Node3D
         RefreshPhaseUI();
         RefreshSelectedUnitUI();
 
+        NotePaperGround();      // archmage set pieces: Wenna's second paper
         WakeStrongestEnemy();   // archmage set pieces: Cael's Ward of Speech
         await RunEnemyTurn();
 
@@ -3974,7 +3979,7 @@ public partial class CombatManager : Node3D
             _marginaliaFightTally[unit.FactionId] = famKills + 1;
         }
 
-        if (!ScriptedFight && _setPiece?.Named.Contains(unit) != true)   // C4 (P-1): the prologue keeps no honored dead; an archmage's named dead are not yours
+        if (!ScriptedFight && _setPiece?.Named.Contains(unit) != true && _setPiece?.Tasks.Exists(t => t.Unit == unit) != true)   // C4 (P-1): the prologue keeps no honored dead; an archmage's named dead are not yours
             HonoredDeadService.RecordDeath(unit);
         if (unit.IsConstruct)          // ← feed Schematics on any construct loss
             RegisterConstructLoss(unit);
@@ -4163,7 +4168,7 @@ public partial class CombatManager : Node3D
             && _objective.Kind is CombatObjectiveDef.KindHoldZone or CombatObjectiveDef.KindProtect
             && !string.IsNullOrEmpty(EncounterDirector.ActiveId) && NextArrival() != null;
         if (allEnemiesDead && !incomingDefenders && !ObjectiveWavesPending && !SunderingEndsOnSentence && !DrillArmed && !CaptureActive && !RitualActive
-            && _setPiece == null)   // a set piece is won by its archmage's fall
+            && (_setPiece == null || HostIsGone))   // a set piece is won by its archmage's fall. After Joren's, by an empty board
             return DeclareVictory();
 
         if (allPlayersDead)
@@ -4308,6 +4313,7 @@ public partial class CombatManager : Node3D
         // the first telegraphs resolve here, since the round boundary only runs
         // from round 2 onward.
         EvaluateMapEvents();
+        BeginStorm();
 
         RefreshPhaseUI();
         RefreshSelectedUnitUI();
@@ -4918,6 +4924,7 @@ public partial class CombatManager : Node3D
         {
             tile.TileView?.SetGrowth(tile.IsDeadwood ? 4 : tile.GrowthStage);
             QueueGrowthPreview();   // BoardForecast: one repaint per frame, however many tiles changed
+            QueueLivingGroundMarks();
         };
 
         Bestiary.EnsureLoaded();
@@ -7006,8 +7013,8 @@ public partial class CombatManager : Node3D
                 if (selectedUnit?.CurrentTile != null)
                 {
                     int vdist = grid.Distance(selectedUnit.CurrentTile.Axial, victim.CurrentTile.Axial);
-                    if (vdist > ts.range + ExtendRange)
-                    { CancelTwoStep(); CastFail($"{resolvedHalf.Name}: {victim.Name} is out of range ({vdist} > {ts.range})."); return; }
+                    if (vdist > ts.range + ReachBonus(ts.range))
+                    { CancelTwoStep(); CastFail($"{resolvedHalf.Name}: {victim.Name} is out of range ({vdist} > {ts.range + ReachBonus(ts.range)})."); return; }
                 }
                 if (ts.enemyOnly && victim.TeamId == selectedUnit?.TeamId)
                 { CancelTwoStep(); CastFail($"{resolvedHalf.Name}: must target an enemy."); return; }
@@ -7049,11 +7056,11 @@ public partial class CombatManager : Node3D
                     return;
                 }
                 var reach = selectedUnit?.CurrentTile == null ? TargetBlock.None
-                    : ut.BlockedAt(grid, selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial, ExtendRange, ExtendIgnoresLos);
+                    : ut.BlockedAt(grid, selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial, ReachBonus(ut.range), ExtendIgnoresLos);
                 if (reach == TargetBlock.Range)
                 {
                     int dist = grid.Distance(selectedUnit.CurrentTile.Axial, unit.CurrentTile.Axial);
-                    CastFail($"{resolvedHalf.Name}: {unit.Name} is out of range ({dist} > {ut.range + ExtendRange}).");
+                    CastFail($"{resolvedHalf.Name}: {unit.Name} is out of range ({dist} > {ut.range + ReachBonus(ut.range)}).");
                     return;
                 }
                 if (reach == TargetBlock.Sight)
@@ -7107,9 +7114,9 @@ public partial class CombatManager : Node3D
                 if (selectedUnit?.CurrentTile != null)
                 {
                     int dist = grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial);
-                    if (dist > tt.range + ExtendRange)
+                    if (dist > tt.range + ReachBonus(tt.range))
                     {
-                        CastFail($"{resolvedHalf.Name}: tile is out of range ({dist} > {tt.range}).");
+                        CastFail($"{resolvedHalf.Name}: tile is out of range ({dist} > {tt.range + ReachBonus(tt.range)}).");
                         return;
                     }
                 }
@@ -7126,9 +7133,9 @@ public partial class CombatManager : Node3D
             case SelectLineTarget:
             case SelectRingTarget:
                 if (resolvedHalf.Targeting is SelectAreaTarget { AimRange: > 0 } aimed && selectedUnit?.CurrentTile != null
-                    && grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial) > aimed.AimRange + ExtendRange)
+                    && grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial) > aimed.AimRange + ReachBonus(aimed.AimRange))
                 {
-                    CastFail($"{resolvedHalf.Name}: that tile is out of range ({grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial)} > {aimed.AimRange}).");
+                    CastFail($"{resolvedHalf.Name}: that tile is out of range ({grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial)} > {aimed.AimRange + ReachBonus(aimed.AimRange)}).");
                     return;
                 }
                 if (!BuildShapeTargets(selectedUnit, resolvedHalf.Targeting, tile.Axial, out targets, out var shapeWhy))
@@ -7148,9 +7155,9 @@ public partial class CombatManager : Node3D
                 if (selectedUnit?.CurrentTile != null)
                 {
                     int dist = grid.Distance(selectedUnit.CurrentTile.Axial, tile.Axial);
-                    if (dist > et.Range + ExtendRange)
+                    if (dist > et.Range + ReachBonus(et.Range))
                     {
-                        CastFail($"{resolvedHalf.Name}: tile is out of range ({dist} > {et.Range}).");
+                        CastFail($"{resolvedHalf.Name}: tile is out of range ({dist} > {et.Range + ReachBonus(et.Range)}).");
                         return;
                     }
                 }
@@ -7281,6 +7288,7 @@ public partial class CombatManager : Node3D
             State.SpellsCastThisTurn++;
             State.SchoolsPlayedThisTurn.Add(resolvedHalf.School);
             NoteLayerCast();   // archmage set pieces: Cael's Ward of Speech
+            NotePaperCast(cardUi.CardInstance?.BlueprintId ?? resolvedHalf.Name);   // Wenna's third paper
             schoolAttunementUI?.Refresh();
 
             if (State.ActiveEffects != null && selectedUnit != null)
@@ -7731,6 +7739,7 @@ public partial class CombatManager : Node3D
         if (ge.Type == "AbilityCast")
         {
             ApplySchoolGrudge(item);
+            NoteVivaCast(item);   // archmage set pieces: Wenna's viva
             return;
         }
 
