@@ -1,0 +1,9 @@
+{
+  "id": "grand_manufactory_2",
+  "buildingId": "grand_manufactory",
+  "targetTier": 2,
+  "name": "The Machine Floor",
+  "rewardSummary": "Spare parts: once each fight, the first construct deployed after you lose one gets the same bonus.",
+  "need": "3 Tinker facets",
+  "routes": []
+}

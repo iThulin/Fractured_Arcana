@@ -42,6 +42,8 @@ public static class CampusMilestones
     public const string RemoteLens = "remote_lens";
     public const string SigilVisit = "sigil_visit";
     public const string DispatchDelivered = "dispatch_delivered";
+    public const string DruidHome = "druid_home";
+    public const string WitnessedRiot = "witnessed_riot";
 
     // At the campus, at court or at a new moon.
     public const string CommissionCompleted = "commission_completed";
@@ -56,7 +58,7 @@ public static class CampusMilestones
     {
         MarkedObjective, FolioHalves, StageTwoHalf, TenCardWin, BenchEnchant, ScriptedEnchant, ScribedConsumable,
         TwoGlassSpells, TwoManeuvers, RemoteLens, SigilVisit, DispatchDelivered, CommissionCompleted, CardDisenchanted,
-        PatronSworn, TrustedParley, InformantReport, CovertContract, SupplyHeld,
+        PatronSworn, TrustedParley, InformantReport, CovertContract, SupplyHeld, DruidHome, WitnessedRiot,
     };
 
     /// <summary>The deck Master Deconstruction asks for.</summary>
@@ -80,7 +82,7 @@ public static class CampusMilestones
         foreach (var def in CampusProjects.All())
         {
             var route = def.Routes.Find(r => r.Event == deed);
-            if (route != null && CampusProjects.IsOpen(save, def) && !CampusProjects.IsQualified(save, def))
+            if (route != null && CampusProjects.IsOpen(save, def) && !CampusProjects.RouteDone(save, def))
             {
                 list.Add((def, route));
             }

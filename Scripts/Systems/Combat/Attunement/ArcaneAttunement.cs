@@ -76,6 +76,9 @@ public class ArcaneAttunement : ISchoolAttunement
     /// <summary>Fired when a Charge gain is wasted against the cap. Carries the overflow amount. CombatManager listens and converts overflow to card draw (the attunement must not touch the deck directly).</summary>
     [field: NotSaved] public event Action<int> OnChargeOverflow;
 
+    /// <summary>Fired when Charge is paid for something.</summary>
+    [field: NotSaved] public event Action OnChargeSpent;
+
     /// <summary>Fired when the Grimoire records a spell cast this turn. Carries the new <see cref="SpellsCastThisTurn"/> count.</summary>
     [field: NotSaved] public event Action<int> OnSpellRecorded;
 
@@ -171,6 +174,7 @@ public class ArcaneAttunement : ISchoolAttunement
         if (amount <= 0)
             return 0;
         SetCharges(Charge - CostOf(amount));
+        OnChargeSpent?.Invoke();
         return amount;
     }
 

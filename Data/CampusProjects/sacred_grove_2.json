@@ -1,0 +1,17 @@
+{
+  "id": "sacred_grove_2",
+  "buildingId": "sacred_grove",
+  "targetTier": 2,
+  "name": "The Woad Ring",
+  "rewardSummary": "Once each fight, a Druid with living ground does not lose the Wilding that would decay at the start of a turn.",
+  "need": "the Infirmary restored, and an expedition brought home with a Druid in the party",
+  "routes": [
+    {
+      "id": "home",
+      "pattern": "demonstration",
+      "event": "druid_home",
+      "credit": "T",
+      "summary": "Bring an expedition home with a Druid in the party"
+    }
+  ]
+}

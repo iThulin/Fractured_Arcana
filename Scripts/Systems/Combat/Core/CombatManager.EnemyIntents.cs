@@ -1685,7 +1685,7 @@ public partial class CombatManager
         foreach (var pu in playerUnits)
             if (pu != null && IsInstanceValid(pu) && pu.Stats.IsAlive
                 && pu.Attunement is FateAttunement fateWindow)
-                fateWindow.OnEnemyTurnStart();
+                fateWindow.OnEnemyTurnStart(SeatKeepsReflex(pu, fateWindow));
 
         // U3d: recompute radius auras before the enemies act. The player has just
         // spent a turn moving, killing and displacing, so last turn's guard assignments

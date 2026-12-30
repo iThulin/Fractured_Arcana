@@ -141,7 +141,7 @@ public static class CampusProjectCard
     {
         int gold = 0;
         int materials = 0;
-        if (!CampusProjects.IsQualified(save, def))
+        if (!CampusProjects.RouteDone(save, def))
         {
             foreach (var route in def.Routes)
             {
@@ -160,9 +160,13 @@ public static class CampusProjectCard
         {
             AddLine(box, "Proof: done.", UITheme.Gold);
         }
+        else if (CampusProjects.RouteDone(save, def))
+        {
+            AddLine(box, $"Proof: you still need {CampusProjects.SeatMissing(save, def)}. The School Seats room says where to find it.", UITheme.TextPrimary);
+        }
         else
         {
-            AddLine(box, $"Proof: you need {def.Need}. Any one of these is enough:", UITheme.TextPrimary);
+            AddLine(box, $"Proof: you need {def.Need}. " + (CampusProjects.SeatMissing(save, def) != null ? "For the expedition:" : "Any one of these is enough:"), UITheme.TextPrimary);
             foreach (var route in def.Routes)
             {
                 string cost = route.Days > 0 ? $" Your party is away {route.Days} days longer." : "";
@@ -184,7 +188,7 @@ public static class CampusProjectCard
 
     private static void AddPin(VBoxContainer box, GuildSaveData save, CampusProjectDefinition def, Action onChanged)
     {
-        if (CampusProjects.IsQualified(save, def))
+        if (CampusProjects.RouteDone(save, def))
         {
             return;   // nothing left to look for in the field
         }

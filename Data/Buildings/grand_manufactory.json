@@ -1,0 +1,50 @@
+{
+  "id": "grand_manufactory",
+  "name": "The Grand Manufactory",
+  "category": "School",
+  "schoolAffinity": "Tinker",
+  "isSchoolSeat": true,
+  "hostsSystem": "seats",
+  "description": "A machine hall with a working crane. The Tinker seat. It helps every Tinker you field.",
+  "maxTier": 3,
+  "tiers": [
+    {
+      "tier": 1,
+      "displayName": "The Drafting Shed",
+      "goldCost": 120,
+      "materialsCost": 90,
+      "description": "Choose casing or calibration for the timeline. The first construct your Tinkers deploy in each fight gets +2 HP, or +1 damage. You can build it once you have unlocked the Tinker discipline.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 2,
+      "displayName": "The Machine Floor",
+      "goldCost": 180,
+      "materialsCost": 120,
+      "projectId": "grand_manufactory_2",
+      "description": "Spare parts: once each fight, the first construct deployed after you lose one gets the same bonus. Needs 3 Tinker facets.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 3,
+      "displayName": "The Overhead Crane",
+      "goldCost": 300,
+      "materialsCost": 190,
+      "projectId": "grand_manufactory_3",
+      "description": "One of two doctrines (your first is free while you play Tinker). Assembly Line: The first two constructs you lose in a fight each give 1 more Schematics. Precision Engine: Nominate one construct in a fight. While it is your only construct, it has +2 HP and +1 damage. Needs 5 Tinker facets.",
+      "requiredBuildings": [],
+      "doctrines": [
+        {
+          "id": "assembly_line",
+          "name": "Assembly Line",
+          "description": "The first two constructs you lose in a fight each give 1 more Schematics."
+        },
+        {
+          "id": "precision_engine",
+          "name": "Precision Engine",
+          "description": "Nominate one construct in a fight. While it is your only construct, it has +2 HP and +1 damage."
+        }
+      ]
+    }
+  ]
+}

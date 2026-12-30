@@ -1,0 +1,9 @@
+{
+  "id": "resonance_house_3",
+  "buildingId": "resonance_house",
+  "targetTier": 3,
+  "name": "The Aligned Mirrors",
+  "rewardSummary": "You choose one of two doctrines.",
+  "need": "5 Enchanter facets",
+  "routes": []
+}

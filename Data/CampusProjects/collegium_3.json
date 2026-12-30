@@ -1,0 +1,9 @@
+{
+  "id": "collegium_3",
+  "buildingId": "collegium",
+  "targetTier": 3,
+  "name": "The Demonstration Floor",
+  "rewardSummary": "You choose one of two doctrines.",
+  "need": "8 facets, from at least 3 different schools",
+  "routes": []
+}

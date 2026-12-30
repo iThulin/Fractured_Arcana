@@ -27,7 +27,7 @@ using System.Collections.Generic;
 // ============================================================
 
 /// <summary>What a bar button does when armed.</summary>
-public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, FastForward, PhaseStep, FreeDefer, MageSight, GreaterMageSight, SteerGrowth }
+public enum UnitAction { None, Strike, Shove, Station, Interact, Brace, Swap, SnapBack, FastForward, PhaseStep, FreeDefer, MageSight, GreaterMageSight, SteerGrowth, SchoolSeat }
 
 /// <summary>One button on the action bar.</summary>
 public sealed class UnitActionDef
@@ -180,6 +180,8 @@ public partial class CombatManager
         }
         if (SteerAction(unit, myTurn) is { } steer)   // The River Goes Where It Wants
             list.Add(steer);
+        if (SeatAction(unit, myTurn) is { } seat)   // CombatManager.SchoolSeats.cs
+            list.Add(seat);
         if (HasPhaseStep(unit))
         {
             list.Add(new UnitActionDef
@@ -221,6 +223,12 @@ public partial class CombatManager
             RefreshSelectedUnitUI();
             return;
         }
+        if (kind == UnitAction.SchoolSeat && SeatSwitch(selectedUnit))
+        {
+            DisarmAction(refresh: false);
+            RefreshSelectedUnitUI();
+            return;
+        }
         _armedAction = _armedAction == kind ? UnitAction.None : kind;
         if (_armedAction != UnitAction.None)
         {
@@ -236,6 +244,7 @@ public partial class CombatManager
                 UnitAction.MageSight => "Mage Sight",
                 UnitAction.GreaterMageSight => "Greater Mage Sight",
                 UnitAction.SteerGrowth => "Steer Growth",
+                UnitAction.SchoolSeat => SeatAction(selectedUnit, true)?.Label ?? "",
                 _ => "",
             };
             combatUI?.SetHintText(_armedAction switch
@@ -338,6 +347,9 @@ public partial class CombatManager
                 }
                 break;
             }
+            case UnitAction.SchoolSeat:
+                if (!TrySeatAction(selectedUnit, target, null)) return true;   // still armed
+                break;
             case UnitAction.GreaterMageSight:
             {
                 string why = TryGreaterMageSight(selectedUnit, target);

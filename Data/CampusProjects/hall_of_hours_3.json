@@ -1,0 +1,9 @@
+{
+  "id": "hall_of_hours_3",
+  "buildingId": "hall_of_hours",
+  "targetTier": 3,
+  "name": "The Great Instrument",
+  "rewardSummary": "You choose one of two doctrines.",
+  "need": "5 Chronomancer facets",
+  "routes": []
+}

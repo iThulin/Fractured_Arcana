@@ -1,0 +1,9 @@
+{
+  "id": "hall_of_hours_2",
+  "buildingId": "hall_of_hours",
+  "targetTier": 2,
+  "name": "The Sighting Terrace",
+  "rewardSummary": "Once each fight, a free Reflex that a Chronomancer did not use is kept for the next enemy turn.",
+  "need": "3 Chronomancer facets",
+  "routes": []
+}

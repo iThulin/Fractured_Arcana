@@ -1536,6 +1536,8 @@ internal static class NecroEffectUtil
 		spirit.AttackDamage = damage;
 		spirit.ApplySpiritAppearance();
 		s.LastSpirit = spirit;
+		if (!built)
+			s.SpiritRaised?.Invoke(spirit, team);
 
 		// Memorial Ground pays back part of the cost of what is raised on it.
 		int refund = tile.HasMemorial ? tile.Memorial.Hallowing?.SummonRefund ?? 0 : 0;

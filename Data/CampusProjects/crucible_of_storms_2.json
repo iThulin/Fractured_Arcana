@@ -1,0 +1,9 @@
+{
+  "id": "crucible_of_storms_2",
+  "buildingId": "crucible_of_storms",
+  "targetTier": 2,
+  "name": "The Standing Storm",
+  "rewardSummary": "Attunement carries between the fights of one expedition at half.",
+  "need": "3 Elementalist facets",
+  "routes": []
+}

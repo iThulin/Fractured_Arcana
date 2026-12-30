@@ -624,6 +624,7 @@ public partial class CombatManager : Node3D
                     cards = PlayerDeckService.HydrateActiveDeck(SaveManager.ActiveSave);
                 }
 
+                Collegium.Lend(SaveManager.ActiveSave, unit.School, cards);
                 if (companionCards.Count > 0)
                     cards.AddRange(companionCards);
                 AddStaffInnate(unit, cards);   // M7: the staff's bound card, Innate
@@ -650,6 +651,7 @@ public partial class CombatManager : Node3D
                 // unreliable. Their ContributedCardIds stay in the WIZARD's
                 // deck (BuildCompanionCardList), not duplicated here.
                 var starter = StarterDeckLoader.BuildStarterCards(unit.School);
+                Collegium.Lend(SaveManager.ActiveSave, unit.School, starter);
                 // Signature slots (design §16, ruled 2026-09-29): the guild's
                 // granted spells are ADDED to the starter deck, not swapped in.
                 var signature = SignatureService.BuildCards(SaveManager.ActiveSave, unit.CompanionId);
@@ -1121,6 +1123,12 @@ public partial class CombatManager : Node3D
 
                 if (unit.IsPlayerControlled)
                 {
+                    if (_armedAction == UnitAction.SchoolSeat && selectedUnit != null && unit != selectedUnit)
+                    {
+                        if (TrySeatAction(selectedUnit, unit, null))
+                            DisarmAction();
+                        return;
+                    }
                     if (_armedAction == UnitAction.Swap && selectedUnit != null && unit != selectedUnit)
                     {
                         if (TryDanceSwap(selectedUnit, unit))
@@ -1150,6 +1158,14 @@ public partial class CombatManager : Node3D
                 if (_armedAction == UnitAction.PhaseStep && selectedUnit != null)
                 {
                     if (TryPhaseStep(selectedUnit, tile.Axial))
+                        DisarmAction();
+                    return;
+                }
+
+                // The school seat's button armed: a click plants, or marks whoever stands there.
+                if (_armedAction == UnitAction.SchoolSeat && selectedUnit != null)
+                {
+                    if (TrySeatAction(selectedUnit, null, grid.GetTile(tile.Axial)))
                         DisarmAction();
                     return;
                 }
@@ -2549,7 +2565,7 @@ public partial class CombatManager : Node3D
             if (EdgeRules.UsesEdge(unit))
                 CombatTelemetry.RecordMartialTurn(unit.Name, roundNumber);   // M5 measurement denominator
 
-            if (unit.Attunement is not WildingAttunement || State.Growth?.IsHeld(unit) != true)
+            if ((unit.Attunement is not WildingAttunement || State.Growth?.IsHeld(unit) != true) && !SeatHoldsDecay(unit))
                 unit.Attunement?.Decay();
             unit.RetaliateDamage = 0;   // Riposte lasts through the enemy turn only
 
@@ -2562,6 +2578,7 @@ public partial class CombatManager : Node3D
 
             if (unit.Attunement is ArcaneAttunement arcane)
                 arcane.OnTurnStart();
+            SeatTurnStart(unit);
 
             if (unit.DeckData != null)
             {
@@ -2810,7 +2827,8 @@ public partial class CombatManager : Node3D
             // Enchanter §2c: the Weave holds while you have prepared glyphs OR Named units.
             if (unit.Attunement is WeaveAttunement w)
                 w.OnTurnEnd(State.Glyphs.CountFriendly(unit.TeamId) > 0
-                            || Names.AnyWrittenBy(State.UnitsInPlay, unit.TeamId));
+                            || Names.AnyWrittenBy(State.UnitsInPlay, unit.TeamId)
+                            || SeatHoldsWeave(unit, w));
 
             // Arcanist: Omniscience ends. Discard the hand, exile the first cards cast.
             OmniscienceEffect.EndOfTurn(State, unit);
@@ -2822,6 +2840,7 @@ public partial class CombatManager : Node3D
             // Time Bank (2026-07-10): unspent mana becomes Foresight.
             if (unit.Attunement is FateAttunement fateBank)
                 fateBank.BankUnspentMana(unit.Stats.Mana);
+            SeatTurnEnd(unit);   // the Hall of Hours, the Theorem Hall
 
             // Bulwark (2026-07-12): a bear that did NOT attack this turn braces for
             // shield that lives through the enemy turn. Hit hard OR be tough.
@@ -4704,7 +4723,7 @@ public partial class CombatManager : Node3D
                 // listed at the Training tab, marked inactive.
                 unit.AvailableStances.Clear();
                 int stanceSlots = save?.MartialStanceSlots ?? GuildSaveData.BaseStanceSlots;
-                foreach (var stanceId in companion.TrainedStanceIds)
+                foreach (var stanceId in Collegium.Stances(save, companion))
                 {
                     if (unit.AvailableStances.Count >= stanceSlots)
                         break;
@@ -4965,19 +4984,33 @@ public partial class CombatManager : Node3D
     private void WireAttunement(Unit unit)
     {
         if (unit?.Attunement is WildingAttunement wilding)
-            wilding.OnRiotTriggered += () => State.Growth?.ApplyRiot(unit);
+            wilding.OnRiotTriggered += () =>
+            {
+                State.Growth?.ApplyRiot(unit);
+                CampusMilestones.InBattle(CampusMilestones.WitnessedRiot);
+            };
 
         if (unit?.Attunement is ElementalAttunement elemental)
             elemental.OnChargeChanged += (_, _) => unit.RefreshHealthBar();   // an Oath wakes or sleeps
 
         if (unit?.Attunement is ArcaneAttunement arcane)
         {
+            arcane.OnChargeSpent += () =>
+            {
+                if (unit.Seat is { Reserve: > 0 } seat && !CombatSim.Active)
+                    seat.ReserveDue = true;
+            };
             arcane.OnChargeOverflow += overflowAmount =>
             {
                 if (unit.DeckData == null)
                     return;
                 unit.DeckData.Draw(overflowAmount);
                 State.OnDrawCards?.Invoke(unit);
+                if (unit.Seat is { Tier: >= 2 } seat && seat.Is(SchoolSeats.TheoremId) && seat.Spend("overflow"))
+                {
+                    seat.Reserve = 1;
+                    combatUI?.AppendActionLog("The Theorem Hall keeps 1 Charge. It comes back after you next pay Charge.");
+                }
                 GD.Print($"[Arcanist] Overflow: drew {overflowAmount}.");
                 schoolAttunementUI?.Refresh();
             };
@@ -4997,6 +5030,7 @@ public partial class CombatManager : Node3D
                         continue;
                     u.StartTurn();
                 }
+                SeatVigil(unit);
                 GD.Print("[Necromancer] Flood: all spirits refreshed.");
                 schoolAttunementUI?.Refresh();
             };
@@ -5019,6 +5053,7 @@ public partial class CombatManager : Node3D
                     if (dist < closest)
                     { closest = dist; target = u; }
                 }
+                target = SeatChosenName(unit) ?? target;
                 if (target != null)
                 {
                     target.ApplyStatus("named", 2);
@@ -5931,7 +5966,10 @@ public partial class CombatManager : Node3D
             unit.RefreshNameLabel();
 
             if (!isWildlife && IsTinkerConstructKind(unitKind))
+            {
                 ConfigureTinkerConstruct(unit, unitKind, teamId, schematicBonus);
+                SeatConstructDeployed(unit, teamId);
+            }
 
             if (kindKey is "colossus" or "colossus_empowered")
                 unit.ApplyStatus("colossus_absorb", 999);
@@ -7165,6 +7203,7 @@ public partial class CombatManager : Node3D
 
         var ok = Rules.TryCastWithTargets(resolvedHalf, State, Me, targets, cardUi.CardInstance);
         State.PendingChooseOneIndex = -1;   // consumed on success; must not leak on failure
+        bool paid = ok && State.LastCastPaid;   // read now: what the spell sets off may cast again
         GD.Print($"Cast result={ok} manaNow={State.Mana[Me]}");
 
         // R22 self-check: once the cast settles, compare actual HP delta to the
@@ -7206,7 +7245,8 @@ public partial class CombatManager : Node3D
             }
             // Record mastery cast against the original half's blueprint
             // C4 (P-1): a scripted fight counts no casts toward mastery.
-            if (!string.IsNullOrEmpty(cardUi.CardInstance?.BlueprintId) && !ScriptedFight)
+            if (!string.IsNullOrEmpty(cardUi.CardInstance?.BlueprintId) && !ScriptedFight
+                && !cardUi.CardInstance.OnLoan)
             {
                 CastMasteryTracker.RecordCast(cardUi.CardInstance.BlueprintId);
                 CampusMilestones.CastInBattle(cardUi.CardInstance.BlueprintId, isTop,
@@ -7312,6 +7352,7 @@ public partial class CombatManager : Node3D
                     if (effect.Owner == Me && !effect.IsExpired)
                         effect.OnSpellResolved(State, selectedUnit, targets);
             State.CastsThisTurn.Add(new GameState.CastRecord(selectedUnit, resolvedHalf, cardUi.CardInstance, castBonus));
+            SeatAfterCast(selectedUnit, resolvedHalf, cardUi.CardInstance, paid);
 
             RefreshEnemyRoster();
 
@@ -7334,6 +7375,10 @@ public partial class CombatManager : Node3D
                 {
                     GD.Print($"Perfected: {cardUi.CardInstance.CardName} returns to hand.");
                     combatUI?.AppendActionLog($"{cardUi.CardInstance.CardName} is Perfected, so it returns to your hand.");
+                    deckUiManager?.SafeRefreshUI();
+                }
+                else if (SeatPrecedent(selectedUnit, cardUi.CardInstance))
+                {
                     deckUiManager?.SafeRefreshUI();
                 }
                 else

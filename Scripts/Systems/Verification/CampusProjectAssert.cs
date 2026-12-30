@@ -152,7 +152,7 @@ public static class CampusProjectAssert
 
     private static void AssertDefinitions()
     {
-        Check($"every project loads ({CampusProjects.All().Count})", CampusProjects.All().Count == 29);
+        Check($"every project loads ({CampusProjects.All().Count})", CampusProjects.All().Count == 45);
         foreach (var def in CampusProjects.All())
         {
             Check($"{def.Id} is sound", CampusProjects.Fault(def) == null);
@@ -169,8 +169,7 @@ public static class CampusProjectAssert
                 Check($"{building.Id} tier {tier.Tier}: its project exists", tier.ProjectId == "" || CampusProjects.Get(tier.ProjectId) != null);
                 Check($"{building.Id} tier {tier.Tier}: a new guild cannot buy it before an expedition",
                       tier.GoldCost + tier.EffectiveMaterialsCost == 0 || tier.EffectiveMaterialsCost > SaveManager.FoundingMaterials);
-                bool seat = building.Id == "crucible_of_storms";
-                Check($"{building.Id} tier {tier.Tier}: a shared tier 2 or 3 is a project", tier.Tier == 1 || seat || tier.ProjectId != "");
+                Check($"{building.Id} tier {tier.Tier}: tier 2 or 3 is a project", tier.Tier == 1 || tier.ProjectId != "");
             }
         }
     }
@@ -242,10 +241,10 @@ public static class CampusProjectAssert
 
     private static void AssertDeeds()
     {
-        // No tier may depend on a friendly court: each has a route that asks nothing of one.
+        // No tier may depend on a friendly court: each has a route that asks nothing of one, or no route at all (the school seats).
         foreach (var def in CampusProjects.All())
         {
-            Check($"{def.Id} can be proved with every court hostile", def.IsLandmark || def.Routes.Exists(r =>
+            Check($"{def.Id} can be proved with every court hostile", def.IsLandmark || def.Routes.Count == 0 || def.Routes.Exists(r =>
                 r.Pattern != CampusProjects.PatternAccord
                 && r.Event != CampusMilestones.PatronSworn && r.Event != CampusMilestones.TrustedParley));
         }

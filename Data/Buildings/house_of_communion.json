@@ -1,0 +1,50 @@
+{
+  "id": "house_of_communion",
+  "name": "The House of Communion",
+  "category": "School",
+  "schoolAffinity": "Necromancer",
+  "isSchoolSeat": true,
+  "hostsSystem": "seats",
+  "description": "A wrought iron courtyard above a small room with a stage. The Necromancer seat. It helps every Necromancer you field.",
+  "maxTier": 3,
+  "tiers": [
+    {
+      "tier": 1,
+      "displayName": "The Lantern Court",
+      "goldCost": 120,
+      "materialsCost": 90,
+      "description": "The first spirit each Necromancer raises in a fight has 1 more HP. You can build it once you have unlocked the Necromancer discipline.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 2,
+      "displayName": "The Listening Room",
+      "goldCost": 180,
+      "materialsCost": 120,
+      "projectId": "house_of_communion_2",
+      "description": "Once each fight, a Necromancer who commands a spirit does not lose the Grief that would decay at the start of a turn. Needs 3 Necromancer facets.",
+      "requiredBuildings": []
+    },
+    {
+      "tier": 3,
+      "displayName": "The Long Table",
+      "goldCost": 300,
+      "materialsCost": 190,
+      "projectId": "house_of_communion_3",
+      "description": "One of two doctrines (your first is free while you play Necromancer). Procession: The first two spirits a Necromancer raises in a fight can act twice on the turn they rise. Vigil for One: Choose one spirit in a fight. At a Necromancer's first Flood it also heals to full and gains 2 shield. If you choose none, your most wounded spirit is taken. Needs 5 Necromancer facets.",
+      "requiredBuildings": [],
+      "doctrines": [
+        {
+          "id": "procession",
+          "name": "Procession",
+          "description": "The first two spirits a Necromancer raises in a fight can act twice on the turn they rise."
+        },
+        {
+          "id": "vigil_for_one",
+          "name": "Vigil for One",
+          "description": "Choose one spirit in a fight. At a Necromancer's first Flood it also heals to full and gains 2 shield. If you choose none, your most wounded spirit is taken."
+        }
+      ]
+    }
+  ]
+}

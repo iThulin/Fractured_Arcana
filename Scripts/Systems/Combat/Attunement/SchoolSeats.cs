@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // SchoolSeats.cs
@@ -38,6 +39,143 @@ public static class SchoolSeats
     public const string CrucibleId = "crucible_of_storms";
     public const string Monoelement = "monoelement";
     public const string Confluence = "confluence";
+
+    public const string ManufactoryId = "grand_manufactory";
+    public const string Casing = "casing";
+    public const string Calibration = "calibration";
+    public const string AssemblyLine = "assembly_line";
+    public const string PrecisionEngine = "precision_engine";
+
+    public const string ResonanceId = "resonance_house";
+    public const string LongThread = "long_thread";
+    public const string ChosenName = "chosen_name";
+
+    public const string GroveId = "sacred_grove";
+    public const string Husbandry = "husbandry";
+    public const string WildHunt = "wild_hunt";
+
+    public const string CommunionId = "house_of_communion";
+    public const string Procession = "procession";
+    public const string VigilForOne = "vigil_for_one";
+
+    public const string HoursId = "hall_of_hours";
+    public const string Vigil = "vigil";
+    public const string Sequence = "sequence";
+    public const string Watchfire = "watchfire";
+    public const string PhaseEcho = "phase_echo";
+
+    public const string TheoremId = "theorem_hall";
+    public const string Precedent = "precedent";
+    public const string Corollary = "corollary";
+
+    public const string CollegiumId = "collegium";
+    public const string VisitingFaculty = "visiting_faculty";
+    public const string Practicum = "practicum";
+
+    /// <summary>The seat a wizard of this school draws on in a fight, or "". The Crucible works on the
+    /// attunement itself and the Collegium on the deck, so neither keeps a SeatState.</summary>
+    public static string SeatOf(CardSchool school) => school switch
+    {
+        CardSchool.Tinker => ManufactoryId,
+        CardSchool.Enchanter => ResonanceId,
+        CardSchool.Druid => GroveId,
+        CardSchool.Necromancer => CommunionId,
+        CardSchool.Chronomancer => HoursId,
+        CardSchool.Arcanist => TheoremId,
+        _ => "",
+    };
+
+    private static readonly List<(string id, string label)> _tinkerChoices = new()
+    {
+        (Casing, "Casing: +2 HP"), (Calibration, "Calibration: +1 damage"),
+    };
+    private static readonly List<(string id, string label)> _hoursChoices = new()
+    {
+        (Vigil, "Vigil: a spell on the enemy's turn"), (Sequence, "Sequence: your second spell in a turn"),
+    };
+
+    /// <summary>What is chosen at a seat at home: the key each choice is kept under, and its label.</summary>
+    public static List<(string key, string label)> PickersAt(GuildSaveData save, string seatId) => seatId switch
+    {
+        ManufactoryId or HoursId => new() { (seatId, "This timeline:") },
+        TheoremId => new() { (seatId, "Marked card:") },
+        CollegiumId => Charters.IsActive(save, CollegiumId, Practicum)
+            ? new()
+            {
+                (Collegium.CardOut, "Leave at home:"), (Collegium.CardIn, "Take instead:"),
+                (Collegium.StanceOut, "Practicum, set aside:"), (Collegium.StanceIn, "Practicum, use instead:"),
+            }
+            : new() { (Collegium.CardOut, "Leave at home:"), (Collegium.CardIn, "Take instead:") },
+        _ => new(),
+    };
+
+    /// <summary>What a choice can be set to, the first being what it starts on.</summary>
+    public static List<(string id, string label)> ChoicesAt(GuildSaveData save, string key)
+    {
+        switch (key)
+        {
+            case ManufactoryId:
+                return _tinkerChoices;
+            case HoursId:
+                return _hoursChoices;
+            case TheoremId:
+                return DeckChoices(save);
+            default:
+                var lent = Collegium.Options(save, key);
+                lent.Insert(0, ("", "Nothing"));
+                return lent;
+        }
+    }
+
+    /// <summary>Every different card in the wizard's active deck, by name.</summary>
+    private static List<(string id, string label)> DeckChoices(GuildSaveData save)
+    {
+        var deck = save?.Cycle?.PlayerDeck;
+        return (deck?.Cards ?? new List<OwnedCard>())
+            .Where(c => deck.ActiveDeckInstanceIds.Count == 0 || deck.ActiveDeckInstanceIds.Contains(c.InstanceId))
+            .Select(c => c.BlueprintId).Distinct()
+            .Select(id => (id, SignatureService.Name(CardDatabase.Blueprints.Find(b => b.Id == id))))
+            .OrderBy(c => c.Item2, StringComparer.Ordinal).ToList();
+    }
+
+    public static string Choice(GuildSaveData save, string key)
+    {
+        var options = ChoicesAt(save, key);
+        string kept = save?.Cycle?.SeatChoices?.GetValueOrDefault(key) ?? "";
+        return options.Count == 0 ? "" : options.Exists(o => o.id == kept) ? kept : options[0].id;
+    }
+
+    public static void SetChoice(GuildSaveData save, string key, string choice)
+    {
+        if (save?.Cycle == null || !ChoicesAt(save, key).Exists(o => o.id == choice))
+        {
+            return;
+        }
+        save.Cycle.SeatChoices ??= new Dictionary<string, string>();
+        save.Cycle.SeatChoices[key] = choice;
+        SaveManager.MarkDirty();
+    }
+
+    /// <summary>What a wizard of this school has from their seat for one fight, or null without one.</summary>
+    public static SeatState StateFor(GuildSaveData save, CardSchool school, string companionId)
+    {
+        string id = SeatOf(school);
+        int tier = id == "" ? 0 : Tier(save, id);
+        if (tier <= 0)
+        {
+            return null;
+        }
+        string doctrine = Charters.EntryFor(save, id)?.DoctrineId ?? "";
+        // The marked card is in the wizard's deck. A companion uses its first signature spell, or any.
+        string choice = id == TheoremId && companionId != "wizard"
+            ? SignatureService.Slotted(save, companionId).FirstOrDefault() ?? ""
+            : id is ManufactoryId or HoursId or TheoremId ? Choice(save, id) : "";
+        return new SeatState
+        {
+            BuildingId = id, Tier = tier, Choice = choice,
+            Doctrine = Charters.IsActive(save, id, doctrine) ? doctrine : "",
+        };
+    }
 
     /// <summary>Loadout key ("wizard" or companion id) → element → charges the
     /// next fight of this expedition opens with (Standing Weather).</summary>
@@ -96,6 +234,13 @@ public static class SchoolSeats
     public static void ApplyCombatStart(IEnumerable<Unit> units, Func<Unit, string> keyFor)
     {
         var save = SaveManager.ActiveSave;
+        foreach (var u in units ?? Array.Empty<Unit>())
+        {
+            if (u != null)
+            {
+                u.Seat = u.Attunement == null ? null : StateFor(save, u.School, u.CompanionId);
+            }
+        }
         int crucible = Tier(save, CrucibleId);
         if (units == null || crucible <= 0)
         {

@@ -67,7 +67,7 @@ public static class CampusConstruction
             }
         }
 
-        string seat = SeatGateReason(save, template, tierData, nextTier);
+        string seat = SeatGateReason(save, template, nextTier);
         if (seat != null)
             return seat;
 
@@ -225,21 +225,15 @@ public static class CampusConstruction
 
     /// <summary>School seats (design §8c): tier 1 needs the school declared (not
     /// facets: DeclarationService deliberately keeps shards off the path to a
-    /// school); later tiers need that many facets of the school. Null when clear.</summary>
-    private static string SeatGateReason(GuildSaveData save, Building template, BuildingTier tierData, int nextTier)
+    /// school). Null when clear.</summary>
+    private static string SeatGateReason(GuildSaveData save, Building template, int nextTier)
     {
         if (template == null || !template.IsSchoolSeat)
             return null;
         string school = template.SchoolAffinity;
         if (nextTier == 1 && !DeclarationService.IsDeclared(save, school))
             return $"Unlock the {school} discipline at the Grand Hall first.";
-        if (tierData.RequiredFacets > 0)
-        {
-            int held = Facets.Count(save, school);
-            if (held < tierData.RequiredFacets)
-                return $"Needs {tierData.RequiredFacets} {school} facets (the guild holds {held}).";
-        }
-        return null;
+        return null;   // the later tiers' gates are part of their projects (CampusProjects.SeatMissing)
     }
 
     /// <summary>Undo the most recent tier purchase. This is the city construct card's

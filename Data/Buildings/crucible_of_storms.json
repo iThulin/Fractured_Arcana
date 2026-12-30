@@ -21,7 +21,7 @@
       "displayName": "The Standing Storm",
       "goldCost": 180,
       "materialsCost": 120,
-      "requiredFacets": 3,
+      "projectId": "crucible_of_storms_2",
       "description": "Standing Weather: attunement carries between the fights of one expedition at half. Needs 3 Elementalist facets.",
       "requiredBuildings": []
     },
@@ -30,7 +30,7 @@
       "displayName": "The Eye",
       "goldCost": 300,
       "materialsCost": 190,
-      "requiredFacets": 5,
+      "projectId": "crucible_of_storms_3",
       "description": "A doctrine (free while you play Elementalist). Monoelement: bursts at 3, one element only. Or the Confluence: the third different element cast in a turn bursts for free. Needs 5 Elementalist facets.",
       "requiredBuildings": [],
       "doctrines": [

@@ -1,0 +1,9 @@
+{
+  "id": "crucible_of_storms_3",
+  "buildingId": "crucible_of_storms",
+  "targetTier": 3,
+  "name": "The Eye",
+  "rewardSummary": "You choose one of two doctrines.",
+  "need": "5 Elementalist facets",
+  "routes": []
+}

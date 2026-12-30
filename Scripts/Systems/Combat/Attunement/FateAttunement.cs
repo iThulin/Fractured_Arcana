@@ -61,10 +61,22 @@ public class FateAttunement : ISchoolAttunement
 
     // ── Burst state, queried by RulesManager ─────────────────────────
     /// <summary>True after a burst until consumed by one free Reaction cast.</summary>
-    public bool HasFreeReaction { get; private set; } = false;
+    public bool HasFreeReaction => _fullBank || _kept;
+    private bool _fullBank;
+    /// <summary>The Hall of Hours: one that went unused, kept for this enemy turn only.</summary>
+    private bool _kept;
+
+    /// <summary>The last enemy turn's full bank gave a free Reaction and it was not used.</summary>
+    public bool WentUnused => _fullBank;
 
     /// <summary>Call this from RulesManager after allowing the free Reaction cast.</summary>
-    public void ConsumeFreeReaction() => HasFreeReaction = false;
+    public void ConsumeFreeReaction()
+    {
+        if (_kept)
+            _kept = false;   // it does not last past this turn, so it goes first
+        else
+            _fullBank = false;
+    }
 
     // ── ISchoolAttunement ────────────────────────────────────────────
     public void OnCombatStart() => SetCharges(0);
@@ -129,10 +141,11 @@ public class FateAttunement : ISchoolAttunement
     /// <summary>Time Bank (2026-07-10): a FULL bank at enemy-turn start grants one
     /// free Reaction this phase (no reset; the bank still backs later reactions).
     /// Called from RunEnemyTurn. Replaces the old burst-and-reset.</summary>
-    public void OnEnemyTurnStart()
+    public void OnEnemyTurnStart(bool keepUnused = false)
     {
-        HasFreeReaction = Charges >= MaxCharges;
-        if (HasFreeReaction)
+        _kept = keepUnused && _fullBank;
+        _fullBank = Charges >= MaxCharges;
+        if (_fullBank)
         {
             GD.Print("[TimeBank] Full bank: first Reaction this enemy phase is free.");
             OnBurstTriggered?.Invoke();

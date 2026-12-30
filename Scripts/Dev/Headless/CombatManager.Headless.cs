@@ -221,6 +221,11 @@ public partial class CombatManager
                 await WaitForPlayStack();
                 await RunElementalistDrill();
             }
+            if (test.Drill == "seats" && !_playReopened)
+            {
+                await WaitForPlayStack();
+                await RunSeatDrill();
+            }
             if (test.Drill == "set_piece")
             {
                 await WaitForPlayStack();

@@ -100,7 +100,7 @@ public static class CampusProjects
         {
             return $"Building '{def.BuildingId}' tier {def.TargetTier} does not name it.";
         }
-        if (def.Routes.Count == 0)
+        if (def.Routes.Count == 0 && !IsSeat(def))
         {
             return "It has no route.";
         }
@@ -209,7 +209,19 @@ public static class CampusProjects
 
     public static bool IsQualified(GuildSaveData save, CampusProjectDefinition def)
         => def != null && (def.IsLandmark ? save?.HasFlag(def.EvidenceFlag) == true
-                                          : Progress(save, def.Id).RouteId.Length > 0);
+                                          : SeatMissing(save, def) == null && RouteDone(save, def));
+
+    /// <summary>A route is settled, or the project has none to settle (a school seat that asks only for
+    /// facets).</summary>
+    public static bool RouteDone(GuildSaveData save, CampusProjectDefinition def)
+        => def.Routes.Count == 0 || Progress(save, def.Id).RouteId.Length > 0;
+
+    private static bool IsSeat(CampusProjectDefinition def) => BuildingDatabase.GetTemplate(def.BuildingId)?.IsSchoolSeat == true;
+
+    /// <summary>What a school seat's tier still asks for besides its routes, or null.</summary>
+    public static string SeatMissing(GuildSaveData save, CampusProjectDefinition def)
+        => def != null && !def.IsLandmark && BuildingDatabase.GetTemplate(def.BuildingId) is { IsSchoolSeat: true } seat
+            ? SchoolSeatGates.Missing(save, seat.SchoolAffinity, def.TargetTier) : null;
 
     public static bool IsComplete(GuildSaveData save, CampusProjectDefinition def)
     {
@@ -295,7 +307,8 @@ public static class CampusProjects
                     : gold > 0 ? $"{gold} gold" : $"{materials} materials";
         if (!IsQualified(save, def))
         {
-            return paid ? $"You still need {def.Need}." : $"You still owe {owed}, and need {def.Need}.";
+            string need = RouteDone(save, def) ? SeatMissing(save, def) : def.Need;
+            return paid ? $"You still need {need}." : $"You still owe {owed}, and need {need}.";
         }
         return paid ? null : $"You still owe {owed}.";
     }
@@ -376,7 +389,7 @@ public static class CampusProjects
     {
         var def = Get(projectId);
         var route = def?.Route(routeId);
-        if (route == null || !IsOpen(save, def) || IsQualified(save, def))
+        if (route == null || !IsOpen(save, def) || RouteDone(save, def))
         {
             return null;
         }

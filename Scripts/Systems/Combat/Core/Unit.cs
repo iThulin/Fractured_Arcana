@@ -460,6 +460,11 @@ public partial class Unit : Node3D
     public bool EphemerisActive;
     public bool EphemerisFiredThisTurn;
 
+    /// <summary>What this wizard has from their school's seat in this fight, or null.</summary>
+    public SeatState Seat;
+    /// <summary>A construct that has the Precision Engine's bonus now.</summary>
+    public bool PrecisionBonus;
+
     /// <summary>The Fixed Hour: this unit has a free Defer each round (action bar).</summary>
     public bool HasFixedHour;
     public int FixedHourDeferRound = -1;

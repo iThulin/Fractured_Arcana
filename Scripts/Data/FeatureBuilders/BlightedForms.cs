@@ -80,6 +80,9 @@ public static class BlightedForms
         "scribes_tower" => "Cracked Glass: seals any rarity below Legendary at half the gold, but the glass cuts its caster when it shatters.",
         "enchanters_workshop" => "Enchants cost half, but each writes a drawback into the item and seals its slot.",
         "crucible_of_storms" => "The storm slips its leash: the moon picks the front, and it opens every fight with 2 attunement instead of 1.",
+        SchoolSeats.ManufactoryId or SchoolSeats.ResonanceId or SchoolSeats.GroveId or SchoolSeats.CommunionId
+            or SchoolSeats.HoursId or SchoolSeats.TheoremId or SchoolSeats.CollegiumId
+            => "The seat's doctrine is off until you cleanse the ground. Its first two tiers still work.",
         "teleport_sigil" => "The pattern leaks: kingdoms learn it twice as fast, and the rift opens to Friendly cities too.",
         "grand_hall" => "You can have one fewer active doctrine. If you are over the limit, the one you chose last is off.",
         TrainingGrounds => $"Blood Drills: martials start every fight with +{BloodDrillEdge} Edge, but each maneuver costs them {BloodDrillCost} HP.",

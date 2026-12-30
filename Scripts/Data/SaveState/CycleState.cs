@@ -225,6 +225,14 @@ public class CycleState
     /// School Seats panel. Additive; old cycles read "".</summary>
     public string CrucibleFront = "";
 
+    /// <summary>What each other school seat was set to for this timeline: building id to choice
+    /// (SchoolSeats.ChoicesAt). A seat that is missing here uses its first choice.</summary>
+    public Dictionary<string, string> SeatChoices = new();
+
+    /// <summary>What the Collegium lent each party in the field: party id to card left, card lent,
+    /// companion, stance left and stance lent, with a bar between them (Collegium.Pack).</summary>
+    public Dictionary<string, string> SeatLoans = new();
+
     // ── Portal strikes (TeleportSigil.cs) ──────────────────────────────
     /// <summary>Kingdom id → how much of the Teleport Sigil's pattern it has
     /// learned (0 to TeleportSigil.KnowledgeToStrike). Additive; old cycles

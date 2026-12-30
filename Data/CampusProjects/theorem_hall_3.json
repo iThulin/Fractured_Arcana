@@ -1,0 +1,9 @@
+{
+  "id": "theorem_hall_3",
+  "buildingId": "theorem_hall",
+  "targetTier": 3,
+  "name": "The Suspended Folio",
+  "rewardSummary": "You choose one of two doctrines.",
+  "need": "5 Arcanist facets",
+  "routes": []
+}

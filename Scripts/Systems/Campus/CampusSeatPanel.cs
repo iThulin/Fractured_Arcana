@@ -67,7 +67,9 @@ public sealed class CampusSeatPanel : CampusPanel
             _container.AddChild(MakeStubLabel("No school seats are known yet."));
             return;
         }
-        seats.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+        // The seats that stand come first: they are the ones with something to set.
+        seats.Sort((a, b) => (SchoolSeats.Tier(save, a.Id) > 0) != (SchoolSeats.Tier(save, b.Id) > 0)
+            ? (SchoolSeats.Tier(save, a.Id) > 0 ? -1 : 1) : string.CompareOrdinal(a.Name, b.Name));
         foreach (var t in seats)
         {
             _container.AddChild(BuildSeatCard(t, save));
@@ -89,13 +91,13 @@ public sealed class CampusSeatPanel : CampusPanel
         pad.AddChild(col);
 
         int tier = SchoolSeats.Tier(save, template.Id);
-        int top = TopFacetGate(template);
+        int top = SchoolSeatGates.FacetsNeeded(school, template.MaxTier);
         int held = Facets.Count(save, school);
         var title = new Label
         {
             Text = $"{template.Name}  ·  {school}  ·  "
                  + (tier > 0 ? $"tier {tier} / {template.MaxTier}" : "not raised")
-                 + $"  ·  facets {held} / {top}",
+                 + (top > 0 ? $"  ·  facets {held} / {top}" : ""),
         };
         title.AddThemeFontSizeOverride("font_size", UITheme.CampusBodyFontSize);
         title.AddThemeColorOverride("font_color", UITheme.TextPrimary);
@@ -110,7 +112,7 @@ public sealed class CampusSeatPanel : CampusPanel
         }
         if (Facets.SourcesFor(school).Length == 0)
         {
-            AddLine(col, "This school holds no fragment of its own; its facets come from the whole guild's.", UITheme.TextDim);
+            AddLine(col, "This school holds no fragment of its own, so it counts your facets of every school.", UITheme.TextDim);
         }
 
         // The next tier's gate, in the construction path's own words.
@@ -140,6 +142,15 @@ public sealed class CampusSeatPanel : CampusPanel
         }
 
         // The seat's own controls.
+        if (tier >= 1 && template.Id == SchoolSeats.CollegiumId)
+        {
+            AddLine(col, "Choose what to leave and what to take before a party sets out. The swap lasts for one expedition. "
+                + "The cards on offer change after each expedition and at each new moon.", UITheme.TextSecondary);
+        }
+        foreach (var (key, label) in tier >= 1 ? SchoolSeats.PickersAt(save, template.Id) : new())
+        {
+            col.AddChild(BuildChoicePicker(save, key, label));
+        }
         if (template.Id == SchoolSeats.CrucibleId && tier >= 1)
         {
             if (SchoolSeats.IsWildStorm(save))
@@ -193,17 +204,33 @@ public sealed class CampusSeatPanel : CampusPanel
         return row;
     }
 
-    /// <summary>The highest facet gate on a seat's tiers (the "of N" readout).</summary>
-    private static int TopFacetGate(Building template)
+    /// <summary>A choice made at home (SchoolSeats.PickersAt).</summary>
+    private Control BuildChoicePicker(GuildSaveData save, string key, string label)
     {
-        int top = 0;
-        foreach (var t in template.Tiers)
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        var lbl = new Label { Text = label };
+        lbl.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        row.AddChild(lbl);
+
+        var options = SchoolSeats.ChoicesAt(save, key);
+        var picker = new OptionButton { CustomMinimumSize = new Vector2(160, 30) };
+        picker.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+        string current = SchoolSeats.Choice(save, key);
+        for (int i = 0; i < options.Count; i++)
         {
-            if (t.RequiredFacets > top)
+            picker.AddItem(options[i].label, i);
+            if (options[i].id == current)
             {
-                top = t.RequiredFacets;
+                picker.Select(i);
             }
         }
-        return top;
+        picker.ItemSelected += idx =>
+        {
+            SchoolSeats.SetChoice(Ctx?.Save, key, options[(int)idx].id);
+            Callable.From(Refresh).CallDeferred();   // what can be lent depends on what is set aside
+        };
+        row.AddChild(picker);
+        return row;
     }
 }
