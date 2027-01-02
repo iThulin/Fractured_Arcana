@@ -161,9 +161,9 @@ public partial class OverworldFactionManager : Node2D
 
     /// <summary>Every patrol's tile, where it is going, the plain word for why, and whether
     /// that is aimed at the party.</summary>
-    public List<(Vector2I pos, Vector2I target, string word, bool hostile)> GetPatrolIntents()
+    public List<(ulong id, Vector2I pos, Vector2I target, string word, bool hostile)> GetPatrolIntents()
     {
-        var result = new List<(Vector2I pos, Vector2I target, string word, bool hostile)>(_patrols.Count);
+        var result = new List<(ulong id, Vector2I pos, Vector2I target, string word, bool hostile)>(_patrols.Count);
         foreach (var p in _patrols)
         {
             string word = p.Intent switch
@@ -177,7 +177,7 @@ public partial class OverworldFactionManager : Node2D
                 PatrolToken.PatrolIntent.Held => "Held",
                 _ => p.Posture == PatrolToken.PatrolPosture.Sentry ? "Standing guard" : "On patrol",
             };
-            result.Add((p.CurrentCoord, p.IntentTarget, word, p.Intent == PatrolToken.PatrolIntent.Hunting));
+            result.Add((p.GetInstanceId(), p.CurrentCoord, p.IntentTarget, word, p.Intent == PatrolToken.PatrolIntent.Hunting));
         }
         return result;
     }

@@ -34,6 +34,15 @@ public partial class OverworldPartyToken : Node2D
 
     private bool _isMoving = false;
     private Vector2 _moveTarget;
+    private float _edgeLength;
+    public System.Action<float> TravelProgress;
+    private static readonly bool _traceTravel = OS.GetEnvironment("ASHFELD_TRAVEL_TRACE") == "1";
+
+    public static void TraceTravel(string message)
+    {
+        if (_traceTravel)
+            GD.Print($"TRAVEL {Engine.GetProcessFrames()} {message}");
+    }
 
     // References (set by RunManager during setup)
     private OverworldHexGrid _grid;
@@ -74,17 +83,24 @@ public partial class OverworldPartyToken : Node2D
             var direction = (_moveTarget - Position).Normalized();
             float distance = Position.DistanceTo(_moveTarget);
             float step = _moveSpeed * SpeedScale * (float)delta;
+            // Streaming can take a whole brisk step. Keep intermediate poses visible
+            // on slow frames without adding a second clock or another charge.
+            if (TravelProgress != null)
+                step = Mathf.Min(step, _edgeLength * 0.25f);
 
             if (step >= distance)
             {
                 // Arrived
                 Position = _moveTarget;
                 _isMoving = false;
+                TravelProgress?.Invoke(1f);
+                TraceTravel($"arrival {CurrentCoord}");
                 EmitSignal(SignalName.PartyArrived, CurrentCoord);
             }
             else
             {
                 Position += direction * step;
+                TravelProgress?.Invoke(1f - Position.DistanceTo(_moveTarget) / _edgeLength);
             }
         }
     }
@@ -95,6 +111,7 @@ public partial class OverworldPartyToken : Node2D
     /// </summary>
     public bool TryMoveTo(Vector2I targetCoord)
     {
+        TraceTravel($"request {targetCoord}");
         if (_isMoving)
             return false;
 
@@ -120,11 +137,14 @@ public partial class OverworldPartyToken : Node2D
         var oldCoord = CurrentCoord;
         CurrentCoord = targetCoord;
         _moveTarget = _grid.AxialToWorld(targetCoord);
+        _edgeLength = Position.DistanceTo(_moveTarget);
         _isMoving = true;
+        TraceTravel($"accepted {CurrentCoord}");
 
         // Update fog immediately (feels better than waiting for arrival)
         _fog.UpdateVision(CurrentCoord);
 
+        TraceTravel($"vision {CurrentCoord}");
         EmitSignal(SignalName.PartyMoved, CurrentCoord, oldCoord);
         return true;
     }

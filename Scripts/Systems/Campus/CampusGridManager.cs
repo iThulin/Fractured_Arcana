@@ -86,6 +86,14 @@ public partial class CampusGridManager : HexGridManager
     /// Never procedural: the campus is authored/persistent, not a fresh region.</summary>
     public void LoadFromSave(CampusMapSaveData map, List<BuildingSaveData> buildings)
     {
+        using IEnumerator<int> load = LoadScenery(map, buildings);
+        while (load.MoveNext()) { }
+    }
+
+    // The expedition can prepare hidden scenery a few tiles at a time.
+    // Interactive grids finish the same sequence before returning to play.
+    internal IEnumerator<int> LoadScenery(CampusMapSaveData map, List<BuildingSaveData> buildings)
+    {
         ClearTiles();
         _loadedMap = map;
         _loadedBuildings = buildings;
@@ -139,8 +147,8 @@ public partial class CampusGridManager : HexGridManager
             // a separate action, not a placement-time override (same rule as before).
             _buildableMask[coord] = tileSave.Ground == "Rubble" ? false : tileSave.IsBuildable;
             _buildingAtHex[coord] = "";
+            yield return Tiles.Count;
         }
-
 
         foreach (var b in buildings)
         {
@@ -856,9 +864,14 @@ public partial class CampusGridManager : HexGridManager
     /// Set on the grid BEFORE <see cref="LoadFromSave"/> / <see cref="BuildDistrictPreview"/>.</summary>
     public System.Func<Vector2I, float> ChildTopWorldY;
 
-    /// <summary>Push a freshly-placed child tile to its contour height. No-op when no provider is
-    /// set. Converts the provider's WORLD top Y into this node's local Y via the grid's own
-    /// (possibly scaled) global transform, so it stays correct at the 1/3 city scale.</summary>
+    /// <summary>Fit a prepared grid to the terrain now visible under it.</summary>
+    internal void RefreshSceneryContour()
+    {
+        foreach (var (coord, tile) in Tiles)
+            ApplyChildContour(tile.TileView, coord);
+    }
+
+    /// <summary>Convert the provider's world height to the grid's local scale.</summary>
     private void ApplyChildContour(Node3D node, Vector2I coord)
     {
         if (ChildTopWorldY == null || node == null) return;

@@ -50,6 +50,7 @@ public static class RunEventLog
 
     private static string _logPath;
     private static string _csvPath;
+    private static FileAccess _logWriter, _csvWriter;
     private static string _runId;
     private static int _seq;
 
@@ -74,6 +75,7 @@ public static class RunEventLog
         if (!Enabled) return;
         try
         {
+            CloseWriters();
             _runId = $"{DateTime.Now:yyyyMMdd_HHmmss}";
             _logPath = $"{Dir}/run_{_runId}.log";
             _csvPath = $"{Dir}/run_{_runId}.csv";
@@ -150,7 +152,13 @@ public static class RunEventLog
             AppendLog("════════════════════════════════════════════════════════════");
         }
         catch (Exception e) { GD.PrintErr($"RunEventLog.End: {e.Message}"); }
-        finally { _logPath = null; _csvPath = null; _runId = null; }
+        finally
+        {
+            CloseWriters();
+            _logPath = null;
+            _csvPath = null;
+            _runId = null;
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -170,10 +178,29 @@ public static class RunEventLog
             g.ToString(), s.ToString(), hp.ToString(), st.ToString(), coord ?? "",
             stD.ToString(), st.ToString()));   // §11: fuel_delta, fuel_remaining (mirror of steps)
 
+    // Keep the journal identity across encounters, but release both file
+    // handles on scene exit. The next event resumes at the end of each file.
+    internal static void CloseWriters()
+    {
+        _logWriter?.Dispose();
+        _csvWriter?.Dispose();
+        _logWriter = _csvWriter = null;
+    }
+
     private static void AppendLine(string path, string header, string line)
     {
-        if (path != null)
-            CsvSink.AppendLine(path, header, line, "RunEventLog");
+        if (path == null) return;
+        ref FileAccess file = ref (path == _logPath ? ref _logWriter : ref _csvWriter);
+        file ??= CsvSink.OpenAppend(path, header, "RunEventLog");
+        if (file == null) return;
+        file.StoreLine(line);
+        file.Flush();
+        if (file.GetError() != Error.Ok)
+        {
+            GD.PrintErr($"RunEventLog could not write {path}.");
+            file.Dispose();
+            file = null;
+        }
     }
 
     private static string Sign(int v) => v > 0 ? $"+{v}" : v.ToString();

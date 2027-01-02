@@ -41,7 +41,8 @@ public partial class ExpeditionManager
     private Button _lookUpButton;
     private PanelContainer _deskPanel;
     private VBoxContainer _deskRows;
-    private bool _lookingUp;
+    private bool _lookingUp, _changingView, _sending;
+    private bool MapBlocked => _lookingUp || _changingView || _sending || ExpeditionComplete;
 
     /// <summary>How long a sending holds the wizard before the words come.
     /// Long enough to read as an event, short enough that it never reads as a
@@ -143,6 +144,7 @@ public partial class ExpeditionManager
         if (_window3D != null)
         {
             _window3D.AcceptInput = false;
+            _sending = true;
             _window3D.PulseStone(SendingPauseSeconds);
         }
         ShowInfo("The stone clouds. Something reaches for you through it.");
@@ -165,7 +167,8 @@ public partial class ExpeditionManager
                 // hand the map its clicks back with the desk still in view.
                 if (_window3D != null)
                 {
-                    _window3D.AcceptInput = !_lookingUp && !ExpeditionComplete;
+                    _sending = false;
+                    _window3D.AcceptInput = !MapBlocked;
                 }
                 onDone?.Invoke();
             });
@@ -253,7 +256,13 @@ public partial class ExpeditionManager
             return;
         }
 
+        if (_changingView || _sending || _party.IsMoving) return;
+        _changingView = true;
         _lookingUp = !_lookingUp;
+        _fieldOptions.Visible = !_lookingUp;
+        _scryTableButton.Visible = !_lookingUp;
+        _lookUpButton.OffsetTop = (_lookingUp ? 108 : 306) + HudManager.BarHeight;
+        _lookUpButton.OffsetBottom = _lookUpButton.OffsetTop + 40;
         if (_lookingUp)
         {
             _window3D.AcceptInput = false;
@@ -267,7 +276,6 @@ public partial class ExpeditionManager
         else
         {
             _window3D.LookDown();
-            _window3D.AcceptInput = true;
             if (_deskPanel != null)
             {
                 _deskPanel.Visible = false;
@@ -368,8 +376,8 @@ public partial class ExpeditionManager
             GrowHorizontal = Control.GrowDirection.Begin,
             OffsetLeft = -150,
             OffsetRight = -12,
-            OffsetTop = 396 + HudManager.BarHeight,   // row nine: Make Camp took 348 (2026-09-23)
-            OffsetBottom = 436 + HudManager.BarHeight,
+            OffsetTop = 306 + HudManager.BarHeight,
+            OffsetBottom = 346 + HudManager.BarHeight,
         };
         _lookUpButton.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize);
         UITheme.ApplyButtonStyle(_lookUpButton, isPrimary: false);
@@ -385,12 +393,12 @@ public partial class ExpeditionManager
             AnchorLeft = 1f,
             AnchorTop = 0f,
             AnchorRight = 1f,
-            AnchorBottom = 0f,
+            AnchorBottom = 1f,
             GrowHorizontal = Control.GrowDirection.Begin,
             OffsetLeft = -340,
             OffsetRight = -12,
-            OffsetTop = 448 + HudManager.BarHeight,
-            OffsetBottom = 448 + 400 + HudManager.BarHeight,
+            OffsetTop = 160 + HudManager.BarHeight,
+            OffsetBottom = -24,
         };
         _deskPanel.AddThemeStyleboxOverride("panel",
             UITheme.MakePanelStyle(UITheme.BgRaised, UITheme.ScryNoteAccent));

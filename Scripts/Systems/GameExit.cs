@@ -86,6 +86,7 @@ public static class GameExit
             case PauseManager.PauseContext.CardReward:
                 return true;
             default:
+                if (scene is ExpeditionManager) return SaveManager.SaveIdleField();
                 SaveManager.SaveIfDirty();
                 return true;
         }
@@ -101,6 +102,7 @@ public static class GameExit
         }
         if (scene is ExpeditionManager field)
         {
+            SaveManager.FinishFieldWrite(leaving: true);
             return !field.SafeToSave || SaveManager.Save();
         }
         switch (PauseManager.ContextOf(scene))

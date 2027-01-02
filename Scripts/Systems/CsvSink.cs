@@ -22,6 +22,12 @@ public static class CsvSink
     /// never stops play.</summary>
     public static void AppendLine(string path, string header, string line, string writer)
     {
+        using var file = OpenAppend(path, header, writer);
+        file?.StoreLine(line);
+    }
+
+    internal static FileAccess OpenAppend(string path, string header, string writer)
+    {
         string dir = path.GetBaseDir();
         if (!DirAccess.DirExistsAbsolute(dir))
         {
@@ -29,12 +35,12 @@ public static class CsvSink
         }
 
         bool existed = FileAccess.FileExists(path);
-        using var file = FileAccess.Open(path,
+        var file = FileAccess.Open(path,
             existed ? FileAccess.ModeFlags.ReadWrite : FileAccess.ModeFlags.Write);
         if (file == null)
         {
             GD.PrintErr($"[{writer}] Cannot open {path}: {FileAccess.GetOpenError()}");
-            return;
+            return null;
         }
         if (existed)
         {
@@ -44,7 +50,7 @@ public static class CsvSink
         {
             file.StoreLine(header);
         }
-        file.StoreLine(line);
+        return file;
     }
 
     /// <summary>Joins fields into a CSV line, quoting anything containing a comma, quote, or

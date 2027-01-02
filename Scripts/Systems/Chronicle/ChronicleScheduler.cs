@@ -1178,7 +1178,7 @@ public static class ChronicleScheduler
     //  Loading
     // ════════════════════════════════════════════════════════════════════════
 
-    private static void EnsureLoaded()
+    internal static void EnsureLoaded()
     {
         if (_files != null)
             return;

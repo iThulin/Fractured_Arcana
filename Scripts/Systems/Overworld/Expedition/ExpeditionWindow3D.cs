@@ -37,6 +37,7 @@ using System.Collections.Generic;
 
 using TT = OverworldHex.TerrainType;
 using Fog = OverworldHex.FogState;
+using Site = OverworldHex.POIType;
 
 /// <summary>Renders one expedition window in 3D inside its own SubViewport. Fog-aware:
 /// Hidden tiles are a dark void slab, Silhouette shows terrain shape dimmed with no
@@ -93,9 +94,19 @@ public partial class ExpeditionWindow3D : Node3D
     /// <summary>SP1 (world-offset coord in): true when the site on this tile is not yet known.
     /// It draws as a grey mark that does not show its kind.</summary>
     public System.Func<Vector2I, bool> SiteHidden;
+    public System.Func<string, string> RegionOf;
+
+    private ExpeditionMiniatures.Region ArtFor(in WorldTile tile)
+    {
+        if (RegionOf == null) return null;
+        return ExpeditionMiniatures.RegionFor(string.IsNullOrEmpty(tile.KingdomId)
+            ? "frontier_wilds" : RegionOf(tile.KingdomId));
+    }
     /// <summary>WG2: the weather over a tile of the table. The table is in world coordinates and
     /// the weather in the window's local ones, so the manager answers.</summary>
     public System.Func<Vector2I, WeatherType> WeatherAtTile;
+    public System.Func<Vector2I, Vector2I> LocalOfTile;
+    public System.Func<Vector2I, int, bool, string> StepPrice;
     /// <summary>WG2: true for a tile inside the seep the party came for.</summary>
     public System.Func<Vector2I, bool> SeepTile;
 
@@ -117,6 +128,10 @@ public partial class ExpeditionWindow3D : Node3D
     private MeshInstance3D _riverLayer;         // A9b: one winding ribbon mesh (RiverMesh)
     private MeshInstance3D _roadLayer;          // stage 2: ground-following ribbon too
     private readonly List<Node3D> _decor = new();
+    private readonly List<Node3D> _nearDressing = new();
+    private readonly List<Node3D> _groveDetails = new();
+    private bool _showDressing = true;
+    private bool _showGroveDetails = true;
     private readonly List<Node3D> _markers = new();
     private readonly List<Node3D> _entities = new();   // moving entities: enemy patrols + roamer
     private readonly List<Node3D> _moveHints = new();
@@ -125,10 +140,12 @@ public partial class ExpeditionWindow3D : Node3D
 
     private Node3D _pawn;
 
-    /// <summary>How long the pawn takes to glide one tile in a host-driven run. The
-    /// host shortens it while the Resolve from Camp A/B switch walks the party
-    /// briskly (2026-11-03), so the glide keeps pace with the march.</summary>
-    public float PawnHopSeconds = 0.18f;
+    private const float PawnHopSeconds = 0.18f; // Standalone castle preview only.
+    private Vector2I? _edgeStart;
+    private bool _departure, _landing, _onBridge, _onFord, _onRoad;
+    private float _turnFrom, _turnTo, _progress;
+    private MeshInstance3D _dust, _ripple;
+    private readonly List<(Node3D part, Vector3 rest, int walker)> _walkers = new();
 
     private Vector3 _camTarget = Vector3.Zero;
     private float _camDist = 26f;
@@ -143,12 +160,65 @@ public partial class ExpeditionWindow3D : Node3D
     // stays screen-relative) the party may drift from the camera focus before the
     // camera eases to follow. Inside this radius the world holds still and the pawn
     // walks; past it the camera trails just enough to keep the pawn in frame.
-    private const float CamLeashFactor = 0.42f;
+    private const float CamLeashFactor = 0.27f;
+    private float _zoomGoal = 26f;
+    private Vector2 _pressPoint;
+    private Vector3 _dragAnchor;
+    private Tween _follow;
+    private Tween _walk;
+    private Vector3? _walkGoal;
+    private Vector2I? _hoverTile;
+    private readonly List<(Node3D node, Vector2I tile)> _siteDetails = new();
+    private readonly Dictionary<Vector2I, string> _siteNames = new();
+    private readonly Dictionary<Vector2I, Label3D> _inspection = new();
+    private readonly List<(Label3D warning, Vector2I tile)> _huntWarnings = new();
+    private readonly List<(Node3D node, Vector2I tile)> _stepDetails = new();
+    private readonly List<(Node3D node, Vector2I tile)> _patrolDetails = new();
+
+    // The travel view keeps threats and objectives. Hold Alt to inspect the whole field.
+    private void ShowDetails(List<(Node3D node, Vector2I tile)> items, bool all)
+    {
+        foreach (var (node, tile) in items)
+        {
+            bool visible = all || tile == _hoverTile;
+            if (node.Visible != visible)
+                node.Visible = visible;
+        }
+    }
+
+    private Vector3 GroundUnder(Vector2 screen)
+    {
+        Vector3 start = _camera.ProjectRayOrigin(screen);
+        Vector3 ray = _camera.ProjectRayNormal(screen);
+        return ray.Y < -0.05f ? start - ray * (start.Y / ray.Y) : _camTarget;
+    }
+
+    private void FollowTo(Vector3 target)
+    {
+        _follow?.Kill();
+        if (ReducedMotion)
+        {
+            _camTarget = target;
+            PlaceCamera();
+            return;
+        }
+        _follow = CreateTween();
+        _follow.TweenMethod(Callable.From((Vector3 v) => { _camTarget = v; PlaceCamera(); }),
+                            _camTarget, target, 0.23)
+               .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+    }
     private bool _dragging, _dragMoved;
 
     public override void _Ready()
     {
         BuildEnvironment();
+        // Building a new silhouette reads primitive geometry back from the
+        // renderer. Do it before the first order, independently of discovery.
+        foreach (Site kind in System.Enum.GetValues<Site>())
+            ExpeditionMiniatures.SiteMesh(kind, PoiColor(kind));
+        ExpeditionMiniatures.Barricade();
+        ExpeditionMiniatures.Patrol();
+        ExpeditionMiniatures.Wagon();
         _camera = new Camera3D { Name = "WindowCamera", Far = 400f };
         AddChild(_camera);
 
@@ -161,13 +231,18 @@ public partial class ExpeditionWindow3D : Node3D
     public void SetWindow(WorldData world, ExpeditionFogModel fog, WindowOverlayModel overlay,
                           Vector2I center, Vector2I party, bool frameCamera = true)
     {
+        FinishMovementLayers();
         // A different WORLD invalidates the cached city grounds (settlement
         // indices and positions belong to the old world; the per-step refresh
         // only diffs reveal counts, not world identity).
         if (!ReferenceEquals(_world, world)) FreeAllCityGrounds();
+        _resetView |= !ReferenceEquals(_world, world) || _lastRadius != WindowRadius;
+        _windowMoved = _center != center;
+        _lastRadius = WindowRadius;
+        RecordReveals(fog, frameCamera || !ReferenceEquals(_world, world));
         _world = world; _fog = fog; _overlay = overlay;
         _center = center; _party = party;
-        ComputeWindowTiles();
+        if (_resetView || _windowMoved || frameCamera) ComputeWindowTiles();
         if (IsInsideTree())
             RebuildAll(frameCamera);
     }
@@ -190,10 +265,7 @@ public partial class ExpeditionWindow3D : Node3D
             BackgroundMode = Godot.Environment.BGMode.Color,
             BackgroundColor = UITheme.WorldDeep,
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            // A4b: same daylight rig as the strategic atlas. The two 3D views
-            // must light the shared A1 palette identically or the colours
-            // drift apart. Exposure per the atlas's A4b note: ≈0.97 total on
-            // flat tops at ~2.3:1 key-to-fill.
+            // Travel uses a softer key than the atlas to protect highlights on ridges.
             AmbientLightColor = new Color(0.55f, 0.56f, 0.60f),
             AmbientLightEnergy = 0.5f,
         };
@@ -206,8 +278,6 @@ public partial class ExpeditionWindow3D : Node3D
         _env.SsaoRadius = SsaoRadius;
         _env.SsaoIntensity = SsaoIntensity;
         _env.SsaoLightAffect = 0.35f;
-        _baseAmbient = _env.AmbientLightColor;   // W4: weather tint lerps from this
-        _haveBaseAmbient = true;
         AddChild(new WorldEnvironment { Environment = _env });
         ApplySurround();
         var sun = new DirectionalLight3D
@@ -250,13 +320,6 @@ public partial class ExpeditionWindow3D : Node3D
     private SurroundStyle _surround = SurroundStyle.Vignette;
     private Godot.Environment _env;
 
-    // ── W4: weather VFX (per-front particle emitters + ambient tint) ─────────
-    private Node3D _weatherLayer;
-    private CpuParticles3D[] _weatherEmitters;
-    private double _wxAccum;                 // throttle accumulator
-    private Color _baseAmbient;              // captured in BuildEnvironment
-    private bool _haveBaseAmbient;
-    private const float WeatherEmitHeight = 5.0f;   // precip fall height above the tile tops
     /// <summary>Colour the ground fades toward at its rim (set per style). The
     /// heightmap lerps edge vertices to this so the boundary dissolves.</summary>
     private Color _surroundEdge = new Color(0.92f, 0.89f, 0.82f);
@@ -312,6 +375,7 @@ public partial class ExpeditionWindow3D : Node3D
 
     private void CycleSurround()
     {
+        FinishMovementLayers();
         _surround = (SurroundStyle)(((int)_surround + 1) % 3);
         GD.Print($"[ExpeditionWindow3D] Surround style: {_surround}");
         ApplySurround();
@@ -385,287 +449,6 @@ public partial class ExpeditionWindow3D : Node3D
 
     private static Vector3 TileOrigin(int col, int row) => HexField3D.TileOrigin(col, row);
 
-    // ── W4: weather 3D visuals ───────────────────────────────────────────────
-    // Per-front CpuParticles3D emitters follow the moving fronts (W1), styled by
-    // type (W1/W2), plus a subtle ambient tint when the castle sits under a front.
-    // The field lives in the window's local render space (WeatherSystem.Pos, unit
-    // spacing) and the table in world coordinates, so a front's centre is moved by
-    // WeatherOrigin first. TileOrigin scales the same grid by ColSpacing/RowSpacing.
-
-    /// <summary>Render position (unit spacing) of the window's local origin on the world's
-    /// grid, from the host.</summary>
-    public Vector2 WeatherOrigin = Vector2.Zero;
-
-    private Vector3 FrontToWorld(Vector2 center, float height)
-        => new Vector3((center.X + WeatherOrigin.X) * ColSpacing, height,
-                       (center.Y + WeatherOrigin.Y) * RowSpacing);
-
-    private void EnsureWeatherEmitters()
-    {
-        if (_weatherLayer != null && GodotObject.IsInstanceValid(_weatherLayer))
-            return;
-        _weatherLayer = new Node3D { Name = "WeatherVfx" };
-        AddChild(_weatherLayer);
-        int n = Mathf.Max(1, WeatherCatalog.FrontCount);
-        _weatherEmitters = new CpuParticles3D[n];
-        for (int i = 0; i < n; i++)
-        {
-            // Precipitation emitter: quads big enough to read at map distance.
-            var mat = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
-                AlbedoColor = new Color(1f, 1f, 1f, 0.8f),
-                VertexColorUseAsAlbedo = false,
-            };
-            var quad = new QuadMesh { Size = new Vector2(0.35f, 0.35f), Material = mat };
-            var p = new CpuParticles3D
-            {
-                Name = $"WxFront{i}",
-                Mesh = quad,
-                Emitting = false,
-                Amount = 90,
-                Lifetime = 1.2f,
-                EmissionShape = CpuParticles3D.EmissionShapeEnum.Box,
-                EmissionBoxExtents = new Vector3(3f, 0.3f, 3f),
-                Gravity = new Vector3(0f, -18f, 0f),
-                Direction = new Vector3(0f, -1f, 0f),
-                Spread = 6f,
-            };
-            _weatherLayer.AddChild(p);
-            _weatherEmitters[i] = p;
-        }
-    }
-
-    /// <summary>Sync the front emitters to the live field and tint
-    /// the ambient. Throttled: the field only advances on a committed stride, so
-    /// ~6 Hz is ample and keeps the per-frame cost negligible.</summary>
-    private void UpdateWeatherVfx(float dt)
-    {
-        _wxAccum += dt;
-        if (_wxAccum < 0.16)
-            return;
-        _wxAccum = 0;
-
-        EnsureWeatherEmitters();
-        var fronts = WeatherSystem.Fronts;
-        int shown = WeatherSystem.Active ? fronts.Count : 0;
-
-        for (int i = 0; i < _weatherEmitters.Length; i++)
-        {
-            var p = _weatherEmitters[i];
-            if (i >= shown || fronts[i].Type == WeatherType.Clear)
-            {
-                if (p.Emitting) p.Emitting = false;
-                continue;
-            }
-            var f = fronts[i];
-            float rx = Mathf.Max(1.5f, f.Radius * ColSpacing);
-
-            // Precipitation.
-            p.Position = FrontToWorld(f.Center, WeatherEmitHeight);
-            p.EmissionBoxExtents = new Vector3(rx, 0.3f, rx);
-            StyleWeatherEmitter(p, f.Type, rx);
-            if (!p.Emitting) p.Emitting = true;
-        }
-
-        RefreshWeatherGround();   // WG1: the front's edge, wash and label on the tiles
-        RefreshSeepWall();        // WG2: the seep's wall and its motes
-
-        // Ambient tint: nudge toward the front's colour by severity when the
-        // castle sits under weather. Reversible (lerps from the captured base).
-        if (_haveBaseAmbient && _env != null && WeatherSystem.Active)
-        {
-            var wt = WeatherAtTile != null ? WeatherAtTile(_party) : WeatherSystem.WeatherAt(_party);
-            var wd = WeatherCatalog.Def(wt);
-            float k = Mathf.Clamp(wd.Severity * 0.06f, 0f, 0.22f);
-            _env.AmbientLightColor = _baseAmbient.Lerp(WeatherTint(wt), k);
-        }
-        else if (_haveBaseAmbient && _env != null)
-        {
-            _env.AmbientLightColor = _baseAmbient;
-        }
-    }
-
-    // ── WG1: weather on the ground ───────────────────────────────────────
-    //    Every tile under a front carries a pale hex in the front's colour, and the tiles on
-    //    the front's edge carry a strong one, so the party can see where to walk out. One
-    //    label per front names it (the cost is on the field panel). Rebuilt only when a
-    //    front moves or the field grows.
-
-    private const float WeatherWashAlpha = 0.20f;
-    private MultiMeshInstance3D _weatherGround;
-    private readonly List<Label3D> _weatherGroundLabels = new();
-    private int _weatherGroundStamp;
-
-    private static Color WeatherGroundColor(WeatherType t)
-        => WeatherCatalog.Def(t).HullPerTile != 0 ? UITheme.Danger : UITheme.ArcaneBlue;
-
-    private void RefreshWeatherGround()
-    {
-        var fronts = WeatherSystem.Fronts;
-        var stamp = new System.HashCode();
-        stamp.Add(WeatherSystem.Active);
-        stamp.Add(_field.Count);
-        stamp.Add(FieldParty);
-        foreach (var f in fronts)
-        {
-            stamp.Add(Mathf.RoundToInt(f.Center.X * 10f));
-            stamp.Add(Mathf.RoundToInt(f.Center.Y * 10f));
-            stamp.Add(Mathf.RoundToInt(f.Radius * 10f));
-            stamp.Add((int)f.Type);
-        }
-        int now = stamp.ToHashCode();
-        if (_weatherGround != null && GodotObject.IsInstanceValid(_weatherGround) && now == _weatherGroundStamp)
-        {
-            return;
-        }
-        _weatherGroundStamp = now;
-
-        if (_weatherGround == null || !GodotObject.IsInstanceValid(_weatherGround))
-        {
-            _weatherGround = new MultiMeshInstance3D
-            {
-                Name = "WeatherGround",
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                MaterialOverride = new StandardMaterial3D
-                {
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                    VertexColorUseAsAlbedo = true,
-                    // Depth tested (2026-11-11), so the mist and the table's rim cover it.
-                },
-            };
-            AddChild(_weatherGround);
-        }
-        foreach (var old in _weatherGroundLabels)
-        {
-            if (GodotObject.IsInstanceValid(old)) old.QueueFree();
-        }
-        _weatherGroundLabels.Clear();
-
-        var tiles = new List<(Vector2I c, Color col)>();
-        var walls = new List<WallPiece>();
-        var sums = new Dictionary<WeatherType, (Vector2 sum, int n)>();
-        if (WeatherSystem.Active && WeatherAtTile != null)
-        {
-            foreach (var kv in _field)
-            {
-                if (kv.Value.water || _fog == null || _fog.FogAt(kv.Key) != Fog.Revealed)
-                {
-                    continue;   // only ground the table shows: not the mist, not past the map's edge
-                }
-                var type = WeatherAtTile(kv.Key);
-                if (type == WeatherType.Clear)
-                {
-                    continue;
-                }
-                var tint = WeatherGroundColor(type);
-                foreach (var n in HexNeighbours(kv.Key))
-                {
-                    if (WeatherAtTile(n) != type)
-                    {
-                        // Weather's edge is a low broken wall: half-width pieces.
-                        AddWallPiece(walls, kv.Key, n, tint, 0.9f, 0.5f);
-                    }
-                }
-                tint.A = WeatherWashAlpha;
-                tiles.Add((kv.Key, tint));
-                sums.TryGetValue(type, out var acc);
-                sums[type] = (acc.sum + new Vector2(kv.Key.X, kv.Key.Y), acc.n + 1);
-            }
-        }
-        // One label per kind of weather on the table, on its tile nearest the middle of it.
-        var labelAt = new Dictionary<WeatherType, Vector2I>();
-        foreach (var kv in sums)
-        {
-            var mid = kv.Value.sum / kv.Value.n;
-            float best = float.MaxValue;
-            foreach (var t in tiles)
-            {
-                if (WeatherAtTile(t.c) != kv.Key)
-                {
-                    continue;
-                }
-                float d = new Vector2(t.c.X, t.c.Y).DistanceSquaredTo(mid);
-                if (d < best)
-                {
-                    best = d;
-                    labelAt[kv.Key] = t.c;
-                }
-            }
-        }
-        SetWall(ref _weatherWall, "WeatherWall", walls);
-
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            UseColors = true,
-            Mesh = new CylinderMesh
-            {
-                TopRadius = HexR * 0.92f, BottomRadius = HexR * 0.92f, Height = 0.02f,
-                RadialSegments = 6, Rings = 0,
-            },
-            InstanceCount = tiles.Count,
-        };
-        for (int i = 0; i < tiles.Count; i++)
-        {
-            var pos = TileOrigin(tiles[i].c.X, tiles[i].c.Y);
-            pos.Y = TileHeight(tiles[i].c) + 0.14f;
-            // A six-sided cylinder has a corner on +Z. The field's hexes are flat-topped, so
-            // the disc is turned a twelfth of a circle to sit on its tile.
-            mm.SetInstanceTransform(i, new Transform3D(new Basis(Vector3.Up, Mathf.Pi / 6f), pos));
-            mm.SetInstanceColor(i, tiles[i].col);
-        }
-        _weatherGround.Multimesh = mm;
-        _weatherGround.Visible = tiles.Count > 0;
-
-        foreach (var kv in labelAt)
-        {
-            var type = kv.Key;
-            var pos = TileOrigin(kv.Value.X, kv.Value.Y);
-            pos.Y = TileHeight(kv.Value) + 2.6f;
-            var label = new Label3D
-            {
-                // The front's name only, and small. The cost is on the field panel's Weather
-                // line; as a sentence here it ran off the edge of the screen.
-                Text = WeatherCatalog.Def(type).Name,
-                Position = pos,
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                NoDepthTest = true,
-                RenderPriority = 4,
-                OutlineRenderPriority = 3,
-                FontSize = 40,
-                PixelSize = 0.006f,
-                Modulate = WeatherGroundColor(type),
-                OutlineSize = 10,
-                OutlineModulate = UITheme.RoadChoiceOutline,
-            };
-            AddChild(label);
-            _weatherGroundLabels.Add(label);
-        }
-    }
-
-    // ── WG2: walls for edges, motes for a state ──────────────────────────
-    //    The rule (docs/field_visual_pass_notes.md): a boundary is a wall, an area's state is
-    //    motion, and colour says whose a thing is. The seep's wall is whole and tall. The
-    //    weather's is low and broken.
-
-    private struct WallPiece
-    {
-        public Vector3 Foot;
-        public float Angle;
-        public float Height;
-        public float Width;
-        public Color Tint;
-    }
-
-    private MultiMeshInstance3D _weatherWall;
-    private MultiMeshInstance3D _seepWall;
-    private CpuParticles3D _seepMotes;
-    private int _seepWallStamp = -1;
-
     private static IEnumerable<Vector2I> HexNeighbours(Vector2I c)
     {
         var (q, r) = HexCoord.OffsetToAxial(c.X, c.Y);
@@ -676,230 +459,21 @@ public partial class ExpeditionWindow3D : Node3D
         }
     }
 
-    /// <summary>A wall piece on the edge between a tile and the tile beside it: a bright foot
-    /// and a faint curtain above it.</summary>
-    private void AddWallPiece(List<WallPiece> into, Vector2I inside, Vector2I outside, Color tint,
-                              float height, float widthFrac)
-    {
-        var a = TileOrigin(inside.X, inside.Y);
-        var b = TileOrigin(outside.X, outside.Y);
-        var foot = (a + b) * 0.5f;
-        float ground = TileHeight(inside);
-        if (_field.ContainsKey(outside))
-        {
-            ground = Mathf.Max(ground, TileHeight(outside));
-        }
-        foot.Y = ground + 0.05f;
-        float angle = Mathf.Atan2(b.X - a.X, b.Z - a.Z);
-        var footTint = tint;
-        footTint.A = 0.85f;
-        into.Add(new WallPiece { Foot = foot, Angle = angle, Height = 0.18f, Width = HexR * widthFrac, Tint = footTint });
-        var curtain = tint;
-        curtain.A = 0.22f;
-        into.Add(new WallPiece { Foot = foot, Angle = angle, Height = height, Width = HexR * widthFrac, Tint = curtain });
-    }
-
-    private void SetWall(ref MultiMeshInstance3D node, string name, List<WallPiece> pieces)
-    {
-        if (node == null || !GodotObject.IsInstanceValid(node))
-        {
-            node = new MultiMeshInstance3D
-            {
-                Name = name,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                MaterialOverride = new StandardMaterial3D
-                {
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                    VertexColorUseAsAlbedo = true,
-                    CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-                },
-            };
-            AddChild(node);
-        }
-        var mm = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            UseColors = true,
-            Mesh = new QuadMesh { Size = new Vector2(1f, 1f) },
-            InstanceCount = pieces.Count,
-        };
-        for (int i = 0; i < pieces.Count; i++)
-        {
-            var p = pieces[i];
-            // The quad faces along the line from the inside tile to the outside one, so it
-            // stands on their shared edge. Scaled to the piece's width and height.
-            var basis = new Basis(Vector3.Up, p.Angle).Scaled(new Vector3(p.Width, p.Height, 1f));
-            mm.SetInstanceTransform(i, new Transform3D(basis, p.Foot + new Vector3(0f, p.Height * 0.5f, 0f)));
-            mm.SetInstanceColor(i, p.Tint);
-        }
-        node.Multimesh = mm;
-        node.Visible = pieces.Count > 0;
-    }
-
-    private void RefreshSeepWall()
-    {
-        int stamp = SeepTile == null ? 0 : System.HashCode.Combine(_field.Count, _party.X, _party.Y, 1);
-        if (stamp == _seepWallStamp)
-        {
-            return;
-        }
-        _seepWallStamp = stamp;
-
-        var walls = new List<WallPiece>();
-        var inside = new List<Vector3>();
-        if (SeepTile != null)
-        {
-            foreach (var kv in _field)
-            {
-                if (!SeepTile(kv.Key) || _fog == null || _fog.FogAt(kv.Key) != Fog.Revealed)
-                {
-                    continue;
-                }
-                if (!kv.Value.water)
-                {
-                    var top = TileOrigin(kv.Key.X, kv.Key.Y);
-                    top.Y = TileHeight(kv.Key) + 0.1f;
-                    inside.Add(top);
-                }
-                foreach (var n in HexNeighbours(kv.Key))
-                {
-                    if (!SeepTile(n))
-                    {
-                        AddWallPiece(walls, kv.Key, n, UITheme.Violet, 2.2f, 1f);
-                    }
-                }
-            }
-        }
-        SetWall(ref _seepWall, "SeepWall", walls);
-
-        if (_seepMotes == null || !GodotObject.IsInstanceValid(_seepMotes))
-        {
-            var moteTint = UITheme.Violet;
-            moteTint.A = 0.9f;
-            _seepMotes = new CpuParticles3D
-            {
-                Name = "SeepMotes",
-                Mesh = new QuadMesh
-                {
-                    Size = new Vector2(0.14f, 0.14f),
-                    Material = new StandardMaterial3D
-                    {
-                        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                        BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
-                        AlbedoColor = moteTint,
-                    },
-                },
-                Lifetime = 3.5f,
-                Gravity = new Vector3(0f, 0.55f, 0f),   // they rise
-                Direction = new Vector3(0f, 1f, 0f),
-                Spread = 20f,
-                InitialVelocityMin = 0.1f,
-                InitialVelocityMax = 0.4f,
-                EmissionShape = CpuParticles3D.EmissionShapeEnum.Points,
-                Emitting = false,
-            };
-            AddChild(_seepMotes);
-        }
-        if (inside.Count > 0)
-        {
-            _seepMotes.EmissionPoints = inside.ToArray();
-            _seepMotes.Amount = Mathf.Clamp(inside.Count * 2, 16, 400);
-            _seepMotes.Emitting = true;
-        }
-        else
-        {
-            _seepMotes.Emitting = false;
-        }
-    }
-
-    private static Color WeatherTint(WeatherType t) => t switch
-    {
-        WeatherType.Storm    => new Color(0.30f, 0.34f, 0.45f),
-        WeatherType.Blizzard => new Color(0.72f, 0.78f, 0.88f),
-        WeatherType.Ashfall  => new Color(0.34f, 0.30f, 0.28f),
-        WeatherType.Rain     => new Color(0.40f, 0.46f, 0.56f),
-        WeatherType.Fog      => new Color(0.60f, 0.62f, 0.66f),
-        WeatherType.Gale     => new Color(0.52f, 0.56f, 0.58f),
-        _                    => new Color(0.55f, 0.56f, 0.60f),
-    };
-
-    private void StyleWeatherEmitter(CpuParticles3D p, WeatherType t, float rx)
-    {
-        // Amount scales with the covered area (bigger fronts, more particles).
-        int baseAmt = t switch
-        {
-            WeatherType.Storm    => 120,
-            WeatherType.Rain     => 80,
-            WeatherType.Blizzard => 70,
-            WeatherType.Ashfall  => 55,
-            WeatherType.Gale     => 40,
-            WeatherType.Fog      => 40,
-            _                    => 0,
-        };
-        p.Amount = Mathf.Max(8, (int)(baseAmt * Mathf.Clamp(rx / (5f * ColSpacing), 0.5f, 2f)));
-
-        Color col;
-        switch (t)
-        {
-            case WeatherType.Storm:
-                col = new Color(0.72f, 0.80f, 1.0f, 0.85f);
-                p.Lifetime = 0.7f; p.Gravity = new Vector3(0f, -26f, 0f);
-                p.InitialVelocityMin = 10f; p.InitialVelocityMax = 16f;
-                p.ScaleAmountMin = 1.4f; p.ScaleAmountMax = 2.4f; p.Spread = 4f;
-                break;
-            case WeatherType.Rain:
-                col = new Color(0.64f, 0.74f, 1.0f, 0.7f);
-                p.Lifetime = 0.9f; p.Gravity = new Vector3(0f, -20f, 0f);
-                p.InitialVelocityMin = 6f; p.InitialVelocityMax = 10f;
-                p.ScaleAmountMin = 1.1f; p.ScaleAmountMax = 1.9f; p.Spread = 5f;
-                break;
-            case WeatherType.Blizzard:
-                col = new Color(0.95f, 0.97f, 1.0f, 0.85f);
-                p.Lifetime = 3.0f; p.Gravity = new Vector3(0f, -2.2f, 0f);
-                p.InitialVelocityMin = 0.5f; p.InitialVelocityMax = 1.5f;
-                p.ScaleAmountMin = 0.8f; p.ScaleAmountMax = 1.4f; p.Spread = 30f;
-                break;
-            case WeatherType.Ashfall:
-                col = new Color(0.32f, 0.30f, 0.30f, 0.75f);
-                p.Lifetime = 2.6f; p.Gravity = new Vector3(0f, -2.8f, 0f);
-                p.InitialVelocityMin = 0.4f; p.InitialVelocityMax = 1.2f;
-                p.ScaleAmountMin = 0.7f; p.ScaleAmountMax = 1.2f; p.Spread = 25f;
-                break;
-            case WeatherType.Gale:
-                col = new Color(0.80f, 0.84f, 0.88f, 0.5f);
-                p.Lifetime = 1.0f; p.Gravity = new Vector3(0f, -1.0f, 0f);
-                p.Direction = new Vector3(1f, -0.15f, 0.3f);
-                p.InitialVelocityMin = 10f; p.InitialVelocityMax = 18f;
-                p.ScaleAmountMin = 0.5f; p.ScaleAmountMax = 0.9f; p.Spread = 12f;
-                break;
-            case WeatherType.Fog:
-            default:
-                col = new Color(0.85f, 0.87f, 0.90f, 0.32f);
-                p.Lifetime = 4.0f; p.Gravity = new Vector3(0f, 0.1f, 0f);
-                p.InitialVelocityMin = 0.1f; p.InitialVelocityMax = 0.5f;
-                p.ScaleAmountMin = 3.0f; p.ScaleAmountMax = 5.0f; p.Spread = 40f;
-                break;
-        }
-        p.Color = col;
-        if (p.Mesh is QuadMesh qm && qm.Material is StandardMaterial3D sm)
-            sm.AlbedoColor = col;
-    }
-
     private void FrameCamera()
     {
         // Start close on the party: an expedition is walked, not surveyed. The
         // revealed bubble (~7 tiles across) should fill the frame, not float in it.
         _camTarget = TileOrigin(_party.X, _party.Y);
-        _camDist = 13f;
+        _camDist = _zoomGoal = 16f;
         PlaceCamera();
     }
 
     private void PlaceCamera()
     {
         float zoom01 = Mathf.InverseLerp(CamDistMin, MaxZoom, _camDist);
-        float pitch = Mathf.DegToRad(Mathf.Lerp(38f, 60f, zoom01));
+        float pitch = Mathf.DegToRad(Mathf.Lerp(55f, 68f, zoom01));
+        // Preserve the chamber framing and the full survey extent.
+        _camera.Fov = Mathf.Lerp(Mathf.Lerp(49f, 75f, zoom01), 75f, _lookUp);
         float dist = _camDist;
         Vector3 target = _camTarget;
 
@@ -922,8 +496,10 @@ public partial class ExpeditionWindow3D : Node3D
 
         // Base orbit offset (behind + above), yawed around the focus so Q/E rotate the view.
         float cp = Mathf.Cos(pitch), sp = Mathf.Sin(pitch);
-        float cy = Mathf.Cos(_camYaw), sy = Mathf.Sin(_camYaw);
+        float yaw = Mathf.LerpAngle(_camYaw, 0, _lookUp);
+        float cy = Mathf.Cos(yaw), sy = Mathf.Sin(yaw);
         Vector3 offset = new Vector3(cp * sy, sp, cp * cy) * dist;
+        UpdateDressingDistance(dist);
         _camera.Position = target + offset;
         _camera.LookAt(target, Vector3.Up);
 
@@ -956,7 +532,9 @@ public partial class ExpeditionWindow3D : Node3D
             {
                 label.SetMeta(LabelBaseMeta, label.PixelSize);
             }
-            float want = label.GetMeta(LabelBaseMeta).AsSingle() * factor;
+            float scale = label.GetParent() == _atmosphere
+                ? Mathf.Clamp(_camDist / 16f, 1f, 2.65f) : factor;
+            float want = label.GetMeta(LabelBaseMeta).AsSingle() * scale;
             if (!Mathf.IsEqualApprox(label.PixelSize, want))
             {
                 label.PixelSize = want;
@@ -966,16 +544,43 @@ public partial class ExpeditionWindow3D : Node3D
 
     public override void _Process(double delta)
     {
-        UpdateWeatherVfx((float)delta);   // W4: weather VFX animate regardless of input focus
+        if (_buildPass != BuildPass.None && Engine.GetProcessFrames() != _preparedFrame)
+            AdvanceMovementLayers();
+        if (_cityLoads.Count > 0) PrepareCityTiles();
+        if (_world != null && _lastQuiet != QuietEffects) RebuildAtmosphere();
+        if (_atmosphere != null) _atmosphere.Visible = _lookUp < .6f;
+        UpdateAmbience((float)delta);
         _labelZoomClock += (float)delta;
         if (_labelZoomClock >= 0.2f)
         {
             _labelZoomClock = 0f;
             ScaleLabelsForZoom();
         }
+        if (!AcceptInput)
+        {
+            if (_hoverTile.HasValue) TileUnhovered?.Invoke();
+            _hoverTile = null;
+            _dragging = false;
+        }
+        bool inspect = _lookUp == 0f && (InspectPinned || (AcceptInput && Input.IsKeyPressed(Key.Alt)));
+        if (_boundaries != null) _boundaries.Visible = inspect;
+        ShowDetails(_magicDetails, inspect);
+        ShowDetails(_stepDetails, inspect);
+        ShowDetails(_siteDetails, inspect);
+        ShowDetails(_patrolDetails, inspect);
+        foreach (var (warning, tile) in _huntWarnings)
+            warning.Visible = !inspect && tile != _hoverTile;
         if (!AcceptInput || _camera == null) return;
         float dt = (float)delta;
         bool moved = false;
+
+        if (!_dragging && _camDist != _zoomGoal)
+        {
+            _camDist = ReducedMotion ? _zoomGoal : Mathf.Lerp(_camDist, _zoomGoal, 1f - Mathf.Exp(-15f * dt));
+            if (Mathf.Abs(_camDist - _zoomGoal) < 0.01f)
+                _camDist = _zoomGoal;
+            moved = true;
+        }
 
         // Q/E rotate the camera around its focus.
         if (Input.IsKeyPressed(Key.Q)) { _camYaw -= CamRotateSpeed * dt; moved = true; }
@@ -992,12 +597,18 @@ public partial class ExpeditionWindow3D : Node3D
         if (Input.IsKeyPressed(Key.A)) pan -= right;
         if (pan != Vector2.Zero)
         {
+            _follow?.Kill();
             pan = pan.Normalized() * (CamPanSpeed * _camDist * dt);
             _camTarget += new Vector3(pan.X, 0f, pan.Y);
             moved = true;
         }
 
-        if (moved) PlaceCamera();
+        if (moved)
+        {
+            PlaceCamera();
+            if (!_dragging && _lookUp == 0f)
+                HoverAt(GetViewport().GetMousePosition());
+        }
     }
 
     /// <summary>Lazy deadzone follow. If the party sits within CamLeashFactor·zoom of
@@ -1006,9 +617,11 @@ public partial class ExpeditionWindow3D : Node3D
     /// camera ease, and only far enough to bring the pawn back to the leash edge, never
     /// a full recenter. Tweens _camTarget via a method callback (it's a plain field, not
     /// a Godot property) so PlaceCamera runs each interpolation step.</summary>
-    private void LeashCameraToParty()
+    public void LeashCameraToParty()
     {
-        if (_camera == null) return;
+        if (_camera == null || _dragging || _lookUp > 0f ||
+            Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.A) ||
+            Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.D)) return;
         Vector3 pawnGround = TileOrigin(_party.X, _party.Y);   // frame on ground, ignore height
         var offset = new Vector2(pawnGround.X - _camTarget.X, pawnGround.Z - _camTarget.Z);
         float dist = offset.Length();
@@ -1016,17 +629,46 @@ public partial class ExpeditionWindow3D : Node3D
         if (dist <= leash) return;   // inside the deadzone: hold the world still
 
         Vector2 pull = offset.Normalized() * (dist - leash);
-        Vector3 to = _camTarget + new Vector3(pull.X, 0f, pull.Y);
-        var tw = CreateTween();
-        tw.TweenMethod(Callable.From((Vector3 v) => { _camTarget = v; PlaceCamera(); }),
-                       _camTarget, to, 0.18)
-          .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        FollowTo(_camTarget + new Vector3(pull.X, 0f, pull.Y));
     }
 
-    // ── Input ────────────────────────────────────────────────────────────────
+    public void InvalidateHover()
+    {
+        _hoverTile = null;
+        ClearStridePath();
+    }
+
+    private void HoverAt(Vector2 point)
+    {
+        if (TryPickTile(point, out var tile))
+        {
+            if (_hoverTile == tile) return;
+            _hoverTile = tile;
+            TileHovered?.Invoke(tile);
+        }
+        else
+        {
+            _hoverTile = null;
+            TileUnhovered?.Invoke();
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationFocusOut || what == NotificationWMWindowFocusOut)
+            _dragging = false;
+    }
 
     public override void _UnhandledInput(InputEvent ev)
     {
+        if (PlayerSession.DebugMode && AcceptInput && ev is InputEventKey
+            { Pressed: true, Echo: false, Keycode: Key.F4, AltPressed: false })
+        {
+            FinishMovementLayers();
+            _showCrossingSamples = !_showCrossingSamples;
+            RebuildEdges();
+            return;
+        }
         // The V debug-viz cycler was retired on 2026-11-11 (Magos): V is the manager's debug
         // jump to a shard vault.
         // Debug only: B cycles the surround style (Haze → Desk → Vignette) live.
@@ -1036,32 +678,52 @@ public partial class ExpeditionWindow3D : Node3D
             return;
         }
         if (!AcceptInput || _camera == null) return;
-        if (ev is InputEventMouseButton mb)
+        if (ev is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.Space && _lookUp == 0f)
         {
-            if (mb.ButtonIndex == MouseButton.WheelUp && mb.Pressed)
-            { _camDist = Mathf.Clamp(_camDist * 0.9f, CamDistMin, MaxZoom); PlaceCamera(); }
-            else if (mb.ButtonIndex == MouseButton.WheelDown && mb.Pressed)
-            { _camDist = Mathf.Clamp(_camDist * 1.1f, CamDistMin, MaxZoom); PlaceCamera(); }
+            FollowTo(TileOrigin(_party.X, _party.Y));
+            GetViewport().SetInputAsHandled();
+        }
+        else if (ev is InputEventMouseButton mb)
+        {
+            if (mb.Pressed && (mb.ButtonIndex == MouseButton.WheelUp || mb.ButtonIndex == MouseButton.WheelDown))
+            {
+                float factor = mb.ButtonIndex == MouseButton.WheelUp ? 1f / 1.1f : 1.1f;
+                _zoomGoal = Mathf.Clamp(_zoomGoal * factor, CamDistMin, MaxZoom);
+            }
             else if (mb.ButtonIndex == MouseButton.Left)
             {
-                if (mb.Pressed) { _dragging = true; _dragMoved = false; }
-                else { if (_dragging && !_dragMoved) PickAndMove(mb.Position); _dragging = false; }
+                if (mb.Pressed)
+                {
+                    _dragging = true;
+                    _dragMoved = false;
+                    _pressPoint = mb.Position;
+                    _dragAnchor = GroundUnder(mb.Position);
+                }
+                else
+                {
+                    bool click = _dragging && !_dragMoved && _pressPoint.DistanceTo(mb.Position) < 5f;
+                    _dragging = false;
+                    if (click) PickAndMove(mb.Position);
+                    else HoverAt(mb.Position);
+                }
             }
         }
         else if (ev is InputEventMouseMotion mm)
         {
-            if (_dragging)
+            if (!_dragging)
+                HoverAt(mm.Position);
+            else if (_dragMoved || _pressPoint.DistanceTo(mm.Position) >= 5f)
             {
-                if (mm.Relative.LengthSquared() > 1f) _dragMoved = true;
-                float k = _camDist * 0.0016f;
-                float pitchSin = Mathf.Max(0.3f, (_camera.Position - _camTarget).Normalized().Y);
-                _camTarget += new Vector3(-mm.Relative.X * k, 0f, -mm.Relative.Y * k / pitchSin);
+                if (!_dragMoved)
+                {
+                    _follow?.Kill();
+                    _hoverTile = null;
+                    TileUnhovered?.Invoke();
+                }
+                _dragMoved = true;
+                _camTarget += _dragAnchor - GroundUnder(mm.Position);
                 PlaceCamera();
             }
-            else if (TryPickTile(mm.Position, out var hov))
-                TileHovered?.Invoke(hov);
-            else
-                TileUnhovered?.Invoke();
         }
     }
 
@@ -1111,22 +773,63 @@ public partial class ExpeditionWindow3D : Node3D
 
     private void RebuildAll(bool frameCamera)
     {
-        RebuildTiles();
-        BuildScryingRig();   // frames the map (its centre/radius were set by RebuildTiles)
-        RebuildEdges();
-        RebuildDecorations();
-        RebuildMarkers();
+        _hoverTile = null;
+        Vector3 previousCenter = new Vector3(_mapCenterX, 0f, _mapCenterZ);
+        float previousRadius = _mapDiscR;
+        var (reset, ground, decor, air, slide) = CheckLayers(frameCamera);
+        Stage("input");
+        bool stageSignals = _movingMap && FieldParty && !ground;
+        bool staged = _movingMap && FieldParty && ground && (!reset || slide);
+        _movingMap = false;
+        if (ground)
+        {
+            if (staged) PrepareMovementLayers(previousCenter, previousRadius);
+            else RebuildTiles();
+            if (reset)
+                foreach (Vector2I c in _field.Keys) ReadGround(c);
+        }
+        else
+        {
+            RefreshCityGrounds();
+        }
+        if (reset && !staged) AlignChamber(previousCenter, previousRadius, slide);
+        Stage("rig");
+        if (ground && !staged) RebuildEdges();
+        Stage("roads");
+        if (decor && !staged) RebuildDecorations();
+        Stage("decor");
+        bool markers = CheckMarkers(ground);
+        Stage("signals");
+        if (stageSignals && (air || markers))
+        {
+            // A step inside explored terrain still changes the route hints and weather.
+            // Keep their mesh uploads out of the order and landing callbacks.
+            _pendingMarkers = markers;
+            _pendingAir = air;
+            _buildPass = BuildPass.Signals;
+            _preparedFrame = Engine.GetProcessFrames();
+        }
+        else if (markers) RebuildMarkers();
+        Stage("markers");
+        if (!staged && _buildPass != BuildPass.Signals)
+        {
+            if (air) RebuildAtmosphere();
+            else PositionWeatherLabels();
+        }
+        Stage("weather");
         // First feed (frameCamera) snaps the pawn into place; a refresh (the live
         // host re-feeding after a run move) glides it, so a driven run walks across
         // the world. No teleport.
         BuildPawn(animate: !frameCamera);
-        RebuildMoveHints();
+        ClearStridePath();
+        if (markers && !stageSignals) RebuildMoveHints();
+        Stage("text");
         // Frame hard on the FIRST feed; on a refresh (a host-driven run move) apply
         // the lazy leash instead of a recenter: the camera trails only when the pawn
         // would otherwise leave frame, so the world holds still step to step (the
         // treadmill fix) but the party can't be walked off-screen.
         if (frameCamera) FrameCamera();
-        else LeashCameraToParty();
+        else if (!FieldParty) LeashCameraToParty();
     }
 
     // ── Unified heightmap surface (2026-08-16 rewrite) ───────────────────────
@@ -1195,19 +898,24 @@ public partial class ExpeditionWindow3D : Node3D
 
     private void RebuildTiles()
     {
-        _landLayer?.QueueFree();
-        _waterLayer?.QueueFree();
-        _canvasLayer?.QueueFree();
-        _mistLayer?.QueueFree();
+        Retire(_landLayer);
+        Retire(_waterLayer);
+        Retire(_canvasLayer);
+        Retire(_mistLayer);
         _waterLayer = null;
         _canvasLayer = null;
         _mistLayer = null;
 
+        _weatherHeights.Clear();
         BuildFieldData();
         _landLayer = BuildHeightmapSurface();
-        BuildWaterLayer();   // needs _mapCenter/_mapDiscR set by the heightmap build
+        Stage("ground");
+        _waterLayer = BuildWaterLayer();   // needs _mapCenter/_mapDiscR set by the heightmap build
+        Stage("water");
         RefreshCityGrounds();   // after the field: grounds contour-sample it
+        Stage("cities");
         RebuildMistLayer();
+        Stage("fog");
     }
 
     /// <summary>Populate <see cref="_field"/> with every window tile plus a few
@@ -1332,10 +1040,13 @@ public partial class ExpeditionWindow3D : Node3D
             for (int dr = -2; dr <= 2; dr++)
             {
                 var (nc, nr) = HexCoord.AxialToOffset(q0 + dq, r0 + dr);
-                if (!_field.TryGetValue(new Vector2I(nc, nr), out var d)) continue;
                 var o = TileOrigin(nc, nr);
                 float dx = wx - o.X, dz = wz - o.Z;
                 float dist2 = dx * dx + dz * dz;
+                float cdx = cwx - o.X, cdz = cwz - o.Z;
+                float cdist2 = cdx * cdx + cdz * cdz;
+                if (dist2 >= R2 && cdist2 >= Rc2) continue;
+                if (!_field.TryGetValue(new Vector2I(nc, nr), out var d)) continue;
                 if (dist2 < R2)
                 {
                     float tt = Mathf.Sqrt(dist2) / R;             // 0 at centre, 1 at radius
@@ -1343,8 +1054,6 @@ public partial class ExpeditionWindow3D : Node3D
                     wsum += w; hsum += w * d.h; rsum += w * d.rug;
                     rr += w * d.col.R; gg += w * d.col.G; bb += w * d.col.B;
                 }
-                float cdx = cwx - o.X, cdz = cwz - o.Z;
-                float cdist2 = cdx * cdx + cdz * cdz;
                 if (cdist2 < Rc2)
                 {
                     float ct = Mathf.Sqrt(cdist2) / Rc;
@@ -1376,8 +1085,60 @@ public partial class ExpeditionWindow3D : Node3D
         return hsum / wsum + (rug > 0.01f ? RidgeRelief(wx, wz) * rug : 0f);
     }
 
+    // Height-only queries dominate draping. The second ring starts at three
+    // world units and the nearest centre is at most one unit away. The
+    // two-unit kernel therefore gives that ring zero weight.
     private float SampleFieldHeight(float wx, float wz)
-        => SampleField(wx, wz, out _) + Undulation(wx, wz);
+    {
+        var (col, row) = WorldToOffset(wx, wz);
+        var (q, r) = HexCoord.OffsetToAxial(col, row);
+        float sum = 0, height = 0, rug = 0;
+        for (int dq = -1; dq <= 1; dq++)
+        {
+            for (int dr = -1; dr <= 1; dr++)
+            {
+                if (Mathf.Abs(dq + dr) > 1) continue;
+                var (x, y) = HexCoord.AxialToOffset(q + dq, r + dr);
+                Vector3 p = TileOrigin(x, y);
+                float dx = wx - p.X, dz = wz - p.Z;
+                float d2 = dx * dx + dz * dz;
+                if (d2 >= FieldKernelRadius * FieldKernelRadius ||
+                    !_field.TryGetValue(new Vector2I(x, y), out var sample)) continue;
+                float t = Mathf.Sqrt(d2) / FieldKernelRadius;
+                float weight = 1f - t * t * (3f - 2f * t);
+                sum += weight;
+                height += weight * sample.h;
+                rug += weight * sample.rug;
+            }
+        }
+        float ground = sum <= 1e-6f ? FogSlabHeight : height / sum;
+        if (sum > 1e-6f && rug / sum > .01f) ground += RidgeRelief(wx, wz) * (rug / sum);
+        return ground + Undulation(wx, wz);
+    }
+
+    private readonly System.Threading.Tasks.ParallelOptions _rowOptions = new()
+    {
+        MaxDegreeOfParallelism = Mathf.Clamp(System.Environment.ProcessorCount / 2, 1, 8),
+    };
+    private Vector3[] _positions = System.Array.Empty<Vector3>();
+    private Vector3[] _waterPoints = System.Array.Empty<Vector3>();
+    private Vector3[] _waterNormals;
+    private Color[] _waterColors;
+    private int[] _waterIndices;
+
+    // Assigning a packed array retains a native copy in the Godot array.
+    // Release the temporary Variant immediately, including on failed uploads.
+    private static void Pack(Godot.Collections.Array arrays, Mesh.ArrayType channel, Variant data)
+    {
+        using (data)
+        {
+            arrays[(int)channel] = data;
+        }
+    }
+
+    private Vector3[] _normals;
+    private Color[] _colors;
+    private int[] _indices = System.Array.Empty<int>();
 
     /// <summary>Build the single continuous ground mesh over the field bounds:
     /// a regular XZ grid, each vertex placed at the smooth field height with a
@@ -1391,8 +1152,15 @@ public partial class ExpeditionWindow3D : Node3D
         int nx = Mathf.Max(2, Mathf.CeilToInt(wSpan * vertsPerUnit));
         int nz = Mathf.Max(2, Mathf.CeilToInt(hSpan * vertsPerUnit));
         int stride = nx + 1;
-        var pos = new Vector3[stride * (nz + 1)];
-        var col = new Color[stride * (nz + 1)];
+        int count = stride * (nz + 1);
+        if (_positions.Length != count)
+        {
+            _positions = new Vector3[count];
+            _normals = new Vector3[count];
+            _colors = new Color[count];
+        }
+        var pos = _positions;
+        var col = _colors;
         // Disc clip + rim fade (the "floating rectangle" fix). The field bounds
         // are a RECTANGLE, which drew a hard slab with cut corners. Clip the
         // mesh to the largest inscribed circle and fade the last few units of
@@ -1401,8 +1169,11 @@ public partial class ExpeditionWindow3D : Node3D
         float cx = (_fieldMin.X + _fieldMax.X) * 0.5f, cz = (_fieldMin.Y + _fieldMax.Y) * 0.5f;
         float discR = 0.5f * Mathf.Min(wSpan, hSpan);
         _mapCenterX = cx; _mapCenterZ = cz; _mapDiscR = discR;   // the scrying rig frames this
-        const float rimFade = 7f;                       // world units of colour fade
-        for (int j = 0; j <= nz; j++)
+        const float rimFade = 7f;
+        // Rows only sample the completed, read-only field. Godot objects and
+        // the mesh upload stay on the main thread after all rows have joined.
+        System.Threading.Tasks.Parallel.For(0, nz + 1, _rowOptions, j =>
+        {
             for (int i = 0; i <= nx; i++)
             {
                 float wx = _fieldMin.X + wSpan * i / nx;
@@ -1425,6 +1196,7 @@ public partial class ExpeditionWindow3D : Node3D
                     wz = cz + (wz - cz) * k;
                     rad = discR;
                 }
+                if (_changedArea is Rect2 area && !area.HasPoint(new Vector2(wx, wz))) continue;
                 float baseH = SampleField(wx, wz, out var c);   // one sample: height + colour
                 if (rad > discR - rimFade)
                 {
@@ -1444,10 +1216,13 @@ public partial class ExpeditionWindow3D : Node3D
                 pos[idx] = new Vector3(wx, baseH + Undulation(wx, wz), wz);
                 col[idx] = c;
             }
+        });
 
+        _changedArea = null;
+        // Recompute normals across patch boundaries to keep a continuous seam.
         // Grid-difference normals (cheap, smooth), central where possible.
         float dx0 = wSpan / nx, dz0 = hSpan / nz;
-        var nrm = new Vector3[pos.Length];
+        var nrm = _normals;
         for (int j = 0; j <= nz; j++)
             for (int i = 0; i <= nx; i++)
             {
@@ -1460,17 +1235,17 @@ public partial class ExpeditionWindow3D : Node3D
                 nrm[j * stride + i] = new Vector3(-gx, 1f, -gz).Normalized();
             }
 
-        var st = new SurfaceTool();
-        st.Begin(Mesh.PrimitiveType.Triangles);
+        int cursor = 0;
+        if (_indices.Length != 6 * nx * nz) _indices = new int[6 * nx * nz];
         void AddTri(int a, int b, int c)
         {
             // Up-facing under Godot's CW front-face rule (numeric, orientation-proof).
             float crossY = (pos[b].Z - pos[a].Z) * (pos[c].X - pos[a].X)
                          - (pos[b].X - pos[a].X) * (pos[c].Z - pos[a].Z);
             if (crossY > 0f) (b, c) = (c, b);
-            st.SetColor(col[a]); st.SetNormal(nrm[a]); st.AddVertex(pos[a]);
-            st.SetColor(col[b]); st.SetNormal(nrm[b]); st.AddVertex(pos[b]);
-            st.SetColor(col[c]); st.SetNormal(nrm[c]); st.AddVertex(pos[c]);
+            _indices[cursor++] = a;
+            _indices[cursor++] = b;
+            _indices[cursor++] = c;
         }
         for (int j = 0; j < nz; j++)
             for (int i = 0; i < nx; i++)
@@ -1512,7 +1287,15 @@ public partial class ExpeditionWindow3D : Node3D
             sm.SetShaderParameter("contour_fade_start", 22f);
             sm.SetShaderParameter("contour_fade_end", 40f);
         }
-        var node = new MeshInstance3D { Name = "WinHeightmap", Mesh = st.Commit(), MaterialOverride = mat };
+        using var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        Pack(arrays, Mesh.ArrayType.Vertex, pos);
+        Pack(arrays, Mesh.ArrayType.Normal, nrm);
+        Pack(arrays, Mesh.ArrayType.Color, col);
+        Pack(arrays, Mesh.ArrayType.Index, _indices);
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        var node = new MeshInstance3D { Name = "WinHeightmap", Mesh = mesh, MaterialOverride = mat };
         AddChild(node);
         return node;
     }
@@ -1581,7 +1364,8 @@ public partial class ExpeditionWindow3D : Node3D
         foreach (var (dq, dr) in HexCoord.AxialDirections)
         {
             var (nc, nr) = HexCoord.AxialToOffset(q + dq, r + dr);
-            if (_world.InBounds(nc, nr) && _world.GetTile(nc, nr).IsWater) n++;
+            if (_world.InBounds(nc, nr) && _fog.FogAt(new Vector2I(nc, nr)) != Fog.Hidden
+                && _world.GetTile(nc, nr).IsWater) n++;
         }
         return WaterBankLipPerNeighbor * n;
     }
@@ -1601,9 +1385,9 @@ public partial class ExpeditionWindow3D : Node3D
         return false;
     }
 
-    private void BuildWaterLayer()
+    private MeshInstance3D BuildWaterLayer()
     {
-        if (!EnableWaterPlane || _world == null) return;
+        if (!EnableWaterPlane || _world == null) return null;
 
         // Coverage: every non-Hidden water tile in the field (window + margin
         // rings, so a lake is not sliced at the window edge), the under-fog
@@ -1629,23 +1413,38 @@ public partial class ExpeditionWindow3D : Node3D
             if (_fog.FogAt(c) == Fog.Hidden) continue;
             if (_world.GetTile(c.X, c.Y).IsWater) Claim(c);
         }
-        if (cover.Count == 0) return;
+        // Load the shader and noise even on an inland start. Warm the water
+        // pipeline below the opaque table before the first coastal slide.
+        bool warm = cover.Count == 0 && _waterMat == null;
+        if (warm) cover.Add(_center);
+        if (cover.Count == 0) return null;
 
         ResolveWaterMaterials();
-        if (_waterMat == null) return;   // shader missing; warned inside
+        if (_waterMat == null) return null;   // shader missing; warned inside
 
         var mesh = new ArrayMesh();
-        if (AppendWaterSurface(mesh, cover) < 0) return;
+        if (AppendWaterSurface(mesh, cover) < 0) return null;
 
-        _waterLayer = new MeshInstance3D
+        var water = new MeshInstance3D
         {
             Name = "WinWater",
             Mesh = mesh,
             ExtraCullMargin = 0.5f,   // swell displacement headroom
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
-        _waterLayer.SetSurfaceOverrideMaterial(0, _waterMat);
-        AddChild(_waterLayer);
+        water.SetSurfaceOverrideMaterial(0, _waterMat);
+        if (warm)
+        {
+            water.Name = "WaterWarmup";
+            water.Position = Vector3.Down * 1.5f;
+        }
+        AddChild(water);
+        if (!warm) return water;
+        GetTree().CreateTimer(.4).Timeout += () =>
+        {
+            if (GodotObject.IsInstanceValid(water)) water.QueueFree();
+        };
+        return null;
     }
 
     /// <summary>Append one flat fan (centre + alternating corner/edge-midpoint
@@ -1653,35 +1452,44 @@ public partial class ExpeditionWindow3D : Node3D
     /// cover is empty.</summary>
     private int AppendWaterSurface(ArrayMesh mesh, HashSet<Vector2I> cover)
     {
-        var st = new SurfaceTool();
-        st.Begin(Mesh.PrimitiveType.Triangles);
-        bool any = false;
+        if (cover.Count == 0) return -1;
         float y = WaterSurfaceY;
+        int count = 19 * cover.Count;
+        if (_waterPoints.Length < count)
+        {
+            int capacity = (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)cover.Count);
+            _waterPoints = new Vector3[19 * capacity];
+            _waterColors = new Color[19 * capacity];
+            _waterNormals = new Vector3[19 * capacity];
+            System.Array.Fill(_waterNormals, Vector3.Up);
+            _waterIndices = new int[72 * capacity];
+        }
+        Vector3[] points = _waterPoints;
+        Color[] colors = _waterColors;
+        int[] indices = _waterIndices;
+        int offset = 0, cursor = 0;
 
         // Two-ring fan: centre, mid ring at 0.5R (6), outer ring (12). The
         // baked spill fades are radial fields sampled at vertices; on the old
         // single-ring fan the interpolation rendered a fade hole as a pointed
         // six-star (the "island stars"). The mid ring rounds them off.
-        Vector3[] outer = new Vector3[12];
-        Color[] outerCol = new Color[12];
-        Vector3[] mid = new Vector3[6];
-        Color[] midCol = new Color[6];
-
-        // Godot front faces are CLOCKWISE seen from the front (the combat
-        // water plane learned this the hard way); order numerically so every
-        // triangle faces +Y regardless of loop direction.
-        void Tri(Vector3 a, Color ca, Vector3 b, Color cb, Vector3 c2, Color cc2)
+        void Vertex(int index, Vector3 point)
         {
-            float crossY = (b.Z - a.Z) * (c2.X - a.X) - (b.X - a.X) * (c2.Z - a.Z);
-            if (crossY > 0f) { (b, c2) = (c2, b); (cb, cc2) = (cc2, cb); }
-            st.SetNormal(Vector3.Up); st.SetColor(ca); st.AddVertex(a);
-            st.SetNormal(Vector3.Up); st.SetColor(cb); st.AddVertex(b);
-            st.SetNormal(Vector3.Up); st.SetColor(cc2); st.AddVertex(c2);
+            points[offset + index] = point;
+            colors[offset + index] = WaterVertexColor(point.X, point.Z);
+        }
+
+        void Tri(int i, int j, int k)
+        {
+            Vector3 a = points[offset + i], b = points[offset + j], c = points[offset + k];
+            if ((b.Z - a.Z) * (c.X - a.X) > (b.X - a.X) * (c.Z - a.Z)) (j, k) = (k, j);
+            indices[cursor++] = offset + i;
+            indices[cursor++] = offset + j;
+            indices[cursor++] = offset + k;
         }
 
         foreach (var key in cover)
         {
-            any = true;
             var o = TileOrigin(key.X, key.Y);
             var centre = new Vector3(o.X, y, o.Z);
             for (int i = 0; i < 12; i++)
@@ -1691,28 +1499,32 @@ public partial class ExpeditionWindow3D : Node3D
                 // edge emit the same three points, so seams are watertight.
                 float ang = Mathf.DegToRad(30f * i);
                 float rad = (i % 2 == 0) ? HexR : HexR * 0.8660254f;
-                outer[i] = new Vector3(o.X + Mathf.Cos(ang) * rad, y, o.Z + Mathf.Sin(ang) * rad);
-                outerCol[i] = WaterVertexColor(outer[i].X, outer[i].Z);
+                Vertex(i, new Vector3(o.X + Mathf.Cos(ang) * rad, y, o.Z + Mathf.Sin(ang) * rad));
             }
             for (int k = 0; k < 6; k++)
             {
                 float ang = Mathf.DegToRad(60f * k);
-                mid[k] = new Vector3(o.X + Mathf.Cos(ang) * HexR * 0.5f, y, o.Z + Mathf.Sin(ang) * HexR * 0.5f);
-                midCol[k] = WaterVertexColor(mid[k].X, mid[k].Z);
+                Vertex(12 + k, new Vector3(o.X + Mathf.Cos(ang) * HexR * 0.5f, y, o.Z + Mathf.Sin(ang) * HexR * 0.5f));
             }
-            Color cc = WaterVertexColor(centre.X, centre.Z);
+            Vertex(18, centre);
             for (int k = 0; k < 6; k++)
             {
-                int k1 = (k + 1) % 6;
+                int m = 12 + k, next = 12 + (k + 1) % 6;
                 int e0 = 2 * k, e1 = 2 * k + 1, e2 = (2 * k + 2) % 12;
-                Tri(centre, cc, mid[k], midCol[k], mid[k1], midCol[k1]);
-                Tri(mid[k], midCol[k], outer[e0], outerCol[e0], outer[e1], outerCol[e1]);
-                Tri(mid[k], midCol[k], outer[e1], outerCol[e1], mid[k1], midCol[k1]);
-                Tri(mid[k1], midCol[k1], outer[e1], outerCol[e1], outer[e2], outerCol[e2]);
+                Tri(18, m, next);
+                Tri(m, e0, e1);
+                Tri(m, e1, next);
+                Tri(next, e1, e2);
             }
+            offset += 19;
         }
-        if (!any) return -1;
-        st.Commit(mesh);
+        using var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        Pack(arrays, Mesh.ArrayType.Vertex, System.MemoryExtensions.AsSpan(points, 0, count));
+        Pack(arrays, Mesh.ArrayType.Normal, System.MemoryExtensions.AsSpan(_waterNormals, 0, count));
+        Pack(arrays, Mesh.ArrayType.Color, System.MemoryExtensions.AsSpan(colors, 0, count));
+        Pack(arrays, Mesh.ArrayType.Index, System.MemoryExtensions.AsSpan(indices, 0, cursor));
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh.GetSurfaceCount() - 1;
     }
 
@@ -1895,11 +1707,9 @@ public partial class ExpeditionWindow3D : Node3D
     // actual campus buildings and NPC cities show their paved district
     // lattices (the same thing the atlas renders; NPC layouts come from the
     // SHARED WorldAtlas3D.CityLayoutFor so the two views cannot drift).
-    // Grounds are CACHED per settlement, not rebuilt each step: LoadFromSave
-    // instantiates hundreds of nodes, so a per-move rebuild would hitch. A
-    // grounds appears when any footprint tile is Revealed inside the window,
-    // rebuilds when the revealed count changes (progressive reveals reshape
-    // the contour under it), and is freed when the window slides away.
+    // Build nearby grounds ahead of travel. Only show them once the full
+    // footprint is revealed and the site is known. Resample the contour
+    // before showing a cached grid and release distant grids.
     // Contour: each 1/3-scale child tile samples the smooth field at its own
     // world position, so a hillside city drapes the slope. Read-only scenery;
     // window picking is pure math over the world grid and ignores it.
@@ -1909,7 +1719,35 @@ public partial class ExpeditionWindow3D : Node3D
 
     private const float CityGroundsLift = 0.02f;
     private readonly Dictionary<int, CampusGridManager> _cityGrounds3D = new();
-    private readonly Dictionary<int, int> _cityGroundsSig = new();
+    private readonly Dictionary<int, IEnumerator<int>> _cityLoads = new();
+    private bool _initialCities = true;
+
+    private bool CityVisible(int index)
+        => _cityGrounds3D.TryGetValue(index, out CampusGridManager grounds) && grounds.Visible;
+
+    private void PrepareCityTiles()
+    {
+        foreach (int i in _cityLoads.Keys)
+        {
+            AdvanceCity(i, false);
+            break;
+        }
+    }
+
+    private void AdvanceCity(int i, bool finish)
+    {
+        if (!_cityLoads.TryGetValue(i, out IEnumerator<int> load)) return;
+        ulong start = Time.GetTicksUsec();
+        while (load.MoveNext())
+        {
+            if (!finish && Time.GetTicksUsec() - start >= 1500) return;
+        }
+        load.Dispose();
+        _cityLoads.Remove(i);
+        WorldSettlement city = _world.Settlements[i];
+        if (city.CenterX == _world.HomeX && city.CenterY == _world.HomeY && SaveManager.ActiveSave != null)
+            _cityGrounds3D[i].LoadLandmarks(SaveManager.ActiveSave.HasFlag);
+    }
 
     private void RefreshCityGrounds()
     {
@@ -1922,31 +1760,56 @@ public partial class ExpeditionWindow3D : Node3D
         {
             var s = _world.Settlements[i];
             if (s.Tier != SettlementTier.City) { continue; }
-            // Signature = number of Revealed footprint tiles. Zero (hidden,
-            // silhouette, or window slid away; FogAt is Hidden off-window)
-            // means no grounds; a changed count re-drapes the contour.
-            int sig = 0;
+            int distance = HexCoord.OffsetDistance(_center.X, _center.Y, s.CenterX, s.CenterY);
+            bool known = s.Tiles.Count > 0;
             foreach (var (x, y) in s.Tiles)
-                if (_fog.FogAt(new Vector2I(x, y)) == Fog.Revealed) sig++;
-            bool cached = _cityGrounds3D.TryGetValue(i, out var node);
-            if (sig == 0 || (cached && _cityGroundsSig.GetValueOrDefault(i) != sig))
             {
-                if (cached) { node.QueueFree(); _cityGrounds3D.Remove(i); _cityGroundsSig.Remove(i); }
-                cached = false;
+                if (_fog.FogAt(new Vector2I(x, y)) == Fog.Revealed) continue;
+                known = false;
+                break;
             }
-            if (sig > 0 && !cached)
-                BuildCityGrounds(i, s, sig);
+            if (known && SiteHidden?.Invoke(new Vector2I(s.CenterX, s.CenterY)) == true)
+                known = false;
+            // One extra window of lead time. Hysteresis keeps the grid alive
+            // across a reversal. Never show a partially revealed city.
+            if (!known && distance > WindowRadius * 2)
+            {
+                if (_cityGrounds3D.TryGetValue(i, out CampusGridManager far))
+                {
+                    far.Hide();
+                    if (distance > WindowRadius * 2 + 3)
+                    {
+                        if (_cityLoads.Remove(i, out IEnumerator<int> load)) load.Dispose();
+                        _cityGrounds3D.Remove(i);
+                        Retire(far);
+                    }
+                }
+                continue;
+            }
+            if (!_cityGrounds3D.ContainsKey(i)) BuildCityGrounds(i, s);
+            if (!_cityGrounds3D.TryGetValue(i, out CampusGridManager node)) continue;
+            if (_initialCities || known) AdvanceCity(i, true);
+            if (known && !node.Visible)
+            {
+                Vector3 c = TileOrigin(s.CenterX, s.CenterY);
+                node.Position = new Vector3(c.X, SampleFieldHeight(c.X, c.Z) + CityGroundsLift, c.Z);
+                node.RefreshSceneryContour();
+            }
+            node.Visible = known;
         }
+        _initialCities = false;
     }
 
     private void FreeAllCityGrounds()
     {
-        foreach (var g in _cityGrounds3D.Values) g.QueueFree();
+        foreach (IEnumerator<int> load in _cityLoads.Values) load.Dispose();
+        _cityLoads.Clear();
+        foreach (var g in _cityGrounds3D.Values) Retire(g);
         _cityGrounds3D.Clear();
-        _cityGroundsSig.Clear();
+        _initialCities = true;
     }
 
-    private void BuildCityGrounds(int index, WorldSettlement s, int sig)
+    private void BuildCityGrounds(int index, WorldSettlement s)
     {
         var save = SaveManager.ActiveSave;
         bool isHome = s.CenterX == _world.HomeX && s.CenterY == _world.HomeY;
@@ -1966,6 +1829,8 @@ public partial class ExpeditionWindow3D : Node3D
 
         var grounds = HexField3D.CityGrounds($"WinCityGrounds{index}");
         grounds.ShowNameLabels = false;   // scenery here: no floating tag cloud
+        grounds.Hide();
+        grounds.ProcessMode = ProcessModeEnum.Disabled;
         AddChild(grounds);
         Vector3 c = TileOrigin(s.CenterX, s.CenterY);
         // Transform + height provider BEFORE LoadFromSave (the atlas's rule:
@@ -1979,11 +1844,8 @@ public partial class ExpeditionWindow3D : Node3D
             float lz = (child.Y + child.X * 0.5f) * Mathf.Sqrt(3f) / 3f;
             return SampleFieldHeight(c.X + lx, c.Z + lz) + CityGroundsLift;
         };
-        grounds.LoadFromSave(map, buildings);
-        if (isHome && save != null)
-            grounds.LoadLandmarks(save.HasFlag);
         _cityGrounds3D[index] = grounds;
-        _cityGroundsSig[index] = sig;
+        _cityLoads[index] = grounds.LoadScenery(map, buildings);
     }
 
     // ── Scrying table rig ────────────────────────────────────────────────────
@@ -1998,7 +1860,10 @@ public partial class ExpeditionWindow3D : Node3D
     /// over the tile grid, not physics), so it's purely a visual frame.</summary>
     private void BuildScryingRig()
     {
-        _scryRig?.QueueFree();
+        // The messenger must survive a refresh while the party takes a step.
+        if (_messenger != null && GodotObject.IsInstanceValid(_messenger) && _messenger.GetParent() == _scryRig)
+            _messenger.Reparent(this);
+        Retire(_scryRig);
         _scryRig = new Node3D { Name = "ScryingRig" };
         AddChild(_scryRig);
 
@@ -2092,7 +1957,8 @@ public partial class ExpeditionWindow3D : Node3D
             Add(new OmniLight3D
             {
                 Name = $"Sconce{i}",
-                LightColor = SconceColor, LightEnergy = SconceEnergy, OmniRange = R * 1.4f,
+                LightColor = SconceColor, LightEnergy = SconceEnergy * 4f, OmniRange = R * 1.4f,
+                OmniAttenuation = .68f,
                 ShadowEnabled = false, LightCullMask = RigLayer,
                 Position = sp,
             });
@@ -2132,8 +1998,40 @@ public partial class ExpeditionWindow3D : Node3D
             Position = c + new Vector3(0f, (rimY + tableTopY) * 0.5f, 0f),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
-        // Glowing lip on the barrel's top edge.
-        Add(MakeRing(c + new Vector3(0f, rimY, 0f), R + 0.30f, R + 0.85f, ArcaneGlow, ProjectionRimEnergy));
+        // A narrow line of light sits inside a graduated brass rim.
+        var brass = new StandardMaterial3D
+        {
+            AlbedoColor = UITheme.Gold, Metallic = .48f, Roughness = .38f,
+            EmissionEnabled = true, Emission = UITheme.Gold, EmissionEnergyMultiplier = .34f,
+        };
+        void Band(string name, float radius, float y, float width, Vector3 origin)
+        {
+            Add(new MeshInstance3D
+            {
+                Name = name,
+                Mesh = new TorusMesh { InnerRadius = radius-width, OuterRadius = radius+width,
+                    Rings = 112, RingSegments = 8 },
+                MaterialOverride = brass, Position = origin + Vector3.Up*y,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+        }
+        Band("BrassRim", R+.68f, rimY, .24f, c);
+        Band("LowerRim", R+.78f, tableTopY, .11f, c);
+        Band("FloorInlay", R+3.1f, floorY+.02f, .07f, c);
+        Band("Cornice", chamberR-.4f, floorY+wallH-.85f, .24f, c);
+        Band("Dado", chamberR-.42f, floorY+2f, .13f, c);
+        for (int i = 0; i < 48; i++)
+        {
+            var frame = new Basis(Vector3.Up, i*Mathf.Tau/48);
+            Add(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(.14f, i%4 == 0 ? 1.35f : .52f, .16f) },
+                MaterialOverride = brass, Basis = frame,
+                Position = c + frame.Z*(R+.68f) + Vector3.Up*(rimY-.45f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+        }
+        Add(MakeRing(c + new Vector3(0f, rimY, 0f), R + 0.21f, R + 0.46f, ArcaneGlow, ProjectionRimEnergy));
 
         // Arcane light from the projection. It lights ONLY the rig (cull mask), so
         // the map colours stay as tuned. No shadows (avoids the acne we fixed).
@@ -2160,6 +2058,16 @@ public partial class ExpeditionWindow3D : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
 
+        Add(new MeshInstance3D
+        {
+            Name = "DeskEdging", Mesh = new BoxMesh { Size = new Vector3(7.55f, .11f, 4.32f) },
+            Position = _deskPos + Vector3.Up * (DeskHeight - .17f), MaterialOverride = brass,
+        });
+        Add(new OmniLight3D
+        {
+            Name = "ReadingLight", LightColor = SconceColor, LightEnergy = 3f, OmniRange = 10f,
+            Position = _deskPos + new Vector3(-1.8f, DeskHeight + 2.4f, .6f), LightCullMask = RigLayer,
+        });
         // The chamber door, set into the far wall. Messengers come in through it.
         _doorPos = c + new Vector3(0f, floorY, -(chamberR - 0.8f));
         Add(new MeshInstance3D
@@ -2282,7 +2190,7 @@ public partial class ExpeditionWindow3D : Node3D
     [ExportGroup("Chamber Sun")]
     [Export] public float SunPitchDeg = -34f;        // was -45: a lower sun rakes the relief
     [Export] public float SunYawDeg = -40f;
-    [Export] public float SunEnergy = 1.3f;          // was 1.0
+    [Export] public float SunEnergy = 0.94f;
     [Export] public float SunShadowNormalBias = 2.0f;   // was 3.0; lower lets ridges shade themselves, raise if acne returns
     [Export] public bool ChamberSsao = true;
     [Export] public float SsaoRadius = 1.4f;
@@ -2318,10 +2226,14 @@ public partial class ExpeditionWindow3D : Node3D
 
     private void AnimateLook(float target)
     {
+        _follow?.Kill();
+        _dragging = false;
+        InvalidateHover();
+        TileUnhovered?.Invoke();
         _lookTween?.Kill();
         _lookTween = CreateTween();
         _lookTween.TweenMethod(Callable.From<float>(v => { _lookUp = v; PlaceCamera(); }),
-                               _lookUp, target, LookUpSeconds)
+                               _lookUp, target, ReducedMotion ? 0.01f : LookUpSeconds)
                   .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         _lookTween.Finished += () => EmitSignal(SignalName.LookChanged, target > 0.5f);
     }
@@ -2376,7 +2288,8 @@ public partial class ExpeditionWindow3D : Node3D
             return;
         }
 
-        Vector3 c = new Vector3(_mapCenterX, 0f, _mapCenterZ);
+        // The door, desk and visitor tween all live in chamber coordinates.
+        Vector3 c = new Vector3(_mapCenterX, 0f, _mapCenterZ) - _scryRig.Position;
         Vector3 stand = c + new Vector3(-(_mapDiscR + 4.2f), FloorY, -2.4f);
         _messenger = MakeStandIn(_doorPos, c);
         _messenger.Name = "Messenger";
@@ -2510,6 +2423,11 @@ public partial class ExpeditionWindow3D : Node3D
     private const float MistDeckHeight = FogSlabHeight + 0.12f;
     private const float MistDeckAmp = 0.95f;      // vertex displacement ceiling
     private const int MistMaskRes = 112;
+    private NoiseTexture2D _mistNoise;
+    private ImageTexture _mistMask;
+    private readonly float[] _fogSamples = new float[MistMaskRes * MistMaskRes];
+    private readonly byte[] _fogPixels = new byte[MistMaskRes * MistMaskRes];
+    private readonly Dictionary<string, Shader> _mistShaders = new();
     private const int MistDeckSubdiv = 100;
 
     private const string MistDeckShaderCode = @"
@@ -2650,7 +2568,7 @@ void fragment() {
         if (w <= 0f || h <= 0f) return;
 
         // Bake the hidden mask: 1 = undiscovered (or off-world), 0 = painted.
-        var raw = new float[MistMaskRes * MistMaskRes];
+        float[] raw = _fogSamples;
         for (int j = 0; j < MistMaskRes; j++)
         {
             for (int i = 0; i < MistMaskRes; i++)
@@ -2665,7 +2583,7 @@ void fragment() {
         }
         // One 3×3 box pass: softens the tile-quantised edge so the shaders'
         // smoothsteps have a gradient to ride (wisps at the frontier).
-        var img = Image.CreateEmpty(MistMaskRes, MistMaskRes, false, Image.Format.L8);
+        byte[] pixels = _fogPixels;
         for (int j = 0; j < MistMaskRes; j++)
         {
             for (int i = 0; i < MistMaskRes; i++)
@@ -2681,12 +2599,14 @@ void fragment() {
                     }
                 }
                 float v = sum / n;
-                img.SetPixel(i, j, new Color(v, v, v));
+                pixels[j * MistMaskRes + i] = (byte)(v * 255f);
             }
         }
-        var mask = ImageTexture.CreateFromImage(img);
+        using var img = Image.CreateFromData(MistMaskRes, MistMaskRes, false, Image.Format.L8, pixels);
+        if (_mistMask == null) _mistMask = ImageTexture.CreateFromImage(img);
+        else _mistMask.Update(img);
 
-        var noise = new NoiseTexture2D
+        _mistNoise ??= new NoiseTexture2D
         {
             Noise = new FastNoiseLite
             {
@@ -2704,9 +2624,11 @@ void fragment() {
 
         ShaderMaterial MakeMat(string code)
         {
-            var mat = new ShaderMaterial { Shader = new Shader { Code = code } };
-            mat.SetShaderParameter("hidden_mask", mask);
-            mat.SetShaderParameter("noise_tex", noise);
+            if (!_mistShaders.TryGetValue(code, out Shader shader))
+                _mistShaders[code] = shader = new Shader { Code = code };
+            var mat = new ShaderMaterial { Shader = shader };
+            mat.SetShaderParameter("hidden_mask", _mistMask);
+            mat.SetShaderParameter("noise_tex", _mistNoise);
             mat.SetShaderParameter("mask_min", new Vector2(_fieldMin.X, _fieldMin.Y));
             mat.SetShaderParameter("mask_size", new Vector2(w, h));
             // Scrying-disc clip: BuildHeightmapSurface ran just before us and
@@ -2789,15 +2711,103 @@ void fragment() {
 
     // ── Rivers & roads (edge masks) ──────────────────────────────────────────
 
-    /// <summary>Rivers and roads are 6-bit EDGE masks on WorldTile. For each tile draw a strip from
-    /// its CENTRE out to each active edge midpoint. The neighbour draws its own half, so the two
-    /// meet and the path runs continuously THROUGH the tiles (matching the 2D map) rather than as
-    /// dashes on the boundaries. Per-instance X scale carries each segment's length. Fogged tiles
-    /// and open water are skipped (no river drawn across a lake).</summary>
+    private static readonly Color ChannelColor = Hex3DPalette.RiverWater.Lightened(0.16f);
+    private readonly HashSet<Vector2I> _crossingApproaches = new();
+    private const float CrossingBend = 0.68f;
+    private bool _showCrossingSamples;
+
+    private static bool IsCrossing(WorldTile other, int reverse, bool road)
+    {
+        int bit = 1 << reverse;
+        return !other.IsWater && (other.RiverEdges & bit) != 0 && ((other.RoadEdges & bit) != 0) == road;
+    }
+
+    private void BuildCrossing(Vector3 mid, Vector3 along, Vector3 across, bool bridge,
+        List<(Transform3D, Color)> spans, List<(Transform3D, Color)> stones,
+        List<(Transform3D, Color)> samples)
+    {
+        var basis = new Basis(along, Vector3.Up, across);
+        Vector3 Ground(float distance, float lateral = 0f)
+        {
+            Vector3 point = mid + along * distance + across * lateral;
+            point.Y = SampleFieldHeight(point.X, point.Z);
+            return point;
+        }
+
+        if (_showCrossingSamples)
+        {
+            for (int i = -4; i <= 4; i++)
+            {
+                Vector3 point = Ground(i * 0.13f);
+                samples.Add((new Transform3D(basis * Basis.FromScale(new Vector3(0.035f, 0.42f, 0.035f)),
+                    point + Vector3.Up * 0.21f), i == 4 ? UITheme.Danger : UITheme.Gold));
+            }
+        }
+
+        Color stone = Hex3DPalette.TerrainColor(TT.Mountain).Lightened(0.62f);
+        if (!bridge)
+        {
+            // The shallow patch covers the dark banks. Stones sit above the water.
+            stones.Add((new Transform3D(basis * Basis.FromScale(new Vector3(0.62f, 0.045f, 0.46f)),
+                Ground(0) + Vector3.Up * 0.055f), ChannelColor.Lightened(0.08f)));
+            for (int i = -2; i <= 2; i++)
+            {
+                Vector3 point = Ground(i * 0.145f, i % 2 == 0 ? 0.04f : -0.04f);
+                stones.Add((new Transform3D(basis * Basis.FromScale(new Vector3(0.13f, 0.105f, 0.19f)),
+                    point + Vector3.Up * 0.073f), stone));
+            }
+            return;
+        }
+
+        Color timber = Hex3DPalette.RoadStroke.Darkened(0.42f);
+        Vector3 Deck(float t)
+        {
+            float arch = 0.16f * (1f - t * t);
+            return Ground(t * 0.52f) + Vector3.Up * (0.065f + arch);
+        }
+
+        // Fit each course and its raised kerbs to the slope of the deck.
+        for (int i = 0; i < 10; i++)
+        {
+            Vector3 start = Deck(i * 0.2f - 1f);
+            Vector3 end = Deck((i + 1) * 0.2f - 1f);
+            Vector3 tangent = (end - start).Normalized();
+            var frame = new Basis(tangent, across.Cross(tangent), across);
+            float length = start.DistanceTo(end);
+            Vector3 center = (start + end) * 0.5f;
+            var plank = new Vector3(length, 0.065f, 0.42f);
+            spans.Add((new Transform3D(frame * Basis.FromScale(plank), center),
+                Hex3DPalette.RoadStroke.Lightened(i % 2 == 0 ? 0.34f : 0.22f)));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var curb = new Vector3(length + 0.006f, 0.11f, 0.055f);
+                Vector3 pos = center + across * (side * 0.19f) + Vector3.Up * 0.05f;
+                spans.Add((new Transform3D(frame * Basis.FromScale(curb), pos), timber));
+                if (i == 0 || i == 9)
+                {
+                    var post = new Vector3(0.09f, 0.31f, 0.09f);
+                    spans.Add((new Transform3D(basis * Basis.FromScale(post), pos + Vector3.Up * 0.04f), timber));
+                }
+            }
+        }
+    }
+
+    /// <summary>Build half ribbons from mirrored edge masks. Only a revealed
+    /// pair of land tiles can own a crossing.</summary>
     private void RebuildEdges()
     {
-        _riverLayer?.QueueFree();
-        _roadLayer?.QueueFree();
+        Retire(_riverLayer);
+        Retire(_roadLayer);
+        (_riverLayer, _roadLayer) = BuildEdges();
+    }
+
+    private (MeshInstance3D river, MeshInstance3D road) BuildEdges()
+    {
+        var spans = new List<(Transform3D, Color)>();
+        var stones = new List<(Transform3D, Color)>();
+        var samples = new List<(Transform3D, Color)>();
+        var pools = new List<(Transform3D, Color)>();
+        _crossingApproaches.Clear();
         // Rivers and roads are ground-following ribbons: every vertex re-heighted
         // by SampleGround (the unified heightmap field), so strokes lie ON the
         // surface.
@@ -2806,7 +2816,7 @@ void fragment() {
 
         foreach (var c in _windowTiles)
         {
-            if (_fog.FogAt(c) == Fog.Hidden) continue;
+            if (_fog.FogAt(c) != Fog.Revealed) continue;
             var tile = _world.GetTile(c.X, c.Y);
             if (tile.IsWater) continue;                          // no rivers/roads over open water
             if ((tile.RiverEdges | tile.RoadEdges) == 0) continue;
@@ -2836,10 +2846,43 @@ void fragment() {
                 Vector3 edgeMid = new Vector3((center.X + nbr.X) * 0.5f,
                                               (TileHeight(c) + nbrH) * 0.5f + 0.03f,
                                               (center.Z + nbr.Z) * 0.5f);
-                if (riv)
+                var neighbour = new Vector2I(nc, nr);
+                if (riv && InWindow(neighbour) && _fog.FogAt(c) == Fog.Revealed
+                    && _fog.FogAt(neighbour) == Fog.Revealed
+                    && IsCrossing(_world.GetTile(nc, nr), (i + 3) % 6, road))
+                {
+                    // Both halves meet perpendicular to travel. Opposite travel
+                    // directions put the two control points on opposite banks.
+                    Vector3 along = (nbr - TileOrigin(c.X, c.Y)).Normalized();
+                    Vector3 across = along.Cross(Vector3.Up);
+                    Vector3 control = edgeMid + across * CrossingBend;
+                    riverTiles.Add((control, new List<Vector3> { center, edgeMid }, ground));
+                    _crossingApproaches.Add(c);
+                    // Own the span by the lower world index, independent of the window.
+                    if (c.Y < nr || (c.Y == nr && c.X < nc))
+                    {
+                        BuildCrossing(edgeMid, along, across, road, spans, stones, samples);
+                    }
+                    if (road)
+                    {
+                        // Stop the road under the first planks, leaving the channel clear.
+                        edgeMid -= along * 0.45f;
+                    }
+                }
+                else if (riv)
+                {
                     (riverMids ??= new List<Vector3>()).Add(edgeMid);
+                }
                 if (road)
                     (roadMids ??= new List<Vector3>()).Add(edgeMid);
+            }
+            if (_crossingApproaches.Contains(c))
+            {
+                // Round off the ends and weld incoming bends at confluences.
+                Vector3 pool = center;
+                pool.Y = ground(pool) + 0.055f;
+                pools.Add((new Transform3D(Basis.FromScale(new Vector3(0.34f, 0.026f, 0.34f)), pool),
+                    ChannelColor.Darkened(0.18f)));
             }
             if (riverMids != null)
                 riverTiles.Add((center, riverMids, ground));
@@ -2847,30 +2890,75 @@ void fragment() {
                 roadTiles.Add((center, roadMids, ground));
         }
 
-        _riverLayer = new MeshInstance3D
+        var riverLayer = new MeshInstance3D
         {
             Name = "WinRivers",
             // Stage 2d: lift raised; covers inter-sample pokes on fan creases.
-            Mesh = RiverMesh.Build(riverTiles, 0.30f, Hex3DPalette.RiverWater, Hex3DPalette.RiverBank,
-                                   lift: 0.06f, meanderScale: 1f),
-            MaterialOverride = PainterlyPrism.RiverMaterial(),
+            Mesh = RiverMesh.Build(riverTiles, 0.37f, ChannelColor, Hex3DPalette.RiverBank,
+                                   lift: 0.06f, meanderScale: 0.14f),
+            // The ribbon carries pigment in vertex colours. The lake shader
+            // interprets those channels as shore distance and depth.
+            MaterialOverride = new StandardMaterial3D
+            {
+                VertexColorUseAsAlbedo = true,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            },
         };
-        AddChild(_riverLayer);
-        _roadLayer = new MeshInstance3D
+        AddChild(riverLayer);
+        var roadLayer = new MeshInstance3D
         {
             Name = "WinRoads",
             // Roads: narrow, barely-winding, matte earth. Same ground-following
             // builder so they hug the welded terrain exactly like the rivers.
-            Mesh = RiverMesh.Build(roadTiles, 0.15f, Hex3DPalette.RoadStroke,
-                                   Hex3DPalette.RoadStroke.Darkened(0.2f),
-                                   lift: 0.055f, meanderScale: 0.3f),
+            Mesh = RiverMesh.Build(roadTiles, 0.24f, Hex3DPalette.RoadStroke.Lightened(0.24f),
+                                   Hex3DPalette.RoadStroke.Darkened(0.12f),
+                                   lift: 0.055f, meanderScale: 0.18f),
             MaterialOverride = new StandardMaterial3D
             {
                 VertexColorUseAsAlbedo = true,
                 Roughness = 0.95f,
             },
         };
-        AddChild(_roadLayer);
+        AddChild(roadLayer);
+
+        // Parent all edge batches to the river layer for the same refresh lifetime.
+        void Batch(string name, List<(Transform3D, Color)> pieces, Mesh mesh, bool unshaded = false)
+        {
+            if (pieces.Count == 0) return;
+            mesh.SurfaceSetMaterial(0, new StandardMaterial3D
+            {
+                VertexColorUseAsAlbedo = true,
+                ShadingMode = unshaded ? BaseMaterial3D.ShadingModeEnum.Unshaded
+                                       : BaseMaterial3D.ShadingModeEnum.PerPixel,
+            });
+            riverLayer.AddChild(HexField3D.DecoLayer(name, pieces, mesh, 0.6f));
+        }
+
+        Batch("RiverPools", pools, new CylinderMesh { RadialSegments = 12, Rings = 1, Height = 1f }, true);
+        Batch("BridgeTimber", spans, new BoxMesh());
+        Batch("FordStones", stones, new CylinderMesh { RadialSegments = 7, Rings = 1, Height = 1f });
+        Batch("CrossingSamples", samples, new BoxMesh(), true);
+        if (roadTiles.Count > 0)
+        {
+            roadLayer.AddChild(new MeshInstance3D
+            {
+                Name = "RoadShoulder",
+                Mesh = RiverMesh.Build(roadTiles, 0.36f, Hex3DPalette.RoadStroke,
+                    Hex3DPalette.RoadStroke.Darkened(0.36f), 0.033f, 0.18f),
+                MaterialOverride = roadLayer.MaterialOverride,
+            });
+        }
+        if (riverTiles.Count > 0)
+        {
+            riverLayer.AddChild(new MeshInstance3D
+            {
+                Name = "DampBanks",
+                Mesh = RiverMesh.Build(riverTiles, 0.49f, Hex3DPalette.RiverBank,
+                    Hex3DPalette.RoadStroke.Darkened(0.42f), 0.035f, 0.14f),
+                MaterialOverride = roadLayer.MaterialOverride,
+            });
+        }
+        return (riverLayer, roadLayer);
     }
 
     /// <summary>A tile's height as it actually RENDERS: hidden tiles sit at the
@@ -2958,10 +3046,83 @@ void fragment() {
 
     // ── Decorations (revealed land only) ─────────────────────────────────────
 
+    // Keep two thresholds per band so a small wheel correction cannot flash foliage.
+    private void UpdateDressingDistance(float distance)
+    {
+        bool near = distance < (_showDressing ? 23f : 21f);
+        bool groves = distance < (_showGroveDetails ? 31f : 29f);
+        if (near != _showDressing)
+        {
+            _showDressing = near;
+            foreach (Node3D layer in _nearDressing) layer.Visible = near;
+        }
+        if (groves != _showGroveDetails)
+        {
+            _showGroveDetails = groves;
+            foreach (Node3D layer in _groveDetails) layer.Visible = groves;
+        }
+    }
+
+    // Stay inside the inscribed disc of the hex. Neighbours can then be
+    // generated independently, including at either edge of a streamed window.
+    private static bool ClearOfRoute(WorldTile tile, Vector3 offset, float radius)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            int bit = 1 << i;
+            if (((tile.RiverEdges | tile.RoadEdges) & bit) == 0) continue;
+            Vector3 edge = HexField3D.EdgeStep(i) * 0.5f;
+            Vector3 nearest = edge * Mathf.Clamp(offset.Dot(edge) / edge.LengthSquared(), 0f, 1f);
+            if (offset.DistanceTo(nearest) < radius + 0.22f) return false;
+            if ((tile.RiverEdges & bit) == 0) continue;
+            // Reserve the outside bend as well as the straight approach.
+            Vector3 control = edge + edge.Normalized().Cross(Vector3.Up) * CrossingBend;
+            for (int j = 1; j < 8; j++)
+            {
+                float u = j / 8f;
+                Vector3 channel = control * (2f * u * (1f - u)) + edge * (u * u);
+                if (offset.DistanceTo(channel) < radius + 0.27f) return false;
+            }
+        }
+        return true;
+    }
+
+    private bool SeatProp(ref Vector3 point, float radius, float tolerance)
+    {
+        float low = SampleFieldHeight(point.X, point.Z);
+        float high = low;
+        for (int i = 0; i < 4; i++)
+        {
+            float x = point.X + (i % 2 == 0 ? radius : -radius);
+            float z = point.Z + (i < 2 ? radius : -radius);
+            float h = SampleFieldHeight(x, z);
+            low = Mathf.Min(low, h);
+            high = Mathf.Max(high, h);
+        }
+        point.Y = low - 0.015f;
+        return high - low <= tolerance;
+    }
+
     private void RebuildDecorations()
     {
-        foreach (var d in _decor) d.QueueFree();
+        foreach (var d in _decor) Retire(d);
         _decor.Clear();
+        _nearDressing.Clear();
+        _groveDetails.Clear();
+        var landmarks = new Dictionary<ExpeditionMiniatures.Region, List<(Transform3D, Color)>>();
+        void Place(ExpeditionMiniatures.Region style, Basis facing, Vector3 pos)
+        {
+            if (!landmarks.TryGetValue(style, out var copies))
+                landmarks.Add(style, copies = new List<(Transform3D, Color)>());
+            copies.Add((new Transform3D(facing, pos), Colors.White));
+        }
+
+        var walls = new List<(Transform3D, Color)>();
+        var roofs = new List<(Transform3D, Color)>();
+        var trunks = new List<(Transform3D, Color)>();
+        var outcrops = new List<(Transform3D, Color)>();
+        var saplings = new List<(Transform3D, Color)>();
+        var crops = new List<(Transform3D, Color)>();
         var broadleaf = new List<(Transform3D, Color)>();
         var conifers = new List<(Transform3D, Color)>();
         var peaks = new List<(Transform3D, Color)>();
@@ -2980,27 +3141,161 @@ void fragment() {
             var basePos = TileOrigin(c.X, c.Y);
             // Props stand on the smooth heightmap surface, not the flat tile height.
             float GroundAt(Vector3 p) => SampleGround(c, p);
-            if (t.Terrain == TT.Forest)
+            if (SeepTile?.Invoke(c) == true && t.RoadEdges == 0 && t.SettlementIndex < 0 && Hash(c, 220) % 3 == 0)
             {
-                // A5: canopy blob clusters (base-origin, placed AT ground height),
-                // 60/40 broadleaf/conifer by hash, random yaw against clone read.
-                int n = 2 + (int)(Hash(c, 1) % 2);
-                for (int i = 0; i < n; i++)
+                Vector3 stem = basePos + new Vector3(.44f, 0, -.27f);
+                stem.Y = GroundAt(stem);
+                for (int j = -1; j <= 1; j++)
                 {
-                    float a = H01(Hash(c, (uint)(7 + i))) * Mathf.Tau;
-                    float rad = H01(Hash(c, (uint)(31 + i))) * 0.55f;
-                    float s = 0.55f + H01(Hash(c, (uint)(53 + i))) * 0.55f;
-                    var pos = basePos + new Vector3(Mathf.Cos(a) * rad, 0f, Mathf.Sin(a) * rad);
-                    pos.Y = GroundAt(pos) - 0.03f;
-                    var yaw = new Basis(Vector3.Up, H01(Hash(c, (uint)(97 + i))) * Mathf.Tau);
-                    var xf = new Transform3D(yaw * Basis.FromScale(new Vector3(s, s, s)), pos);
-                    if (Hash(c, (uint)(71 + i)) % 10 < 6)
-                        broadleaf.Add((xf, Jitter(new Color(0.21f, 0.35f, 0.15f), c, 0.12f)));
-                    else
-                        conifers.Add((xf, Jitter(new Color(0.13f, 0.25f, 0.15f), c, 0.10f)));
+                    var fork = new Basis(Vector3.Back, j * .48f);
+                    trunks.Add((new Transform3D(fork * Basis.FromScale(new Vector3(.032f, .24f, .032f)),
+                        stem + fork.Y * .12f), UITheme.Violet.Darkened(.44f)));
                 }
             }
-            else if (t.Terrain == TT.Hills && Hash(c, 4) % 10 < 4)
+            ExpeditionMiniatures.Region art = ArtFor(t);
+            // Town houses occupy alternating lots around an open entrance.
+            // City grounds already supply their own buildings.
+            if (t.SettlementIndex >= 0 && t.SettlementIndex < _world.Settlements.Count)
+            {
+                WorldSettlement town = _world.Settlements[t.SettlementIndex];
+                if (town.Tier != SettlementTier.Town || SiteHidden?.Invoke(c) == true) continue;
+                int built = 0;
+                int first = (int)(Hash(c, 301) % 12);
+                for (int lot = 0; lot < 11 && built < 4; lot++)
+                {
+                    float angle = (first + lot) * Mathf.Pi / 6f;
+                    var yaw = new Basis(Vector3.Up, angle);
+                    Vector3 offset = yaw.X * 0.59f;
+                    if (!ClearOfRoute(t, offset, 0.21f)) continue;
+                    Vector3 pos = basePos + offset;
+                    if (!SeatProp(ref pos, 0.13f, 0.12f)) continue;
+                    bool tower = built == 0 && town.CenterX == c.X && town.CenterY == c.Y;
+                    if (tower && art != null)
+                    {
+                        Place(art, yaw * Basis.FromScale(Vector3.One * .8f), pos);
+                        built++;
+                        lot++;
+                        continue;
+                    }
+                    float height = tower ? 0.52f : 0.21f + 0.07f * H01(Hash(c, (uint)(303 + lot)));
+                    var size = new Vector3(0.24f, height, 0.23f);
+                    walls.Add((new Transform3D(yaw * Basis.FromScale(size), pos + Vector3.Up * height * 0.5f),
+                        art?.Wall ?? Hex3DPalette.TerrainColor(TT.Ruins).Lightened(0.44f)));
+                    float rise = tower ? 0.29f : (art?.Pitch ?? 0.16f);
+                    var roof = new Vector3(0.43f, rise, 0.41f);
+                    var ridge = new Basis(Vector3.Up, angle + Mathf.Pi / 4f);
+                    roofs.Add((new Transform3D(ridge * Basis.FromScale(roof), pos + Vector3.Up * (height + rise * 0.5f)),
+                        tower ? Hex3DPalette.RiverBank : Jitter(art?.Trim ?? new Color(0.62f, 0.28f, 0.16f), c, 0.18f)));
+                    built++;
+                    lot++; // Leave the next lot clear of the eaves.
+                }
+                continue;
+            }
+            if (t.PoiIndex >= 0 || _overlay.OverlayAt(c).Poi != OverworldHex.POIType.None) continue;
+
+            // Stagger candidate lots in world space so sliding the window cannot move a landmark.
+            if (art != null && (c.X + 2 * c.Y) % 5 == 0 && (c.Y + c.X) % 3 == 0
+                && t.RiverEdges == 0 && t.SpringEdges == 0 && t.RoadEdges == 0
+                && t.Terrain is not (TT.Mountain or TT.Volcanic)
+                && !_crossingApproaches.Contains(c) && SeepTile?.Invoke(c) != true
+                && (FieldMark?.Invoke(c) ?? 0) == 0)
+            {
+                var facing = new Basis(Vector3.Up, H01(Hash(c, 377)) * Mathf.Tau);
+                Vector3 pos = basePos + facing.X * .51f;
+                if (SeatProp(ref pos, .12f, .095f))
+                {
+                    Place(art, facing * Basis.FromScale(Vector3.One * .72f), pos);
+                    continue;
+                }
+            }
+
+            bool forest = t.Terrain == TT.Forest;
+            bool bank = t.RiverEdges != 0 && t.Terrain is TT.Grassland or TT.Marsh or TT.Swamp;
+            if (forest || bank)
+            {
+                // Opposing groups leave the centre open for travellers. The first
+                // accepted crown survives at survey zoom even on a narrow bank.
+                float bearing = H01(Hash(c, 7)) * Mathf.Tau;
+                int planted = 0;
+                for (int i = 0; i < 6 && planted < (forest ? 4 : 2); i++)
+                {
+                    float angle = bearing + i * Mathf.Pi / 3f;
+                    var offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.57f;
+                    float scale = 0.44f + H01(Hash(c, (uint)(53 + i))) * 0.12f;
+                    if (!ClearOfRoute(t, offset, bank ? 0.20f : 0.29f)) continue;
+                    Vector3 pos = basePos + offset;
+                    if (!SeatProp(ref pos, 0.08f, 0.14f)) continue;
+                    bool pine = forest && Hash(c, (uint)(71 + i)) % 10 < 3;
+                    bool extra = planted >= 2;
+                    float width = bank ? 0.36f : scale;
+                    var yaw = new Basis(Vector3.Up, H01(Hash(c, (uint)(97 + i))) * Mathf.Tau);
+                    var size = new Vector3(width, scale * 1.32f, width);
+                    float lift = extra ? -0.06f : 0.09f;
+                    if (WeatherAtTile?.Invoke(c) == WeatherType.Gale)
+                    {
+                        Vector2 wind = FrontWind(c, WeatherType.Gale);
+                        yaw = new Basis(new Vector3(wind.Y, 0, -wind.X), .24f) * yaw;
+                    }
+                    var tree = new Transform3D(yaw * Basis.FromScale(size), pos + Vector3.Up * lift);
+                    Color leaves = Hex3DPalette.TerrainColor(TT.Forest).Lerp(
+                        Hex3DPalette.TerrainColor(TT.Tundra), 0.16f + 0.3f * H01(Hash(c, (uint)(321 + i))));
+                    if (art != null) leaves = leaves.Lerp(art.Ground, .32f);
+                    if (extra)
+                        saplings.Add((tree, leaves));
+                    else
+                    {
+                        trunks.Add((new Transform3D(Basis.FromScale(new Vector3(0.085f, 0.32f, 0.085f)),
+                            pos + Vector3.Up * 0.15f), Hex3DPalette.RoadStroke.Darkened(0.53f)));
+                        if (pine) conifers.Add((tree, leaves.Darkened(0.3f)));
+                        else broadleaf.Add((tree, leaves));
+                    }
+                    planted++;
+                }
+                continue;
+            }
+
+            // Keep other scatter off junctions and channels, including the
+            // road shoulders. Hills carry small, partly buried rock groups.
+            if ((t.RoadEdges | t.RiverEdges) != 0) continue;
+            if (t.Terrain == TT.Grassland && Hash(c, 351) % 3 != 0
+                && HexField3D.AnyNeighbor(c.X, c.Y, (x, y) => _world.InBounds(x, y)
+                    && _fog.FogAt(new Vector2I(x, y)) == Fog.Revealed
+                    && _world.GetTile(x, y).SettlementIndex >= 0))
+            {
+                var rows = new Basis(Vector3.Up, Mathf.Pi / 6f);
+                for (int row = 0; row < 4; row++)
+                {
+                    Vector3 pos = basePos + rows.X * 0.42f + rows.Z * (row - 1.5f) * 0.16f;
+                    if (!SeatProp(ref pos, 0.2f, 0.065f)) continue;
+                    Color tint = row == 0 ? Hex3DPalette.TerrainColor(TT.Forest)
+                                          : Hex3DPalette.TerrainColor(TT.Desert);
+                    var size = new Vector3(0.48f, row == 0 ? 0.14f : 0.085f, 0.12f);
+                    crops.Add((new Transform3D(rows * Basis.FromScale(size), pos + Vector3.Up * size.Y * 0.5f),
+                        Jitter(tint, c, 0.12f)));
+                }
+                continue;
+            }
+            if (t.Terrain == TT.Hills || (t.Terrain == TT.Grassland && Hash(c, 341) % 9 == 0))
+            {
+                float slopeX = GroundAt(basePos + Vector3.Right * 0.5f) - GroundAt(basePos - Vector3.Right * 0.5f);
+                float slopeZ = GroundAt(basePos + Vector3.Back * 0.5f) - GroundAt(basePos - Vector3.Back * 0.5f);
+                if (Mathf.Abs(slopeX) + Mathf.Abs(slopeZ) > 0.09f || Hash(c, 342) % 3 == 0)
+                {
+                    var slope = new Basis(Vector3.Up, Mathf.Atan2(-slopeZ, slopeX));
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector3 pos = basePos + slope.X * (0.43f + 0.07f * i) + slope.Z * (i - 1) * 0.15f;
+                        if (!SeatProp(ref pos, 0.08f, 0.18f)) continue;
+                        float height = (i == 1 ? 0.34f : 0.2f) * (0.8f + 0.4f * H01(Hash(c, (uint)(343 + i))));
+                        var cut = slope * new Basis(Vector3.Forward, 0.14f * (i + 1));
+                        var size = new Vector3(0.23f, height, 0.21f);
+                        outcrops.Add((new Transform3D(cut * Basis.FromScale(size), pos + Vector3.Up * height * 0.35f),
+                            Jitter(Hex3DPalette.TerrainColor(TT.Mountain).Lightened(0.22f), c, 0.2f)));
+                    }
+                    continue;
+                }
+            }
+            if (t.Terrain == TT.Hills && Hash(c, 4) % 10 < 4)
             {
                 // Shrub clumps on hills (window-only): breaks the big gold fields
                 // at walking zoom. The atlas reads hills fine at survey distance.
@@ -3086,7 +3381,8 @@ void fragment() {
                                Jitter(new Color(0.80f, 0.70f, 0.50f), c, 0.08f)));
                 }
             }
-            else if ((t.Terrain == TT.Swamp || t.Terrain == TT.Marsh) && Hash(c, 191) % 10 < 6)
+            else if ((t.Terrain == TT.Swamp || t.Terrain == TT.Marsh)
+                     && !_crossingApproaches.Contains(c) && Hash(c, 191) % 10 < 6)
             {
                 // Reed clusters: thin dark cones leaning slightly, wetland tone.
                 int n = 2 + (int)(Hash(c, 193) % 3);
@@ -3122,24 +3418,44 @@ void fragment() {
                 }
             }
         }
+        foreach (var entry in landmarks)
+            _decor.Add(MakeDecoLayer("Region_" + entry.Key.Id, entry.Value,
+                ExpeditionMiniatures.Landmark(entry.Key), .95f));
         _decor.Add(MakeDecoLayer("WinBroadleaf", broadleaf, PainterlyProps.BroadleafCanopy(), 1.3f));
         _decor.Add(MakeDecoLayer("WinConifers", conifers, PainterlyProps.ConiferCanopy(), 1.4f));
         _decor.Add(MakeDecoLayer("WinPeaks", peaks, PainterlyProps.PeakCone(0.34f, 0.9f), 1.6f));
         // Primitive prop meshes need the shared gouache material explicitly,
         // or MultiMesh instance colours are ignored and everything is white.
         var propMat = PainterlyProps.SharedPropMaterial();
-        _decor.Add(MakeDecoLayer("WinFlecks", tuftFlecks,
+        var box = new BoxMesh { Material = propMat };
+        _groveDetails.Add(MakeDecoLayer("WinCrops", crops, box, 0.4f));
+        _decor.Add(MakeDecoLayer("WinHouses", walls, box, 0.65f));
+        _decor.Add(MakeDecoLayer("WinRoofs", roofs, new CylinderMesh
+        {
+            TopRadius = 0f, BottomRadius = 0.5f, Height = 1f, RadialSegments = 4, Rings = 0, Material = propMat,
+        }, 0.5f));
+        _decor.Add(MakeDecoLayer("WinTrunks", trunks, box, 0.4f));
+        _decor.Add(MakeDecoLayer("WinOutcrops", outcrops, new CylinderMesh
+        {
+            TopRadius = 0.34f, BottomRadius = 0.55f, Height = 1f, RadialSegments = 5, Rings = 0, Material = propMat,
+        }, 0.55f));
+        _groveDetails.Add(MakeDecoLayer("WinSaplings", saplings, PainterlyProps.BroadleafCanopy(), 1f));
+        _nearDressing.Add(MakeDecoLayer("WinFlecks", tuftFlecks,
             new SphereMesh { Radius = 0.05f, Height = 0.07f, RadialSegments = 6, Rings = 3, Material = propMat }, 0.2f));
         _decor.Add(MakeDecoLayer("WinDunes", dunes,
             new SphereMesh { Radius = 0.5f, Height = 0.5f, RadialSegments = 10, Rings = 5, Material = propMat }, 1.2f));
         // NOT PainterlyProps.PeakCone: that factory caches its FIRST call's
         // dimensions, so asking it for a thin reed
         // cone would silently return the mountain spire. Fresh mesh instead.
-        _decor.Add(MakeDecoLayer("WinReeds", reeds,
+        _nearDressing.Add(MakeDecoLayer("WinReeds", reeds,
             new CylinderMesh { TopRadius = 0f, BottomRadius = 0.05f, Height = 0.4f,
                                RadialSegments = 5, Rings = 0, Material = propMat }, 0.8f));
-        _decor.Add(MakeDecoLayer("WinStones", stones,
+        _nearDressing.Add(MakeDecoLayer("WinStones", stones,
             new BoxMesh { Size = new Vector3(0.16f, 0.20f, 0.13f), Material = propMat }, 0.5f));
+        _decor.AddRange(_nearDressing);
+        _decor.AddRange(_groveDetails);
+        foreach (Node3D layer in _nearDressing) layer.Visible = _showDressing;
+        foreach (Node3D layer in _groveDetails) layer.Visible = _showGroveDetails;
     }
 
     private MultiMeshInstance3D MakeDecoLayer(string name, List<(Transform3D, Color)> items, Mesh mesh, float meshExtent)
@@ -3153,8 +3469,12 @@ void fragment() {
 
     private void RebuildMarkers()
     {
-        foreach (var m in _markers) m.QueueFree();
+        foreach (var m in _markers) Retire(m);
         _markers.Clear();
+        _siteDetails.Clear();
+        _magicDetails.Clear();
+        _siteNames.Clear();
+        _inspection.Clear();
         foreach (var c in _windowTiles)
         {
             if (_fog.FogAt(c) != Fog.Revealed) continue;   // silhouette hides contents (G2)
@@ -3165,34 +3485,41 @@ void fragment() {
                 AddFieldMark(c, fieldMark);
             }
             if (ov.Poi == OverworldHex.POIType.None || ov.Consumed) continue;
-            // An unknown site is a pale ring, not a dab: a shape of its own, so it is not taken
-            // for a province-edge mark or a patrol's path (2026-11-10).
-            bool siteHidden = SiteHidden != null && SiteHidden(c);
-            var col = siteHidden ? UITheme.TextPrimary : PoiColor(ov.Poi);
-            var pos = TileOrigin(c.X, c.Y); pos.Y = TileHeight(c) + 0.9f;
-            _markers.Add(AddChildReturn(new MeshInstance3D
+            bool hidden = SiteHidden?.Invoke(c) == true;
+            Site kind = hidden ? Site.None : ov.Poi;
+            Vector3 pos = TileOrigin(c.X, c.Y);
+            bool occupied = c == _party;
+            if (occupied) pos += new Vector3(-0.53f, 0f, -0.36f);
+            pos.Y = SampleGround(c, pos) + 0.025f;
+            WorldTile tile = _world.GetTile(c.X, c.Y);
+            bool hasTown = kind == Site.Settlement && tile.SettlementIndex >= 0
+                && tile.SettlementIndex < _world.Settlements.Count
+                && (CityVisible(tile.SettlementIndex)
+                    || _world.Settlements[tile.SettlementIndex].Tier == SettlementTier.Town);
+            if (!hasTown)
             {
-                // A7: flattened paint-dab, matching the atlas's POI language.
-                Mesh = siteHidden
-                    ? (Mesh)new TorusMesh { InnerRadius = 0.2f, OuterRadius = 0.36f, Rings = 18, RingSegments = 8 }
-                    : new SphereMesh { Radius = 0.32f, Height = 0.24f, RadialSegments = 10, Rings = 6 },
-                // NoDepthTest so a marker is never hidden behind a taller tile at this shallow angle.
-                // That is the "markers don't reliably appear" fix. It reads through terrain like a map pin.
-                MaterialOverride = new StandardMaterial3D
-                { AlbedoColor = col, EmissionEnabled = true, Emission = col, EmissionEnergyMultiplier = 0.4f, NoDepthTest = true },
-                Position = pos,
-            }));
-
-            // Frontier lures and the warfront objective (2026-10-30): a column of
-            // light that stands above the mist, with the place's signal over it.
-            // The 2D hex drew these as a glow and ring; this view drew them as
-            // ordinary dabs, so the horizon pull never reached 3D play.
-            if (ov.Landmark)
-            {
-                AddLureBeacon(c, ov, pos);
+                _markers.Add(AddChildReturn(new MeshInstance3D
+                {
+                    Name = hidden ? "ClosedSeal" : $"Site{kind}",
+                    Mesh = ExpeditionMiniatures.SiteMesh(kind, PoiColor(kind)),
+                    Position = pos,
+                    Scale = Vector3.One * (occupied ? 0.63f : 1f),
+                }));
             }
+
+            bool tracked = ov.Objective || kind == Site.Objective || (!hidden && LureIsProject?.Invoke(c) == true);
+            if (tracked)
+                AddLeadRingMesh(pos + Vector3.Up * 0.05f, 0.50f, 0.58f, UITheme.POIObjective);
+
+            string name = hidden ? "Unknown site" : LureLabel?.Invoke(c) ?? kind.ToString();
+            if (!hidden && kind == Site.Narrative && !tracked) name = "Story";
+            if (fieldMark == 1) name = kind == Site.Combat ? "Guard" : $"Guard\n{name}";
+            if (!hidden && ov.Objective) name = $"Objective\n{name}";
+            _siteNames[c] = name;
+            InspectionLabel(c).Text = name;
         }
 
+        Stage("sites");
         // Knowledge ladder L4b1 (D220): the rumors' rings.
         AddLeadRings();
         AddSpellMarks();
@@ -3202,7 +3529,7 @@ void fragment() {
     /// join <see cref="_markers"/>, so the next rebuild frees them.</summary>
     private void AddSpellMarks()
     {
-        var marks = SpellMarks?.Invoke();
+        var marks = _spells;
         if (marks == null || marks.Count == 0)
         {
             return;
@@ -3215,17 +3542,17 @@ void fragment() {
                 continue;
             }
             var pos = TileOrigin(tile.X, tile.Y);
-            pos.Y = TileHeight(tile) + 0.08f;
+            pos.Y = RenderedTileHeight(tile) + 0.08f;
             _markers.Add(AddChildReturn(new MeshInstance3D
             {
                 Mesh = new CylinderMesh
                 {
-                    TopRadius = HexR * 0.6f, BottomRadius = HexR * 0.6f, Height = 0.02f,
-                    RadialSegments = 6, Rings = 0,
+                    TopRadius = HexR * .28f, BottomRadius = HexR * .28f, Height = .025f,
+                    RadialSegments = 4, Rings = 0,
                 },
                 MaterialOverride = new StandardMaterial3D
                 {
-                    AlbedoColor = new Color(tint, 0.45f),
+                    AlbedoColor = tint with { A = .8f },
                     ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                     Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                     NoDepthTest = true,
@@ -3254,6 +3581,7 @@ void fragment() {
             };
             AddChild(text);
             _markers.Add(text);
+            _magicDetails.Add((text, tile));
         }
     }
 
@@ -3267,7 +3595,7 @@ void fragment() {
     /// rebuild frees it.</summary>
     private void AddLeadRings()
     {
-        var rings = LeadRings?.Invoke();
+        var rings = _rings;
         if (rings == null || rings.Count == 0)
         {
             return;
@@ -3283,7 +3611,8 @@ void fragment() {
             var pos = TileOrigin(center.X, center.Y);
             pos.Y = TileHeight(center) + 0.25f;
             float outer = (Mathf.Max(1, radius) + 0.5f) * RowSpacing;
-            AddLeadRingMesh(pos, outer - LeadRingBand, outer, new Color(tint, 0.45f));
+            AddLeadRingMesh(pos, outer - LeadRingBand, outer, tint with { A = 0.45f });
+            _magicDetails.Add((_markers[^1], center));
             AddLeadRingMesh(pos, HexR * 0.22f, HexR * 0.34f, new Color(tint, 0.85f));
             if (string.IsNullOrEmpty(label))
             {
@@ -3306,7 +3635,9 @@ void fragment() {
                 Width = 520f,
             };
             AddChild(text);
+            text.Text = $"{label}\nSearch within {radius} tiles";
             _markers.Add(text);
+            _magicDetails.Add((text, center));
         }
     }
 
@@ -3319,38 +3650,36 @@ void fragment() {
         _markers.Add(ring);
     }
 
-    /// <summary>The field, P4. A guard is a tall red spike over its marker. Ground it holds is
-    /// a red disc on the tile. The province's edge is a small pale disc. All join
-    /// <see cref="_markers"/>, so the next rebuild frees them.</summary>
+    /// <summary>Keep the guard barricade separate from its underlying site.
+    /// Held ground and the province boundary use their existing ground marks.</summary>
     private void AddFieldMark(Vector2I c, int mark)
     {
-        var ground = TileOrigin(c.X, c.Y);
-        ground.Y = TileHeight(c) + 0.06f;
+        Vector3 ground = TileOrigin(c.X, c.Y);
+        ground.Y = SampleGround(c, ground) + 0.06f;
         if (mark == 1)
         {
             _markers.Add(AddChildReturn(new MeshInstance3D
             {
-                Mesh = new CylinderMesh { TopRadius = 0f, BottomRadius = 0.3f, Height = 1.4f, RadialSegments = 8, Rings = 1 },
-                MaterialOverride = new StandardMaterial3D
-                {
-                    AlbedoColor = UITheme.POICombat,
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    NoDepthTest = true,
-                },
-                Position = ground + new Vector3(0f, 1.9f, 0f),
+                Mesh = ExpeditionMiniatures.Barricade(),
+                Position = ground + Vector3.Back * 0.47f,
             }));
+            Vector3 feet = ground + new Vector3(.43f, 0, .32f);
+            feet.Y = SampleGround(c, feet);
+            _markers.Add(AddChildReturn(Prism(UITheme.WorldDeep, .085f, .15f, .39f,
+                feet + Vector3.Up * .195f)));
+            _markers.Add(AddChildReturn(Prism(UITheme.TextSecondary, .072f, .093f, .14f,
+                feet + Vector3.Up * .45f)));
+            _markers.Add(AddChildReturn(Prism(UITheme.Gold, .015f, .023f, .81f,
+                feet + new Vector3(.17f, .405f, 0))));
         }
-        bool edge = mark == 3;
-        // The province's edge is violet, the colour of the interface's own rules, so it reads as
-        // a boundary and not as a thing on the ground.
-        float radius = edge ? 0.2f : 0.6f;
-        Color tint = edge ? UITheme.Violet : UITheme.Danger;
+        if (mark == 3) return;
+        const float radius = 0.6f;
         _markers.Add(AddChildReturn(new MeshInstance3D
         {
             Mesh = new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = 0.03f, RadialSegments = 12, Rings = 1 },
             MaterialOverride = new StandardMaterial3D
             {
-                AlbedoColor = new Color(tint, edge ? 0.95f : 0.4f),
+                AlbedoColor = UITheme.Danger with { A = 0.13f },
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 NoDepthTest = true,
@@ -3359,59 +3688,123 @@ void fragment() {
         }));
     }
 
-    /// <summary>Height of a lure's column above its marker, in world units. Tall
-    /// enough to clear the mist deck at the default pitch.</summary>
-    private const float LureColumnHeight = 5f;
-
-    /// <summary>Column plus label for one lure. Both join <see cref="_markers"/>,
-    /// so the next rebuild frees them with the dabs.</summary>
-    private void AddLureBeacon(Vector2I c, TileOverlay ov, Vector3 markerPos)
+    // One stack per tile keeps a site, travelling actors and their orders legible together.
+    private Label3D InspectionLabel(Vector2I tile)
     {
-        Color tint = ov.Objective || LureIsProject?.Invoke(c) == true ? UITheme.POIObjective : PoiColor(ov.Poi);
-        var column = new MeshInstance3D
-        {
-            Mesh = new CylinderMesh
-            {
-                TopRadius = 0.04f, BottomRadius = 0.16f, Height = LureColumnHeight,
-                RadialSegments = 12, Rings = 1,
-            },
-            MaterialOverride = new StandardMaterial3D
-            {
-                AlbedoColor = new Color(tint, 0.55f),
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                NoDepthTest = true,
-            },
-            Position = markerPos + new Vector3(0f, LureColumnHeight * 0.5f, 0f),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
-        AddChild(column);
-        _markers.Add(column);
-
-        string text = LureLabel != null ? LureLabel(c) : ov.Poi.ToString();
-        if (string.IsNullOrEmpty(text))
-        {
-            return;
-        }
+        if (_inspection.TryGetValue(tile, out Label3D existing)) return existing;
+        Vector3 pos = TileOrigin(tile.X, tile.Y);
+        pos.Y = SampleGround(tile, pos) + (tile == _party ? 1.70f : 1.15f);
         var label = new Label3D
         {
-            Text = text,
-            Position = markerPos + new Vector3(0f, LureColumnHeight + 0.35f, 0f),
+            Position = pos,
+            VerticalAlignment = tile == _party ? VerticalAlignment.Center : VerticalAlignment.Bottom,
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
             RenderPriority = 4,
             OutlineRenderPriority = 3,
-            FontSize = 34,
-            PixelSize = 0.012f,
-            Modulate = tint,
-            OutlineSize = 12,
+            FontSize = 22,
+            PixelSize = 0.010f,
+            Modulate = UITheme.TextPrimary,
+            OutlineSize = 10,
             OutlineModulate = UITheme.RoadChoiceOutline,
+            Visible = false,
         };
         AddChild(label);
         _markers.Add(label);
+        _siteDetails.Add((label, tile));
+        _inspection.Add(tile, label);
+        return label;
     }
 
     // ── Party pawn ────────────────────────────────────────────────────────────
+
+    private void PlacePartyAtRest()
+    {
+        Vector3 p = TileOrigin(_party.X, _party.Y);
+        p.Y = SampleGround(_party, p);
+        _pawn.Position = p;
+        _dust.Visible = _ripple.Visible = false;
+        PoseParty(0f, 0f);
+    }
+
+    public void BeginPartyStep(Vector2I start, bool departure, bool landing)
+    {
+        LeashCameraToParty();
+        _edgeStart = start;
+        _departure = departure;
+        _landing = landing;
+        Vector3 direction = TileOrigin(_party.X, _party.Y) - TileOrigin(start.X, start.Y);
+        _turnFrom = _pawn.Rotation.Y;
+        _turnTo = Mathf.Atan2(-direction.X, -direction.Z);
+        Vector2I from = LocalOfTile(start), to = LocalOfTile(_party);
+        var tile = _world.GetTile(start.X, start.Y);
+        _onRoad = OverworldMovementCost.EdgeHasRoad(tile, from, to);
+        _onFord = OverworldMovementCost.EdgeHasUnbridgedRiver(tile, from, to);
+        _onBridge = (tile.BridgeEdges & (1 << OverworldMovementCost.EdgeDirection(from, to))) != 0;
+        PlayFieldStep();
+        AdvanceParty(0f);
+    }
+
+    // The token pushes distance travelled, including its final sample before PartyArrived.
+    public void AdvanceParty(float progress)
+    {
+        if (_edgeStart is not Vector2I start) return;
+        _progress = progress;
+        float t = progress;
+        if (_departure) t -= progress * (1 - progress) * (1 - progress);
+        if (_landing) t += progress * progress * (1 - progress);
+        Vector3 a = TileOrigin(start.X, start.Y), b = TileOrigin(_party.X, _party.Y);
+        Vector3 p = a.Lerp(b, t);
+        float distance = (t - 0.5f) * a.DistanceTo(b);
+        p.Y = FootHeight(p, distance);
+        _pawn.Position = p;
+        _pawn.Rotation = Vector3.Up * Mathf.LerpAngle(_turnFrom, _turnTo, Mathf.SmoothStep(0, 0.38f, progress));
+        float squeeze = _onBridge || _onFord ? 1f - Mathf.SmoothStep(0.47f, 0.86f, Mathf.Abs(distance)) : 0f;
+        PoseParty(progress, squeeze);
+        _dust.Visible = !QuietEffects && _onRoad && !_onBridge && t > 0.1f && t < 0.9f;
+        _dust.Scale = Vector3.One * (0.1f + 0.9f * Mathf.Sin(Mathf.Pi * t));
+        _ripple.Visible = !QuietEffects && _onFord && Mathf.Abs(distance) < 0.3f;
+        _ripple.Scale = Vector3.One * (0.25f + t);
+        if (progress >= 1f)
+        {
+            _edgeStart = null;
+            if (_landing) PlayArrival();
+            PlacePartyAtRest();
+        }
+    }
+
+    private float FootHeight(Vector3 point, float distance)
+    {
+        float ground = SampleGround(_party, point);
+        float d = Mathf.Abs(distance);
+        if (_onBridge)
+        {
+            float arch = 0.16f * Mathf.Max(0, 1 - Mathf.Pow(d / 0.52f, 2));
+            return ground + arch + 0.098f * (1 - Mathf.SmoothStep(0.52f, 0.66f, d));
+        }
+        return _onFord ? ground + 0.126f * (1 - Mathf.SmoothStep(0.35f, 0.47f, d)) : ground;
+    }
+
+    private void PoseParty(float progress, float squeeze)
+    {
+        float scale = _pawn.Scale.X;
+        Basis facing = Basis.FromEuler(_pawn.Rotation);
+        Vector3 mid = _edgeStart is Vector2I start
+            ? TileOrigin(start.X, start.Y).Lerp(TileOrigin(_party.X, _party.Y), 0.5f) : Vector3.Zero;
+        Vector3 axis = new Vector3(-Mathf.Sin(_turnTo), 0, -Mathf.Cos(_turnTo));
+        foreach (var (part, rest, walker) in _walkers)
+        {
+            float beat = Mathf.Sin(progress * Mathf.Tau * 2f) * (walker == 0 ? -1 : 1);
+            float x = walker == 0 ? -0.15f : walker == 2 ? 0.17f : 0.02f;
+            float z = walker == 0 ? 0.08f : walker == 2 ? 0.06f : -0.10f;
+            Vector3 offset = new Vector3(-x * squeeze * 0.88f, 0,
+                (walker == 0 ? 0.14f : walker == 2 ? -0.06f : -0.12f) * squeeze + beat * 0.016f);
+            Vector3 foot = _pawn.Position + facing * ((new Vector3(x, 0, z) + offset) * scale);
+            float height = _edgeStart.HasValue ? FootHeight(foot, (foot - mid).Dot(axis)) : SampleGround(_party, foot);
+            offset.Y = (height - _pawn.Position.Y) / scale + Mathf.Abs(beat) * (rest.Y > 0.3f ? 0.03f : 0.018f);
+            part.Position = rest + offset;
+        }
+    }
 
     private void BuildPawn(bool animate = false)
     {
@@ -3420,18 +3813,41 @@ void fragment() {
         // reads as a walk, not a blink.
         if (animate && _pawn != null)
         {
+            if (FieldParty)
+            {
+                if (_edgeStart.HasValue) AdvanceParty(_progress);
+                else PlacePartyAtRest();
+                return;
+            }
             var target = TileOrigin(_party.X, _party.Y);
             target.Y = TileHeight(_party);
-            var tw = CreateTween();
-            tw.TweenProperty(_pawn, "position", target, PawnHopSeconds)
-              .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            if (_walkGoal == target) return;
+            _walkGoal = target;
+            _walk?.Kill();
+            _walk = CreateTween();
+            float travel = PawnHopSeconds;
+            if (!FieldParty)
+            {
+                float shift = PawnHopSeconds * 0.2f;
+                travel -= shift;
+                float lean = target.X < _pawn.Position.X ? 0.09f : -0.09f;
+                _walk.TweenProperty(_pawn, "rotation:z", lean, shift);
+                _walk.TweenProperty(_pawn, "rotation:z", 0f, travel);
+                _walk.Parallel();
+            }
+            _walk.TweenProperty(_pawn, "position", target, travel)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
             return;
         }
-        _pawn?.QueueFree();
+        _walk?.Kill();
+        _walkGoal = null;
+        _edgeStart = null;
+        Retire(_pawn);
         _pawn = FieldParty ? BuildFieldPartyToken() : BuildCastleToken();
         var p = TileOrigin(_party.X, _party.Y); p.Y = TileHeight(_party);
         _pawn.Position = p;
         AddChild(_pawn);
+        if (FieldParty) PlacePartyAtRest();
     }
 
     /// <summary>The walking castle as it reads on the overworld: a body, not a
@@ -3504,24 +3920,22 @@ void fragment() {
     /// rather than the fortress. Set by the host before the first build.</summary>
     public bool FieldParty = false;
 
-    /// <summary>A field party token: three figures and a standard on the tile.
-    ///
-    /// <para>Built from the same Prism vocabulary as the castle so the two read
-    /// as one game, and deliberately NOT a small castle. The silhouette is the
-    /// only thing the player sees at survey zoom, so the distinction has to be
-    /// shape, not size: the castle is one wide mass with stacks, this is several
-    /// narrow verticals with a bright point above them. Scaling the castle down
-    /// would have been fewer lines and would have read as a castle further
-    /// away.</para>
-    ///
-    /// <para>No OmniLight3D. The castle carries the lantern because it is a
-    /// fortress with a furnace in it; a party on foot does not, and two moving
-    /// light sources in one window would both look wrong and cost twice as much
-    /// to render. The standard is emissive instead, which reads at distance
-    /// without lighting the ground.</para></summary>
+    /// <summary>Three walkers, packs and a folded Academy standard.</summary>
     private Node3D BuildFieldPartyToken()
     {
-        var root = new Node3D { Name = "FieldPartyPawn" };
+        var root = new Node3D { Name = "FieldPartyPawn", Scale = Vector3.One * 1.52f };
+        root.AddChild(new MeshInstance3D
+        {
+            Mesh = new TorusMesh { InnerRadius = 0.38f, OuterRadius = 0.424f, Rings = 40, RingSegments = 6 },
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = UITheme.Gold,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                NoDepthTest = true,
+            },
+            Position = Vector3.Up * 0.055f,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
 
         var cloakTint = new Color(0.30f, 0.26f, 0.32f);
         var packTint = new Color(0.34f, 0.28f, 0.20f);
@@ -3537,22 +3951,28 @@ void fragment() {
         root.AddChild(Prism(packTint, 0.06f, 0.07f, 0.09f, new Vector3(-0.15f, 0.38f, 0.08f)));
         root.AddChild(Prism(packTint, 0.06f, 0.07f, 0.09f, new Vector3(0.17f, 0.34f, 0.06f)));
 
-        // The standard: a thin pole with the school's colour burning at the top.
-        // This is the part that survives being two hundred units from the camera.
-        root.AddChild(Prism(new Color(0.18f, 0.16f, 0.15f), 0.018f, 0.022f, 0.62f,
-                            new Vector3(0.02f, 0.50f, -0.10f)));
-        root.AddChild(new MeshInstance3D
+        root.AddChild(new MeshInstance3D { Mesh = ExpeditionMiniatures.Standard(accent) });
+        _walkers.Clear();
+        int[] walkers = { 0, 1, 2, 0, 2, 1 };
+        for (int i = 0; i < walkers.Length; i++)
         {
-            Mesh = new SphereMesh { Radius = 0.07f, Height = 0.14f, RadialSegments = 8, Rings = 5 },
-            MaterialOverride = new StandardMaterial3D
-            {
-                AlbedoColor = accent,
-                EmissionEnabled = true,
-                Emission = accent,
-                EmissionEnergyMultiplier = 1.9f,
-            },
-            Position = new Vector3(0.02f, 0.84f, -0.10f),
-        });
+            var part = root.GetChild<Node3D>(i + 1);
+            _walkers.Add((part, part.Position, walkers[i]));
+        }
+        _dust = new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = 0.075f, Height = 0.085f, RadialSegments = 8, Rings = 4 },
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = Hex3DPalette.RoadStroke.Lightened(0.3f) },
+            Position = new Vector3(0, 0.04f, 0.24f),
+        };
+        _ripple = new MeshInstance3D
+        {
+            Mesh = new TorusMesh { InnerRadius = 0.12f, OuterRadius = 0.135f, Rings = 20, RingSegments = 4 },
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = ChannelColor.Lightened(0.55f) },
+            Position = new Vector3(0, 0.01f, 0.07f),
+        };
+        root.AddChild(_dust);
+        root.AddChild(_ripple);
 
         return root;
     }
@@ -3585,12 +4005,9 @@ void fragment() {
 
     // ── Move-option hints (adjacent, walkable, with true cost) ───────────────
 
-    private void RebuildMoveHints()
+    private void CollectPrices()
     {
-        foreach (var h in _moveHints) h.QueueFree();
-        _moveHints.Clear();
-        ClearStridePath();   // a moved/streamed window invalidates the old ribbon
-
+        _nextPrices.Clear();
         var fromTile = _world.GetTile(_party.X, _party.Y);
         var (pq, pr) = HexCoord.OffsetToAxial(_party.X, _party.Y);
         foreach (var (dq, dr) in HexCoord.AxialDirections)
@@ -3604,15 +4021,35 @@ void fragment() {
             // TRUE cost via the shared cost fn (the WorldTile overload from Step 3),
             // the same number the live run charges. Colour signals road/ford like 2D.
             int pathfinder = EquipmentLoadout.PartyPathfinder(t.Terrain.ToString());
-            int cost = OverworldMovementCost.StepCost(t.Terrain, fromTile, _party, coord, pathfinder);
-            bool road = OverworldMovementCost.EdgeHasRoad(fromTile, _party, coord);
-            bool ford = OverworldMovementCost.EdgeHasUnbridgedRiver(fromTile, _party, coord);
+            if (_fog.FogAt(coord) != Fog.Revealed) continue;
+            Vector2I from = LocalOfTile?.Invoke(_party) ?? new Vector2I(pq, pr);
+            Vector2I to = LocalOfTile?.Invoke(coord) ?? from + new Vector2I(dq, dr);
+            int cost = OverworldMovementCost.StepCost(t.Terrain, fromTile, from, to, pathfinder);
+            bool road = OverworldMovementCost.EdgeHasRoad(fromTile, from, to);
+            bool ford = OverworldMovementCost.EdgeHasUnbridgedRiver(fromTile, from, to);
+            int direction = OverworldMovementCost.EdgeDirection(from, to);
+            bool bridge = road && (fromTile.BridgeEdges & (1 << direction)) != 0;
+            string price = StepPrice?.Invoke(to, cost, road || t.Terrain == TT.Road) ?? cost.ToString();
+            if (price.Length == 0) continue;
             Color tint = road ? UITheme.MoveHighlightCheap
                        : ford ? UITheme.MoveHighlightExpensive
                        : cost <= 1 ? UITheme.MoveHighlightCheap
                        : cost == 2 ? UITheme.MoveHighlightModerate
                        : UITheme.MoveHighlightExpensive;
 
+            bool hazard = !road && t.Terrain != TT.Road && OverworldMovementCost.TerrainDrainsHull(t.Terrain);
+            _nextPrices.Add(new HintInput(coord, bridge, ford, hazard, price, tint));
+        }
+    }
+
+    private void RebuildMoveHints()
+    {
+        foreach (var h in _moveHints) Retire(h);
+        _moveHints.Clear();
+        _stepDetails.Clear();
+        foreach (var (coord, bridge, ford, hazard, price, tint) in _prices)
+        {
+            int nc = coord.X, nr = coord.Y;
             // Playtest 2026-08-21 redesign: the old translucent hex-disc fills
             // implied a tile lattice the smooth heightmap no longer shows, and
             // their 30%-alpha colours vanished into same-hue terrain (amber on
@@ -3641,13 +4078,15 @@ void fragment() {
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             AddChild(under); _moveHints.Add(under);
+            _stepDetails.Add((under, coord));
+            under.Visible = false;
 
-            // Hazard pip: ground that eats Hull gets a red dot in the middle of
-            // the hint. The ring's COLOUR already encodes fuel cost, so hazard
+            // Place the hazard pip on the rim to leave the site visible.
+            // The ring's colour already encodes fuel cost, so hazard
             // needs its own channel rather than competing for the same one. Uses
             // the pure predicate, never TerrainHPDrain, which rolls a die for
             // Volcanic and would make the pip flicker on every redraw.
-            if (OverworldMovementCost.TerrainDrainsHull(t.Terrain))
+            if (hazard)
             {
                 var pip = new MeshInstance3D
                 {
@@ -3662,7 +4101,7 @@ void fragment() {
                         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                         NoDepthTest = true,
                     },
-                    Position = pos + new Vector3(0f, 0.04f, 0f),
+                    Position = pos + new Vector3(0.46f, 0.04f, 0.25f),
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 };
                 AddChild(pip); _moveHints.Add(pip);
@@ -3674,7 +4113,7 @@ void fragment() {
                                        Rings = 32, RingSegments = 6 },
                 MaterialOverride = new StandardMaterial3D
                 {
-                    AlbedoColor = new Color(tint.R, tint.G, tint.B, 0.95f),
+                    AlbedoColor = tint with { A = 0.95f },
                     Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                     ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                     NoDepthTest = true,
@@ -3683,116 +4122,111 @@ void fragment() {
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             AddChild(ring); _moveHints.Add(ring);
+            _stepDetails.Add((ring, coord));
+            ring.Visible = false;
 
+            string step = bridge ? $"Bridge\n{price}" : ford ? $"Ford\n{price}" : price;
+            if (_siteNames.TryGetValue(coord, out string site))
+            {
+                _siteNames[coord] = $"{site}\n{step}";
+                InspectionLabel(coord).Text = _siteNames[coord];
+                continue;
+            }
             var label = new Label3D
             {
-                Text = cost.ToString(), Position = pos + new Vector3(0f, 0.4f, 0f),
+                Text = step,
+                Position = pos + new Vector3(0f, 0.4f, 0f),
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true,
-                FontSize = 40, PixelSize = 0.012f,
-                Modulate = Colors.White, OutlineSize = 12,
-                OutlineModulate = new Color(0.02f, 0.02f, 0.05f, 1f),
+                FontSize = 28, PixelSize = 0.011f,
+                Modulate = UITheme.TextPrimary, OutlineSize = 12,
+                OutlineModulate = UITheme.RoadChoiceOutline,
             };
             AddChild(label); _moveHints.Add(label);
+            _stepDetails.Add((label, coord));
+            label.Visible = false;
         }
     }
 
     // ── §3.4 Stride-order path preview ────────────────────────────────────────
-    // The manager plans the path (over the real fuel cost) and hands us the tiles
-    // in world-offset coords plus the total fuel estimate; we draw a dotted ribbon
-    // of NoDepthTest pins along it with the estimate floating at the goal. Purely a
-    // preview. Clicking still runs through the manager (execution is F8b).
-
-    /// <summary>Draw the stride ribbon to a goal. Charted route (`exploratory` =
-    /// false): `worldPath` is the tiles after the castle ending on the goal, `fuel`
-    /// the total estimate, drawn as solid pins + a "~N fuel" label. Exploratory
-    /// (`exploratory` = true): `worldPath` is just [castle, goal] and the line is
-    /// drawn dashed toward the unknown with a "March into the unknown" label.</summary>
-    /// <summary>P1: how a planned path's cost is worded. Null means the castle's "~N fuel".</summary>
-    public System.Func<int, string> StrideCostText;
-
-    public void ShowStridePath(List<Vector2I> worldPath, int fuel, bool exploratory = false)
+    public void ShowStridePath(List<Vector2I> path, string symbol, bool danger, bool uncertain)
     {
         ClearStridePath();
-        if (worldPath == null || worldPath.Count == 0)
-            return;
-
-        Vector2I g;
-        if (exploratory && worldPath.Count == 2)
+        if (path.Count == 0) return;
+        Color tint = danger ? UITheme.Danger : uncertain ? UITheme.TextPrimary : UITheme.Gold;
+        Vector2I goal = path[^1];
+        if (symbol != "×")
         {
-            // Dashed bearing: sample points along the straight castle→goal segment.
-            var a = worldPath[0]; var b = worldPath[1];
-            Vector3 pa = TileOrigin(a.X, a.Y); pa.Y = TileHeight(a) + 0.3f;
-            Vector3 pb = TileOrigin(b.X, b.Y); pb.Y = TileHeight(b) + 0.3f;
-            int dots = Mathf.Clamp((int)(pa.DistanceTo(pb) / (ColSpacing * 0.6f)), 3, 40);
-            for (int i = 1; i <= dots; i++)
-            {
-                float f = (float)i / (dots + 1);
-                if (i % 2 == 0) continue;                 // gaps → dashed
-                var p = pa.Lerp(pb, f);
-                var dash = new MeshInstance3D
-                {
-                    Mesh = new SphereMesh { Radius = 0.1f, Height = 0.2f, RadialSegments = 8, Rings = 4 },
-                    MaterialOverride = new StandardMaterial3D
-                    {
-                        AlbedoColor = new Color(0.75f, 0.85f, 1f, 0.85f),
-                        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                        NoDepthTest = true,
-                    },
-                    Position = p,
-                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                };
-                AddChild(dash); _stridePath.Add(dash);
-            }
-            g = b;
+            DrawRouteStroke(path, uncertain, 0.064f, UITheme.WorldDeep, 2);
+            DrawRouteStroke(path, uncertain, 0.032f, tint, 3);
         }
-        else
+        Vector3 point = TileOrigin(goal.X, goal.Y);
+        point.Y = SampleGround(goal, point) + 0.38f;
+        // Keep the badge beyond the price and any shared site inspection text.
+        point += _camera.GlobalBasis.X * 0.64f;
+        var marker = new Label3D
         {
-            for (int i = 0; i < worldPath.Count; i++)
-            {
-                var c = worldPath[i];
-                bool goal = i == worldPath.Count - 1;
-                var pos = TileOrigin(c.X, c.Y); pos.Y = TileHeight(c) + 0.25f;
-                var dot = new MeshInstance3D
-                {
-                    Mesh = new SphereMesh
-                    {
-                        Radius = goal ? 0.22f : 0.13f, Height = goal ? 0.44f : 0.26f,
-                        RadialSegments = 10, Rings = 5,
-                    },
-                    MaterialOverride = new StandardMaterial3D
-                    {
-                        AlbedoColor = goal ? new Color(1f, 0.78f, 0.32f, 0.98f)
-                                           : new Color(1f, 0.90f, 0.55f, 0.9f),
-                        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                        NoDepthTest = true,
-                    },
-                    Position = pos,
-                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                };
-                AddChild(dot); _stridePath.Add(dot);
-            }
-            g = worldPath[worldPath.Count - 1];
-        }
-
-        var gp = TileOrigin(g.X, g.Y); gp.Y = TileHeight(g) + 0.75f;
-        var lbl = new Label3D
-        {
-            Text = exploratory ? "March into the unknown" : (StrideCostText != null ? StrideCostText(fuel) : $"~{fuel} fuel"),
-            Position = gp,
+            Text = symbol, Position = point, Modulate = tint, OutlineModulate = UITheme.WorldDeep,
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true,
-            FontSize = exploratory ? 28 : 34, PixelSize = 0.012f,
-            Modulate = exploratory ? new Color(0.78f, 0.88f, 1f) : new Color(1f, 0.86f, 0.5f),
-            OutlineSize = 12, OutlineModulate = new Color(0.02f, 0.02f, 0.05f, 1f),
+            FontSize = 42, PixelSize = 0.009f, OutlineSize = 10, RenderPriority = 4,
         };
-        AddChild(lbl); _stridePath.Add(lbl);
+        AddChild(marker);
+        _stridePath.Add(marker);
+    }
+
+    private void DrawRouteStroke(List<Vector2I> path, bool dashed, float radius, Color tint, int priority)
+    {
+        var mesh = new ImmediateMesh();
+        mesh.SurfaceBegin(Mesh.PrimitiveType.Triangles, new StandardMaterial3D
+        {
+            AlbedoColor = tint, NoDepthTest = true, RenderPriority = priority,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        });
+        Vector3 a = TileOrigin(_party.X, _party.Y);
+        a.Y = SampleGround(_party, a) + 0.09f;
+        for (int edge = 0; edge < path.Count; edge++)
+        {
+            Vector2I tile = path[edge];
+            Vector3 b = TileOrigin(tile.X, tile.Y);
+            Vector3 direction = new Vector3(b.X - a.X, 0, b.Z - a.Z).Normalized();
+            if (edge == 0) a += direction * 0.55f;
+            if (edge == path.Count - 1) b -= direction * 0.66f;
+            a.Y = SampleGround(tile, a) + 0.09f;
+            Vector3 side = (b - a).Cross(Vector3.Up).Normalized() * radius;
+            int count = Mathf.CeilToInt(a.DistanceTo(b) * 5);
+            Vector3 prev = a;
+            for (int i = 1; i <= count; i++)
+            {
+                Vector3 p = a.Lerp(b, (float)i / count);
+                p.Y = SampleGround(tile, p) + 0.09f;
+                if (!dashed || i % 3 != 0)
+                {
+                    mesh.SurfaceAddVertex(prev - side);
+                    mesh.SurfaceAddVertex(prev + side);
+                    mesh.SurfaceAddVertex(p + side);
+                    mesh.SurfaceAddVertex(prev - side);
+                    mesh.SurfaceAddVertex(p + side);
+                    mesh.SurfaceAddVertex(p - side);
+                }
+                prev = p;
+            }
+            a = prev;
+        }
+        mesh.SurfaceEnd();
+        var stroke = new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        AddChild(stroke);
+        _stridePath.Add(stroke);
     }
 
     public void ClearStridePath()
     {
         foreach (var n in _stridePath)
-            if (GodotObject.IsInstanceValid(n)) n.QueueFree();
+            if (GodotObject.IsInstanceValid(n))
+            {
+                n.Hide();
+                n.QueueFree();
+            }
         _stridePath.Clear();
     }
 
@@ -3805,6 +4239,7 @@ void fragment() {
     /// tile-targeted Grimoire spell a guess.</para></summary>
     public void ShowTargetTiles(List<Vector2I> worldTiles)
     {
+        _hoverTile = null;
         ClearTargetTiles();
         AddTargetDiscs(worldTiles, 0.45f);
     }
@@ -3820,7 +4255,7 @@ void fragment() {
                 continue;
 
             var pos = TileOrigin(c.X, c.Y);
-            pos.Y = TileHeight(c) + 0.06f;
+            pos.Y = RenderedTileHeight(c) + 0.06f;
             var disc = new MeshInstance3D
             {
                 Mesh = new CylinderMesh
@@ -3833,7 +4268,7 @@ void fragment() {
                 },
                 MaterialOverride = new StandardMaterial3D
                 {
-                    AlbedoColor = new Color(UITheme.SpellTargetHighlight, alpha),
+                    AlbedoColor = UITheme.SpellTargetHighlight with { A = alpha },
                     ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                     Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                     NoDepthTest = true,
@@ -3858,70 +4293,94 @@ void fragment() {
         => HexCoord.OffsetDistance(c.X, c.Y, _center.X, _center.Y) <= WindowRadius
            && _world.InBounds(c.X, c.Y);
 
-    /// <summary>Render moving entities (enemy patrols + the roamer) as emissive spheres above their
-    /// tiles, so ambushers are visible in the 3D view the way they are in 2D. Rebuilt each call
-    /// (a handful of nodes); skipped on Hidden tiles so enemies don't show through fog. Coords are
-    /// in the renderer's world-offset space, like everything else the host feeds.</summary>
-    public void SetEntities(System.Collections.Generic.IEnumerable<(Vector2I tile, Color color)> entities)
+    // An actor and its permitted intent travel together, including when two
+    // patrols occupy the same tile or a target is outside the loaded window.
+    public void SetActors(IEnumerable<(ulong id, Vector2I tile, Vector2I target, string intent, bool hostile)> patrols,
+                          Vector2I? caravan)
     {
-        foreach (var e in _entities) e?.QueueFree();
+        if (!_resetActors && caravan == _lastWagon && System.Linq.Enumerable.SequenceEqual(_lastActors, patrols))
+            return;
+        _lastActors.Clear();
+        _lastActors.AddRange(patrols);
+        _lastWagon = caravan;
+        _resetActors = false;
+        foreach (Node3D actor in _entities) Retire(actor);
         _entities.Clear();
-        if (entities == null || _fog == null) return;
-        foreach (var (tile, color) in entities)
+        _patrolDetails.Clear();
+        _huntWarnings.Clear();
+        foreach (var (tile, label) in _inspection)
+            label.Text = _siteNames.GetValueOrDefault(tile, "");
+
+        var slots = new Dictionary<Vector2I, int>();
+        _seenFigures.Clear();
+        Node3D Place(ulong id, Vector2I tile, bool patrol, string description)
         {
-            if (_fog.FogAt(tile) == Fog.Hidden) continue;
-            var pos = TileOrigin(tile.X, tile.Y);
-            pos.Y = TileHeight(tile) + 0.75f;
-            // A downward CONE (pin), distinct from the POI spheres, so moving units read as units.
-            _entities.Add(AddChildReturn(new MeshInstance3D
+            Vector3 pos = TileOrigin(tile.X, tile.Y);
+            int slot = slots.GetValueOrDefault(tile);
+            slots[tile] = slot + 1;
+            bool shared = tile == _party || _siteNames.ContainsKey(tile) || slot > 0;
+            if (shared)
             {
-                Mesh = new CylinderMesh { TopRadius = 0.34f, BottomRadius = 0f, Height = 0.72f, RadialSegments = 8, Rings = 0 },
-                MaterialOverride = new StandardMaterial3D
-                { AlbedoColor = color, EmissionEnabled = true, Emission = color, EmissionEnergyMultiplier = 0.6f, NoDepthTest = true },
-                Position = pos,
-            }));
+                float angle = slot * 2.1f + 0.55f;
+                pos += new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.65f;
+            }
+            pos.Y = SampleGround(tile, pos) + 0.035f;
+            _seenFigures.Add(id);
+            if (!_figures.TryGetValue(id, out MeshInstance3D actor))
+            {
+                actor = new MeshInstance3D
+                {
+                    Name = patrol ? "FieldPatrol" : "CoveredWagon",
+                    Mesh = patrol ? ExpeditionMiniatures.Patrol() : ExpeditionMiniatures.Wagon(),
+                };
+                AddChild(actor);
+                _figures.Add(id, actor);
+            }
+            actor.Transform = new Transform3D(Basis.FromScale(Vector3.One * (shared ? 0.73f : 1f)), pos);
+            Label3D label = InspectionLabel(tile);
+            if (label.Text.Length > 0) label.Text += "\n";
+            label.Text += description;
+            return actor;
         }
-    }
 
-    private readonly List<Node3D> _intentNodes = new();   // P5: patrol intent lines and words
+        _audibleWagon = caravan is Vector2I nearby && InWindow(nearby) && _fog.FogAt(nearby) == Fog.Revealed
+            && HexCoord.OffsetDistance(nearby.X, nearby.Y, _party.X, _party.Y) <= 2;
+        if (caravan is Vector2I wagon && InWindow(wagon) && _fog.FogAt(wagon) != Fog.Hidden)
+            Place(0, wagon, false, "Caravan");
 
-    /// <summary>The field, P5: draw each patrol's intent as a dotted line from the patrol to
-    /// where it is going, with the plain word over the patrol. World-offset coords in. Null or
-    /// empty clears them.</summary>
-    public void SetIntents(System.Collections.Generic.IEnumerable<(Vector2I from, Vector2I to, string word, Color color)> intents)
-    {
-        foreach (var n in _intentNodes) n?.QueueFree();
-        _intentNodes.Clear();
-        if (intents == null || _fog == null) return;
-        foreach (var (from, to, word, color) in intents)
+        foreach (var (id, from, to, word, hostile) in _lastActors)
         {
-            if (_fog.FogAt(from) == Fog.Hidden) continue;
-            var a = TileOrigin(from.X, from.Y);
-            a.Y = TileHeight(from) + 0.5f;
-            var label = new Label3D
+            if (!InWindow(from) || _fog.FogAt(from) == Fog.Hidden) continue;
+            Node3D actor = Place(id, from, true, word == "On patrol" ? "Patrol" : $"Patrol: {word}");
+            Vector3 a = actor.Position + Vector3.Up * 0.5f;
+            Color color = hostile ? UITheme.Danger : UITheme.TextPrimary;
+            if (hostile)
             {
-                Text = word,
-                Position = a + new Vector3(0f, 1.3f, 0f),
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                NoDepthTest = true,
-                RenderPriority = 4,
-                OutlineRenderPriority = 3,
-                FontSize = 28,
-                PixelSize = 0.012f,
-                Modulate = color,
-                OutlineSize = 10,
-                OutlineModulate = UITheme.RoadChoiceOutline,
-            };
-            AddChild(label);
-            _intentNodes.Add(label);
-
+                var warning = new Label3D
+                {
+                    Text = word,
+                    Position = a + Vector3.Up * (0.65f + (slots[from] - 1) * 0.36f),
+                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                    NoDepthTest = true,
+                    RenderPriority = 5,
+                    FontSize = 25,
+                    PixelSize = 0.011f,
+                    Modulate = color,
+                    OutlineSize = 10,
+                    OutlineModulate = UITheme.RoadChoiceOutline,
+                };
+                _entities.Add(AddChildReturn(warning));
+                _huntWarnings.Add((warning, from));
+            }
             if (to == from || !_world.InBounds(to.X, to.Y)) continue;
+            Vector3 heading = TileOrigin(to.X, to.Y) - TileOrigin(from.X, from.Y);
+            actor.Rotation = new Vector3(0f, Mathf.Atan2(-heading.X, -heading.Z), 0f);
             var b = TileOrigin(to.X, to.Y);
             b.Y = TileHeight(to) + 0.5f;
             int dots = Mathf.Clamp(Mathf.RoundToInt(a.DistanceTo(b) / 0.9f), 2, 24);
             for (int i = 1; i < dots; i++)
             {
-                _intentNodes.Add(AddChildReturn(new MeshInstance3D
+                _entities.Add(AddChildReturn(new MeshInstance3D
                 {
                     Mesh = new SphereMesh { Radius = 0.09f, Height = 0.18f, RadialSegments = 6, Rings = 3 },
                     MaterialOverride = new StandardMaterial3D
@@ -3931,8 +4390,24 @@ void fragment() {
                         NoDepthTest = true,
                     },
                     Position = a.Lerp(b, i / (float)dots),
+                    Visible = hostile,
                 }));
+                if (!hostile) _patrolDetails.Add((_entities[^1], from));
             }
+        }
+        foreach (var (tile, label) in _inspection)
+        {
+            if (slots.ContainsKey(tile) || _siteNames.ContainsKey(tile)) continue;
+            _markers.Remove(label);
+            _siteDetails.Remove((label, tile));
+            _inspection.Remove(tile);
+            Retire(label);
+        }
+        foreach (var (id, actor) in _figures)
+        {
+            if (_seenFigures.Contains(id)) continue;
+            Retire(actor);
+            _figures.Remove(id);
         }
     }
 
@@ -3958,11 +4433,29 @@ void fragment() {
         // the strategic map via Hex3DPalette so the discovery language can't drift).
         if (fog == Fog.Hidden) return Hex3DPalette.CanvasTone(c.X, c.Y);
         if (fog == Fog.Silhouette) return Hex3DPalette.Underpaint(baseCol);
-        // A1: the swatches are final lit-scene painterly colours, so the old
-        // Grade() + ×1.35 saturation compensation stack is deleted. Both 3D views
-        // now light the SAME colours under the SAME daylight rig (A4); if the
-        // window still reads flatter than the atlas after that, retune with
-        // screenshots rather than reintroducing a per-view grade.
+        // Reuse the atlas pigments. Keep unseen regions and the strategic map unchanged.
+        if (t.Terrain == TT.Hills)
+        {
+            baseCol = baseCol.Lerp(Hex3DPalette.TerrainColor(TT.Forest), 0.31f)
+                             .Lerp(Hex3DPalette.TerrainColor(TT.Mountain), 0.28f);
+        }
+        else if (t.Terrain == TT.Grassland)
+        {
+            baseCol = baseCol.Lerp(Hex3DPalette.TerrainColor(TT.Tundra), 0.22f);
+        }
+        if (!t.IsWater && t.RiverEdges != 0)
+        {
+            baseCol = baseCol.Lerp(Hex3DPalette.RiverBank, 0.16f);
+        }
+        else if (t.Terrain == TT.Grassland && t.SettlementIndex >= 0)
+        {
+            baseCol = baseCol.Lerp(Hex3DPalette.RoadStroke, 0.28f);
+        }
+        if (!t.IsWater && ArtFor(t) is { } art)
+        {
+            float band = Mathf.Sin(c.X * .91f + c.Y * .54f + Mathf.Sin(c.Y * 1.13f));
+            baseCol = baseCol.Lerp(art.Ground, .16f + .09f * band);
+        }
         // City footprints: with the 3D grounds on, the buildings/lattice ARE
         // the city read, so the ground keeps its terrain colour (the old grey
         // blot is the fallback for EnableCityGrounds = false only).

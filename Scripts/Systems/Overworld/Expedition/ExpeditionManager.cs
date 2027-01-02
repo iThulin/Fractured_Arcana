@@ -244,6 +244,10 @@ public partial class ExpeditionManager : Node2D
     // OVER the 3D naturally: no auto-close guessing, no panel occlusion.
     private SubViewportContainer _window3DContainer;
     private ExpeditionWindow3D _window3D;
+    // Alternate buffers so RecordReveals can read the previous projection.
+    private readonly ExpeditionFogModel[] _viewFog = { new(), new() };
+    private readonly WindowOverlayModel[] _viewOverlay = { new(), new() };
+    private int _viewBuffer;
 
     private NarrativeEncounterPanel _narrativePanel;
     private ToastManager _toasts;
@@ -297,11 +301,13 @@ public partial class ExpeditionManager : Node2D
         => _window3D != null ? line.Replace("  ·  ", "\n").Replace(". ", ".\n") : line;   // P7a2: one sentence a line
     private HSeparator _objectiveSeparator;
 
-    // ── Autosave throttle ───────────────────────────────────────────────
-    // The cycle file holds the whole world array (~2MB+), so per-move saves
-    // stutter. Autosave at most once per interval; checkpoints save directly.
-    private const double AutosaveIntervalSec = 3.0;
-    private double _lastAutosaveMsec = 0;
+    // Movement can be issued without a click. Also schedule the idle flush
+    // for controller, test and chained orders that bypass GameBootstrap input.
+    private bool _travelSaveDue;
+    private const double TravelIdleMsec = 500;
+    private ulong _lastStepMsec;
+    private readonly bool _profileTravel = OS.GetEnvironment("ASHFELD_PROFILE") == "1";
+    private ulong _moveStart, _streamStart, _streamEnd;
 
     [Signal] public delegate void ExpeditionEndedEventHandler(bool extracted);
 
@@ -786,6 +792,8 @@ public partial class ExpeditionManager : Node2D
             {
                 return;
             }
+            _aiming = range.Count > 0;
+            OnWindow3DUnhover();
             _window3D.ShowTargetTiles(ToWorldList(range));
         };
         AddChild(_spells);
@@ -1034,16 +1042,11 @@ public partial class ExpeditionManager : Node2D
             });
     }
 
-    /// <summary>Flush a dirty save at most once per AutosaveIntervalSec. Keeps the
-    /// large cycle file from being written every move. Real checkpoints (combat
-    /// entry, outpost secured, extract) bypass this and save directly.</summary>
-    private void ThrottledAutosave()
+    private void FlushTravelWhenIdle()
     {
-        double now = Time.GetTicksMsec();
-        if (now - _lastAutosaveMsec < AutosaveIntervalSec * 1000.0)
-            return;
-        _lastAutosaveMsec = now;
-        SaveManager.SaveIfDirty();
+        if (!_travelSaveDue || !StandsStill || !SafeToSave ||
+            Time.GetTicksMsec() - _lastStepMsec < TravelIdleMsec) return;
+        _travelSaveDue = !SaveManager.SaveIdleField();
     }
 
     /// <summary>Mark a world POI consumed (resolved) so it isn't re-offered. Returns the
@@ -1317,6 +1320,7 @@ public partial class ExpeditionManager : Node2D
         // Set BEFORE the view is added and builds its first pawn, or the field
         // party spends a frame as a castle and then pops.
         _window3D.FieldParty = true;
+        _party.TravelProgress = progress => _window3D?.AdvanceParty(progress);
         _window3D.MoveRequested += OnWindow3DMove;
         _window3D.TileHovered += OnWindow3DHover;
         _window3D.TileUnhovered += OnWindow3DUnhover;
@@ -1324,18 +1328,31 @@ public partial class ExpeditionManager : Node2D
         _window3D.LureIsProject = w => ProjectSiteNameAt(w.X, w.Y).Length > 0;
         _window3D.FieldMark = FieldMarkAtWorld;   // P4: guards, held ground, the border
         // WG2: the table asks in world coordinates. The weather and the seep answer in local ones.
+        _window3D.LocalOfTile = w => _window.LocalOf(w.X, w.Y);
+        _window3D.StepPrice = (to, cost, road) =>
+        {
+            if (IsGuardTile(to) || GuardBlocks(to, to)) return "";
+            int band = road || InsideShardZone(to) ? 0 : SupplyBandAt(to);
+            return DaysText(cost + SupplyDrain(band));
+        };
         _window3D.WeatherAtTile = w => _window != null ? WeatherSystem.WeatherAt(_window.LocalOf(w.X, w.Y)) : WeatherType.Clear;
         _window3D.WeatherOrigin = HexCoord.OffsetRenderPosition(_window.StagingCol, _window.StagingRow, 1f);
         _window3D.SeepTile = w => _seepZone != null && _window != null && InSeep(_window.LocalOf(w.X, w.Y));
+        _window3D.RegionOf = TemplateRegionOf;
         _window3D.SiteHidden = w => !SiteKnownWorld(w.X, w.Y);   // SP1: unknown sites draw grey
         _window3D.LeadRings = LeadRingsInWorld;   // knowledge ladder L4b1 (D220)
         _window3D.SpellMarks = SpellMarksInWorld;   // what spells and deals left on the ground
+        _window3D.LookChanged += up =>
+        {
+            _changingView = false;
+            _window3D.AcceptInput = !MapBlocked;
+        };
         vp.AddChild(_window3D);
         _window3D.AcceptInput = true;
         // Re-arm on hover, but never after the run has ended: ShowReturnButton
         // switches the view off and a stray mouse-over must not switch it back.
         _window3DContainer.MouseEntered += () =>
-        { if (_window3D != null && !ExpeditionComplete) _window3D.AcceptInput = true; };
+        { if (_window3D != null && !MapBlocked) _window3D.AcceptInput = true; };
         _window3DContainer.MouseExited += () => { if (_window3D != null) _window3D.AcceptInput = false; };
 
         // Refresh after each real move: PartyMoved (fog+pos), PartyArrived (POI state).
@@ -1344,31 +1361,61 @@ public partial class ExpeditionManager : Node2D
 
         FeedWindow3D(frameCamera: true);
         SeedDeskFromInbox();   // notes that arrived while the stone looked elsewhere
+        // A resumed expedition can reach a shard zone before any story hook
+        // has run. Parse the files here without raising or consuming a beat.
+        ChronicleScheduler.EnsureLoaded();
+        CompanionArcLoader.LoadAll();
+        SaveManager.PrepareFieldBuffers();
+        // Prepare the first order and arrival handlers without moving or spending fuel.
+        if (System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeCompiled)
+        {
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareDelegate((System.Action<Vector2I>)HandleTileOrder);
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareDelegate((System.Action<Vector2I>)BeginStride);
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareDelegate((System.Action)StrideStep);
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareDelegate((System.Action<Vector2I, Vector2I>)OnPartyMoved);
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareDelegate((System.Action<Vector2I>)OnPartyArrived);
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareDelegate((System.Func<Vector2I, bool>)_party.TryMoveTo);
+        }
+        // Collect the large transient scene setup allocations before travel.
+        System.GC.Collect(System.GC.MaxGeneration, System.GCCollectionMode.Forced, blocking: true);
         ShowInfo("Click a site or any tile to walk there. Hover a tile to see what is on it.");
     }
 
     private void OnWindow3DPartyMoved(Vector2I n, Vector2I o)
     {
-        if (_window3D != null) FeedWindow3D(frameCamera: false);
+        if (_window3D == null) return;
+        if (_profileTravel)
+            GD.Print($"HOST step={Time.GetTicksUsec() - _moveStart} stream={_streamEnd - _streamStart}");
+        FeedWindow3D(frameCamera: false, "move");
+        if (!ExpeditionComplete && !TravelInterrupted &&
+            _window.TryLocalToWorld(o, out int x, out int y))
+            _window3D.BeginPartyStep(new Vector2I(x, y), !_strideHasMoved || !_striding,
+                !_striding || n == _strideGoal);
+        else
+            _window3D.LeashCameraToParty();
     }
 
     private void OnWindow3DPartyArrived(Vector2I c)
     {
         // No auto-close: panels draw OVER the 3D (it's under them in the HUD canvas),
         // so encounters resolve normally while the 3D view keeps tracking the run.
-        if (_window3D != null) FeedWindow3D(frameCamera: false);
+        if (_window3D != null) FeedWindow3D(frameCamera: false, "arrival");
     }
 
     /// <summary>Project the live grid-LOCAL fog/overlay models into WORLD-offset-keyed
     /// copies (the space <see cref="ExpeditionWindow3D"/> renders in) and hand them to
     /// the view. Cheap dictionary copies over the loaded window (~500 tiles).</summary>
-    private void FeedWindow3D(bool frameCamera)
+    private void FeedWindow3D(bool frameCamera, string reason = "refresh")
     {
         if (_window3D == null || _grid == null || _window == null || _world == null)
             return;
 
-        var fogW = new ExpeditionFogModel();
-        var ovW = new WindowOverlayModel();
+        _window3D.BeginFeed(reason);
+        _viewBuffer ^= 1;
+        ExpeditionFogModel fogW = _viewFog[_viewBuffer];
+        WindowOverlayModel ovW = _viewOverlay[_viewBuffer];
+        fogW.Clear();
+        ovW.Clear();
         foreach (var kvp in _grid.Hexes)
         {
             if (!_window.TryLocalToWorld(kvp.Key, out int wc, out int wr))
@@ -1383,40 +1430,32 @@ public partial class ExpeditionManager : Node2D
         Vector2I worldParty = _window.TryLocalToWorld(_party.CurrentCoord, out int pc, out int pr)
             ? new Vector2I(pc, pr) : worldCenter;
 
+        OnWindow3DUnhover();
         _window3D.SetWindow(_world, fogW, ovW, worldCenter, worldParty, frameCamera);
 
-        // Moving entities so ambushers are visible in 3D like the 2D tokens: enemy patrols (red)
-        // and the roamer (amber). Patrol/roamer coords are grid-local → world-offset for the view.
-        var entities = new List<(Vector2I, Color)>();
-        if (_factionManager != null)
-            foreach (var pLocal in _factionManager.GetPatrolPositions())
-                if (_window.TryLocalToWorld(pLocal, out int px, out int py))
-                    entities.Add((new Vector2I(px, py), UITheme.Danger));
+        Vector2I? caravan = null;
         if (_roamer != null && !_roamerSpent
             && _window.TryLocalToWorld(_roamer.CurrentCoord, out int rx, out int ry))
-            entities.Add((new Vector2I(rx, ry), UITheme.POINarrative));
-        _window3D.SetEntities(entities);
+            caravan = new Vector2I(rx, ry);
 
-        // P5: each patrol's intent, as a dotted line to where it is going and a word.
-        List<(Vector2I from, Vector2I to, string word, Color color)> intents = null;
+        var patrols = new List<(ulong id, Vector2I tile, Vector2I target, string intent, bool hostile)>();
         if (_factionManager != null)
         {
-            intents = new List<(Vector2I from, Vector2I to, string word, Color color)>();
             // SP3: Foreboding counts a hunt down; True Names names the realm and its plan.
             _factionManager.ShowHuntSteps = _spells != null && _spells.HasAttunement("foreboding");
             string named = _spells != null && _spells.HasAttunement("true_names") && _fieldRulerTag.Length > 0
                 ? $" ({_fieldRulerTag})" : "";
-            foreach (var (pos, target, word, hostile) in _factionManager.GetPatrolIntents())
+            foreach (var (id, pos, target, word, hostile) in _factionManager.GetPatrolIntents())
             {
-                if (_window.TryLocalToWorld(pos, out int ix, out int iy)
-                    && _window.TryLocalToWorld(target, out int tx, out int ty))
-                {
-                    intents.Add((new Vector2I(ix, iy), new Vector2I(tx, ty), word + named,
-                                 hostile ? UITheme.Danger : UITheme.TextPrimary));
-                }
+                if (!_window.TryLocalToWorld(pos, out int ix, out int iy)) continue;
+                var tile = new Vector2I(ix, iy);
+                Vector2I destination = _window.TryLocalToWorld(target, out int tx, out int ty)
+                    ? new Vector2I(tx, ty) : tile;
+                patrols.Add((id, tile, destination, word + named, hostile));
             }
         }
-        _window3D.SetIntents(intents);
+        _window3D.SetActors(patrols, caravan);
+        _window3D.EndFeed();
     }
 
     /// <summary>A 3D-overlay click: translate the world coord back to grid-local and run
@@ -1488,6 +1527,7 @@ public partial class ExpeditionManager : Node2D
 
     private void OnWindow3DUnhover()
     {
+        _routeInfo = "";
         _hover3D = null;
         _window3D?.ClearStridePath();
     }
@@ -2111,6 +2151,8 @@ public partial class ExpeditionManager : Node2D
 
     public override void _ExitTree()
     {
+        SaveManager.FinishFieldWrite(leaving: true);
+        RunEventLog.CloseWriters();
         SaveManager.Saving -= CaptureSortie;
         // P4: the ford's field price must not leak into worldgen or a castle run.
         OverworldMovementCost.FordPenalty = OverworldMovementCost.DefaultFordPenalty;
@@ -2173,14 +2215,7 @@ public partial class ExpeditionManager : Node2D
         return n == "1" ? "1 day" : $"{n} days";
     }
 
-    /// <summary>The brisk pace: the 2D hop runs twice as fast and the 3D pawn's
-    /// glide is matched to it, with no pause between steps. About nine tiles a
-    /// second, against about four at the normal pace.</summary>
     private const float BriskWalkSpeedScale = 2f;
-    private const float BriskHopSeconds = 0.1f;
-
-    /// <summary>The 3D pawn's glide at the normal pace (ExpeditionWindow3D's default).</summary>
-    private const float NormalHopSeconds = 0.18f;
 
     private static bool IsEncounterPoi(OverworldHex.POIType p)
         => p == OverworldHex.POIType.Combat || p == OverworldHex.POIType.Narrative
@@ -2196,7 +2231,7 @@ public partial class ExpeditionManager : Node2D
            && _fog.FogAt(local) != OverworldHex.FogState.Hidden
            && !GuardBlocks(local, _strideGoal);   // P4: held ground is not walked through
 
-    /// <summary>Fuel to step from `from` into `to` for the planner AND the estimate.
+    /// <summary>Routing weight and march gate. Never use the POI penalty as paid time.
     /// This is the SAME cost the live move charges (G1), plus the Silhouette
     /// pessimistic cost and the POI routing penalty. Weather surcharge rides inside
     /// StepCost.</summary>
@@ -2236,42 +2271,123 @@ public partial class ExpeditionManager : Node2D
             local => _grid.Distance(local, goalLocal));
     }
 
-    /// <summary>Hover preview: draw the ribbon + total-fuel estimate to the hovered
-    /// tile. Clears when the tile is the castle's own or unreachable.</summary>
-    private void ShowStridePreview(Vector2I goalLocal)
-    {
-        if (_window3D == null)
-            return;
-        if (_striding)   // no hover previews while the castle is already marching
-        { _window3D.ClearStridePath(); return; }
-        if (_party == null || goalLocal == _party.CurrentCoord)
-        { _window3D.ClearStridePath(); return; }
-        if (!_grid.Hexes.ContainsKey(goalLocal) || (TryTileAt(goalLocal, out var gt) && gt.IsWater))
-        { _window3D.ClearStridePath(); return; }
+    private int _orderId;
+    private bool _aiming;
+    private string _routeInfo = "";
+    private bool TravelInterrupted => _ambushPending || _narrativePanel?.Visible == true
+        || _dryFurnaceConfirm?.Visible == true;
 
-        var path = PlanStride(goalLocal);
-        if (path != null && path.Count > 0)
+    // Only the next edge has a known weather tick, ward duration and supply network.
+    private int NextHealthLoss(Vector2I to, bool road)
+    {
+        if (PlayerSession.DebugMode && PlayerSession.UnlimitedSteps) return 0;
+        int loss = StepsRemaining == 0 ? ExhaustionDamagePerStep : 0;
+        if (InsideShardZone(to)) return loss;
+        int corruption = CorruptionDrainAt(to);
+        if (corruption > 0 && !OverworldSpellEffects.CorruptionSuppressed())
+            loss += Mathf.Max(1, corruption - Mathf.Min(EquipmentLoadout.PartyCorruptionWard(),
+                CorruptionTierAt(to) * 2));
+        if (Pinnacles.Has(SaveManager.ActiveSave, Pinnacles.Hearth)) return loss;
+        var terrain = TerrainAt(to);
+        int drain = GetTerrainHPDrain(terrain);
+        if (!road && drain > 0 && !OverworldSpellEffects.DrainSuppressed(terrain))
+            loss += Mathf.Max(1, drain - EquipmentLoadout.PartyHazardWard());
+        var weather = WeatherCatalog.Def(WeatherSystem.WeatherAt(to));
+        if (weather.IsWeatherHullDrain && (_weatherTilesUnderFront + 1) % FieldWeatherTilesPerToll == 0)
+            loss += weather.HullPerTile;
+        return loss;
+    }
+
+    private void ShowStridePreview(Vector2I goal)
+    {
+        _routeInfo = "";
+        _window3D?.ClearStridePath();
+        if (_window3D == null || _aiming || _striding || _party.IsMoving || TravelInterrupted ||
+            goal == _party.CurrentCoord || !_grid.Hexes.ContainsKey(goal)) return;
+
+        void Draw(List<Vector2I> tiles, string symbol, bool danger = false, bool uncertain = false)
         {
-            // Charted route: solid ribbon + total-fuel estimate.
-            var worldPath = new System.Collections.Generic.List<Vector2I>(path.Count);
-            foreach (var l in path)
-                if (_window.TryLocalToWorld(l, out int wx, out int wy))
-                    worldPath.Add(new Vector2I(wx, wy));
-            int fuel = StridePlanner.FuelEstimate(_party.CurrentCoord, path, StrideEdgeCost);
-            _window3D.StrideCostText = n => "about " + DaysText(n);
-            _window3D.ShowStridePath(worldPath, fuel, exploratory: false);
+            _window3D.ShowStridePath(ToWorldList(tiles), symbol, danger, uncertain);
+        }
+
+        // Never test hidden destinations for water, guards or sites in the readout.
+        if (_fog.FogAt(goal) != OverworldHex.FogState.Revealed)
+        {
+            _routeInfo = $"Unknown route. You have {DaysText(StepsRemaining)} left.";
+            Draw(new() { goal }, "?", uncertain: true);
+            return;
+        }
+        if ((TryTileAt(goal, out var tile) && tile.IsWater) || GuardBlocks(goal, goal))
+        {
+            _routeInfo = tile.IsWater ? "Blocked by water." : GuardHoldsText;
+            Draw(new() { goal }, "×", true);
+            return;
+        }
+        bool direct = _grid.GetNeighbors(_party.CurrentCoord).Contains(goal);
+        List<Vector2I> path = direct ? new() { goal } : PlanStride(goal);
+        if (path == null || path.Count == 0 ||
+            path.Exists(c => _fog.FogAt(c) != OverworldHex.FogState.Revealed))
+        {
+            _routeInfo = $"No known route. You have {DaysText(StepsRemaining)} left.";
+            Draw(new() { goal }, "?", uncertain: true);
             return;
         }
 
-        // Fog goal: no charted route, so show the bearing into the unknown (a dashed
-        // line from the castle to the target). The march will path there blind.
-        var seg = new System.Collections.Generic.List<Vector2I>();
-        if (_window.TryLocalToWorld(_party.CurrentCoord, out int sx, out int sy)) seg.Add(new Vector2I(sx, sy));
-        if (_window.TryLocalToWorld(goalLocal, out int gx, out int gy)) seg.Add(new Vector2I(gx, gy));
-        if (seg.Count == 2)
-            _window3D.ShowStridePath(seg, -1, exploratory: true);
-        else
-            _window3D.ClearStridePath();
+        Vector2I from = _party.CurrentCoord;
+        int total = 0, extra = 0, loss = 0;
+        bool ford = false, bridge = false, gateStops = false, firstBlocked = false;
+        bool guard = IsGuardTile(goal);
+        int count = path.Count - (guard ? 1 : 0);
+        if (count == 0)
+        {
+            _routeInfo = "Inspect the guard from here. You stay on this tile.";
+            Draw(path, "!");
+            return;
+        }
+        for (int i = 0; i < count; i++)
+        {
+            Vector2I to = path[i];
+            if (!TryTileAt(from, out var origin)) return;
+            var terrain = TerrainAt(to);
+            bool road = terrain == OverworldHex.TerrainType.Road ||
+                OverworldMovementCost.EdgeHasRoad(origin, from, to);
+            ford |= OverworldMovementCost.EdgeHasUnbridgedRiver(origin, from, to);
+            bridge |= (origin.BridgeEdges & (1 << OverworldMovementCost.EdgeDirection(from, to))) != 0;
+            int cost = OverworldMovementCost.StepCost(terrain, origin, from, to,
+                EquipmentLoadout.PartyPathfinder(terrain.ToString()));
+            int discount = i >= 3 ? 1 : 0;
+            if (!direct && total + Mathf.Max(1, StrideEdgeCost(from, to) - discount) > StepsRemaining)
+            {
+                gateStops = true;
+                if (i == 0) firstBlocked = true;
+            }
+            int supply = road || InsideShardZone(to) ? 0 : SupplyDrain(SupplyBandAt(to));
+            extra += supply;
+            total += Mathf.Max(1, cost - discount) + supply;
+            if (i == 0) loss = NextHealthLoss(to, road);
+            from = to;
+        }
+        string crossing = (ford ? "Ford. " : "") + (bridge ? "Bridge. " : "");
+        string supplyText = extra > 0 ? $"Includes {DaysText(extra)} beyond supply range" : "No extra rations";
+        string weather = WeatherCatalog.Def(WeatherSystem.WeatherAt(path[0])).Name;
+        bool shortfall = total > StepsRemaining || gateStops;
+        bool canStart = direct || (!firstBlocked && !LowHealthStopsStride);
+        bool lethal = canStart && loss >= Hull && loss > 0;
+        string time = direct ? DaysText(total) : $"about {DaysText(total)}";
+        string balance = shortfall || !canStart ? $"You have {DaysText(StepsRemaining)}."
+            : $"{DaysText(StepsRemaining - total)} left.";
+        _routeInfo = $"{crossing}Party travel costs {time}. {balance}"
+            + $"\n{supplyText}. Next tile: {weather}.";
+        if (guard) _routeInfo += "\nYou stop beside the guard.";
+        if (shortfall)
+            _routeInfo += direct ? "\nNot enough time. You can still take this step."
+                : "\nNot enough time to finish the march.";
+        if (!direct && LowHealthStopsStride) _routeInfo += "\nYour health is too low to march.";
+        if (loss > 0 && canStart)
+            _routeInfo += $"\nYou lose {loss} health on the next step." + (lethal ? " This forces a recall." : "");
+        bool warn = lethal || shortfall || !canStart;
+        Draw(path, lethal ? "!!" : warn ? "!" : ford ? "≈" : "◆", warn);
+        OverworldPartyToken.TraceTravel(_routeInfo);
     }
 
     // ── Stride orders (§3.4): execution (F8b) + exploratory march (F8d) ──────
@@ -2295,6 +2411,8 @@ public partial class ExpeditionManager : Node2D
         NoteMarchStart();   // SP3: Retrace undoes the march from here
         _strideGoal = goalLocal;
         _striding = true;
+        OverworldPartyToken.TraceTravel($"order {goalLocal}");
+        _orderId++;
         _strideHasMoved = false;
         _strideConsecutive = 0;
         _strideLastTile = new Vector2I(int.MinValue, int.MinValue);
@@ -2317,21 +2435,32 @@ public partial class ExpeditionManager : Node2D
             return;
 
         // Interruptions from the world (combat launched, ambush, run ended).
-        if (ExpeditionComplete || _ambushPending)
-        { EndStride(null); return; }
-
-        // P2a: an encounter window opened on the last step (the caravan, a story choice).
-        // The march stops under it. Walking on let a patrol catch the party mid-choice.
-        if (_narrativePanel != null && _narrativePanel.Visible)
-        { EndStride(null); return; }
+        if (ExpeditionComplete || TravelInterrupted)
+        {
+            _window3D?.AdvanceParty(1f);
+            EndStride(null);
+            return;
+        }
 
         // Wait for the previous hop's animation to land before issuing the next.
         if (_party.IsMoving)
         { ScheduleStrideTick(0f); return; }
 
+        // The first landing also initializes the discovery and arrival hooks.
+        // Give those callbacks a frame before planning the second edge.
+        if (_firstStrideContinuation && _strideHasMoved && _party.CurrentCoord != _strideGoal)
+        {
+            _firstStrideContinuation = false;
+            ScheduleStrideTick(0f);
+            return;
+        }
+
         // Arrived at the ordered tile.
         if (_party.CurrentCoord == _strideGoal)
-        { EndStride("The party arrives.", "Arrived"); return; }   // P7a2
+        {
+            EndStride(null, "Arrived");
+            return;
+        }
 
         // The march never stops for a sighting (castle-role review, 2026-11-03), so it
         // stops when it lands on a place on the way. That place's
@@ -2371,8 +2500,8 @@ public partial class ExpeditionManager : Node2D
             nextCost = Mathf.Max(1, nextCost - 1);
         if (StepsRemaining < nextCost)
         {
-            EndStride($"The next tile costs {nextCost} and the furnace holds {StepsRemaining}. A march never burns Hull to press on.",
-                      "Furnace spent", HaltTone.Trouble);
+            EndStride($"You need {DaysText(nextCost)} to continue. You have {DaysText(StepsRemaining)} left.",
+                      "Not enough time", HaltTone.Trouble);
             // If NO neighbour is within reach either, this is the dry furnace
             // by another road, and the decision it forces is the same one.
             if (FurnaceEffectivelyDry())
@@ -2391,12 +2520,7 @@ public partial class ExpeditionManager : Node2D
         }
 
         var from = _party.CurrentCoord;
-        // Both pawns walk at the brisk pace.
         _party.SpeedScale = BriskWalkSpeedScale;
-        if (_window3D != null)
-        {
-            _window3D.PawnHopSeconds = BriskHopSeconds;
-        }
         if (!_party.TryMoveTo(next))
         {
             EndStride("The way is blocked.", "Blocked", HaltTone.Trouble);
@@ -2460,13 +2584,19 @@ public partial class ExpeditionManager : Node2D
            && !GuardBlocks(nb, _strideGoal)   // P4
            && (allowBacktrack || nb != _strideLastTile);
 
+    private bool _firstStrideContinuation = true;
+
     private void ScheduleStrideTick(float delay)
     {
         // A stride can be interrupted by combat: the timer that fired this step
         // outlives the expedition scene, and there is no tree to schedule on.
         if (!_striding || !IsInsideTree())
             return;
-        GetTree().CreateTimer(delay).Timeout += StrideStep;
+        int order = _orderId;
+        GetTree().CreateTimer(delay).Timeout += () =>
+        {
+            if (order == _orderId && IsInsideTree()) StrideStep();
+        };
     }
 
     /// <summary>Player cancelled the march (Halt button or a map click).</summary>
@@ -2477,13 +2607,10 @@ public partial class ExpeditionManager : Node2D
         if (!_striding)
             return;
         _striding = false;
+        OverworldPartyToken.TraceTravel($"stop {headline}");
         if (_party != null)
         {
             _party.SpeedScale = 1f;   // a step taken after the march walks at the normal pace
-        }
-        if (_window3D != null)
-        {
-            _window3D.PawnHopSeconds = NormalHopSeconds;
         }
         _strideConsecutive = 0;
         SetHaltButton(false);
@@ -2492,10 +2619,8 @@ public partial class ExpeditionManager : Node2D
         if (!string.IsNullOrEmpty(note) && !ExpeditionComplete)
         {
             ShowInfo(note);
-            // Every halt gets the card, not just the road ones. The march stops
-            // for eight different reasons and a single line in the corner of the
-            // HUD could not tell them apart.
-            ShowHaltNotice(headline ?? "The castle halts", note, tone);
+            if (tone != HaltTone.Neutral)
+                ShowHaltNotice(headline ?? "Party stopped", note, tone);
         }
     }
 
@@ -2503,6 +2628,8 @@ public partial class ExpeditionManager : Node2D
     {
         if (_haltButton != null)
             _haltButton.Visible = show;
+        if (_scryTableButton != null)
+            _scryTableButton.Visible = !MapBlocked && !show;
     }
 
     // ── [DEBUG] Narrative-chain proof rig (2026-07-18) ───────────────────
@@ -2706,8 +2833,14 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return;
         }
 
+        if (_profileTravel)
+        {
+            _moveStart = Time.GetTicksUsec();
+            _streamStart = _streamEnd = 0;
+        }
         // The fortress is wherever it last halted, so the strategic layer
         // always knows where to draw it and the field party where to reach it.
+        int healthBeforeTravel = Hull;
         RecordCastleLocalPosition(newCoord);
 
         // Border-cross feedback: name the territory being entered. Fired
@@ -2903,7 +3036,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                     // party of two on a 20-point pool was bleeding from the same
                     // wound three ways. Rations running out hands the decision
                     // to the dry-rations prompt, which already exists.
-                    int leashDrain = band * LeashDrainPerBand * FarFlungDrainMult();
+                    int leashDrain = SupplyDrain(band);
                     StepsRemaining = Mathf.Max(0, StepsRemaining - leashDrain);
                     LogRun("leash_drain", $"band {band} (rations)",
                            stepsDelta: -leashDrain, at: newCoord);
@@ -2995,6 +3128,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         WriteVisibleToWorld();
         KnowSitesNear(_party.CurrentCoord);   // SP1: sites within sight become known
 
+        _lastTravelLoss = Mathf.Max(0, healthBeforeTravel - Hull);
+        OverworldPartyToken.TraceTravel($"charged {newCoord} remaining={StepsRemaining} health={Hull}");
         // Patrols tick once per step.
         if (_factionManager != null && !ExpeditionComplete)
             _factionManager.Tick(_party.CurrentCoord);
@@ -3009,13 +3144,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             if (contact) TriggerRoamerEncounter();
         }
 
-        // Durability flush: THROTTLED. The cycle file is large (the whole world
-        // array), so saving every move stutters. Autosave at most once every few
-        // seconds on a long march; the tile it ends on is saved as the party stands
-        // still (GameExit.KeepUp). Real checkpoints (combat entry, outpost, extract)
-        // save directly.
+        // Do not serialize the entire world in the movement callback.
+        // Explicit checkpoints and the quit path still write immediately.
         SaveManager.MarkDirty();
-        ThrottledAutosave();
+        _lastStepMsec = Time.GetTicksMsec();
+        _travelSaveDue = true;
 
         // The dry-furnace decision. "Dry" means CANNOT MOVE, not "reads zero"
         // (2026-09-23): a stride halts when the next tile costs more than the
@@ -3037,7 +3170,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     /// path that had never been given the guard the others had. Four independent
     /// checks that each have to be remembered is not a design, it is a list of
     /// future bugs. Anything that can act on the world asks this first.</para></summary>
-    private bool CanAcceptOrders() => !ExpeditionComplete && _party != null && _grid != null;
+    private bool CanAcceptOrders() => !MapBlocked && _party != null && _grid != null;
 
     /// <summary>Local coords to world coords, dropping anything the window cannot
     /// map. Used to hand tile sets to the 3D view, which thinks in world space.</summary>
@@ -3074,12 +3207,14 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return;
         }
 
+        if (TravelInterrupted) return;
         if (_striding)
         {
             CancelStride();
             return;
         }
 
+        if (_party.IsMoving) return;
         // S2: an active spell-targeting session consumes the click.
         if (_spells != null && _spells.HandleHexClicked(local))
         {
@@ -3148,7 +3283,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // S4.2 (user request): never show the tile readout through UI. The
         // Grimoire, the stat panel, buttons, and the top bar all take
         // precedence. Runs every frame, so entering/leaving UI just works.
-        if (MouseIsOverUi())
+        if (MapBlocked || MouseIsOverUi())
         {
             _hoverTooltip.Visible = false;
             return;
@@ -3179,15 +3314,19 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         }
         else
         {
-            string line = TerrainDisplayName(TerrainAt(axial));   // Step 3: world read
+            string line = TerrainDisplayName(TerrainAt(axial));
+            if (_window3D?.InspectPinned == true || Input.IsKeyPressed(Key.Alt))
+            {
+                string owner = KingdomIdAt(axial);
+                line += "\n" + (string.IsNullOrEmpty(owner) ? "Unclaimed" : KingdomDisplayName(owner));
+                if (_overlay.OverlayAt(axial).Contested) line += " (contested)";
+                line += "\n" + FieldWeatherText(axial);
+                if (IsGuardTile(axial)) line += "\nGuard. Defeat it to enter the ground it holds.";
+                if (GuardBlocks(axial, axial)) line += "\n" + GuardHoldsText;
+                if (_seepZone != null && InSeep(axial))
+                    line += $"\nExcavation {_seepZone.Excavation}/100. Fights and sites here help open the vault.";
+            }
 
-            // Hazard BEFORE the step, not a surprise after it. The tooltip is the
-            // only place the player can learn what ground costs without walking
-            // into it. Both tooltip builders carry it, because the hover path and
-            // the per-frame refresh path both reach the player.
-            var hazardTerrain = TerrainAt(axial);
-            if (OverworldMovementCost.TerrainDrainsHull(hazardTerrain))
-                line += $"  ·  {OverworldMovementCost.TerrainDrainNote(hazardTerrain)}";
             // Step 2: POI gate + label read the overlay model, not the node.
             var ovTip = _overlay.OverlayAt(axial);
             if (ovTip.Poi != OverworldHex.POIType.None && !ovTip.Consumed && !SiteKnownLocal(axial))
@@ -3211,6 +3350,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             _hoverTooltip.Text = TooltipLayout(line);
         }
 
+        if (_routeInfo.Length > 0)
+            _hoverTooltip.Text += "\n" + _routeInfo;
         _hoverTooltip.Visible = true;
         // P7a2: keep the card on screen. It flips to the cursor's left or above it at an edge.
         _hoverTooltip.ResetSize();
@@ -3277,6 +3418,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // Step 2: the arrival gate reads the overlay model, including the
         // stronghold, which exists ONLY as a stamp and is now data, not scenery.
         var ovArrived = _overlay.OverlayAt(coord);
+        OverworldPartyToken.TraceTravel($"site {ovArrived.Poi} consumed={ovArrived.Consumed}");
         if (ovArrived.Poi == OverworldHex.POIType.None || ovArrived.Consumed)
             return;
 
@@ -3309,12 +3451,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             _hasMarch = false;
         }
 
-        // A narrative site is spent as its page opens. Written before that, so a game closed on the
-        // page comes back to the site unspent and opens it again.
+        // Capture the unspent site before opening the page. Leaving drains the write.
         if (poiType == OverworldHex.POIType.Narrative)
         {
             SaveManager.MarkDirty();
-            SaveManager.SaveIfDirty();
+            SaveManager.SaveFieldCheckpoint();
         }
 
         switch (poiType)
@@ -3426,7 +3567,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
                        goldDelta: +25, splinterDelta: +outSpl, at: coord);
                 // Mobile Fortress §3.2: a secured outpost refuels the castle fully.
                 Refuel(0, "outpost (full)", coord, full: true);
-                SaveManager.SaveIfDirty(); // checkpoint
+                SaveManager.SaveFieldCheckpoint();
                 ShowInfo($"Outpost secured and refueled. +25 gold. +{outSpl} Arcane Splinters. {SiteMaterialsText}");
                 UpdateUI();
                 break;
@@ -3769,6 +3910,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return;
         }
 
+        OverworldPartyToken.TraceTravel($"patrol interception {coord}");
         _ambushPending = true;
         ShowInfo("A patrol has intercepted you!");
         string regionId = StagingTemplateRegion();
@@ -5966,7 +6108,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         BuildElsewherePanel(hudStyle);
 
         // Hover tooltip: follows the mouse, names the tile under it (fog-gated).
-        _hoverTooltip = new Label { Visible = false, ZIndex = 100 };
+        _hoverTooltip = new Label
+        {
+            Visible = false, ZIndex = 100, MouseFilter = Control.MouseFilterEnum.Ignore,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(342, 0),
+        };
         _hoverTooltip.AddThemeFontSizeOverride("font_size", UITheme.OverworldUIFontSize - 2);
         _hoverTooltip.AddThemeColorOverride("font_color", UITheme.TextPrimary);
         _hoverTooltip.AddThemeColorOverride("font_outline_color", UITheme.WorldDeep);
@@ -6013,13 +6159,13 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         };
         var fuelBg = new StyleBoxFlat
         {
-            BgColor = new Color(0.12f, 0.08f, 0.05f),
+            BgColor = UITheme.WorldDeep,
             CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3,
             CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3,
         };
         var fuelFill = new StyleBoxFlat
         {
-            BgColor = new Color(0.95f, 0.55f, 0.15f), // furnace ember
+            BgColor = UITheme.Gold,
             CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3,
             CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3,
         };
@@ -6027,6 +6173,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         _fuelGauge.AddThemeStyleboxOverride("fill", fuelFill);
         vbox.AddChild(_fuelGauge);
         _hpLabel = MakeHudLabel();
+        _hpLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         vbox.AddChild(_hpLabel);
         // S2: the second scarcity, read beside the first (§12).
         _essenceLabel = MakeHudLabel();
@@ -6034,9 +6181,11 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         vbox.AddChild(_essenceLabel);
         // Mobile Fortress weather (W1): the front standing over the castle.
         _weatherLabel = MakeHudLabel();
+        _weatherLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         vbox.AddChild(_weatherLabel);
         vbox.AddChild(new HSeparator());
         _windowLabel = MakeHudLabel();
+        _windowLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         vbox.AddChild(_windowLabel);
         vbox.AddChild(new HSeparator());
         _infoLabel = MakeHudLabel();
@@ -6089,6 +6238,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         // Look Up and the desk panel. See ExpeditionManager.ScryDesk.
         BuildScryDeskHud();
+        BuildFieldOptions();
 
         BuildHaltNotice();
 
@@ -6110,7 +6260,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         // §3.4 Stride: a Halt button appears (top-centre) only while marching.
         _haltButton = new Button
         {
-            Text = "■ Halt",
+            Text = "Halt march",
             Visible = false,
             AnchorLeft = 0.5f, AnchorRight = 0.5f, AnchorTop = 0f, AnchorBottom = 0f,
             GrowHorizontal = Control.GrowDirection.Both,
@@ -6499,6 +6649,61 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         CallDeferred(nameof(PlaceElsewherePanel));
     }
 
+    private VBoxContainer _fieldOptions;
+    private int _lastTravelLoss;
+
+    private void BuildFieldOptions()
+    {
+        _fieldOptions = new VBoxContainer
+        {
+            Name = "MapOptions", AnchorLeft = 1, AnchorRight = 1,
+            OffsetLeft = -180, OffsetRight = -12, OffsetTop = HudManager.BarHeight + 108,
+            GrowHorizontal = Control.GrowDirection.Begin,
+        };
+        _hudCanvas.AddChild(_fieldOptions);
+        _uiHoverBlockers.Add(_fieldOptions);
+        Button Option(string id, string label, bool initial)
+        {
+            var button = new Button
+            {
+                Name = id, ToggleMode = true, ButtonPressed = initial,
+                FocusMode = Control.FocusModeEnum.All, CustomMinimumSize = new Vector2(0, 38),
+            };
+            void Caption(bool on) => button.Text = $"{label} {(on ? "on" : "off")}";
+            Caption(initial);
+            button.Toggled += Caption;
+            UITheme.ApplyButtonStyle(button, isPrimary: false);
+            _fieldOptions.AddChild(button);
+            return button;
+        }
+        Button inspect = Option("Inspect", "Inspect", false);
+        inspect.TooltipText = "Show borders, spell details and patrol intent. You can also hold Alt.";
+        inspect.Toggled += on =>
+        {
+            if (_window3D != null) _window3D.InspectPinned = on;
+        };
+        SettingsManager settings = SettingsManager.Instance;
+        Button motion = Option("ReduceMotion", "Reduce motion", settings?.ReduceFieldMotion == true);
+        Button effects = Option("LimitEffects", "Low effects", settings?.LimitFieldEffects == true);
+        effects.TooltipText = "Hide particles and use still weather shading. Weather costs stay the same.";
+        motion.Toggled += on => settings?.SetFieldPreferences(on, effects.ButtonPressed);
+        effects.Toggled += on => settings?.SetFieldPreferences(motion.ButtonPressed, on);
+    }
+
+    private string FieldWeatherText(Vector2I local)
+    {
+        var def = WeatherCatalog.Def(WeatherSystem.WeatherAt(local));
+        string line = def.Name;
+        if (def.FuelPerTile > 0) line += $" (+{DaysText(def.FuelPerTile)} per tile)";
+        if (def.IsWeatherHullDrain && def.HullPerTile > 0 && !InsideShardZone(local) &&
+            !Pinnacles.Has(SaveManager.ActiveSave, Pinnacles.Hearth))
+        {
+            int left = FieldWeatherTilesPerToll - _weatherTilesUnderFront % FieldWeatherTilesPerToll;
+            line += $"\n{TileCount(left)} in harmful weather until you lose {def.HullPerTile} health.";
+        }
+        return line;
+    }
+
     private Label MakeHudLabel()
     {
         var l = new Label { AutowrapMode = TextServer.AutowrapMode.Off };
@@ -6512,13 +6717,20 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
     public override void _Process(double delta)
     {
+        SaveManager.FinishFieldWrite();
         if (ExpeditionComplete)
             return;
+        FlushTravelWhenIdle();
         PositionTooltip();
     }
 
     private void UpdateUI()
     {
+        if (_hover3D.HasValue)
+        {
+            _window3D?.InvalidateHover();
+            OnWindow3DUnhover();
+        }
         RefreshObjectiveBanner();
 
         bool unlimitedFuel = PlayerSession.DebugMode && PlayerSession.UnlimitedSteps;
@@ -6538,7 +6750,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             _fuelGauge.Value = frac < 0.0 ? 0.0 : (frac > 1.0 ? 1.0 : frac);
         }
 
-        _hpLabel.Text = $"Health: {Hull} / {MaxHull}";
+        _hpLabel.Text = $"Health: {Hull} / {MaxHull}" +
+            (_lastTravelLoss > 0 ? $"   Lost {_lastTravelLoss} last step" : "");
         _hpLabel.Modulate = Hull > MaxHull / 3 ? Colors.White : UITheme.OverworldLowResourceWarning;
         RefreshElsewhere();
 
@@ -6548,16 +6761,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         {
             var wt = WeatherSystem.Active ? WeatherSystem.WeatherAt(_party.CurrentCoord) : WeatherType.Clear;
             var wd = WeatherCatalog.Def(wt);
-            // W2: name the front + its per-tile toll so the tradeoff is legible.
-            var fx = new System.Collections.Generic.List<string>();
-            {
-                // P7a: the party's words. Sight is not the weather's business in the field.
-                if (wd.FuelPerTile != 0) fx.Add($"each tile takes {DaysText(wd.FuelPerTile)} longer");
-                if (wd.HullPerTile != 0) fx.Add($"-{wd.HullPerTile} health a day");
-            }
-            string suffix = fx.Count > 0 ? $"  ({string.Join(", ", fx)})" : "";
-            _weatherLabel.Text = $"Weather: {wd.Glyph} {wd.Name}{suffix}";
-            _weatherLabel.Modulate = wd.Severity >= 3 ? UITheme.OverworldLowResourceWarning : Colors.White;
+            _weatherLabel.Text = "Weather: " + FieldWeatherText(_party.CurrentCoord);
+            _weatherLabel.Modulate = wd.Severity >= 3 ? UITheme.Warning : UITheme.TextPrimary;
         }
 
         // S2: the Essence pool, beside the other scarcities (§12).
@@ -6575,8 +6780,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
         int supplyBand = SupplyBandAt(_party.CurrentCoord);
         _windowLabel.Text = supplyBand == 0
             ? $"Supply line: {TileCount(SupplyRange - supplyDist)} to spare"
-            : $"Supply line: {TileCount(supplyDist - SupplyRange)} past it (-{DaysText(supplyBand * LeashDrainPerBand * FarFlungDrainMult())} extra a tile, none on a road)";
-        _windowLabel.Modulate = supplyBand == 0 ? Colors.White : UITheme.OverworldLowResourceWarning;
+            : $"Beyond supply by {TileCount(supplyDist - SupplyRange)}. Add {DaysText(SupplyDrain(supplyBand))} per tile off roads.";
+        _windowLabel.Modulate = supplyBand == 0 ? UITheme.TextPrimary : UITheme.Warning;
 
         if (_grid.Hexes.TryGetValue(_party.CurrentCoord, out var cur))
             _windowLabel.Text += $"\nGround: {TerrainAt(_party.CurrentCoord)}";   // Step 3
@@ -6621,7 +6826,10 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             // Aiming away mid-march would freeze a run halfway through a step,
             // and aiming away after the run has ended would freeze a force that
             // has already gone home.
-            _scryTableButton.Visible = !ExpeditionComplete && !_striding;
+            _scryTableButton.Visible = !_lookingUp && !ExpeditionComplete && !_striding;
+            _fieldOptions.Visible = !_lookingUp && !ExpeditionComplete;
+            if (_striding)
+                _haltButton.Text = $"Halt march ({TileCount(_grid.Distance(_party.CurrentCoord, _strideGoal))} away)";
         }
 
         // S2: affordability / surcharge / active-effect readout.
@@ -7725,7 +7933,9 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     {
         if (!_window.TryLocalToWorld(centerLocal, out int col, out int row))
             return;
+        if (_profileTravel) _streamStart = Time.GetTicksUsec();
         var (added, removed) = _window.StreamTo(_grid, col, row);
+        if (_profileTravel) _streamEnd = Time.GetTicksUsec();
         // Step 1: re-mirror the fog model to the slid window (streamed-in hexes
         // carry FogFromDiscovery; streamed-out coords drop from the model).
         _fog?.SyncFromWindow();
@@ -8134,6 +8344,8 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
             return 0;
         return Mathf.Min(LeashBandCap, 1 + (over - 1) / Mathf.Max(1, LeashBandWidth));
     }
+
+    private int SupplyDrain(int band) => band * LeashDrainPerBand * FarFlungDrainMult();
 
     /// <summary>P5: true when <paramref name="local"/> maps to a tile inside a
     /// shard sub-region footprint. Inside a vault the terrain, corruption, and

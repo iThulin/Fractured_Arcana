@@ -59,6 +59,15 @@ public partial class SettingsManager : Node
 
     /// <summary>Show the frame-rate readout (FpsOverlay). F3 toggles it.</summary>
     public bool ShowFps { get; private set; }
+    public bool ReduceFieldMotion { get; private set; }
+    public bool LimitFieldEffects { get; private set; }
+
+    public void SetFieldPreferences(bool reduceMotion, bool limitEffects)
+    {
+        ReduceFieldMotion = reduceMotion;
+        LimitFieldEffects = limitEffects;
+        SaveSettings();
+    }
 
     private FpsOverlay _fpsOverlay;
 
@@ -322,6 +331,8 @@ public partial class SettingsManager : Node
         RegisterExplanations = (bool)cfg.GetValue("register", "explanations", true);
         GraphicsQuality = (GraphicsQualityLevel)Mathf.Clamp((int)cfg.GetValue("display", "graphics_quality", (int)GraphicsQualityLevel.Quality), 0, 2);
         ShowFps = (bool)cfg.GetValue("display", "show_fps", false);
+        ReduceFieldMotion = (bool)cfg.GetValue("display", "reduce_field_motion", false);
+        LimitFieldEffects = (bool)cfg.GetValue("display", "limit_field_effects", false);
         PlayerSession.StopOnStrikes = (bool)cfg.GetValue("combat", "stop_on_strikes", false);
         PlayerSession.StopOnEnemyAbilities = (bool)cfg.GetValue("combat", "stop_on_enemy_abilities", false);
         PlayerSession.StopOnItemProcs = (bool)cfg.GetValue("combat", "stop_on_item_procs", false);
@@ -346,6 +357,8 @@ public partial class SettingsManager : Node
         cfg.SetValue("register", "explanations", RegisterExplanations);
         cfg.SetValue("display", "graphics_quality", (int)GraphicsQuality);
         cfg.SetValue("display", "show_fps", ShowFps);
+        cfg.SetValue("display", "reduce_field_motion", ReduceFieldMotion);
+        cfg.SetValue("display", "limit_field_effects", LimitFieldEffects);
         cfg.SetValue("combat", "stop_on_strikes", PlayerSession.StopOnStrikes);
         cfg.SetValue("combat", "stop_on_enemy_abilities", PlayerSession.StopOnEnemyAbilities);
         cfg.SetValue("combat", "stop_on_item_procs", PlayerSession.StopOnItemProcs);

@@ -101,6 +101,14 @@ public sealed class SaveSlotFiles
 public static class SaveFiles
 {
     public const string NewSuffix = ".tmp";
+    internal const string FieldSuffix = ".travel";
+
+    internal static bool PublishField(SaveSlotFiles files)
+    {
+        return Move(files.Ledger + FieldSuffix, files.Ledger + NewSuffix)
+            && Move(files.Cycle + FieldSuffix, files.Cycle + NewSuffix)
+            && Swap(files.Ledger) && Swap(files.Cycle);
+    }
     public const string BackupSuffix = ".bak";
     /// <summary>The last save of the moon before this one, offered by hand when nothing else reads.</summary>
     public const string MoonSuffix = ".moon";

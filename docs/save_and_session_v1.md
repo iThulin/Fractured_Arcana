@@ -102,3 +102,7 @@ failure. `SaveFileAssert` covers this document.
 
 - INFRA-10: ruled by Magos on 2026-12-27. A fight closed part way goes on from the
   last finished action, with the same dice (`scene_moment_v1.md`).
+
+## Field idle writes (2027-01-01)
+
+During travel, both idle triggers share one checkpoint. At a safe stop the main thread captures the sortie, progression and a pair of immutable UTF8 buffers. A single worker writes separate .travel files and deserializes both from disk. It cannot inspect live game objects or publish a slot. The field polls for completion and the main thread promotes verified files through the existing .tmp and backup swaps. The live serial changes at publication. Explicit writes, slot changes and moon restoration take precedence. A newer dirty mark stays owed. A staging failure leaves the previous pair readable and the save dirty. An arrival checkpoint captures the unspent narrative site before opening its page, or the completed outpost after awarding its resources. It starts staging immediately. Closing the field waits for outstanding work. Rehearsal and scene moments retain the normal save path. No file format changes.

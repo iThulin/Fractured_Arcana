@@ -39,7 +39,7 @@ using System.Text.Json.Serialization;
 /// Holds the active <see cref="GuildSaveData"/> envelope in memory and
 /// persists its two halves to separate files per slot.
 /// </summary>
-public static class SaveManager
+public static partial class SaveManager
 {
     private const string SAVE_DIR = "user://saves/";
     private const int MAX_SLOTS = 3;
@@ -97,7 +97,11 @@ public static class SaveManager
     // ═══════════════════════════════════════════════════════════════════════
     private static bool _isDirty = false;
 
-    public static void MarkDirty() => _isDirty = true;
+    public static void MarkDirty()
+    {
+        _isDirty = true;
+        _dirtyRevision++;
+    }
 
     /// <summary>Something changed since the last write, or the last write failed.</summary>
     public static bool IsDirty => _isDirty;
@@ -140,6 +144,18 @@ public static class SaveManager
             return true;
         }
 
+        PrepareActiveSave();
+        bool written = SaveToSlot(ActiveSlot, ActiveSave);
+        if (written)
+        {
+            _isDirty = false;   // a failed write is still owed, and the next save tries again
+            SceneMoments.Restamp();
+        }
+        return written;
+    }
+
+    private static void PrepareActiveSave()
+    {
         Saving?.Invoke();
 
         // Settle any outstanding permanent progression (SchoolMastery, Regalia)
@@ -151,13 +167,6 @@ public static class SaveManager
         ProgressionSweep.Run(ActiveSave);
 
         ActiveSave.Ledger.LastPlayedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        bool written = SaveToSlot(ActiveSlot, ActiveSave);
-        if (written)
-        {
-            _isDirty = false;   // a failed write is still owed, and the next save tries again
-            SceneMoments.Restamp();
-        }
-        return written;
     }
 
     public static void SaveIfDirty()
@@ -183,6 +192,7 @@ public static class SaveManager
             return false;
         }
 
+        if (slot == ActiveSlot) _slotRevision++;
         EnsureSaveDirectory();
 
         // Both files carry the same version and the same serial.
@@ -195,10 +205,7 @@ public static class SaveManager
         string cycleJson = JsonSerializer.Serialize(data.Cycle, JsonOptions);
         SlotInfo info = SlotInfo.Of(slot, data);
 
-        // Only a pair known to be whole becomes the moon backup.
-        SlotInfo before = ReadInfo(files);
-        if (before != null && before.Moon != info.Moon)
-            SaveFiles.KeepMoonBackup(files);
+        KeepPreviousMoon(files, info);
 
         if (!SaveFiles.Write(files, ledgerJson, cycleJson))
         {
@@ -231,6 +238,13 @@ public static class SaveManager
         {
             return null;   // the summary is a copy: without it the slot's own files are read
         }
+    }
+
+    private static void KeepPreviousMoon(SaveSlotFiles files, SlotInfo info)
+    {
+        SlotInfo before = ReadInfo(files);
+        if (before != null && before.Moon != info.Moon)
+            SaveFiles.KeepMoonBackup(files);
     }
 
     private static void WriteInfo(SaveSlotFiles files, SlotInfo info)
@@ -813,7 +827,11 @@ public static class SaveManager
 
     /// <summary>Put a damaged slot's moon backup back: the last save of the moon before. The damaged
     /// files are kept beside it until the slot is deleted.</summary>
-    public static bool RestoreMoonBackup(int slot) => SaveFiles.RestoreMoonBackup(Files(slot));
+    public static bool RestoreMoonBackup(int slot)
+    {
+        if (slot == ActiveSlot) _slotRevision++;
+        return SaveFiles.RestoreMoonBackup(Files(slot));
+    }
 
     /// <summary>
     /// Delete a save slot: both tier files, their backups/temps, and any
@@ -844,6 +862,7 @@ public static class SaveManager
 
     private static void DeleteFiles(int slot)
     {
+        if (slot == ActiveSlot) _slotRevision++;
         foreach (string path in Files(slot).All())
             SaveFiles.Delete(path);
     }
