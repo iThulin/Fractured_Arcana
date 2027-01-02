@@ -3,7 +3,7 @@
   "buildingId": "courier_station",
   "targetTier": 2,
   "name": "Regional Network",
-  "rewardSummary": "You get 1 Connections card in every parley deck.",
+  "rewardSummary": "You get 1 Connections card in every parley deck, you know the 2 things the other side wants most, and a settlement tells you 2 rumors a moon.",
   "need": "a dispatch delivered, or the lost route chart",
   "site": {
     "name": "the lost route chart",

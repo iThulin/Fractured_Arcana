@@ -9,14 +9,14 @@
   "tiers": [
     {
       "tier": 1,
-      "description": "Local contacts. Establishes the guild's mission board. Quests and companion errands are dispatched from here.",
+      "description": "Local contacts. Establishes the guild's mission board. Quests and companion errands are dispatched from here. News of your deeds reaches the courts at once instead of a moon later, and every parley opens with the thing the other side wants most already known.",
       "goldCost": 100,
       "materialsCost": 75,
       "requiredBuildings": []
     },
     {
       "tier": 2,
-      "description": "Regional network. The guild's reach earns it standing at court: a Connections card in every parley deck.",
+      "description": "Regional network. The guild's reach earns it standing at court: a Connections card in every parley deck. Every parley opens with the 2 things the other side wants most already known, and a settlement tells you 2 rumors a moon instead of 1.",
       "goldCost": 155,
       "materialsCost": 100,
       "projectId": "courier_station_2",
@@ -27,7 +27,7 @@
     {
       "tier": 3,
       "displayName": "The Long Roads",
-      "description": "Couriers on every road: 2 Connections cards in every parley deck. And you choose one of two doctrines. The Spy Network: two more informants may run, and every informant charts the ground around its court. Or Trade Routes: caravans run from home to every outpost and cache the guild holds, and pay each moon they are not raided.",
+      "description": "Couriers on every road: 2 Connections cards in every parley deck, and 1 Insight card in your opening hand. And you choose one of two doctrines. The Spy Network: two more informants may run, and every informant charts the ground around its court. Or Trade Routes: caravans run from home to every outpost and cache the guild holds, and pay each moon they are not raided.",
       "goldCost": 270,
       "materialsCost": 160,
       "projectId": "courier_station_3",

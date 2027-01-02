@@ -3,7 +3,7 @@
   "buildingId": "arcane_library",
   "targetTier": 3,
   "name": "The Deep Stacks",
-  "rewardSummary": "Three commissions at once, 2 Insight cards in every parley, and a choice of two doctrines.",
+  "rewardSummary": "Three commissions at once, 2 Insight cards in every parley, 3 scribed copies each timeline, and a choice of two doctrines.",
   "need": "a finished commission, or the sealed manuscript",
   "site": {
     "name": "the sealed manuscript",

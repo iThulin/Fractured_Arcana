@@ -96,6 +96,14 @@
       "kind": "barricade",
       "gaps": 1,
       "fill": 0.9
+    },
+    {
+      "feature": "map_object",
+      "phase": "accent",
+      "at": "flank:-3",
+      "kind": "supply_crate",
+      "count": 1,
+      "chance": 0.6
     }
   ],
   "map_events": [

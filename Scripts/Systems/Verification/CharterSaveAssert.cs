@@ -124,7 +124,10 @@ public static class CharterSaveAssert
         var cycle = RoundTrip(new CycleState { CrucibleFront = "Storm" });
         bool ok = Check(sb, "CycleState.CrucibleFront", cycle != null && cycle.CrucibleFront == "Storm");
 
-        var zone = RoundTrip(new ShardZone { FragmentKey = "primal", FacetSitePoiIndex = 41 });
+        var zone = RoundTrip(new ShardZone { FragmentKey = "primal", FacetSitePoiIndex = 41,
+            DescentStage = 2, DescentPartyId = "party_2" });
+        ok &= Check(sb, "ShardZone.DescentStage and DescentPartyId",
+            zone != null && zone.DescentStage == 2 && zone.DescentPartyId == "party_2");
         ok &= Check(sb, "ShardZone.FacetSitePoiIndex", zone != null && zone.FacetSitePoiIndex == 41);
 
         var legacyCycle = JsonSerializer.Deserialize<CycleState>("{\"cycleNumber\":3}", SaveManager.JsonOptions);

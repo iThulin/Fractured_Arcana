@@ -117,6 +117,14 @@
         9
       ],
       "branch": 0.3
+    },
+    {
+      "feature": "map_object",
+      "phase": "accent",
+      "at": "flank:2",
+      "kind": "supply_crate",
+      "count": 1,
+      "chance": 0.6
     }
   ],
   "map_events": [

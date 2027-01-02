@@ -176,6 +176,7 @@ public partial class CombatManager
                 Title = st.DisplayName,
                 Armed = active,
                 Enabled = why == null,
+                Why = why ?? "",
                 Tooltip = st.Description + "\n" + (why ?? $"Switch: {MartialAPCosts.SwitchStance} AP, once per turn. Edge is kept."),
             });
         }

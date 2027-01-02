@@ -9,7 +9,7 @@
     "tiers": [
         {
             "tier": 1,
-            "description": "A modest hall of dispatch. Two envoys may be kept afield at once. Petitions become possible, and one courtier may be sworn as the guild's Patron.",
+            "description": "A modest hall of dispatch. Two envoys may be kept afield at once. Petitions become possible, and one courtier may be sworn as the guild's Patron. You meet the archmages here to unite with them, coerce them or overthrow them.",
             "goldCost": 140,
             "materialsCost": 80,
             "requiredBuildings": []

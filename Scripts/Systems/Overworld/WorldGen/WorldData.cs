@@ -297,9 +297,13 @@ public class ShardZone
     public int Excavation = 0;
 
     /// <summary>Shardfall H3 (S4): how deep the party is in this outing's descent. 0 at the
-    /// gate, 1 past the outer wards, 2 past the inner guard. Set back to 0 when an outing
-    /// begins: the descent is fought in one outing. Additive, default 0.</summary>
+    /// gate, 1 past the outer wards, 2 past the inner guard. Set back to 0 when the party it
+    /// belongs to is no longer out: the descent is fought in one outing. Additive, default 0.</summary>
     public int DescentStage = 0;
+
+    /// <summary>The field party whose descent <see cref="DescentStage"/> counts, or empty. Another
+    /// party setting out leaves it alone, and one that enters the gate starts over. Additive.</summary>
+    public string DescentPartyId = "";
 
     /// <summary>True once a field party has finished surveying the zone
     /// (FieldPostings, 2026-09-24): every footprint tile Explored and the

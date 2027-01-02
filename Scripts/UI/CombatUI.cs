@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 // ============================================================
 // CombatUI.cs
@@ -85,6 +86,7 @@ public partial class CombatUI : CanvasLayer
 	private Label _statLine;
 	private Label _stanceLine;
 	private HBoxContainer _actionRow;   // 2026-09-08: strike / shove / fire station
+	private Label _actionWhy;           // why the greyed ones are greyed, in visible text
 	private HFlowContainer _statusIconRow;
 	private VBoxContainer _logBox;
 	private Label[] _logLines;
@@ -156,7 +158,7 @@ public partial class CombatUI : CanvasLayer
 		if (PileViewer.IsOpen || (_logPopup?.Visible ?? false))
 			return;
 
-		if (_endTurnButton.Text == "Confirm Deployment")
+		if (_pendingDeploymentMode)
 			EmitSignal(SignalName.ConfirmDeploymentPressed);
 		else
 			EmitSignal(SignalName.EndTurnPressed);
@@ -281,6 +283,9 @@ public partial class CombatUI : CanvasLayer
 		_actionRow.AddThemeConstantOverride("separation", 6);
 		_actionRow.Alignment = BoxContainer.AlignmentMode.Center;
 		vbox.AddChild(_actionRow);
+		_actionWhy = ButtonReason.ReasonLabel("");
+		_actionWhy.HorizontalAlignment = HorizontalAlignment.Center;
+		vbox.AddChild(_actionWhy);
 
 		// ── Status icons ─────────────────────────────────────────────
 		_statusIconRow = new HFlowContainer { Name = "StatusIcons" };
@@ -493,7 +498,7 @@ public partial class CombatUI : CanvasLayer
 		StyleEndTurnButton(_endTurnButton);
 		_endTurnButton.Pressed += () =>
 		{
-			if (_endTurnButton.Text == "Confirm Deployment")
+			if (_pendingDeploymentMode)
 				EmitSignal(SignalName.ConfirmDeploymentPressed);
 			else
 				EmitSignal(SignalName.EndTurnPressed);
@@ -981,7 +986,12 @@ public partial class CombatUI : CanvasLayer
 		UITheme.ApplyGlassButtonStyle(_stackPassBtn, isPrimary: true);
 		_stackPassBtn.Pressed += () => EmitSignal(SignalName.PriorityPassPressed);
 		btnRow.AddChild(_stackPassBtn);
+
+		_stackRespondWhy = ButtonReason.ReasonLabel("");
+		vbox.AddChild(_stackRespondWhy);
 	}
+
+	private Label _stackRespondWhy;
 
 	// §7c stop toggles exist in TWO places: the stack-panel header and the
 	// always-visible bottom-right bar (you must be able to arm a stop BEFORE
@@ -1071,7 +1081,9 @@ public partial class CombatUI : CanvasLayer
 		_stackRespondBtn.Disabled = !canRespond;
 		_stackRespondBtn.TooltipText = canRespond
 			? "Bring up the responder's hand"
-			: "No castable Reflex-speed card in hand";
+			: NoReflexText;
+		_stackRespondWhy.Text = NoReflexText;
+		_stackRespondWhy.Visible = interactive && !canRespond;
 		_stackPanel.Visible = items.Count > 0;
 
 		// The panel carries its own stop toggles and overlaps the main-HUD bar,
@@ -1081,6 +1093,8 @@ public partial class CombatUI : CanvasLayer
 		if (_stopsBar != null)
 			_stopsBar.Visible = !_stackPanel.Visible;
 	}
+
+	private const string NoReflexText = "You have no Reflex card you can cast now. Press Pass.";
 
 	public void HideStackStrip()
 	{
@@ -1105,11 +1119,24 @@ public partial class CombatUI : CanvasLayer
 			ApplyDeploymentMode();
 	}
 
+	private string _endTurnWhy;
+
+	/// <summary>Disables End Turn and shows <paramref name="why"/> on it, or null to give it back.
+	/// It never holds back Confirm Deployment.</summary>
+	public void SetEndTurnBlocked(string why)
+	{
+		_endTurnWhy = why;
+		_deploymentModePending = true;
+		if (_endTurnButton != null)
+			ApplyDeploymentMode();
+	}
+
 	private void ApplyDeploymentMode()
 	{
 		_endTurnButton.Text = _pendingDeploymentMode
 			? "Confirm Deployment"
-			: "End Turn";
+			: _endTurnWhy ?? "End Turn";
+		_endTurnButton.Disabled = !_pendingDeploymentMode && _endTurnWhy != null;
 		_deploymentModePending = false;
 	}
 
@@ -1264,6 +1291,7 @@ public partial class CombatUI : CanvasLayer
 		var actions = !isEnemy && unit != null && ActionProvider != null ? ActionProvider(unit) : null;
 		bool show = actions != null && actions.Count > 0;
 		_actionRow.Visible = show;
+		_actionWhy.Visible = false;
 		if (!show)
 			return;
 		foreach (var a in actions)
@@ -1280,6 +1308,10 @@ public partial class CombatUI : CanvasLayer
 			btn.Pressed += () => EmitSignal(SignalName.UnitActionRequested, kind);
 			_actionRow.AddChild(btn);
 		}
+		// One sentence per reason, naming the actions it holds back.
+		_actionWhy.Text = string.Join("\n", actions.Where(a => !a.Enabled).GroupBy(a => a.Why)
+			.Select(g => $"{g.Key[..1].ToUpperInvariant()}{g.Key[1..]}: {string.Join(", ", g.Select(a => a.Label.Split(" (")[0]))}."));
+		_actionWhy.Visible = _actionWhy.Text.Length > 0;
 	}
 
 	/// <summary>V2 (§7b): three enemy-only blocks. Plain-language behavior line

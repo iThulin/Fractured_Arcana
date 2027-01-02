@@ -3,7 +3,7 @@
   "buildingId": "arcane_library",
   "targetTier": 2,
   "name": "Expanded Stacks",
-  "rewardSummary": "Open two research commissions. Each takes three moons.",
+  "rewardSummary": "Open two research commissions. Each takes three moons. You can scribe 2 copies of cards each timeline.",
   "need": "the accession catalogue, or the right to copy one",
   "site": {
     "name": "the accession cart",

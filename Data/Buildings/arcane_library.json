@@ -9,7 +9,7 @@
   "tiers": [
     {
       "tier": 1,
-      "description": "A modest collection. +1 Insight card in every parley deck.",
+      "description": "A modest collection. +1 Insight card in every parley deck. You can scribe 1 copy of a card each timeline.",
       "goldCost": 100,
       "materialsCost": 100,
       "requiredBuildings": [],
@@ -20,7 +20,7 @@
     {
       "tier": 2,
       "displayName": "Expanded Stacks",
-      "description": "Research opens: commission an undiscovered card from the Card Library (2 at once, 3 moons each). Still 1 Insight card in every parley deck.",
+      "description": "Research opens: commission an undiscovered card from the Card Library (2 at once, 3 moons each). Still 1 Insight card in every parley deck. You can scribe 2 copies each timeline.",
       "goldCost": 140,
       "materialsCost": 100,
       "projectId": "arcane_library_2",
@@ -32,7 +32,7 @@
     {
       "tier": 3,
       "displayName": "The Deep Stacks",
-      "description": "3 commissions at once, and 2 Insight cards per parley. And you choose one of two doctrines. The Forbidden Archives: research takes 2 moons. Or the Chancery: every parley opens with your school's card in hand and every Lore term's valuation already read.",
+      "description": "3 commissions at once, 2 Insight cards per parley, and 3 scribed copies each timeline. And you choose one of two doctrines. The Forbidden Archives: research takes 2 moons. Or the Chancery: every parley opens with your school's card in hand and every Lore term's valuation already read.",
       "goldCost": 260,
       "materialsCost": 180,
       "projectId": "arcane_library_3",

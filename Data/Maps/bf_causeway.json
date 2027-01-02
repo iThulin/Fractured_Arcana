@@ -112,6 +112,14 @@
       "at": "flank:3",
       "kind": "ward_stone",
       "count": 1
+    },
+    {
+      "feature": "map_object",
+      "phase": "accent",
+      "at": "flank:-3",
+      "kind": "supply_crate",
+      "count": 1,
+      "chance": 0.6
     }
   ],
   "map_events": [

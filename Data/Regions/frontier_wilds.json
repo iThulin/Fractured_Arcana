@@ -9,9 +9,9 @@
 	"enemyDifficultyMult": 1.0,
 	"settlementDensity": 1.0,
 	"affinity": {
-		"temperature": "any",
-		"moisture": "any",
-		"elevation": "any",
+		"temperature": "cold",
+		"moisture": "wet",
+		"elevation": "high",
 		"coastal": false,
 		"dominantTerrain": "None"
 	},

@@ -843,6 +843,16 @@ public partial class CombatManager : Node3D
         RefreshDeckCounts();
     }
 
+    /// <summary>End Turn works only while the player may act. Otherwise the button says who is.</summary>
+    private void SyncEndTurnButton()
+        => combatUI?.SetEndTurnBlocked(currentPhase switch
+        {
+            CombatPhase.PlayerTurn => _endingPlayerTurn ? "Turn ending" : null,
+            CombatPhase.EnemyTurn => "Enemy turn",
+            CombatPhase.Frozen => "Time is stopped",
+            _ => "Fight over",
+        });
+
     private void RefreshPhaseUI()
     {
         if (combatUI == null)
@@ -853,6 +863,7 @@ public partial class CombatManager : Node3D
         // change rather than only at the round boundary. No-ops when the
         // text has not changed, and when there is no objective at all.
         RefreshObjectiveBanner();
+        SyncEndTurnButton();
 
         switch (currentPhase)
         {
@@ -6887,11 +6898,11 @@ public partial class CombatManager : Node3D
         _chooseOneIndex = null;
 
         if (isInDeploymentPhase)
-        { GD.Print("Cannot cast during deployment."); return; }
+        { CastFail("You cannot cast during deployment. Confirm deployment first."); return; }
 
         var half = isTop ? cardUi.TopHalf : cardUi.BottomHalf;
         if (half == null)
-        { State.Log("Dropped half was null."); return; }
+        { CastFail($"This card has no {(isTop ? "top" : "bottom")} half to cast."); return; }
 
         // ── U3: priority-window speed gate ────────────────────────────────
         // Two-speed ruling (2026-07-10): while a trigger window is open, any

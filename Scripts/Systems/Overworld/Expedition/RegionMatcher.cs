@@ -23,9 +23,10 @@ using System.Linq;
 //                 for "mountainous".
 //
 //                 Pool logic: the_convergence is reserved (Kassian);
-//                 frontier_wilds is the leftover fallback; the remaining
-//                 "specific" regions are matched 1:1 to best-fit
-//                 territories by a deterministic global-greedy assignment.
+//                 every other region, frontier_wilds included, is matched
+//                 1:1 to best-fit territories by a deterministic
+//                 global-greedy assignment. frontier_wilds also takes any
+//                 territory left when there are more than regions.
 // Layer:          System (generation helper)
 // Collaborators:  RegionLoader / RegionDefinition (+ RegionAffinity),
 //                 WorldData / WorldTile, HexCoord, WorldGenerator (caller).
@@ -76,7 +77,7 @@ public static class RegionMatcher
         var regions = RegionLoader.LoadAll();
         regions.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
         var specific = regions
-            .Where(r => r.Id != CONVERGENCE_ID && r.Id != FALLBACK_ID)
+            .Where(r => r.Id != CONVERGENCE_ID)
             .ToList();
 
         var realKingdoms = kingdomIds.Where(k => k != convergenceKingdom).ToList();

@@ -842,6 +842,7 @@ public partial class CombatManager
         _sunderingVolleyPhases++;
         SunderingMark("faculty");
         currentPhase = CombatPhase.EnemyTurn;
+        SyncEndTurnButton();
         combatUI?.SetPhaseText($"Round {roundNumber} - The Faculty");
         combatUI?.SetHintText("The dais and the tiers answer.");
         WatchSunderingKeepers();
@@ -1487,6 +1488,7 @@ public partial class CombatManager
         if (currentPhase == CombatPhase.Frozen)
             return;
         currentPhase = CombatPhase.Frozen;
+        SyncEndTurnButton();
         var candidate = SunderingCandidate;
 
         // Nothing is selected, aimed or threatened any more.

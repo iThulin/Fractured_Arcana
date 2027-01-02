@@ -144,7 +144,7 @@ public static class WorldGenerator
 
         // Match each territory to the region whose natural climate/terrain it best
         // fits (geography-driven identity), instead of a blind shuffle. The convergence
-        // stays Kassian's seat; leftover territories fall back to frontier_wilds.
+        // stays Kassian's seat; territories beyond the number of regions fall back to frontier_wilds.
         var kingdomRegion = RegionMatcher.Match(world, kingdomIds, convergenceKingdom);
 
         // Feed the REAL region ids (not kingdom_N) to the campaign generator,

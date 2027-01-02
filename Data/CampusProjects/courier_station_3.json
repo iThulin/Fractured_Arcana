@@ -3,7 +3,7 @@
   "buildingId": "courier_station",
   "targetTier": 3,
   "name": "The Long Roads",
-  "rewardSummary": "You get 2 Connections cards in every parley deck, and you choose one of two doctrines.",
+  "rewardSummary": "You get 2 Connections cards in every parley deck and 1 Insight card in your opening hand, and you choose one of two doctrines.",
   "need": "a supply cache held through a new moon, or a mail agreement",
   "accord": {
     "title": "A Post House Keeper",

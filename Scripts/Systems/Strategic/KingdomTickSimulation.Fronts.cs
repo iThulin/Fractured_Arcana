@@ -418,6 +418,11 @@ public static partial class KingdomTickSimulation
         ProvinceInfluence.SetProvince(cycle, at, 0);
         string loss = wasHeld ? ProvinceControl.LossMark : "";
         string lost = wasHeld ? " Your hold there is lost." : "";
+        // Odile Vantrec joins the hiring halls after this. The checks run on worlds that are not the save's.
+        if (SaveManager.ActiveSave?.Cycle == cycle)
+        {
+            QuestEvents.Raise(QuestEvents.SiegeFell, wf.DefenderKingdomId);
+        }
 
         if (province.IsCapital && province.KingdomId == wf.DefenderKingdomId)
         {

@@ -36,6 +36,9 @@ compiled", "uncommitted on top of ..."). They are not kept current. Check
 - The Necromancer redesign is built (2026-12-27). Record and open rulings:
   `claude/session_log_2026-12-27_necromancer_redesign.md`.
 
+- Thirteen small fixes from the audit recheck are built (2027-01-02), not played by hand. Record
+  and open rulings: `claude/session_log_2027-01-02_small_fixes.md`.
+
 - The Druid redesign is built (2026-12-28), not played by hand. Record and open rulings:
   `claude/session_log_2026-12-28_druid_redesign.md`.
 

@@ -3,7 +3,7 @@
   "buildingId": "grand_hall",
   "targetTier": 3,
   "name": "Seat of the Guild",
-  "rewardSummary": "The active party grows to four, you can send a second field party, and you can have a third active doctrine.",
+  "rewardSummary": "The active party grows to four, you can send a second field party, you can have a third active doctrine, and you have 1 more Anchor in every timeline.",
   "need": "the foundation stone, or the endorsement of two courts",
   "site": {
     "name": "the foundation stone",
