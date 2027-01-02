@@ -95,7 +95,7 @@ public static class BlightedForms
         Embassy => "Tainted Gifts: missions cost half the gold, but every one that lands raises Exposure at its court.",
         Armory => "Rusted Racks: jagged steel hits 1 harder, but armor from gear holds 1 less.",
         Dormitory => $"Restless Sleep: the injured mend twice as fast, but lose {RestlessSleepLoyalty} loyalty each moon they lie there.",
-        Gatehouse => "Open Gate: every sortie leaves with a quarter more fuel or rations, but less Hull or Health.",
+        Gatehouse => $"Open Gate: every expedition leaves with {OpenGateFuelPercent - 100}% more rations, but {100 - OpenGateHullPercent}% less health.",
         Sanctum => $"Profaned Lectern: the deck floor drops by {ProfanedFloor}, but the wizard's opening hand is {ProfanedHand} card short.",
         _ => null,
     };

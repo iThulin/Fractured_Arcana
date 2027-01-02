@@ -3,7 +3,7 @@
   "buildingId": "grand_hall",
   "targetTier": 2,
   "name": "Great Hall",
-  "rewardSummary": "The active party grows to three, and you can have a second active doctrine.",
+  "rewardSummary": "The active party grows to three, you can have a second active doctrine, and you have 1 more Anchor in every timeline.",
   "need": "the old muster roll, a siege broken with a companion, or a civic charter",
   "site": {
     "name": "the muster roll",

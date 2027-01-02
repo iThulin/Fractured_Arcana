@@ -50,6 +50,7 @@ public static class CouncilSaveAssert
         ok &= AssertConcordContract(sb);
         ok &= AssertCouncilEspionageFields(sb);
         ok &= AssertFavorPromise(sb);
+        ok &= AssertEnvoyRules(sb);
 
         sb.AppendLine(ok
             ? "RESULT: ALL PASSED. Save-adjacent council structs round-trip clean."
@@ -187,6 +188,40 @@ public static class CouncilSaveAssert
         }
 
         sb.AppendLine(ok ? "  CourtState (+StandingPenalty): PASS" : "  CourtState (+StandingPenalty): FAIL");
+        return ok;
+    }
+
+    /// <summary>A charter names the Chancellor alone and pays a Political favor. A Courtier's rank
+    /// sets the price and the length, and a Master brings contact.</summary>
+    private static bool AssertEnvoyRules(StringBuilder sb)
+    {
+        var court = new CourtState { KingdomId = "kingdom_3" };
+        court.Courtiers.Add(new CourtierState { Id = "a", Office = "Chancellor", Regard = 1 });
+        court.Courtiers.Add(new CourtierState { Id = "b", Office = "Marshal", Regard = 1 });
+        var cycle = new CycleState { Gold = 100 };
+        cycle.Council = new CouncilState();
+        cycle.Council.Courts["kingdom_3"] = court;
+        var envoy = new Companion { Id = "envoy", Vocation = Vocations.Courtier, VocationMoons = Vocations.Rank3Moons };
+        cycle.Companions.Add(envoy);
+
+        bool ok = Check(sb, "A petition may name either courtier",
+            CouncilMissions.ValidTargets(court, CouncilMissions.PetitionMinor).Count == 2);
+        var charter = CouncilMissions.ValidTargets(court, CouncilMissions.PetitionCharter);
+        ok &= Check(sb, "A charter may name only the Chancellor", charter.Count == 1 && charter[0].Id == "a");
+        ok &= Check(sb, "A petition of the Chancellor pays Passage, a charter Political",
+            CouncilLedger.MintPetitionFavor(cycle, court, charter[0], "").Type == "Passage"
+            && CouncilLedger.MintPetitionFavor(cycle, court, charter[0], "", charter: true).Type == "Political");
+
+        var def = CouncilMissions.Get(CouncilMissions.GatherIntelligence);
+        int full = CouncilMissions.GoldFor(null, def);
+        int gold = CouncilMissions.GoldFor(null, def, envoy);
+        int moons = CouncilMissions.MoonsFor(def, envoy);
+        ok &= Check(sb, $"A Courtier pays a third ({gold} of {full}) and is a moon faster",
+            gold == full / Vocations.CourtierGoldDivisor && moons == def.Lunations - 1
+            && CouncilMissions.GoldFor(null, def, null) == full && CouncilMissions.MoonsFor(def, null) == def.Lunations);
+        CouncilMissions.Dispatch(cycle, def, envoy.Id, court.KingdomId, "", gold, moons);
+        ok &= Check(sb, "A Master Courtier brings contact", court.HasContact && cycle.Gold == 100 - gold);
+        sb.AppendLine(ok ? "  Petitions and Courtier envoys: PASS" : "  Petitions and Courtier envoys: FAIL");
         return ok;
     }
 

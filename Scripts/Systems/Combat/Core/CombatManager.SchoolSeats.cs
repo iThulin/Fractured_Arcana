@@ -357,7 +357,8 @@ public partial class CombatManager
         {
             bool open = grid.GetNeighbors(unit.CurrentTile.Axial).Any(n => CanPlant(unit, grid.GetTile(n)));
             return SeatButton("Plant Sapling (free)", "The Sacred Grove: click open fertile ground next to you to plant a Sapling. Round 1 only, once a fight."
-                + (open ? "" : " Not now: there is no open fertile ground next to you."), myTurn && open);
+                + (open ? "" : " Not now: there is no open fertile ground next to you."), myTurn && open,
+                open ? "" : "no open fertile ground next to you");
         }
         if (seat.Has(SchoolSeats.Husbandry) && seat.Left("harvest") > 0)
         {
@@ -392,9 +393,9 @@ public partial class CombatManager
         return null;
     }
 
-    private UnitActionDef SeatButton(string label, string tooltip, bool enabled) => new()
+    private UnitActionDef SeatButton(string label, string tooltip, bool enabled, string why = "") => new()
     {
-        Kind = UnitAction.SchoolSeat, Label = label, Tooltip = tooltip, Enabled = enabled,
+        Kind = UnitAction.SchoolSeat, Label = label, Tooltip = tooltip, Enabled = enabled, Why = why,
         Armed = _armedAction == UnitAction.SchoolSeat,
     };
 

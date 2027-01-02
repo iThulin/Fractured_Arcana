@@ -164,7 +164,8 @@ public static partial class KingdomTickSimulation
         {
             foreach (var wf in cycle.Warfronts)
             {
-                if (wf != null && wf.DefenderKingdomId == kid)
+                // A realm taking back its own cache is on both sides of that siege: not a defence.
+                if (wf != null && wf.DefenderKingdomId == kid && wf.AggressorKingdomId != kid)
                 {
                     plan.Kind = RivalPlanKind.Fortify;
                     plan.TargetProvinceId = wf.ProvinceId ?? "";

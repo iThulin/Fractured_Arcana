@@ -36,6 +36,8 @@ public sealed class UnitActionDef
     public string Label = "";
     public string Tooltip = "";
     public bool Enabled = true;
+    /// <summary>Why it is disabled, in lower case without a full stop, or "". Shown under the bar.</summary>
+    public string Why = "";
     public bool Armed;
 }
 
@@ -128,6 +130,7 @@ public partial class CombatManager
                 Label = $"Fire {st.Label} ({st.Ap} AP)",
                 Tooltip = $"{st.Damage} damage, range {st.Range}, throws the target {st.Push}. {st.Shots} shot(s) a round."
                           + (spent ? " Spent: reloads at your next turn." : "") + $" {UIContent.AltKey}+click does the same.",
+                Why = spent ? "no shots left this round" : "",
                 Enabled = myTurn && !spent && unit.CurrentActionPoints >= st.Ap && unit.CanAct(),
                 Armed = _armedAction == UnitAction.Station,
             });
@@ -141,6 +144,7 @@ public partial class CombatManager
                 Kind = UnitAction.SnapBack,
                 Label = "Snap Back (free)",
                 Tooltip = SnapTooltip(unit),
+                Why = WhyNoSnap(unit) ?? "",
                 Enabled = myTurn && WhyNoSnap(unit) == null,
                 Armed = false,
             });
@@ -155,6 +159,7 @@ public partial class CombatManager
                 Label = $"Fast-Forward ({hurried.HurryCost} Foresight)",
                 Tooltip = $"Resolve {hurried.Label} now instead of in {hurried.TurnsRemaining} turn(s)."
                           + (whyNot != null ? $" Not now: {whyNot}." : ""),
+                Why = whyNot ?? "",
                 Enabled = myTurn && whyNot == null,
                 Armed = false,
             });
@@ -174,6 +179,7 @@ public partial class CombatManager
                 Label = "Defer (free)",
                 Tooltip = "The Fixed Hour: once per round, click an enemy to Defer its attack to the end of the round."
                           + (used ? " Already used this round." : ""),
+                Why = used ? "already used this round" : "",
                 Enabled = myTurn && !used,
                 Armed = _armedAction == UnitAction.FreeDefer,
             });
@@ -189,9 +195,18 @@ public partial class CombatManager
                 Kind = UnitAction.PhaseStep,
                 Label = "Phase Step (free)",
                 Tooltip = PhaseTooltip(unit),
+                Why = WhyNoPhaseStep(unit) ?? "",
                 Enabled = myTurn && WhyNoPhaseStep(unit) == null,
                 Armed = _armedAction == UnitAction.PhaseStep,
             });
+        }
+        foreach (var a in list)
+        {
+            if (!a.Enabled)
+                a.Why = !myTurn ? "it is not your turn"
+                    : a.Why.Length > 0 ? a.Why
+                    : !unit.CanAct() ? "this unit cannot act"
+                    : "not enough AP";
         }
         return list;
     }

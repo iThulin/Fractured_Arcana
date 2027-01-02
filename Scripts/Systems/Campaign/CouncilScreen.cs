@@ -40,7 +40,7 @@ using System.Collections.Generic;
 //                 (courtship +2 floor / petition office can lapse)
 //                 and Recall re-checks the encounter lock. Target
 //                 filtering is single-sourced through
-//                 ValidDispatchTargets so render and commit cannot
+//                 CouncilMissions.ValidTargets so render and commit cannot
 //                 diverge.
 //
 //                 RETIREMENT: OnActionRequested and the four action-
@@ -863,6 +863,11 @@ public partial class CouncilScreen : CanvasLayer
 
         foreach (var def in CouncilMissions.All)
         {
+            // A charter is chosen inside the petition dialog, beside the Chancellor's other favor.
+            if (def.Id == CouncilMissions.PetitionCharter)
+            {
+                continue;
+            }
             // Per-mission availability, in priority order. Encounter lock and the
             // Expulsion freeze dominate; then contact/standing/embassy gating; then
             // the shared envoy cap. Gold and envoy/target validity are checked in
@@ -1092,12 +1097,12 @@ public partial class CouncilScreen : CanvasLayer
         }
 
         // 2. Target courtier, if the mission needs one. Single-sourced through
-        // ValidDispatchTargets so this render and the commit re-check can't drift.
+        // CouncilMissions.ValidTargets so this render and the commit re-check can't drift.
         if (def.NeedsTargetCourtier)
         {
-            bool isPetition = def.Id == CouncilMissions.PetitionMinor;
+            bool isPetition = CouncilMissions.IsPetition(def.Id);
             bool isCourtship = def.Id == CouncilMissions.CourtCourtier;
-            var targets = ValidDispatchTargets(court, def.Id);
+            var targets = CouncilMissions.ValidTargets(court, isPetition ? CouncilMissions.PetitionMinor : def.Id);
 
             AddFlowLabel(isPetition ? "Petition of:" : (isCourtship ? "Court:" : "Recipient:"), UITheme.Gold);
             if (targets.Count == 0)
@@ -1123,9 +1128,27 @@ public partial class CouncilScreen : CanvasLayer
                 {
                     label = c.DisplayName;
                 }
-                AddSelectButton(label, _selTargetCourtierId == cid,
-                    () => { _selTargetCourtierId = cid; RefreshFlow(); });
+                string missionId = isPetition ? CouncilMissions.PetitionMinor : def.Id;
+                AddSelectButton(label, _selTargetCourtierId == cid && def.Id == missionId,
+                    () => { _selTargetCourtierId = cid; _selMissionId = missionId; RefreshFlow(); });
             }
+            foreach (var c in isPetition
+                ? CouncilMissions.ValidTargets(court, CouncilMissions.PetitionCharter) : new List<CourtierState>())
+            {
+                string cid = c.Id;
+                AddSelectButton($"{c.DisplayName}, {CouncilTick.OfficeDisplay(c.Office)} (Political)",
+                    _selTargetCourtierId == cid && def.Id == CouncilMissions.PetitionCharter,
+                    () => { _selTargetCourtierId = cid; _selMissionId = CouncilMissions.PetitionCharter; RefreshFlow(); });
+            }
+        }
+
+        // A Courtier goes cheaper, and from Journeyman on faster (as from a field posting).
+        var envoy = cycle.Companions.Find(c => c.Id == _selCompanionId);
+        int gold = CouncilMissions.GoldFor(save, def, envoy);
+        if (Vocations.RankIf(envoy, Vocations.Courtier) >= 1)
+        {
+            AddFlowLabel($"{envoy.Name} is a {Vocations.Describe(envoy)}: {gold} gold instead of "
+                + $"{CouncilMissions.GoldFor(save, def)}, {CouncilMissions.MoonsFor(def, envoy)} moon(s).", UITheme.Gold);
         }
 
         // 3. Confirm / cancel.
@@ -1136,11 +1159,11 @@ public partial class CouncilScreen : CanvasLayer
 
         bool ready = _selCompanionId != null &&
                      (!def.NeedsTargetCourtier || _selTargetCourtierId != null);
-        bool affordable = save.Gold >= CouncilMissions.GoldFor(save, def);
+        bool affordable = save.Gold >= gold;
 
         var confirmBtn = new Button
         {
-            Text = affordable ? $"Send ({CouncilMissions.GoldFor(save, def)}g)" : $"Need {CouncilMissions.GoldFor(save, def)}g",
+            Text = affordable ? $"Send ({gold}g)" : $"Need {gold}g",
             CustomMinimumSize = new Vector2(140, 32),
             Disabled = !ready || !affordable,
         };
@@ -1154,30 +1177,6 @@ public partial class CouncilScreen : CanvasLayer
         UITheme.ApplyButtonStyle(cancelBtn, isPrimary: false);
         cancelBtn.Pressed += () => CloseFlow();
         confirmRow.AddChild(cancelBtn);
-    }
-
-    /// <summary>The set of courtiers a mission may target, single-sourced so
-    /// render-time filtering and commit-time re-validation can never diverge.
-    /// Caller ensures the mission actually needs a target.</summary>
-    private static List<CourtierState> ValidDispatchTargets(CourtState court, string missionId)
-    {
-        if (missionId == CouncilMissions.PetitionMinor)
-        {
-            return CouncilLedger.PetitionTargets(court);
-        }
-        if (missionId == CouncilMissions.CourtCourtier)
-        {
-            var list = new List<CourtierState>();
-            foreach (var c in court.Courtiers)
-            {
-                if (c.Regard >= 2 && !court.IsPatron(c.Id))
-                {
-                    list.Add(c);
-                }
-            }
-            return list;
-        }
-        return court.Courtiers;
     }
 
     private void ConfirmDispatch(GuildSaveData save, CycleState cycle, CourtState court)
@@ -1200,8 +1199,9 @@ public partial class CouncilScreen : CanvasLayer
         // Envoys leave the expedition pool: instant dispatch (v1.1 ruling).
         CompanionRoster.RemoveFromParty(_selCompanionId);
 
+        var envoy = cycle.Companions.Find(c => c.Id == _selCompanionId);
         CouncilMissions.Dispatch(cycle, def, _selCompanionId, court.KingdomId, _selTargetCourtierId,
-                                 CouncilMissions.GoldFor(save, def), def.Lunations);
+                                 CouncilMissions.GoldFor(save, def, envoy), CouncilMissions.MoonsFor(def, envoy));
 
         CloseFlow();
         SaveManager.Save();
@@ -1220,9 +1220,11 @@ public partial class CouncilScreen : CanvasLayer
         {
             return $"the court is closed to the guild for {court.MissionFreezeLunations} moon(s)";
         }
-        if (save.Gold < CouncilMissions.GoldFor(save, def))
+        var envoy = cycle.Companions.Find(c => c.Id == _selCompanionId);
+        int gold = CouncilMissions.GoldFor(save, def, envoy);
+        if (save.Gold < gold)
         {
-            return $"it costs {CouncilMissions.GoldFor(save, def)} gold and you have {save.Gold}";
+            return $"it costs {gold} gold and you have {save.Gold}";
         }
         if (cycle.Council.ActiveMissions.Count >= CouncilQueries.EnvoyCap(save))
         {
@@ -1249,7 +1251,6 @@ public partial class CouncilScreen : CanvasLayer
         {
             return extra;
         }
-        var envoy = cycle.Companions.Find(c => c.Id == _selCompanionId);
         if (envoy == null || envoy.IsInjured || envoy.Posting == CompanionPosting.Field
             || CouncilQueries.IsOnMission(_selCompanionId)
             || CouncilQueries.IsImprisoned(_selCompanionId)
@@ -1262,7 +1263,7 @@ public partial class CouncilScreen : CanvasLayer
         // A courtship target can fall below +2 or become the patron, and a petition office can
         // lapse, while the dialog sat open. Filtered from the same source the list was drawn from.
         if (def.NeedsTargetCourtier
-            && !ValidDispatchTargets(court, def.Id).Exists(t => t.Id == _selTargetCourtierId))
+            && !CouncilMissions.ValidTargets(court, def.Id).Exists(t => t.Id == _selTargetCourtierId))
         {
             return "that courtier can no longer be approached";
         }

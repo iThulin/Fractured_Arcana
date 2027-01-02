@@ -374,7 +374,6 @@ public sealed partial class CityServicesHost : CanvasLayer
             var buy = new Button
             {
                 Text = $"Buy ({price}g)",
-                Disabled = save.Gold < price,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             };
             buy.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
@@ -384,7 +383,7 @@ public sealed partial class CityServicesHost : CanvasLayer
                 var msg = CityMarketService.TryBuy(cycle, _city, market, capturedId);
                 ShowResult(msg);
             };
-            row.AddChild(buy);
+            row.AddChild(ButtonReason.Wrap(buy, ButtonReason.Shortfall(save, gold: price)));
         }
     }
 

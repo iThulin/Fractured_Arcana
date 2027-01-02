@@ -2029,6 +2029,11 @@ public partial class StrategicView : Node2D
             desc.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             col.AddChild(desc);
 
+            // What the first tier does, in the words its card shows once it stands.
+            var does = new Label { Text = tier1.Description, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            does.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+            col.AddChild(does);
+
             var buildBtn = new Button
             {
                 Text = reason == null

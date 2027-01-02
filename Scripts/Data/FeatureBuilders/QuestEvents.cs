@@ -37,21 +37,8 @@ public static class QuestEvents
     public const string NegotiationDeal     = "negotiation_deal";
     public const string NegotiationWalkaway = "negotiation_walkaway";
 
-    // Patrol encounters
-    public const string PatrolSpared    = "patrol_spared";
-    public const string PatrolCompelled = "patrol_compelled";
-    public const string PatrolSlain     = "patrol_slain";
-
-    // Combat (non-dossier outcomes; the dossier pass wires its own flags)
-    public const string CombatWon  = "combat_won";
-    public const string CombatLost = "combat_lost";
-
-    // Siege / warfront resolution
-    public const string SiegeFell     = "siege_fell";
-    public const string SiegeRepelled = "siege_repelled";
-    public const string SiegeSeized   = "siege_seized";
-    public const string InterventionWon  = "intervention_won";
-    public const string InterventionLost = "intervention_lost";
+    // War: a realm took a province from another (the kingdom is the one that lost it)
+    public const string SiegeFell = "siege_fell";
 
     // Corruption / blight
     public const string CorruptionAdvanced = "corruption_advanced";
@@ -127,15 +114,4 @@ public static class QuestEvents
     /// <c>qe_building_completed_{buildingId}_t{tier}</c>.</summary>
     public static List<QuestToast> RaiseBuilding(string buildingId, int tier)
         => Raise(BuildingCompleted, qualifier: $"{buildingId}_t{tier}");
-
-    // ── Toast helper (inline the push loop at call sites) ────────────────
-
-    /// <summary>Push all quest toasts to a ToastManager, if present.
-    /// Convenience for the Snapshot-Diff-Toast one-liner pattern.</summary>
-    public static void PushToasts(List<QuestToast> toasts, ToastManager pipe)
-    {
-        if (pipe == null || toasts == null) return;
-        foreach (var qt in toasts)
-            pipe.Push(qt.Text, qt.Kind);
-    }
 }

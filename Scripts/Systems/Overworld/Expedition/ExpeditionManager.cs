@@ -517,13 +517,15 @@ public partial class ExpeditionManager : Node2D
         {
             _wardedSites.Clear();   // SP3: a beacon lasts one outing
             // H3 (S4): the descent is fought in one outing. Leaving lets the wards close again.
+            // A descent another party is still out fighting is theirs, and stays as it is.
             if (_world?.ShardZones != null)
             {
                 foreach (var dz in _world.ShardZones)
                 {
-                    if (dz != null && !dz.GuardianCleared)
+                    if (dz != null && !dz.GuardianCleared && !AnotherPartyOut(dz.DescentPartyId))
                     {
                         dz.DescentStage = 0;
+                        dz.DescentPartyId = "";
                     }
                 }
             }
@@ -4935,7 +4937,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     }
 
     /// <summary>K3 (§5a): synthesize the found-person encounter for a rescue POI.
-    /// Eligible: authored, not recruited, not dead, and NOT IsAvailable. The
+    /// Eligible: authored, not recruited, not dead, never left the guild, and NOT IsAvailable. The
     /// available ones are the hiring halls' pool; rescues find the people no
     /// hall will ever list. Complementary by construction, so a rescue never
     /// duplicates a hall offer. Returns null when no one is left to find
@@ -4952,7 +4954,7 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
 
         var pool = new List<Companion>();
         foreach (var c in save.Companions)
-            if (!c.IsRecruited && !c.IsPermadead && !c.IsAvailable)
+            if (!c.IsRecruited && !c.IsPermadead && !c.IsAvailable && !c.HasLeftGuild)
                 pool.Add(c);
         if (pool.Count == 0) return null;
 
@@ -5127,9 +5129,26 @@ private void OnPartyMoved(Vector2I newCoord, Vector2I oldCoord)
     //    the outer wards, the inner guard, the guardian. Between fights the party may go on
     //    or withdraw. Leaving the field closes the wards again.
 
+    /// <summary>True when <paramref name="partyId"/> names a field party, not this one, whose
+    /// outing is still open.</summary>
+    private bool AnotherPartyOut(string partyId)
+        => !string.IsNullOrEmpty(partyId) && partyId != _fieldPartyId
+           && SaveManager.ActiveSave?.Cycle?.FieldParties?.Exists(
+               p => p != null && p.Id == partyId && p.Sortie != null && p.Sortie.Active) == true;
+
     /// <summary>Fight whatever stands next in the descent.</summary>
     private void ContinueDescent(ShardZone z, Vector2I coord)
     {
+        // The stages won belong to the party that won them. Another party begins at the outer wards.
+        if (z.DescentPartyId != _fieldPartyId)
+        {
+            if (!string.IsNullOrEmpty(z.DescentPartyId))
+            {
+                z.DescentStage = 0;
+            }
+            z.DescentPartyId = _fieldPartyId ?? "";
+            SaveManager.MarkDirty();
+        }
         if (z.DescentStage >= Shardfall.DescentStages)
         {
             ShowInfo($"The heart of {z.Name} is guarded. Its warden stirs.");

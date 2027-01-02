@@ -708,7 +708,7 @@ public partial class DeckEditorUi : Control
             int yield = DisenchantValues.GetYield(owned);
             var disBtn = new Button
             {
-                Text = $"✕ +{yield}✦",
+                Text = disenchantBlocked ? "✕ at minimum" : $"✕ +{yield}✦",
                 Disabled = disenchantBlocked,
                 CustomMinimumSize = new Vector2(64, 28),
                 FocusMode = FocusModeEnum.None,
@@ -731,7 +731,8 @@ public partial class DeckEditorUi : Control
                 var target = CardHalls.TransmuteTarget(save, owned);
                 var trBtn = new Button
                 {
-                    Text = $"⇄ -{CardHalls.TransmuteCost(owned)}✦",
+                    Text = whyNot == null ? $"⇄ -{CardHalls.TransmuteCost(owned)}✦"
+                         : target == null ? "⇄ no match" : $"⇄ needs {CardHalls.TransmuteCost(owned)}✦",
                     Disabled = whyNot != null,
                     CustomMinimumSize = new Vector2(64, 28),
                     FocusMode = FocusModeEnum.None,

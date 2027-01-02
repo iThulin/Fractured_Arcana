@@ -51,9 +51,9 @@ public partial class CombatManager
 
         string why = null;
         if (unit.Stats.Mana < MageSightManaCost)
-            why = "Not enough mana.";
+            why = "not enough mana";
         else if (!AnyIntentUnread())
-            why = "Every enemy's intent is already read.";
+            why = "every enemy's intent is already read";
 
         return new UnitActionDef
         {
@@ -61,7 +61,8 @@ public partial class CombatManager
             Label = $"Mage Sight ({MageSightManaCost} mana)",
             Tooltip = "Click an enemy this unit can see. Its current intent is read in full: its target, "
                       + "the tiles it threatens and its damage. Lasts until that enemy has acted."
-                      + (why != null ? " " + why : ""),
+                      + (why != null ? $" Not now: {why}." : ""),
+            Why = why ?? "",
             Enabled = myTurn && why == null,
             Armed = _armedAction == UnitAction.MageSight,
         };
@@ -84,6 +85,7 @@ public partial class CombatManager
             Label = $"Greater Mage Sight ({GreaterMageSightManaCost} mana)",
             Tooltip = "Test only. Click an enemy this unit can see. Its current intent is read in full, and so is "
                       + "what it will do the turn after." + (afford ? "" : " Not enough mana."),
+            Why = afford ? "" : "not enough mana",
             Enabled = myTurn && afford,
             Armed = _armedAction == UnitAction.GreaterMageSight,
         };

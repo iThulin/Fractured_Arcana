@@ -22,7 +22,7 @@ A work object still has health and can be broken like any map object. Breaking i
 |---|---|---|---|---|
 | `gate_winch` | Gate Winch | 8 | Opens every gate piece it is tied to. The pieces are removed with no rubble. One use. | The reach barricade |
 | `barricade_gate` | Barricade Gate | 16 | Not worked. A barricade piece the winch opens. Does not block sight. | The reach barricade |
-| `supply_crate` | Field Supplies | 4, can be shoved | The unit regains up to 5 health. Used up. Cannot be opened at full health. | The debug launcher's object list only, so far |
+| `supply_crate` | Field Supplies | 4, can be shoved | The unit regains up to 5 health. Used up. Cannot be opened at full health. | Since 2027-01-02, 6 times in 10, off the flank of these recipes: `courtyard`, `causeway`, `ford`, `warren`, `terraces`, `overgrown_ruins`. Also the debug launcher's object list |
 
 ## 3. The reach barricade with a gate
 

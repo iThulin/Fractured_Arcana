@@ -52,17 +52,25 @@ public static class CouncilMissions
     public const string PresentGifts = "present_gifts";
     public const string GatherIntelligence = "gather_intelligence";
     public const string PetitionMinor = "petition_minor";
+    public const string PetitionCharter = "petition_charter";
     public const string CourtCourtier = "court_courtier";
     public const string SpreadRumor = "spread_rumor";
     public const string BrokerCompact = "broker_compact";
 
     /// <summary>Charge for a mission and put the envoy on it. The caller has checked the gates
     /// and set the price and the length: the council screen charges full, a force already at the
-    /// gate half, and a Courtier's rank lowers both.</summary>
+    /// gate half, and a Courtier's rank lowers both (the envoy overloads of GoldFor and
+    /// MoonsFor). A Master Courtier gives the guild its contact at the court on arrival.</summary>
     public static void Dispatch(CycleState cycle, CouncilMissionDef def, string companionId, string kingdomId,
                                 string targetCourtierId, int gold, int moons)
     {
         cycle.Gold = System.Math.Max(0, cycle.Gold - gold);
+        var envoy = cycle.Companions?.Find(c => c != null && c.Id == companionId);
+        if (Vocations.RankIf(envoy, Vocations.Courtier) >= 3
+            && cycle.Council.Courts.TryGetValue(kingdomId, out var court))
+        {
+            court.HasContact = true;
+        }
         cycle.Council.ActiveMissions.Add(new EnvoyMission
         {
             CompanionId = companionId,
@@ -108,6 +116,15 @@ public static class CouncilMissions
         },
         new CouncilMissionDef
         {
+            Id = PetitionCharter, DisplayName = "Petition for a Charter",
+            Lunations = 1, GoldCost = 75,
+            RequiresContact = true, NeedsTargetCourtier = true,
+            MinBand = CourtStandingBand.Welcome, RequiredEmbassyTier = 1,
+            Blurb = $"Ask the Chancellor for a Political favor instead of safe passage. Spend it for +{FavorDeeds.CharterGain} influence "
+                  + "in the province your party stands in, or to stop the worst news of you on its way to this court.",
+        },
+        new CouncilMissionDef
+        {
             Id = CourtCourtier, DisplayName = "Court a Courtier",
             Lunations = 2, GoldCost = 100,
             RequiresContact = true, NeedsTargetCourtier = true,
@@ -144,6 +161,36 @@ public static class CouncilMissions
            : BlightedForms.Active(save, BlightedForms.Embassy)
                ? BlightedForms.Percent(def.GoldCost, BlightedForms.TaintedGiftsPercent)
                : def.GoldCost;
+
+    /// <summary>The same with <paramref name="envoy"/> going: a Courtier goes for a third of the
+    /// gold (2026-09-25).</summary>
+    public static int GoldFor(GuildSaveData save, CouncilMissionDef def, Companion envoy)
+        => Vocations.RankIf(envoy, Vocations.Courtier) >= 1
+            ? GoldFor(save, def) / Vocations.CourtierGoldDivisor
+            : GoldFor(save, def);
+
+    /// <summary>Moons a mission takes with <paramref name="envoy"/> going: one less for a
+    /// Journeyman Courtier, never under one.</summary>
+    public static int MoonsFor(CouncilMissionDef def, Companion envoy)
+        => Vocations.RankIf(envoy, Vocations.Courtier) >= 2 ? System.Math.Max(1, def.Lunations - 1) : def.Lunations;
+
+    /// <summary>True for the missions that ask a courtier for a favor.</summary>
+    public static bool IsPetition(string missionId) => missionId == PetitionMinor || missionId == PetitionCharter;
+
+    /// <summary>The courtiers a targeted mission may name. Read by both dispatch surfaces and again
+    /// when the envoy leaves.</summary>
+    public static List<CourtierState> ValidTargets(CourtState court, string missionId)
+    {
+        if (IsPetition(missionId))
+        {
+            return CouncilLedger.PetitionTargets(court, missionId == PetitionCharter);
+        }
+        if (missionId == CourtCourtier)
+        {
+            return court.Courtiers.FindAll(c => c.Regard >= 2 && !court.IsPatron(c.Id));
+        }
+        return court.Courtiers;
+    }
 
     public static CouncilMissionDef Get(string id)
     {
@@ -502,6 +549,7 @@ public static class CouncilTick
                 ResolveGatherIntelligence(cycle, court, lun, envoy, envoyName, courtName, reports);
                 break;
             case CouncilMissions.PetitionMinor:
+            case CouncilMissions.PetitionCharter:
                 ResolvePetition(cycle, court, lun, mission, envoyName, courtName, reports);
                 break;
             case CouncilMissions.CourtCourtier:
@@ -755,9 +803,9 @@ public static class CouncilTick
             return;
         }
 
+        bool charter = mission.MissionType == CouncilMissions.PetitionCharter;
         var target = court.GetCourtier(mission.TargetCourtierId);
-        if (!CouncilLedger.IsReceptive(target) ||
-            !CouncilLedger.IsPetitionableOffice(target.Office))
+        if (!CouncilLedger.PetitionTargets(court, charter).Contains(target))
         {
             Emit(reports, lun, court.KingdomId,
                 $"{envoyName}'s petition at {courtName} found no willing patron.");
@@ -765,7 +813,7 @@ public static class CouncilTick
         }
 
         var favor = CouncilLedger.MintPetitionFavor(cycle, court, target,
-            $"Petitioned of {target.DisplayName} the {OfficeDisplay(target.Office)} at {courtName}");
+            $"Petitioned of {target.DisplayName} the {OfficeDisplay(target.Office)} at {courtName}", charter);
         Emit(reports, lun, court.KingdomId,
             $"{envoyName} secured a favor at {courtName}: {favor.Type} (minor), " +
             $"owed by {FirstName(target.DisplayName)} the {OfficeDisplay(target.Office)}.");

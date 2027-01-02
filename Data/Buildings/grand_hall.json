@@ -33,7 +33,7 @@
       "goldCost": 220,
       "materialsCost": 150,
       "projectId": "grand_hall_2",
-      "description": "The hall doubles its long tables and its ambitions. The active party grows to three, and you can have a second active doctrine.",
+      "description": "The hall doubles its long tables and its ambitions. The active party grows to three, you can have a second active doctrine, and you have 1 more Anchor in every timeline.",
       "requiredBuildings": [],
       "partySizeBonus": 1,
       "charterSlots": 1
@@ -44,7 +44,7 @@
       "goldCost": 420,
       "materialsCost": 280,
       "projectId": "grand_hall_3",
-      "description": "Banners, a dais, and room for every voice. The active party grows to four, a second field party is raised, and you can have a third active doctrine.",
+      "description": "Banners, a dais, and room for every voice. The active party grows to four, a second field party is raised, you can have a third active doctrine, and you have 1 more Anchor in every timeline.",
       "requiredBuildings": [],
       "partySizeBonus": 1,
       "fieldPartyBonus": 1,

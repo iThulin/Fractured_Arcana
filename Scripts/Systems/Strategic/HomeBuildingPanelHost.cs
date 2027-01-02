@@ -58,6 +58,8 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
     // Upgrade strip widgets (relabeled after a purchase)
     private Label _tierLabel;
     private Button _upgradeBtn;
+    private Label _tierEffectLabel;
+    private Label _blightLabel;
     /// <summary>Cleanse Land (campus corruption, CampusBlight): shown beside the
     /// upgrade button only while the ground under the building is fouled.</summary>
     private Button _cleanseBtn;
@@ -219,6 +221,15 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
             _cleanseBtn.Pressed += OnCleansePressed;
             strip.AddChild(_cleanseBtn);
 
+            // What the building does at its tier, and what fouled ground changes.
+            _tierEffectLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            _tierEffectLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+            vbox.AddChild(_tierEffectLabel);
+            _blightLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+            _blightLabel.AddThemeFontSizeOverride("font_size", UITheme.CampusSmallFontSize);
+            _blightLabel.AddThemeColorOverride("font_color", UITheme.Warning);
+            vbox.AddChild(_blightLabel);
+
             // B2: the doctrines, filled once the toasts exist (RefreshDoctrines).
             _doctrineBox = new VBoxContainer();
             _doctrineBox.AddThemeConstantOverride("separation", 4);
@@ -312,6 +323,8 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
         if (save == null || template == null || bs == null)
         {
             _tierLabel.Text = "";
+            _tierEffectLabel.Visible = false;
+            _blightLabel.Visible = false;
             _upgradeBtn.Visible = false;
             if (_cleanseBtn != null) _cleanseBtn.Visible = false;
             return;
@@ -322,6 +335,12 @@ public sealed partial class HomeBuildingPanelHost : CanvasLayer
                           (tierData != null && !string.IsNullOrEmpty(tierData.DisplayName)
                               ? $": {tierData.DisplayName}" : "") +
                           (bs.BlightLevel > 0 ? $"  ·  {CampusBlight.LevelName(bs.BlightLevel)} ground" : "");
+
+        _tierEffectLabel.Text = tierData?.Description ?? "";
+        _tierEffectLabel.Visible = _tierEffectLabel.Text.Length > 0;
+        string blight = BlightedForms.Active(save, _buildingId) ? BlightedForms.Describe(_buildingId) : null;
+        _blightLabel.Text = blight == null ? "" : $"While the ground is blighted. {blight}";
+        _blightLabel.Visible = blight != null;
 
         if (_cleanseBtn != null)
         {

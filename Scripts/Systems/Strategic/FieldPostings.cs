@@ -291,7 +291,7 @@ public static class FieldPostings
                 var targets = new List<(string id, string name)>();
                 if (def.NeedsTargetCourtier)
                 {
-                    foreach (var t in ValidTargets(court, def.Id))
+                    foreach (var t in CouncilMissions.ValidTargets(court, def.Id))
                     {
                         targets.Add((t.Id, $"{t.DisplayName} ({t.Office}, regard {t.Regard:+0;-0;0})"));
                     }
@@ -628,19 +628,11 @@ public static class FieldPostings
                 {
                     break;
                 }
-                // A Courtier goes for a third of the gold, a Journeyman is a
-                // moon faster, a Master is known at the door (2026-09-25).
+                // The force pays the gate's half price, or a Courtier's third.
                 var envoyC = cycle.Companions?.Find(x => x != null && x.Id == envoyId);
-                int courtier = Vocations.RankIf(envoyC, Vocations.Courtier);
-                int gold = courtier >= 1
-                    ? CouncilMissions.GoldFor(SaveManager.ActiveSave, def) / Vocations.CourtierGoldDivisor
-                    : opt.Gold;
-                int moons = courtier >= 2 ? Math.Max(1, def.Lunations - 1) : def.Lunations;
-                if (courtier >= 3 && cycle.Council.Courts.TryGetValue(kid, out var courtNow))
-                {
-                    courtNow.HasContact = true;
-                }
-                CouncilMissions.Dispatch(cycle, def, envoyId, kid, opt.TargetId, gold, moons);
+                int gold = Math.Min(opt.Gold, CouncilMissions.GoldFor(SaveManager.ActiveSave, def, envoyC));
+                CouncilMissions.Dispatch(cycle, def, envoyId, kid, opt.TargetId, gold,
+                                         CouncilMissions.MoonsFor(def, envoyC));
                 break;
             }
         }
@@ -1382,30 +1374,6 @@ public static class FieldPostings
         }
         string id = zoneId.Substring(9);
         return cycle.Warfronts.Find(w => w != null && w.Id == id);
-    }
-
-    /// <summary>The courtiers a targeted mission may name, as the council
-    /// screen decides it (its ValidDispatchTargets is private; the rule is
-    /// three lines and lives here too rather than reaching into a screen).</summary>
-    private static List<CourtierState> ValidTargets(CourtState court, string missionId)
-    {
-        if (missionId == CouncilMissions.PetitionMinor)
-        {
-            return CouncilLedger.PetitionTargets(court);
-        }
-        if (missionId == CouncilMissions.CourtCourtier)
-        {
-            var list = new List<CourtierState>();
-            foreach (var c in court.Courtiers)
-            {
-                if (c.Regard >= 2 && !court.IsPatron(c.Id))
-                {
-                    list.Add(c);
-                }
-            }
-            return list;
-        }
-        return court.Courtiers;
     }
 
     /// <summary>Recruitment through the field (2026-09-27): a site held for

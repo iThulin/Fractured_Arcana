@@ -99,7 +99,7 @@ public sealed class CampusCouncilPanel : CampusPanel
 
             var (can, gateReason) = ResolutionEncounterBuilder.AudienceGate(save, id);
             var btn = MakeButton(
-                can ? "Seek audience" : gateReason,
+                can ? "Meet the archmage" : gateReason,
                 170, 36, UITheme.CampusBuildSmallFontSize, isPrimary: can);
             btn.Disabled = !can;
             string captured = id;

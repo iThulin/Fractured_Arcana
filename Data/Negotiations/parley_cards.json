@@ -510,8 +510,8 @@
   "Reckless": "elem_show_of_force",
   "Stoic": "let_it_sit",
   "Cunning": "read_them",
-  "Charming": "common_ground",
-  "Scholarly": "consider_it"
+  "Loyal": "common_ground",
+  "Curious": "consider_it"
  },
  "tokenCards": {
   "Charm": "common_ground",

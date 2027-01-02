@@ -17,11 +17,9 @@ using System.Collections.Generic;
 //                     no field effect yet (identify / uncurse /
 //                     reroll hooks don't exist), so Court Wizard
 //                     and Favorite are NOT petitionable in v1.
-//                   - Chancellor petitions mint PASSAGE favors in
-//                     v1; the Political echo-cancel call-in waits
-//                     for C4 (echoes don't exist yet). When C4
-//                     lands, Chancellor petitions gain a
-//                     Political/Passage choice.
+//                   - A Chancellor mints a PASSAGE favor for an
+//                     ordinary petition, and a POLITICAL one when
+//                     asked for a charter (PetitionCharter).
 //                   - Obligation decay is live logic but dormant:
 //                     nothing mints guild-owed favors until the
 //                     negotiation hidden-term wiring / C4 demand
@@ -73,7 +71,7 @@ public static class CouncilLedger
             case "spymaster":
                 return "Intelligence";
             case "chancellor":
-                return "Passage"; // v1: Political call-in waits for C4 echoes
+                return "Passage"; // or Political, when asked for a charter (PetitionTargets)
             case "courtwizard":
                 return "Arcane";  // mintable type exists; NOT petitionable in v1
             default:
@@ -92,9 +90,9 @@ public static class CouncilLedger
     public static bool IsReceptive(CourtierState c) => c != null && c.Regard >= 0;
 
     /// <summary>Valid petition targets at a court: receptive courtiers whose
-    /// office mints a callable favor type. Used by the dispatch UI filter
-    /// and re-validated at resolution time.</summary>
-    public static List<CourtierState> PetitionTargets(CourtState court)
+    /// office mints a callable favor type, or Chancellors alone for a charter. Used by the
+    /// dispatch UI filter and re-validated at resolution time.</summary>
+    public static List<CourtierState> PetitionTargets(CourtState court, bool charter = false)
     {
         var result = new List<CourtierState>();
         if (court == null)
@@ -103,7 +101,8 @@ public static class CouncilLedger
         }
         foreach (var c in court.Courtiers)
         {
-            if (IsReceptive(c) && IsPetitionableOffice(c.Office))
+            if (IsReceptive(c) && IsPetitionableOffice(c.Office)
+                && (!charter || OfficeToFavorType(c.Office) == "Passage"))
             {
                 result.Add(c);
             }
@@ -116,7 +115,7 @@ public static class CouncilLedger
     /// <summary>Mint one minor favor owed to the guild from a petitioned
     /// courtier. Adds it to the ledger and marks the save dirty.</summary>
     public static Favor MintPetitionFavor(CycleState cycle, CourtState court,
-        CourtierState creditor, string sourceDescription)
+        CourtierState creditor, string sourceDescription, bool charter = false)
     {
         var favor = new Favor
         {
@@ -124,7 +123,7 @@ public static class CouncilLedger
             OwedToGuild = true,
             KingdomId = court.KingdomId,
             CourtierId = creditor.Id,
-            Type = OfficeToFavorType(creditor.Office),
+            Type = charter ? "Political" : OfficeToFavorType(creditor.Office),
             // Q4.3: a court's Patron owes MAJOR debts. This is the first Major
             // minting path (Majors previously never existed in play; the
             // redemption surfaces are ExecuteCallIn's gift + the Arcane

@@ -82,7 +82,7 @@ public static class ArchmageRelics
 
             string line = TryGrant(kv.Key, "the alliance's first anniversary gift");
             if (line != null)
-                GD.Print($"[Relic] Anniversary: {line}");
+                cycle.AddNews($"{line} It is in the Armory.");
         }
     }
 }

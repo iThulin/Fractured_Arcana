@@ -31,6 +31,8 @@ public sealed class TechniqueCardView
     public string Text = "";
     public string Role = "";
     public string Tooltip = "";
+    /// <summary>Why a stance button is disabled. The row shows it once, in visible text.</summary>
+    public string Why = "";
     public bool Enabled = true;
     public bool Armed = false;
     public bool IsFinisher = false;
@@ -156,6 +158,16 @@ public partial class TechniqueTray : Control
             _stanceRow.AddChild(lbl);
             foreach (var st in stances)
                 _stanceRow.AddChild(MakeStanceButton(st));
+            var held = stances.Find(st => !st.Enabled && !st.Armed && st.Why.Length > 0);
+            if (held != null)
+            {
+                Label whyLabel = ButtonReason.ReasonLabel(held.Why);
+                whyLabel.MouseFilter = MouseFilterEnum.Ignore;
+                whyLabel.AddThemeConstantOverride("outline_size", 4);   // it stands on the bare battlefield
+                whyLabel.AddThemeColorOverride("font_outline_color", UITheme.BgDeep);
+                whyLabel.VerticalAlignment = VerticalAlignment.Center;
+                _stanceRow.AddChild(whyLabel);
+            }
         }
 
         if (!any)

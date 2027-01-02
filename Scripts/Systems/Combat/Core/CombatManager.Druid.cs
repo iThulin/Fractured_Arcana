@@ -173,6 +173,7 @@ public partial class CombatManager
             Tooltip = $"Choose {(river.Steers == 1 ? "1 tile" : $"{river.Steers} tiles")} next to your growth. Your growth spreads there at the end of the enemy turn. "
                 + "Free. Choose again each turn, or leave it and the growth picks for itself."
                 + (open ? "" : " Not now: no open ground next to your growth."),
+            Why = open ? "" : "no open ground next to your growth",
             Enabled = myTurn && open,
             Armed = _armedAction == UnitAction.SteerGrowth,
         };
